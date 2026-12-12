@@ -264,8 +264,9 @@ function makeView(kernel, M) {
   function fit() {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), dist = Math.max(1120, Math.min(2300, 590 / Math.tan(half)));
-    const dir = new THREE.Vector3(0, 0.5, 0.866).normalize();
+    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), tall = camera.aspect < 1;
+    const dist = Math.max(1120, Math.min(2300, (tall ? 380 : 590) / Math.tan(half)));
+    const dir = (tall ? new THREE.Vector3(0, 0.8, 0.6) : new THREE.Vector3(0, 0.5, 0.866)).normalize(); // a tall screen looks more steeply down
     camera.position.copy(controls.target).addScaledVector(dir, dist); camera.updateProjectionMatrix(); controls.update();
   }
   window.addEventListener('resize', fit); fit();

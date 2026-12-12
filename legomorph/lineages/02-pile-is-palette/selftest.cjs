@@ -94,7 +94,8 @@ const idle = page => page.evaluate(() => window.LegoMorph.view.idle());
 
   // 1c. an overlapping press is refused with P5, and the brick goes back to the pile
   const C = await findVisible(page, '3001', [A.id]);
-  const beside = await proj(page, [a.t[0] + 52, 0, a.t[2]]);
+  const halfX = Math.abs(a.r[0]) > 0.5 ? 40 : 20; // the first brick's half length along x, from its pose
+  const beside = await proj(page, [a.t[0] + halfX + 12, 0, a.t[2]]);
   const atBeside = await page.evaluate(p => window.LegoMorph.view.at(p.x, p.y), beside);
   await page.mouse.move(C.x, C.y); await page.mouse.down();
   await page.mouse.move(beside.x, beside.y, { steps: 16 });
@@ -178,8 +179,9 @@ const idle = page => page.evaluate(() => window.LegoMorph.view.idle());
     out.drop = L.apply({ op: 'drop', id: g });
     out.dropped = L.getState().parts.find(p => p.id === g);
     out.pull = L.apply({ op: 'pull', id: e });
-    out.afterPull = L.getState().parts.filter(p => p.id === e || p.id === f).map(p => p.where);
-    out.back = L.apply({ op: 'press', id: e, t: [250, fy - 24, -170], r: I });
+    const st = L.getState();
+    out.afterPull = [st.parts.find(p => p.id === e).where, st.parts.find(p => p.id === f).where];
+    out.back = L.apply({ op: 'drop', id: e });
     return out;
   }, { I });
   check('pick: pile -> hand', api.pick.ok && api.whereHand === 'hand');
@@ -205,9 +207,9 @@ const idle = page => page.evaluate(() => window.LegoMorph.view.idle());
     const plan = [ // [part, x, height of the origin above the floor, z, r]
       ['3001', -40, 24, -200, I], ['3001', 40, 24, -200, I], ['3001', -40, 24, -160, I], ['3001', 40, 24, -160, I],
       ['3001', 0, 48, -200, I], ['3003', -60, 48, -200, I], ['3003', 60, 48, -200, I],
-      ['3001', -60, 48, -160, Q], ['3001', 60, 48, -160, Q], ['3010', 0, 48, -150, I],
+      ['3003', -60, 48, -160, Q], ['3003', 60, 48, -160, I], ['3010', 0, 48, -170, I], ['3010', 0, 48, -150, I],
       ['3020', 0, 56, -200, I], ['3039', -20, 80, -190, H], ['3039', 20, 80, -190, H],
-      ['3068b', -60, 56, -200, I], ['3005', 60, 72, -210, I], ['3024', 60, 56, -190, I], ['3023', 0, 56, -150, I],
+      ['3068b', -60, 56, -200, I], ['3005', 70, 72, -210, I], ['3024', 50, 56, -190, I], ['3023', 0, 56, -150, I],
     ];
     const out = [];
     for (const [part, x, h, z, r] of plan) {

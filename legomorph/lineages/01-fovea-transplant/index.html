@@ -317,7 +317,7 @@ scene.fog = new THREE.Fog(0x0b111b, 1000, 3000);
 const camera = new THREE.PerspectiveCamera(2 * Math.atan(1 / FOCAL) * RAD2DEG, 1, 8, 9000);
 scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1c2433, 1.15));
 const sun = new THREE.DirectionalLight(0xffffff, 2.3);
-sun.position.set(380, 900, 520); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.position.set(380, 900, 520); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -720, right: 720, top: 720, bottom: -720, near: 100, far: 2400 }); sun.shadow.bias = -0.0006;
 scene.add(sun);
 
@@ -706,33 +706,37 @@ window.addEventListener("resize", () => { renderer.setSize(stageLayout().W, stag
 let raf = 0, dirty = true;
 const waiters = [];
 function invalidate() { dirty = true; if (!raf) raf = requestAnimationFrame(loop); }
+let lastFrame = 0;
 function stepSprings() {
+  // Fovea Morph's per-frame spring factors, made time-based: k(f) is the factor f at 60 Hz for the time that passed.
+  const now = performance.now(), dt = clamp((now - (lastFrame || now)) / 1000, 0.001, 0.12), k = (f) => 1 - Math.pow(1 - f, dt * 60);
+  lastFrame = now;
   let active = false;
   if (State.camTargetGoal) {
     const d = [0, 1, 2].map((i) => State.camTargetGoal[i] - State.camTarget[i]);
-    if (Math.hypot(d[0], d[1], d[2]) > 0.4) { for (let i = 0; i < 3; i++) State.camTarget[i] += d[i] * 0.2; } else { State.camTarget = State.camTargetGoal.slice(); State.camTargetGoal = null; syncSubstrate(); }
+    if (Math.hypot(d[0], d[1], d[2]) > 0.4) { for (let i = 0; i < 3; i++) State.camTarget[i] += d[i] * k(0.2); } else { State.camTarget = State.camTargetGoal.slice(); State.camTargetGoal = null; syncSubstrate(); }
     active = true;
   }
-  if (State.camDistGoal !== null) { const dd = State.camDistGoal - State.camDist; if (Math.abs(dd) > 1) State.camDist += dd * 0.18; else { State.camDist = State.camDistGoal; State.camDistGoal = null; } active = true; }
+  if (State.camDistGoal !== null) { const dd = State.camDistGoal - State.camDist; if (Math.abs(dd) > 1) State.camDist += dd * k(0.18); else { State.camDist = State.camDistGoal; State.camDistGoal = null; } active = true; }
   if (State.camTargetYaw !== null) {
     const dyaw = wrapAngleRad(State.camTargetYaw - State.camYaw);
-    if (Math.abs(dyaw) > 0.004) State.camYaw += dyaw * 0.2; else { State.camYaw = State.camTargetYaw; State.camTargetYaw = null; syncSubstrate(); }
+    if (Math.abs(dyaw) > 0.004) State.camYaw += dyaw * k(0.2); else { State.camYaw = State.camTargetYaw; State.camTargetYaw = null; syncSubstrate(); }
     active = true;
   }
   if (!State.isDragging && State.camTargetYaw === null && (Math.abs(State.yawVel) > 0.0004 || Math.abs(State.pitchVel) > 0.0004)) {
-    State.camYaw += State.yawVel; State.camPitch = clamp(State.camPitch + State.pitchVel, 0.14, 1.45);    // flywheel coasting
-    State.yawVel *= 0.89; State.pitchVel *= 0.84;
+    State.camYaw += State.yawVel * dt * 60; State.camPitch = clamp(State.camPitch + State.pitchVel * dt * 60, 0.14, 1.45);    // flywheel coasting
+    State.yawVel *= 1 - k(0.11); State.pitchVel *= 1 - k(0.16);
     if (Math.abs(State.yawVel) <= 0.0004) State.yawVel = 0;
     if (Math.abs(State.pitchVel) <= 0.0004) State.pitchVel = 0;
     Acoustic.wheelBearing(State.yawVel * 0.6, 0); active = true;
   }
   for (const v of vis.values()) {
     const dp = v.pos.distanceTo(v.tpos), dq = 1 - Math.abs(v.quat.dot(v.tquat));
-    if (dp > 0.05 || dq > 1e-5) { v.pos.lerp(v.tpos, 0.26); v.quat.slerp(v.tquat, 0.26); active = true; } else { v.pos.copy(v.tpos); v.quat.copy(v.tquat); }
+    if (dp > 0.05 || dq > 1e-5) { v.pos.lerp(v.tpos, k(0.26)); v.quat.slerp(v.tquat, k(0.26)); active = true; } else { v.pos.copy(v.tpos); v.quat.copy(v.tquat); }
     v.mesh.position.copy(v.pos); v.mesh.quaternion.copy(v.quat);
-    if (v.shake > 0.02) { v.mesh.position.x += Math.sin(v.shake * 40) * 3.2 * v.shake; v.shake *= 0.86; active = true; } else v.shake = 0;
+    if (v.shake > 0.02) { v.mesh.position.x += Math.sin(now * 0.06) * 3.2 * v.shake; v.shake *= 1 - k(0.14); active = true; } else v.shake = 0;
   }
-  if (sparkLife > 0) { sparkLife -= 0.035; sparks.material.opacity = clamp(sparkLife, 0, 1); sparks.material.size = 6 + 10 * (1 - sparkLife); if (sparkLife <= 0) sparks.visible = false; active = true; }
+  if (sparkLife > 0) { sparkLife -= dt * 2.1; sparks.material.opacity = clamp(sparkLife, 0, 1); sparks.material.size = 6 + 10 * (1 - sparkLife); if (sparkLife <= 0) sparks.visible = false; active = true; }
   return active;
 }
 function loop() {
@@ -745,7 +749,7 @@ function loop() {
   }
   renderer.render(scene, camera);
   if (active || dirty || (tagEl.style.opacity !== "0" && tagUntil < 1e12)) raf = requestAnimationFrame(loop);
-  else waiters.splice(0).forEach((f) => f());
+  else { lastFrame = 0; waiters.splice(0).forEach((f) => f()); }
 }
 
 // =========================================================================

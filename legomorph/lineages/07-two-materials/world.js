@@ -135,7 +135,9 @@ export class World {
       rows.push({ action: spec.probe[0], situation: spec.situation, material: res.material, ok: res.ok, outcome: say(res), measure: spec.measure ? spec.measure.map(path => `${path} ${dig(before, path)} -> ${dig(after, path)}`).join('; ') : '' });
     }
     const names = this.materials.map(m => m.name), lines = [`| hand action | situation | ${names.join(' | ')} |`, `| --- | --- | ${names.map(() => '---').join(' | ')} |`];
-    for (const r of rows) lines.push(`| ${r.action} | ${r.situation} | ${names.map(n => n === r.material ? `${r.ok ? 'accepted' : 'REFUSED'}: ${r.outcome}${r.measure ? ' [' + r.measure + ']' : ''}` : '').join(' | ')} |`);
+    const merged = new Map();
+    for (const r of rows) { const key = r.action + '|' + r.situation; if (!merged.has(key)) merged.set(key, { action: r.action, situation: r.situation, cells: {} }); merged.get(key).cells[r.material] = `${r.ok ? 'accepted' : 'REFUSED'}: ${r.outcome}${r.measure ? ' [' + r.measure + ']' : ''}`; }
+    for (const g of merged.values()) lines.push(`| ${g.action} | ${g.situation} | ${names.map(n => g.cells[n] || '').join(' | ')} |`);
     return { rows, markdown: lines.join('\n') };
   }
 }

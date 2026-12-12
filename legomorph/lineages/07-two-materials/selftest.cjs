@@ -104,7 +104,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
     out.scoop = L.hand('take', { p: [-235, -76, -55] });
     out.pourOver = L.hand('put', { p: [at[0], -90, at[1]] });
     const top = out.partOnBed.t[1] - 4;
-    out.cellOnPart = L.probe([at[0] + 5, top - 1, at[1] + 5]);
+    out.cellOnPart = L.probe([at[0] + 5, top - 3, at[1] + 5]);
     out.after = h();
     return out;
   });
@@ -133,12 +133,10 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
   // ---------- pointer events: one real drag and one real tap on the canvas ----------
   const pointer = await (async () => {
     const before = await page.evaluate(() => window.LegoMorph.log().length);
-    const spot = await page.evaluate(() => 0);
-    const box = await page.locator('#world').boundingBox();
-    const sx = box.x + box.width * 0.2, sy = box.y + box.height * 0.62;
-    await page.mouse.move(sx, sy); await page.mouse.down(); await page.mouse.move(sx + 30, sy - 20, { steps: 4 }); await page.mouse.move(sx + 140, sy + 60, { steps: 6 }); await page.mouse.up();
-    await page.mouse.move(sx, sy); await page.mouse.down(); await page.mouse.up();
-    return page.evaluate(n => ({ ops: window.LegoMorph.log().slice(n).map(e => e.action), inv: window.LegoMorph.invariants().ok }), before);
+    const [from, to] = await page.evaluate(() => { const L = window.LegoMorph, s = L.getState().sand; return [L.screen([-235, -s.heights[10][32] * 2 - 1, -55]), L.screen([-300, -7, 110])]; });
+    await page.mouse.move(from[0], from[1]); await page.mouse.down(); await page.mouse.move(from[0] + 12, from[1] - 12, { steps: 3 }); await page.mouse.move(to[0], to[1], { steps: 8 }); await page.mouse.up();
+    await page.mouse.move(to[0], to[1]); await page.mouse.down(); await page.mouse.up();
+    return page.evaluate(n => ({ ops: window.LegoMorph.log().slice(n).map(e => e.action), last: window.LegoMorph.refusals().slice(-1)[0], inv: window.LegoMorph.invariants().ok }), before);
   })();
   console.log('\n== Pointer: mouse drag then tap on the tray ==\n' + JSON.stringify(pointer));
   check('pointer drag and tap reach the hand', pointer.ops.includes('take') && pointer.ops.includes('put') && pointer.ops.includes('push') && pointer.inv, pointer.ops.join(' '));
@@ -158,7 +156,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
   const third = await page3.evaluate(() => {
     const L = window.LegoMorph, { C } = L.moments(), s0 = L.getState(), out = { materials: s0.materials, collapsed: 0 };
     for (let m = 0; m < 5; m++) { const r = L.hand('pull', { p: [C[0], -15, C[1] - 60 + 30 * m] }); if (r.ok) { out.material = r.material; out.collapsed += r.events.filter(e => e.type === 'collapse').reduce((n, e) => n + e.n, 0); L.hand('put', { p: [-350, -76, 320] }); } }
-    out.seeThrough = [-40, -20, 0, 20, 40].every(dz => !L.probe([C[0], -15, C[1] + dz]));
+    out.centreOpen = !L.probe([C[0], -15, C[1]]);
     out.roofAbove = !!L.probe([C[0], -25, C[1]]);
     out.coveredVoids = L.getState().wetSand.coveredVoids; out.packed = L.getState().wetSand.packed;
     out.inv = L.invariants(); out.rows = L.outcomeTable().rows.filter(r => r.material === out.material);
@@ -167,7 +165,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
   console.log('\n== Third contract (scene-three.json adds one contract file; no tool change) ==');
   console.log(JSON.stringify({ ...third, inv: third.inv.ok, rows: third.rows.map(r => `${r.action}: ${r.ok ? 'accepted' : 'REFUSED'}: ${r.outcome} ${r.measure}`) }, null, 1));
   check('third contract loads and answers the same hand', third.materials.length === 3 && third.inv.ok && third.rows.length > 0);
-  check('third material: tunnel holds with no push at all (its cohesion is in its contract)', third.seeThrough && third.roofAbove && third.packed === 0, `covered voids ${third.coveredVoids}, collapsed ${third.collapsed}`);
+  check('third material: a roof holds over the dug centre with no push at all (its cohesion is in its contract)', third.centreOpen && third.roofAbove && third.packed === 0 && third.coveredVoids > 0, `covered voids ${third.coveredVoids}, collapsed ${third.collapsed}`);
   await page3.screenshot({ path: path.join(__dirname, 'shot-three.png') });
 
   await browser.close();

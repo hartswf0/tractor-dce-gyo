@@ -478,6 +478,7 @@ export async function run(url, opts = {}) {
     let starterMissing = null;
     if (st0) {
       const ms = multiset(st0);
+      if ((ms['3023'] || 0) < STARTER['3023'] && ms['3023b']) { ms['3023'] = (ms['3023'] || 0) + ms['3023b']; report.notes.push('the pile supplies 3023 as 3023b (3023.dat is "~Moved to 3023b"); counted toward the starter pile'); }
       starterMissing = Object.entries(STARTER).filter(([k, n]) => (ms[k] || 0) < n).map(([k, n]) => `${k}: ${ms[k] || 0}/${n}`);
       if (st0.extraKeys.length) report.notes.push('getState() has extra keys: ' + st0.extraKeys.join(', '));
     }

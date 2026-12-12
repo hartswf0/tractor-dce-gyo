@@ -98,15 +98,17 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   if (!world || g) return;
   const hit = reach(e);
-  if (!hit || !hit.matter) return; // open ground: the view turns
+  if (!world.load && (!hit || !hit.matter)) return; // open ground and an empty hand: the view turns
   controls.enabled = false; canvas.setPointerCapture(e.pointerId);
-  g = { id: e.pointerId, x: e.clientX, y: e.clientY, p: hit.p, moved: false, hard: e.button === 2 || e.shiftKey, carrying: false };
-  g.timer = setTimeout(() => { if (g && !g.moved) { g.hard = true; answer.textContent = 'pull'; answer.className = ''; answer.style.left = g.x + 'px'; answer.style.top = g.y + 'px'; answer.style.opacity = 1; } }, 380);
+  g = { id: e.pointerId, x: e.clientX, y: e.clientY, t0: e.timeStamp, p: hit && hit.p, moved: false, hard: e.button === 2 || e.shiftKey, carrying: !!world.load };
+  if (g.carrying) { g.moved = true; if (hit) world.hand('carry', { p: hit.p }); return; }
+  g.timer = setTimeout(() => { if (g && !g.moved) { answer.textContent = 'pull'; answer.className = ''; answer.style.left = g.x + 'px'; answer.style.top = g.y + 'px'; answer.style.opacity = 1; } }, 420);
 });
 canvas.addEventListener('pointermove', e => {
   if (!g || e.pointerId !== g.id) return;
   if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) > 8) {
     g.moved = true; clearTimeout(g.timer);
+    if (e.timeStamp - g.t0 > 420) g.hard = true; // held still first: the hand pulls
     let res = world.hand(g.hard ? 'pull' : 'take', { p: g.p });
     if (!res.ok && !g.hard) { const harder = world.hand('pull', { p: g.p }); if (harder.ok) res = harder; }
     show(res, e); g.carrying = res.ok && !!world.load;
@@ -145,5 +147,6 @@ window.LegoMorph = {
     const twin = world.fresh().replay(world.entries);
     return { ok: JSON.stringify(twin.getState()) === JSON.stringify(world.getState()), operations: world.entries.length };
   },
+  screen(p) { const v = frame.localToWorld(new THREE.Vector3(...p)).project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
   view(position, target) { camera.position.set(...position); controls.target.set(...target); controls.update(); renderer.render(scene, camera); },
 };

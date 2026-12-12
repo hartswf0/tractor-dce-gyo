@@ -4,5 +4,9 @@
  },
  "06-clay-to-brick": {
   "report": "A clay mug with a handle overhang, a grip hole and a cavity becomes 249 bricks from a 598-part pile, in one bonded structure with 1,158 bonds. 2,800 of 2,820 wanted cells are built; volume match 1.017, overlap (IoU) 0.923. 42 cells are reported as loss: 20 with no bond path, 22 too thin. The morph is real pick and press operations, so the invariants hold at every one of the 250 steps. When the pile runs out, nothing is spawned. Bricks cannot yet be handled by pointer."
+ },
+ "checker": {
+  "status": "proven on fixtures",
+  "summary": "- Written from the LDraw geometry files without reading any lineage.\n- Passes an honest fixture (25 of 25 checks) and catches all six planted faults: overlap, false bond, floating part, lost part, wrong export pose, refusal without a reason.\n- Geometry oracle gives the expected studs and sockets for all ten starter parts (for example `3001`: 8 studs, 8 sockets; `3068b`: 0 studs, 4 sockets).\n- Against `nabugo-ports.json`, 283 of 300 sampled parts agree (94.3%). The registry files Duplo studs as ordinary studs in 15 parts.\n- `3023` is in neither registry; only `3023b` exists. Registry boxes are oversized for 122 of 1,000 sampled parts.\n- Blind spots: volume is a bounding box, so slope overlaps are inconclusive; sockets follow one lattice rule; no pins, clips or side studs; no concurrency test."
  }
 }
