@@ -470,7 +470,7 @@ function slot(f, i) { // the i-th place of a family: rows go outward, and each r
 function layFamilies() { // around the centre on a wide screen; above and below it on a tall one
   const n = fams.length, tall = camera.aspect < 0.8, top = Math.ceil(n / 2);
   fams.forEach((f, i) => {
-    if (tall) { const up = i < top, m = up ? top : n - top, j = up ? i : i - top; f.width = 0.4; f.angle = (up ? 1 : -1) * (Math.PI / 2 + (j - (m - 1) / 2) * 0.46); }
+    if (tall) { const up = i < top, m = up ? top : n - top, j = up ? i : i - top; f.width = 0.4; f.angle = (up ? 1 : -1) * (Math.PI / 2 + (j - (m - 1) / 2) * 0.5); }
     else { f.width = Math.min(0.8, 5 / n); f.angle = i * 2 * Math.PI / n; }
     for (const ic of f.icons.values()) ic.goal = slot(f, ic.place);
   });
@@ -490,7 +490,7 @@ function makeLabel(f) {
   c.width = W; c.height = rows.reduce((h, r) => h + r[3], 14);
   x.textAlign = 'center'; x.fillStyle = '#26231d';
   let y = 0; for (const [t, font, alpha, h] of rows) { y += h; x.font = font; x.globalAlpha = alpha; x.fillText(t, W / 2, y - 8); }
-  f.labelSize = SMALL ? [88, 88 * c.height / W] : [205, 205 * c.height / W];
+  f.labelSize = SMALL ? [78, 78 * c.height / W] : [205, 205 * c.height / W];
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   // the name is written flat on the table, along the ring, like the words around the rim of a plate
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));

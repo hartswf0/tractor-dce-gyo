@@ -365,6 +365,7 @@ ${buildRows}
 </ul>
 
 <h2>What was set aside</h2>
+<p>The instruction for this work, in Scion form, is <code>legomorph/SCION-FIELD.md</code>. It replaces the first-round instruction. </p>
 <p>The seven first-round lineages stay in <code>legomorph/lineages/</code> with a note. Four finished (bond graph, clutch and load, ports from names, clay to brick); three were stopped. All but one used box stand-ins for a handful of parts. The first-round page is kept as <code>legomorph/swarm-round-1.html</code>.</p>
 
 <h2>Next</h2>
