@@ -22,7 +22,7 @@ async function images() {
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   const out = {};
-  for (const [name, w] of [['technic-hole', 760], ['headlight-back', 760], ['tube-interior', 760], ['jumper-centre', 760], ['field', 1500], ['field-moved', 1500], ['marks', 760], ['sand-press', 690], ['sand-slump', 690], ['sand-fired', 690], ['island-field', 1500], ['island-places', 1500], ['island-layers', 1500], ['island-phone', 520], ['castle-in-field', 1500]]) {
+  for (const [name, w] of [['technic-hole', 760], ['headlight-back', 760], ['tube-interior', 760], ['jumper-centre', 760], ['field', 1500], ['field-moved', 1500], ['marks', 760], ['sand-press', 690], ['sand-slump', 690], ['sand-fired', 690], ['island-field', 1500], ['island-places', 1500], ['island-joins', 1500], ['island-layers', 1500], ['island-phone', 520], ['castle-in-field', 1500]]) {
     const b64 = fs.readFileSync(path.join(here, 'figures', name + '.png')).toString('base64');
     const page = await browser.newPage({ viewport: { width: w, height: 800 }, deviceScaleFactor: 1 });
     await page.setContent(`<body style="margin:0"><img id="i" style="width:${w}px;display:block" src="data:image/png;base64,${b64}"></body>`);
@@ -41,6 +41,23 @@ const share = (a, b) => (100 * a / b).toFixed(1) + '%';
 const CB = J('results/check-builds.json'), CK = J('results/check-kits.json');
 const BI = J('results/check-beacon.json').builds[0];
 const P = J('results/play-island.json'); // what the pointer test and the timing runs on the island returned
+// ---------- the count that a limit leaves
+const LAD = J('results/ladder.json');     // random library parts lowered onto the island and onto one brick (ladder.mjs)
+const JOIN = J('results/join-island.json'); // the pointer play that joins the builds of the island
+const lgBags = (kinds, k = 300) => { let v = 0; for (let i = 1; i <= k; i++) v += Math.log10((kinds - 1 + i) / i); return v; }; // log10 of the count of bags of k parts from this many kinds, a kind as often as wanted
+const sci = (lg, d = 3) => `${(10 ** (lg - Math.floor(lg))).toFixed(d)} × 10<sup>${Math.floor(lg)}</sup>`;
+const TWO = (() => { // two 2 x 4 bricks: the held poses that the search found with only 'up' free, as places (holds-3001-3001.json)
+  const out = [];
+  for (const h of J('results/holds-3001-3001.json').holds) {
+    if (h.free.join() !== '+y') continue;
+    if (!out.some((c) => c.r === h.r && c.t.every((v, i) => Math.abs(v - h.t[i]) <= 2))) out.push(h);
+  }
+  const turns = [...new Set(out.map((h) => h.r))].map((r) => out.filter((h) => h.r === r).length).sort((x, y) => x - y);
+  return { all: out.length, along: turns[0], across: turns[1] };
+})();
+const lad = LAD.island, one = LAD.oneBrick;
+const askedAll = LAD.rows.reduce((a, r) => a + (r.islandAsked ?? 0), 0), heldAll = LAD.rows.reduce((a, r) => a + (r.island ?? 0), 0);
+const J0 = JOIN.rows[0], JP = JOIN.rows.filter((r) => r.by === 'pointer' && r.after < r.buildsBefore), JR = JOIN.rows.find((r) => !r.reached && r.joins), JN = JOIN.rows.filter((r) => r.joins === 0);
 const ISL = Object.fromEntries(J('results/check-islands.json').builds.map((b) => [b.build, b]));
 const GROUPS = [
   ['Real sets', 'kits/ · 18 sets drawn by people', CK.builds],
@@ -188,8 +205,43 @@ code{font:13.5px ui-monospace,Menlo,monospace;background:color-mix(in srgb,var(-
 <main>
 <h1>Lego Morph: the part is the rule</h1>
 <p class="lede">Second start. Nothing here is built on the tables that were already in the repository. The only input is the shape inside each LDraw file.</p>
-<p><b>Newest:</b> <a href="#island">the island</a>. The field opens on the Beacon Island. ${P.opened.held} of its 305 parts are held by contact alone, in ${P.builds.length} builds. A part in the hand shows each place that would hold it. The Post Island, read under the same rules, is whole: ${ISL['Post-Island'].held} of ${ISL['Post-Island'].read} parts held.</p>
+<p><b>Newest:</b> <a href="#count">count what a limit leaves</a>. The count of sets of 300 parts was made again from measurement. ${pct(lad.share)} of random library parts have a place on the island, so the material does not make the bag small: it gives each step a count. A part in the hand now shows two counts, the places that hold it and the places that join two builds.</p>
+<p><b>Before that:</b> <a href="#island">the island</a>. The field opens on the Beacon Island. ${P.opened.held} of its 305 parts are held by contact alone, in ${P.builds.length} builds. A part in the hand shows each place that would hold it. The Post Island, read under the same rules, is whole: ${ISL['Post-Island'].held} of ${ISL['Post-Island'].read} parts held.</p>
 <p class="stamp">Page generated ${stamp} from the result files in <code>legomorph/solid/results/</code>.${done ? '' : ` The library run is still going: ${n(C.filesDone)} of ${n(C.filesInLibrary)} files so far, taken in random order.`}</p>
+
+<h2 id="count">The bigger idea: count what a limit leaves</h2>
+<p>Your thread asks how many sets of 300 parts there are, and then how rules make that number small. Its first number is right. It was computed again here: ${sci(lgBags(17395))} bags of 300 parts from 17,395 kinds. Its later numbers are not measured. Each one stands on an input that the thread assumed: 2,500 moulds in use, 85 lots, a palette of 450, 1,000 idioms, 6 chunks. The field has a law that can measure, so the ladder was made again from measurement.</p>
+<div class="tiles">
+<div class="tile"><b>${sci(lgBags(17395), 2)}</b><span>bags of 300 parts, no limit</span></div>
+<div class="tile"><b>${n(LAD.measuredLibrary)}</b><span>kinds of part on the rim, each a measured solid</span></div>
+<div class="tile"><b>${J0.places}</b><span>places on the island that hold the one part in the hand</span></div>
+<div class="tile"><b>${J0.joins}</b><span>of those places join two builds</span></div>
+<div class="tile"><b>1</b><span>place where the hand lets go</span></div>
+</div>
+<div class="tablewrap"><table><thead><tr><th>The limit</th><th>What it leaves</th><th>How the number is known</th></tr></thead><tbody>
+<tr><td>None. A bag of 300 parts from the 17,395 kinds of the official library.</td><td>${sci(lgBags(17395))} bags</td><td>Arithmetic. The same as the thread.</td></tr>
+<tr><td>None. The same bag from the ${n(LAD.measuredLibrary)} kinds that were made solid here.</td><td>${sci(lgBags(LAD.measuredLibrary))} bags</td><td>Arithmetic.</td></tr>
+<tr><td><b>The material, on the bag.</b> A kind stays if contact holds it at some place on the island.</td><td>${pct(lad.share)} of the kinds stay (${lad.withAPlace} of ${lad.read}; the range for the library is ${pct(lad.share - 1.96 * Math.sqrt(lad.share * (1 - lad.share) / lad.read), 0)} to ${pct(lad.share + 1.96 * Math.sqrt(lad.share * (1 - lad.share) / lad.read), 0)}): ${sci(lgBags(Math.round(LAD.measuredLibrary * lad.share)))} bags</td><td>Measured. ${LAD.sampled} parts were drawn at random from the library and lowered onto the island at each place. The thread's guess for this step was 10<sup>412</sup>.</td></tr>
+<tr><td><b>The material, on a place.</b> A place stays if contact holds the part there.</td><td>${pct(heldAll / askedAll)} of the places asked (${n(heldAll)} of ${n(askedAll)})</td><td>Measured, same run.</td></tr>
+<tr><td><b>One world.</b> One part from the whole library is added to the island.</td><td>${(LAD.waysToAddOnePartToTheIsland.estimate / 1e6).toFixed(1)} million ways (from ${(LAD.waysToAddOnePartToTheIsland.low / 1e6).toFixed(1)} to ${(LAD.waysToAddOnePartToTheIsland.high / 1e6).toFixed(1)} million)</td><td>Measured: ${n(LAD.measuredLibrary)} kinds × ${lad.meanPlaces.toFixed(0)} places for a part on average. Half the parts have ${lad.median} places or fewer. On one 2 x 4 brick a part has ${one.meanPlaces.toFixed(0)} places on average, and ${pct(one.share)} of the parts have one.</td></tr>
+<tr><td><b>One bag.</b> The part in the hand is a 2 x 4 brick.</td><td>${J0.places} places</td><td>Measured in the field with a pointer.</td></tr>
+<tr><td><b>One question.</b> The brick must join two builds.</td><td>${J0.joins} places</td><td>Measured in the field with a pointer.</td></tr>
+<tr><td><b>One hand.</b></td><td>1 place</td><td>The builder lets go.</td></tr>
+</tbody></table></div>
+<p class="note">A check on the law. For two 2 x 4 bricks, the search finds ${TWO.all} places where one is held on top of the other: ${TWO.along} with the bricks in line and ${TWO.across} with the bricks crossed. This is the count that stud arithmetic gives for two such bricks (7 × 3 in line, 5 × 5 crossed). When a half turn of the pair is not counted twice, it is the 24 of the literature. The law has no word for a stud.</p>
+<h3>What the numbers say</h3>
+<ul>
+<li><b>The material does not make the bag small.</b> ${pct(lad.share)} of the parts drawn at random have a place on the island. Contact is not a filter on parts. Contact is the thing that changes a bag into a count of places.</li>
+<li><b>The large cuts are choices.</b> One world, one bag, one question. Each cut on this ladder after the material is a thing that a builder chooses, not a rule that an author wrote.</li>
+<li><b>A count of builds is larger than a count of bags.</b> One bag can be built in many ways: six 2 x 4 bricks are one bag and 915,103,765 builds. So rules do not make 10<sup>658</sup> small. They give each step of a build a count small enough to see: ${J0.places}, then ${J0.joins}, then 1.</li>
+<li><b>Each cut is made by a hand on a thing, and the count that is left is written at the thing.</b> The rim holds the large number: the whole library, in six piles. The centre holds the small number: dots on the island. This is the work of the fovea, and it was there in the first Fovea Morph. The count is the new thing.</li>
+</ul>
+<h3>The second number: join</h3>
+<p>The Post Island counts two things: the towns that fit, and the towns that deliver. The field now counts two things from contact alone. A white dot is a place that holds the part in the hand. A yellow dot is a place where the part would hold two builds together. The island opens as ${P.builds.length} builds that do not hold each other, and the card says so. Let go on a yellow dot, the card says that two builds are now one and how many are left.</p>
+${img['island-joins'] ? `<figure class="card"><img alt="The island with a brick held over it by the pointer. White dots lie at each place that would hold the brick. A few yellow dots lie at the seams between the builds of the island." src="${img['island-joins']}"><figcaption>A 2 x 4 brick in the hand. White dots: the ${J0.places} places that hold it. Yellow dots: the ${J0.joins} of them that join two builds.</figcaption></figure>` : ''}
+<p>This was played with a real pointer, with drawing off. ${JP.map((r) => `A 2 x 4 ${r.part === '3001' ? 'brick' : 'plate'} had ${r.places} places, and ${r.joins} of them joined two builds; let go on one, it left ${r.after} builds.`).join(' ')} ${JR ? `With ${JR.buildsBefore} builds left, a 2 x 4 ${JR.part === '3001' ? 'brick' : 'plate'} has ${JR.places} places, and ${JR.joins} of them join two builds. From the side where the field opens, these lie behind a tall part of the island, and the test's pointer did not reach them. ${JR.by === 'interface' && JR.after < JR.buildsBefore ? `Put on one of them by a call on the interface, the part was ${JR.putSaid} and left ${JR.after} builds.` : 'If a part holds there was not shown.'}` : ''} ${JN.length ? `With ${JN[0].buildsBefore} builds left (${JOIN.buildsAtEnd.join(', ')} parts), ${JN.map((r) => `a 2 x 4 ${r.part === '3001' ? 'brick' : 'plate'} has ${r.places} places`).join(' and ')}, and none of them joins two builds. So these two parts, in the turn they have in the hand, do not make the island one build. A longer part and another turn were not tried.` : ''} The count of joins goes down as the builds are joined: ${JOIN.rows.map((r) => r.joins).join(', ')}.</p>
+<p>The Post Island's counts come from a grammar that was written for its one bag of 32 designs: 95,126,814,720 towns, then 138,240 that fit, then 92,160 that deliver, then 9,216 with the centre pinned. These four numbers were read from the Post Island page and were not measured again here. The field's counts come from the solids, so they are there for any part of the library, and they are smaller in reach: one step, not a whole town.</p>
+<p class="note">Limits of these numbers. The sample is ${LAD.sampled} parts; ${LAD.tooBig} of them were too large to make solid in the time and were left out, so the sample has no very large part. A part is lowered from above only, at places 10 LDU apart, in the four upright turns. "Held" means blocked on four sides, so a part that is wedged between two walls counts. The library names a printed part as its own kind, and so does the sample. In the field, the dots lie 20 LDU apart in the one turn that the part has in the hand, so each count in the hand is a floor. No count of whole builds of 300 parts was made.</p>
 
 <h2>What changed</h2>
 <p>The first round wrote a rule sheet by hand (ports, verbs, invariants), laid it over the stud and tube tables the repository already had, and drew ten parts as boxes. That was more of what was already there. It is set aside.</p>
@@ -320,7 +372,7 @@ ${[['Post-Island', 'Post Island'], ['Beacon-Island', 'Beacon Island'], ['Odyssey
 <tr><td>Undo and redo buttons. A line of time at the rim (Fovea).</td><td>Each change puts one stud on the ring. A tap on a stud puts the field back to that moment. The later studs stay until the next change.</td></tr>
 <tr><td>An Orbit button. Four grips on the wheel (Fovea).</td><td>Drag the ring to turn the island. A tap on the ring brings that side to the front. The ring has four grips.</td></tr>
 <tr><td>A press shows how many parts a lift would take.</td><td>On a press, the card says how many parts stand on the part and would come with it.</td></tr>
-<tr><td>Each lot shows the count of towns that a choice leaves (Post Island).</td><td>Each place in the centre that would hold the part in the hand gets a dot, and the card counts them.</td></tr>
+<tr><td>Each lot shows the count of towns that a choice leaves (Post Island).</td><td>Each place in the centre that would hold the part in the hand gets a dot, and the card counts them. A place that would join two builds gets a yellow dot, and the card counts those too.</td></tr>
 <tr><td>Trade and morph: a part is changed for another in the same seat.</td><td>Not taken. No part can go into a seat that is full: that is the first rule. Lift the first part to the rim, where it keeps its seat, and put the other in.</td></tr>
 </tbody></table></div>
 <figure class="card"><img alt="The same island drawn open in layers: the roof, the walls and the floors of the cottage and the rings of the lighthouse float one above the other." src="${img['island-layers']}"><figcaption>Layers. The wedge was let go on the water. Each level of each build is drawn apart, and no part has moved. A press on a part closes the layers, so that the part is taken at its true place.</figcaption></figure>
@@ -416,6 +468,9 @@ ${buildRows}
 
 <h2>What is wrong or missing</h2>
 <ul>
+<li><b>The island was not made one build.</b> Four parts took it from ${JOIN.buildsAtStart.length} builds to ${JOIN.buildsAtEnd.length}. For the builds that are left, a 2 x 4 brick or plate has no place that joins two of them. A longer part, another turn, and a hold from the side were not tried.</li>
+<li><b>A dot can lie behind a tall part.</b> A place that holds or joins is drawn where it is. From one side some dots are hidden, and the pointer cannot reach them until the island is turned. The card gives the count, but does not say how many are hidden.</li>
+<li><b>The counts are for one step.</b> The field counts the places for the one part in the hand. It does not count whole builds, and it does not look two parts ahead.</li>
 <li><b>No give.</b> Clips, snap lips, and friction-only holds need plastic that yields by a fraction of an LDU. The rules are rigid, so these read as "not held".</li>
 <li><b>Coarse balance.</b> A loose part tips over when its centre is past the box around its support. Builds are not tested for balance, and nothing slides.</li>
 <li><b>The one file holds ${packCount} parts.</b> The one-file field carries ${packCount} part files, and its rim shows those. The whole library is on the rim only when the field is served from the repository.</li>

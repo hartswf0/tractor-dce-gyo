@@ -14,6 +14,7 @@ The standard is the truth of the material. A claim about a hold is true only if 
 → [Measures] → ◻ THE WHOLE LIBRARY
 → [Maintains] → ◻ ONE FIELD WITH NO MENU
 → [Opens On] → ◻ A WORLD THAT A PERSON WANTS TO CHANGE
+→ [Counts] → ◻ WHAT EACH LIMIT LEAVES
 → [Admits] → ◻ MATERIALS AND TOOLS ONLY THROUGH THE RULES
 → [Exchanges With] → ◻ THE OTHER BUILDERS AND THE STUDIOS
 → [Tests Against] → ◻ REAL SETS AND A CRITIC WHO DID NOT BUILD
@@ -84,6 +85,24 @@ The real sets are the measure. Run every check on them first. The share of real-
 - What a choice leaves is shown, and it is counted by the rules. While one part is in the hand over a build, each place on that build where contact would hold the part gets a dot, and the card gives the count. Say which places were asked, so that the count is not read as all places.
 - Feel is measured. Throw a part from the rim onto each reachable plate with no rest, and count how many are held. Report the count before and after a change.
 
+3A. COUNT WHAT A LIMIT LEAVES
+
+◻ LIMIT
+→ [Is One Of] → ◻ THE MATERIAL, ONE WORLD, ONE BAG, ONE QUESTION, ONE HAND
+→ [Is Made By] → ◻ A HAND ON A THING
+→ [Leaves] → ◻ A COUNT, WRITTEN AT THE THING
+
+The count of bags of 300 parts is near 10 to the power 658. That number has no use until limits cut it. The work of the field is to show the count that each limit leaves, at each scale: the library on the rim, the places in the centre, the one place under the hand.
+
+- Measure a cut. Do not assume it. A number that stands on an input nobody measured (moulds in use, idioms, chunks) is a guess, and the page calls it a guess.
+- The material does not make the bag small. Most parts of the library have a place on the island. Contact changes a bag into a count of places. Say this where a reader could think that the rules are a filter on parts.
+- The large cuts are the builder's choices: one world, one bag, one question. Do not write a grammar to make a cut that a choice makes.
+- A count of builds is larger than a count of bags. Do not say that rules make the number of sets small. Say what count a step has.
+- The field has two counts in the hand, both from contact. Hold: the places where the part is held. Join: the places where the part would hold two builds together. Parts that hold each other are one build. The card says how many builds the centre has, before and after a part is let go.
+- Draw the two counts differently, and write both on the card. A count with no mark on the thing is a statistic. A mark with no count is a decoration.
+- Check a count against arithmetic that is known. Two 2 x 4 bricks, one on the other: 46 places. If the law gives a different number, the law or the count is wrong.
+- Give each measured number its sample, its range, and what was left out.
+
 4. MATERIALS AND TOOLS
 
 ◻ MATERIAL
@@ -135,6 +154,7 @@ A state dump is not a visual check. A screenshot is not a state check. A call on
 - A test that the test bench cannot make: say so, and say what was tested instead.
 - A table by another name: a list of part numbers in the code that changes what the rules say. The order in which places are asked can use the module of the system (10 LDU). The answer at a place comes from contact alone.
 - A faster question with a different answer: when a rule is made faster, run the old and the new on the same cases and report how many differ. The number must be 0.
+- A ladder of guesses: a row of large numbers that get smaller, where each step is an assumed input. Each step on the page says measured, arithmetic, read from another page, or guessed.
 - A test that aims badly: before a pointer step is called a fault of the page, ask the page what the pointer takes at that point (`at`, `see`).
 
 9. MAKE PROGRESS AND STOPPING HONEST
@@ -145,13 +165,13 @@ Deliver:
 
 - The field as one file (`legomorph/solid/legomorph-bench.html`) and as a page served from the repository (`legomorph/solid/index.html`).
 - The census records, the families, and the marks.
-- The checks: `test-sand.mjs`, `test-drop.mjs`, `compare-ports.mjs`, `check-builds.mjs` (on the real sets, the other builders' builds, and the Beacon Island).
+- The checks: `test-sand.mjs`, `test-drop.mjs`, `compare-ports.mjs`, `check-builds.mjs` (on the real sets, the other builders' builds, and the Beacon Island), `ladder.mjs` (random parts of the library lowered onto the island: the share that has a place, and how many places).
 - The limits that remain.
 
 Known limits, to work on next: the hand lowers a part from above only, so a hold on a side cannot be made by dragging; the island is not solid until some seconds after it is drawn; only one world is tuned; parts turn only in the 24 square orientations; plastic has no give, so clips read as not held; sand is a height for each column, so it has no arch; the shake of the hammer and the wheel is not physics; clay and the press mould are in the studios only.
 
 START NOW
 
-Open the field. Lift the cap off the light. Tap the stud on the ring to put it back. Take a part from the rim. Press it on the island. Read the card.
+Open the field. Lift the cap off the light. Tap the stud on the ring to put it back. Take a part from the rim. Press it on the island. Read the card. Hold a brick over the island and count the yellow dots. Let go on one. Count the builds that are left.
 
 Make every claim about the material answerable by pressing a part.

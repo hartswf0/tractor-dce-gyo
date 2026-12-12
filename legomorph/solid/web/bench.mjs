@@ -364,8 +364,21 @@ const fx = new THREE.Group(); world.add(fx);
 const PLACES_MAX = 3000;
 const placeDots = new THREE.InstancedMesh(new THREE.CylinderGeometry(4.2, 4.2, 1.2, 18), new THREE.MeshBasicMaterial({ color: 0xffffff }), PLACES_MAX);
 const placeRims = new THREE.InstancedMesh(new THREE.CylinderGeometry(5.6, 5.6, 0.8, 18), new THREE.MeshBasicMaterial({ color: 0x0a3340 }), PLACES_MAX); // a dark edge, so a dot shows on any colour
-for (const m of [placeDots, placeRims]) { m.count = 0; m.frustumCulled = false; world.add(m); }
-const noPlaces = () => { placeDots.count = placeRims.count = 0; };
+// A place where the part would be gripped by parts of two builds joins those builds into one. Its dot is yellow.
+const joinDots = new THREE.InstancedMesh(new THREE.CylinderGeometry(4.6, 4.6, 1.6, 18), new THREE.MeshBasicMaterial({ color: 0xf5c400 }), PLACES_MAX);
+for (const m of [placeDots, placeRims, joinDots]) { m.count = 0; m.frustumCulled = false; world.add(m); }
+const noPlaces = () => { placeDots.count = placeRims.count = joinDots.count = 0; };
+function buildLabels(skip) { // for each part, the number of the build it is in: parts that grip each other are one build
+  const edges = grips(), label = new Map(); let n = 0;
+  for (const p of parts) {
+    if (label.has(p.uid) || p.kind.sand || skip?.has(p.uid)) continue;
+    const stack = [p.uid]; label.set(p.uid, n);
+    while (stack.length) for (const u of edges.get(stack.pop())) if (!label.has(u) && !skip?.has(u)) { label.set(u, n); stack.push(u); }
+    n++;
+  }
+  return { label, n };
+}
+const buildCount = () => buildLabels().n;
 
 // Until the builder moves the camera, it stands far enough back for the whole pile to fit the screen's width.
 // Until the builder moves the camera, the centre fills most of the short side of the screen and the rim takes the rest.
@@ -1279,6 +1292,14 @@ function holdsAt(ti, tk) { // the height at which the part is held at this place
   for (const d of [0, 1, 4, 5]) { const u = DIRV[d]; if (!hitsAny(hand.members, [ti + u[0] * STEP, tj, tk + u[2] * STEP], hand.skip)) { hand.not.add(key); return null; } }
   return tj;
 }
+function joinsAt(t) { // would the part, at this place, be gripped by parts of two builds, or grip them
+  const p = { grid: hand.lead.grid, t }, pl = hand.places, found = new Set();
+  for (const q of parts) {
+    if (hand.skip.has(q.uid) || q.kind.sand || !pl.label.has(q.uid) || found.has(pl.label.get(q.uid)) || !xzNear(p.grid, p.t, q.grid, q.t)) continue;
+    if (gripPair(p, q) || gripPair(q, p)) { found.add(pl.label.get(q.uid)); if (found.size > 1) return true; }
+  }
+  return false;
+}
 function startPlaces() {
   // every part that is in the centre at full size is asked about, not only the build under the hand: builds that
   // lie side by side look like one thing, and a person does not see where one ends
@@ -1288,7 +1309,8 @@ function startPlaces() {
   const g = hand.lead.grid, t = hand.pose.t, P = 2 * MODULE, list = [];
   for (let x = t[0] + P * Math.ceil((x0 - g.hi[0] - t[0]) / P); x + g.lo[0] <= x1; x += P) for (let z = t[2] + P * Math.ceil((z0 - g.hi[2] - t[2]) / P); z + g.lo[2] <= z1; z += P) list.push([(x - t[0]) ** 2 + (z - t[2]) ** 2, x, z]);
   list.sort((a, b) => a[0] - b[0]);
-  hand.places = { key, over: o, list: list.slice(0, PLACES_MAX), idx: 0, n: 0, at: [], parts: seen.size, done: false };
+  const labels = buildLabels(hand.skip);
+  hand.places = { key, over: o, list: list.slice(0, PLACES_MAX), idx: 0, n: 0, at: [], parts: seen.size, done: false, label: labels.label, builds: labels.n, joins: 0, joinAt: new Set() };
   noPlaces();
 }
 const dotAt = new THREE.Matrix4();
@@ -1305,13 +1327,18 @@ function placesStep(budgetMs) {
       pl.at.push([c[1] * H, tj * H, c[2] * H]);
       dotAt.makeTranslation(v.x, v.y, v.z); placeDots.setMatrixAt(pl.n, dotAt);
       dotAt.makeTranslation(v.x, v.y + 0.5, v.z); placeRims.setMatrixAt(pl.n++, dotAt);
+      if (joinsAt([c[1], tj, c[2]])) { pl.joinAt.add(c[1] + ',' + c[2]); dotAt.makeTranslation(v.x, v.y - 0.3, v.z); joinDots.setMatrixAt(pl.joins++, dotAt); }
     }
     if (performance.now() - t0 > budgetMs) break;
   }
   if (pl.idx >= pl.list.length) pl.done = true;
-  if (pl.n !== was || pl.done) { placeDots.count = placeRims.count = pl.n; placeDots.instanceMatrix.needsUpdate = placeRims.instanceMatrix.needsUpdate = true; handSay(); }
+  if (pl.n !== was || pl.done) { placeDots.count = placeRims.count = pl.n; joinDots.count = pl.joins; placeDots.instanceMatrix.needsUpdate = placeRims.instanceMatrix.needsUpdate = joinDots.instanceMatrix.needsUpdate = true; handSay(); }
 }
-function placesText() { const pl = hand?.places; return pl && pl.n ? ` · <b>${pl.n}</b> place${pl.n === 1 ? '' : 's'} in the centre would hold it${pl.done ? '' : ' so far…'}` : ''; }
+function placesText() {
+  const pl = hand?.places; if (!pl || !pl.n) return '';
+  const here = hand.snapped && pl.joinAt.has(hand.pose.t[0] + ',' + hand.pose.t[2]) ? ' · <b>here it joins two builds</b>' : '';
+  return here + ` · <b>${pl.n}</b> place${pl.n === 1 ? '' : 's'} in the centre would hold it${pl.joins ? `, and ${pl.joins} of them join two builds` : ''}${pl.done ? '' : ' so far…'}`;
+}
 function searchStep(budgetMs) {
   if (!hand || !hand.moved || hand.snapped) return;
   const t0 = performance.now(), late = () => performance.now() - t0 > budgetMs;
@@ -1398,7 +1425,8 @@ canvas.addEventListener('pointerdown', (ev) => {
     const c = centreOf(hit.part); hit.point = new THREE.Vector3(c[0], (hit.part.grid.lo[1] + hit.part.t[1]) * H, c[1]);
   }
   const lead = hit.part, body = carryBody(lead);
-  showMarks(lead); say.innerHTML = marksText(lead) + (body.length > 1 ? ` · ${body.length - 1} more part${body.length === 2 ? ' stands' : 's stand'} on it and would come with it` : '');
+  showMarks(lead); say.innerHTML = marksText(lead) + (body.length > 1 ? ` · ${body.length - 1} more part${body.length === 2 ? ' stands' : 's stand'} on it and would come with it` : '')
+    + (fromIcon?.fam?.count ? ` · one of <b>${fromIcon.fam.count.toLocaleString('en-US')}</b> parts of the library that hold in this way` : ''); // the count on the rim: the large number, before any limit of the centre
   hand = { fromIcon, wasHeld: !fromIcon && lead.s > 0.9 && seatOf(lead).held, lead, body, members: body.map((q) => ({ g: q.grid, d: [q.t[0] - lead.t[0], q.t[1] - lead.t[1], q.t[2] - lead.t[2]] })), skip: new Set(body.map((q) => q.uid)),
     off: [lead.t[0] * H - hit.point.x, lead.t[2] * H - hit.point.z], cache: new Map(), down1: new Map(), not: new Set(), cands: [], idx: 0, moved: false, down: [ev.clientX, ev.clientY, performance.now()], from: lead.t.slice() };
   const under = world.localToWorld(drawnOf(lead, hit.point.x, (lead.grid.hi[1] + lead.t[1]) * H, hit.point.z)).project(camera);
@@ -1434,7 +1462,8 @@ function release(ev) {
   controls.enabled = true;
   if (hand.moved && !hand.snapped && hand.target) searchStep(160); // the part is let go: the look for the nearest place that holds it is finished first
   const h = hand; hand = null; noPlaces();
-  api.places = h.places ? { count: h.places.n, asked: h.places.idx, of: h.places.list.length, done: h.places.done, buildParts: h.places.parts, at: h.places.at } : null;
+  api.places = h.places ? { count: h.places.n, joins: h.places.joins, asked: h.places.idx, of: h.places.list.length, done: h.places.done, builds: h.places.builds, at: h.places.at } : null;
+  const buildsWas = h.moved ? (h.places?.builds ?? buildLabels(h.skip).n) : 0;
   if (!h.moved) {
     const now = performance.now(), twice = lastTap && lastTap[0] === h.lead.uid && now - lastTap[1] < 420; lastTap = [h.lead.uid, now];
     if (h.fromIcon) bring(h.lead);                       // a tap on a part of a family brings it to the centre
@@ -1453,10 +1482,14 @@ function release(ev) {
   if (fell) settle();
   const s = seatOf(h.lead), build = buildOf(h.lead);
   const among = s.held && h.places && h.places.n > 1 ? ` · one of ${h.places.done ? '' : 'at least '}${h.places.n} places in the centre that hold it` : '';
-  say.innerHTML = s.text + (fell ? ' · it tipped over' : '') + (h.body.length > 1 ? ` · carried with ${h.body.length - 1} more` : '') + (build > 1 ? ` · a build of ${build} parts` : '') + among;
+  // the second number: parts that hold each other are one build. A part let go across a seam makes two builds one.
+  // wasB was counted without the part in the hand. If the count is now less, the part holds builds together.
+  const nowB = buildCount(), wasB = buildsWas, made = wasB - nowB + 1;
+  const joined = s.held && nowB < wasB ? ` · <b>${made === 2 ? 'two' : made} builds are now one</b> · ${nowB} build${nowB === 1 ? ' is' : 's are'} left in the field` : '';
+  say.innerHTML = s.text + (fell ? ' · it tipped over' : '') + (h.body.length > 1 ? ` · carried with ${h.body.length - 1} more` : '') + (build > 1 ? ` · a build of ${build} parts` : '') + among + joined;
   showRub(h.lead, solo(h.lead), h.lead.t, only(h.lead)); showFree(h.lead, s.mask);
   if (s.held) sound.seat(s.rubLDU2); else sound.loose();
-  changed('place', h.lead, { t: h.lead.t.map((v) => v * H), state: s.state, free: s.free, rubLDU2: s.rubLDU2, ...(h.places ? { placesThatHold: h.places.n, placesAllAsked: h.places.done } : {}) });
+  changed('place', h.lead, { t: h.lead.t.map((v) => v * H), state: s.state, free: s.free, rubLDU2: s.rubLDU2, ...(h.places ? { placesThatHold: h.places.n, placesThatJoin: h.places.joins, placesAllAsked: h.places.done } : {}), builds: nowB, buildsBefore: wasB });
 }
 canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
@@ -1538,6 +1571,9 @@ const api = {
   trail: () => ({ at: trail.at, steps: trail.steps.map((st) => st.op), studs: trail.beads.map((b) => ({ step: b.i, screen: (() => { const v = new THREE.Vector3().setFromMatrixPosition(b.mesh.matrixWorld).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; })() })) }),
   undo: () => goTo(trail.at - 1), redo: () => goTo(trail.at + 1),
   layers: () => split,
+  buildCount: () => buildCount(),
+  // inspection: what the part in the hand has been told so far (places in LDU)
+  inHand: () => { const pl = hand?.places; return !hand ? null : { part: hand.lead.id, uid: hand.lead.uid, snapped: !!hand.snapped, at: hand.pose?.t.map((v) => v * H), places: pl ? { count: pl.n, joins: pl.joins, done: pl.done, builds: pl.builds, joinAt: [...pl.joinAt].map((k) => { const [x, z] = k.split(',').map(Number); const i = pl.at.findIndex((a) => a[0] === x * H && a[2] === z * H); return pl.at[i]; }) } : null }; },
   builds: () => { // the sizes of the builds: sets of parts that hold each other
     const edges = grips(), seen = new Set(), out = [];
     for (const p of parts) { if (seen.has(p.uid) || p.kind.sand) continue; let n = 0; const stack = [p.uid]; seen.add(p.uid); while (stack.length) { n++; for (const u of edges.get(stack.pop())) if (!seen.has(u)) { seen.add(u); stack.push(u); } } out.push(n); }
@@ -1615,7 +1651,9 @@ api.ready = (async () => {
     regroup();
     api.opened = r;
     const n = r.placed + r.moved + r.beside, gave = [...new Set(r.gaveWay.map((g) => (/tree/i.test(g.desc) ? 'tree' : g.part)))];
+    const nb = buildCount(); api.opened.builds = nb;
     say.innerHTML = `<b>Beacon Island</b> · ${r.held} of ${n} parts are held by contact alone`
+      + (nb > 1 ? ` · they are <b>${nb} builds</b>, not one: with a part in your hand, a yellow dot is a place that joins two of them` : '')
       + (r.moved + r.beside && !SMALL ? ` · ${r.moved + r.beside} (${gave.join(', ')}${gave.length === 1 && r.moved + r.beside > 1 ? 's' : ''}) would pass through other parts where the text puts them, so each stands at the nearest place that holds it` : r.moved + r.beside ? ` · ${r.moved + r.beside} moved to a place that holds` : '')
       + (SMALL ? '. Lift a part. Drag one in from the rim. Drag the ring to turn.' : '. Lift a part: what it holds up comes with it. Drag a part in from the rim. Drag a tool onto a thing. Drag the ring to turn the island.');
   } else {
