@@ -11,7 +11,8 @@ import { prep, collides, contact } from './fit.mjs';
 import { flatLDraw } from './web/ldraw-text.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../..');
-const H = 0.5, STEP = 4, MAX_CELLS = 9e6, LATERAL = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+const H = 0.5, STEP = 4, MAX_CELLS = +(process.env.MAX_CELLS ?? 9e6), // a larger limit lets the largest parts (trees) be read; it takes more memory
+   LATERAL = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
 const ROT_INDEX = new Map(ROTATIONS.map((R, i) => [R.m.flat().join(), i]));
 const IDENTITY = ROT_INDEX.get('1,0,0,0,1,0,0,0,1');
 const args = process.argv.slice(2), outName = args[0] === '--out' ? args.splice(0, 2)[1] : 'check-builds.json';

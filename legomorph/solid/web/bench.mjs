@@ -11,21 +11,27 @@ import { voxelize, rotate, ROTATIONS } from '../voxel.mjs';
 import { prep, drop, collides, contact, contactCells } from '../fit.mjs';
 import { makeLibrary } from './ldraw-web.mjs';
 import { flatLDraw } from './ldraw-text.mjs';
+import { COLOURS } from './colours.mjs';
+import { ISLAND } from './island.mjs';
 import { makeSand, relax, settleSand, press, pack, dig, wet, toSolid, meshOf, limitUnder, volume, HOLDS } from './sand.mjs';
 
 const H = 0.5;            // cell size, LDU
 const STEP = 4;           // cells: "blocked" means it cannot move 2 LDU that way
+const MODULE = 20, QUICK_R = 30; // cells: the module of the system (10 LDU), and how far the first look reaches (15 LDU)
 const SNAP_R = 10;        // LDU: a held pose this near the hand pulls the part in
 const LATERAL = 0b110011; // +x -x +z -z
-const MAX_CELLS = 9e6;    // a part larger than this many cells is not made solid in the browser yet
+const MAX_CELLS = 1.2e7;  // a part larger than this many cells is not made solid in the browser yet
 const DIRV = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const DIR_WORD = ['east', 'west', 'down', 'up', 'south', 'north'];
-const COLORS = [0xc91a09, 0x0055bf, 0xf2cd37, 0x237841, 0xf4f4f4, 0xa0a5a9, 0x6c6e68, 0xfe8a18, 0xe4cd9e, 0x1b2a34, 0x36aebf, 0xbbe90b];
+// The colours a part gets when it comes from a pile: twelve plain colours of the library's own table, by code.
+const CODES = [4, 1, 14, 2, 15, 71, 72, 25, 19, 0, 322, 27];
+const COLORS = CODES.map((c) => COLOURS[c][0]);
 // The pile a builder starts with: mostly plain bricks and plates, so there is something to build with.
 const DEFAULT_PARTS = '3001,3001,3001,3001,3001,3001,3003,3003,3003,3003,3003,3004,3004,3004,3004,3004,3010,3010,3010,3005,3005,3005,3005,3622,3622,3020,3020,3020,3022,3022,3022,3023b,3023b,3023b,3023b,3024,3024,3024,3710,3710,3021,3021,3068b,3068b,3069b,3069b,3039,3039,3040b,3040b,3040b,3660,3665,3062b,3062b,6141,6141,3700,3700,2780,2780,3794b,4070,2420,4286,3705,32064a,4085c,30374';
 const BASICS = [...new Set(DEFAULT_PARTS.split(','))];
 
 const qs = new URLSearchParams(location.search);
+const NORENDER = qs.has('norender'); // inspection: the rules run and nothing is drawn, to time the rules alone
 // The single-file build sets LEGOMORPH_PACK (file name -> LDraw text); the served page reads the repository's library.
 const PACK = await (globalThis.LEGOMORPH_PACK ?? null);
 const lib = PACK ? makeLibrary('', PACK.files) : makeLibrary(new URL('../../../ldraw/', import.meta.url).href);
@@ -34,11 +40,18 @@ const FAM = await (globalThis.LEGOMORPH_FAMILIES ?? fetch(new URL('./families.js
 
 // ---------- the fovea ----------
 const SMALL = Math.min(innerWidth, innerHeight) < 600;
-const RF = SMALL ? 150 : 240;      // LDU: radius of the centre, where a part is drawn at true size
-let LX = 240, LZ = 240;            // LDU: how deep the rim is drawn to the sides, and to the front and back
+// What the field opens on: the island (a whole build that stands in the sea) or the plain pile of parts.
+const OPEN = qs.get('open') ?? (qs.has('parts') || qs.has('ldr') || qs.has('mpd') ? 'pile' : 'island');
+const RF = OPEN === 'island' ? 400 : SMALL ? 150 : 240; // LDU: radius of the centre, where a part is drawn at true size
+const K = RF / (SMALL ? 150 : 240); // the sizes of the rim follow the size of the centre
+let LX = 240 * K, LZ = 240 * K;    // LDU: how deep the rim is drawn to the sides, and to the front and back
 const F = [0, 0], Fgoal = [0, 0];  // the place on the table that the centre shows, LDU
 let layRim = null;                 // set when the rim exists: lays the families out again for the screen's shape
-function rimDepth(dx, dz) { const r = Math.hypot(dx, dz) || 1; return ((dx / r / LX) ** 4 + (dz / r / LZ) ** 4) ** -0.25; } // the rim is a rounded box, like the screen
+const rimTurn = [0, -1];           // the way from the centre to the camera, on the table: the rim's box turns with the view
+function rimDepth(dx, dz) {        // the rim is a rounded box, like the screen
+  const r = Math.hypot(dx, dz) || 1, w = (dx * rimTurn[0] + dz * rimTurn[1]) / r, u = (dz * rimTurn[0] - dx * rimTurn[1]) / r;
+  return ((u / LX) ** 4 + (w / LZ) ** 4) ** -0.25;
+}
 function fovea(x, z) {             // a place on the table -> where it is drawn, and how large
   const dx = x - F[0], dz = z - F[1], r = Math.hypot(dx, dz);
   if (r <= RF) return [dx, dz, 1];
@@ -68,6 +81,7 @@ const PITCH = ROTATIONS.findIndex((R) => apply(R, [1, 0, 0]).join() === '1,0,0' 
 // ---------- the world ----------
 const parts = [];         // {uid, id, desc, color, base, grids:Map(rot->grid), rot, grid, t:[i,j,k], mesh}
 const kinds = new Map();  // id -> {desc, tris, lines, base, geometry, edges}
+const kindNow = new Map(); // the same, once read
 let nextUid = 1, rev = 0;
 const events = [];
 
@@ -112,9 +126,9 @@ function dropGroup(members, ti, tk, skip) {
   return best;
 }
 function hitsAny(members, t, skip) {
+  for (const m of members) if (t[1] + m.d[1] > floorRest(m.g)) return true; // the table first: it is the cheapest thing to ask
   for (const m of members) {
     const mt = [t[0] + m.d[0], t[1] + m.d[1], t[2] + m.d[2]];
-    if (mt[1] > floorRest(m.g)) return true;
     for (const o of parts) {
       if (skip.has(o.uid) || !xzNear(m.g, mt, o.grid, o.t)) continue;
       if (collides(o.grid, m.g, [mt[0] - o.t[0], mt[1] - o.t[1], mt[2] - o.t[2]])) return true;
@@ -140,29 +154,56 @@ const solo = (p) => [{ g: p.grid, d: [0, 0, 0] }];
 const only = (p) => new Set([p.uid]);
 
 // p is gripped by q when q alone blocks p in all four sideways directions.
+// The grips are kept between changes. Only the parts that moved since the last call are looked at again, so a build
+// of hundreds of parts costs no more to ask than the few parts in the hand.
+const web = { sig: new Map(), edges: new Map(), shareSig: new Map(), share: new Set() };
+const sigOf = (p) => p.rot + ',' + p.t[0] + ',' + p.t[1] + ',' + p.t[2];
+function gripPair(p, q) {
+  const rel = [p.t[0] - q.t[0], p.t[1] - q.t[1], p.t[2] - q.t[2]];
+  if (!contact(q.grid, p.grid, rel)) return false;
+  for (const d of [0, 1, 4, 5]) { const u = DIRV[d]; if (!collides(q.grid, p.grid, [rel[0] + u[0] * STEP, rel[1], rel[2] + u[2] * STEP])) return false; }
+  return true;
+}
 function grips() {
-  const edges = new Map(parts.map((p) => [p.uid, new Set()]));
-  for (const p of parts) for (const q of parts) {
-    if (p === q || !xzNear(p.grid, p.t, q.grid, q.t)) continue;
-    const rel = [p.t[0] - q.t[0], p.t[1] - q.t[1], p.t[2] - q.t[2]];
-    if (!contact(q.grid, p.grid, rel)) continue;
-    let ok = true;
-    for (const d of [0, 1, 4, 5]) { const u = DIRV[d]; if (!collides(q.grid, p.grid, [rel[0] + u[0] * STEP, rel[1], rel[2] + u[2] * STEP])) { ok = false; break; } }
-    if (ok) { edges.get(p.uid).add(q.uid); edges.get(q.uid).add(p.uid); }
+  const E = web.edges, live = new Set(), moved = [];
+  for (const p of parts) { live.add(p.uid); const sg = sigOf(p); if (web.sig.get(p.uid) !== sg || !E.has(p.uid)) { moved.push(p); web.sig.set(p.uid, sg); } }
+  for (const u of [...E.keys()]) if (!live.has(u)) { for (const v of E.get(u)) E.get(v)?.delete(u); E.delete(u); web.sig.delete(u); }
+  if (!moved.length) return E;
+  const order = new Map(moved.map((p, i) => [p.uid, i]));
+  for (const p of moved) { const old = E.get(p.uid); if (old) for (const v of old) E.get(v)?.delete(p.uid); E.set(p.uid, new Set()); }
+  moved.forEach((p, i) => {
+    for (const q of parts) {
+      if (p === q || (order.get(q.uid) ?? 1e9) < i || !xzNear(p.grid, p.t, q.grid, q.t)) continue;
+      if (gripPair(p, q) || gripPair(q, p)) { E.get(p.uid).add(q.uid); E.get(q.uid).add(p.uid); }
+    }
+  });
+  return E;
+}
+// How many parts share volume with another part. It is looked at again only for the parts that moved, and for
+// those that shared volume before.
+function sharing() {
+  const live = new Set(parts.map((p) => p.uid));
+  for (const u of [...web.shareSig.keys()]) if (!live.has(u)) { web.shareSig.delete(u); web.share.delete(u); }
+  const again = parts.filter((p) => web.shareSig.get(p.uid) !== sigOf(p) || web.share.has(p.uid));
+  for (const p of again) web.share.delete(p.uid);
+  for (const p of again) {
+    web.shareSig.set(p.uid, sigOf(p));
+    if (p.t[1] > floorRest(p.grid)) web.share.add(p.uid);
+    for (const o of parts) if (o !== p && xzNear(p.grid, p.t, o.grid, o.t, 0) && collides(o.grid, p.grid, [p.t[0] - o.t[0], p.t[1] - o.t[1], p.t[2] - o.t[2]])) { web.share.add(p.uid); web.share.add(o.uid); }
   }
-  return edges;
+  return web.share.size;
 }
 const centreY = (p) => (p.grid.lo[1] + p.grid.hi[1]) / 2 + p.t[1];
 
 // Weight: anything that nothing holds up moves down until something does. Gripped parts move as one body.
 function settle(skip = new Set()) {
-  const edges = grips();
+  const edges = grips(), who = new Map(parts.map((p) => [p.uid, p]));
   const seen = new Set(), bodies = [];
   for (const p of parts) {
     if (seen.has(p.uid) || skip.has(p.uid)) continue;
     const body = [], stack = [p];
     seen.add(p.uid);
-    while (stack.length) { const x = stack.pop(); body.push(x); for (const u of edges.get(x.uid)) if (!seen.has(u) && !skip.has(u)) { seen.add(u); stack.push(parts.find((q) => q.uid === u)); } }
+    while (stack.length) { const x = stack.pop(); body.push(x); for (const u of edges.get(x.uid)) if (!seen.has(u) && !skip.has(u)) { seen.add(u); stack.push(who.get(u)); } }
     bodies.push(body);
   }
   let moved = false;
@@ -272,22 +313,59 @@ function freeSpot(g, x, z, rand, r0 = 60) {
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xd9d4c7);
-const camera = new THREE.PerspectiveCamera(38, 1, 10, 9000);
-camera.position.set(0, 800, 600);
+const SEA = 0x0c5669;
+scene.background = new THREE.Color(SEA);
+scene.fog = new THREE.Fog(SEA, 2200 * K, 6400 * K);
+const camera = new THREE.PerspectiveCamera(38, 1, 10, 9000 * K);
+const ELEV = OPEN === 'island' ? 0.72 : 0.927, TURNED = OPEN === 'island' ? -0.5 : 0; // the camera's height angle and its turn to the side, at the start
+camera.position.set(Math.sin(TURNED) * Math.cos(ELEV), Math.sin(ELEV), Math.cos(TURNED) * Math.cos(ELEV)).multiplyScalar(1000);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 0, RF * (SMALL ? 0.3 : 0.08)); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 60; controls.maxDistance = 3000;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8375, 1.15));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(180, 420, 260); scene.add(sun);
-const table = new THREE.Mesh(new THREE.CircleGeometry(2600, 96), new THREE.MeshBasicMaterial({ color: 0xd9d4c7 }));
-table.rotation.x = -Math.PI / 2; table.position.y = -0.3; scene.add(table);
-const centre = new THREE.Mesh(new THREE.CircleGeometry(RF, 128), new THREE.MeshBasicMaterial({ color: 0xe8e4d9 }));
+controls.target.set(0, 0, RF * (SMALL ? 0.3 : 0.08)); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 60; controls.maxDistance = 3000 * K;
+// The world is a sea under one sun. The light is the same for every part, and a part's shadow says where it stands.
+scene.add(new THREE.HemisphereLight(0xeef8ff, 0x2a7f8f, 1.2));
+const sun = new THREE.DirectionalLight(0xfff3dc, 2.0); sun.position.set(-380, 820, 460); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 1.4;
+{ const c = sun.shadow.camera; c.left = c.bottom = -RF * 1.55; c.right = c.top = RF * 1.55; c.near = 200; c.far = 2600; }
+scene.add(sun);
+function seaTexture() { // short light and dark streaks, as wind draws them on water
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), r = rng(7);
+  x.fillStyle = '#167f93'; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 300; i++) {
+    const px = r() * 512, py = r() * 512, w = 16 + r() * 74, light = r() < 0.55;
+    x.strokeStyle = light ? `rgba(196,242,240,${(0.05 + r() * 0.13).toFixed(3)})` : `rgba(3,48,64,${(0.05 + r() * 0.13).toFixed(3)})`;
+    x.lineWidth = 1 + r() * 2.2; x.lineCap = 'round'; x.beginPath();
+    const lift = 2 + r() * 4, end = (r() - 0.5) * 3;
+    for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { x.moveTo(px + ox, py + oy); x.quadraticCurveTo(px + ox + w / 2, py + oy - lift, px + ox + w, py + oy + end); }
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+}
+const seaMap = seaTexture(); seaMap.repeat.set(26 * K, 26 * K);
+const table = new THREE.Mesh(new THREE.CircleGeometry(7000 * K, 96), new THREE.MeshStandardMaterial({ map: seaMap, roughness: 0.62, metalness: 0 }));
+table.rotation.x = -Math.PI / 2; table.position.y = -0.3; table.receiveShadow = true; scene.add(table);
+const centre = new THREE.Mesh(new THREE.CircleGeometry(RF, 128), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.05, depthWrite: false }));
 centre.rotation.x = -Math.PI / 2; centre.position.y = -0.2; scene.add(centre);
-const ring = new THREE.Mesh(new THREE.RingGeometry(RF - 0.5, RF + 0.5, 160), new THREE.MeshBasicMaterial({ color: 0x26231d, transparent: true, opacity: 0.28 }));
+const RING_REST = 0.6;
+const ring = new THREE.Mesh(new THREE.RingGeometry(RF - 0.7 * K, RF + 0.7 * K, 200), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: RING_REST, depthWrite: false }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = -0.1; scene.add(ring);
+// four grips on the wheel: they show that the ring is a thing to take hold of
+for (let i = 0; i < 4; i++) {
+  const a = i * Math.PI / 2 + 0.62, at = [Math.cos(a) * RF, Math.sin(a) * RF];
+  const rimOf = new THREE.Mesh(new THREE.CircleGeometry(4.6 * K, 28), new THREE.MeshBasicMaterial({ color: 0x0a3f4e })), dot = new THREE.Mesh(new THREE.CircleGeometry(3.3 * K, 28), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  for (const [m, y] of [[rimOf, 0], [dot, 0.1]]) { m.rotation.x = -Math.PI / 2; m.position.set(at[0], y, at[1]); scene.add(m); }
+}
 const world = new THREE.Group(); world.rotation.x = Math.PI; scene.add(world); // LDraw: y down
 const fx = new THREE.Group(); world.add(fx);
+// The places that hold: while one part is in the hand, each place on the build under it where contact would hold the
+// part gets a dot. The dots are the answer of the third rule, asked at many places. They are not a list.
+const PLACES_MAX = 3000;
+const placeDots = new THREE.InstancedMesh(new THREE.CylinderGeometry(4.2, 4.2, 1.2, 18), new THREE.MeshBasicMaterial({ color: 0xffffff }), PLACES_MAX);
+const placeRims = new THREE.InstancedMesh(new THREE.CylinderGeometry(5.6, 5.6, 0.8, 18), new THREE.MeshBasicMaterial({ color: 0x0a3340 }), PLACES_MAX); // a dark edge, so a dot shows on any colour
+for (const m of [placeDots, placeRims]) { m.count = 0; m.frustumCulled = false; world.add(m); }
+const noPlaces = () => { placeDots.count = placeRims.count = 0; };
 
 // Until the builder moves the camera, it stands far enough back for the whole pile to fit the screen's width.
 // Until the builder moves the camera, the centre fills most of the short side of the screen and the rim takes the rest.
@@ -295,11 +373,11 @@ let framed = true, dirty = true;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   if (framed) {
-    const half = Math.tan(camera.fov * Math.PI / 360), tilt = 0.8; // sine of the camera's height angle
-    const d = Math.max(RF / ((camera.aspect < 0.8 ? 0.82 : 0.5) * half * camera.aspect), RF * tilt / (0.56 * half));
+    const half = Math.tan(camera.fov * Math.PI / 360), tilt = Math.sin(ELEV), wide = OPEN === 'island' ? 0.56 : 0.5; // tilt: sine of the camera's height angle
+    const d = Math.max(RF / ((camera.aspect < 0.8 ? 0.82 : wide) * half * camera.aspect), RF * tilt / ((OPEN === 'island' ? 0.64 : 0.56) * half));
     camera.position.sub(controls.target).setLength(d).add(controls.target);
-    LX = Math.min(440, Math.max(60, d * half * camera.aspect * 0.97 - RF));
-    LZ = Math.min(440, Math.max(60, d * half * 0.92 / tilt - RF));
+    LX = Math.min(440 * K, Math.max(60 * K, d * half * camera.aspect * 0.97 - RF));
+    LZ = Math.min(440 * K, Math.max(60 * K, d * half * 0.92 / tilt - RF));
     layRim?.();
     dirty = true;
   }
@@ -310,21 +388,22 @@ addEventListener('resize', resize); resize();
 const centreOf = (p) => [((p.grid.lo[0] + p.grid.hi[0]) / 2 + p.t[0]) * H, ((p.grid.lo[2] + p.grid.hi[2]) / 2 + p.t[2]) * H];
 // A part is drawn through the fovea: at its place and size on the field. Parts that hold each other share one
 // anchor (p.a), so a build keeps its shape when it lies on the rim.
+let split = 0, splitGoal = 0;  // layers: how far the levels of a build are drawn apart (a way of looking; the parts do not move)
 function place(p) {
   const m = ROTATIONS[p.rot].m, a = p.a ?? centreOf(p), [gx, gz, s] = fovea(a[0], a[1]);
   p.at = a; p.g = [gx, gz]; p.s = s;
-  p.mesh.matrix.set(s * m[0][0], s * m[0][1], s * m[0][2], gx + s * (p.t[0] * H - a[0]), s * m[1][0], s * m[1][1], s * m[1][2], s * p.t[1] * H, s * m[2][0], s * m[2][1], s * m[2][2], gz + s * (p.t[2] * H - a[1]), 0, 0, 0, 1);
+  p.mesh.matrix.set(s * m[0][0], s * m[0][1], s * m[0][2], gx + s * (p.t[0] * H - a[0]), s * m[1][0], s * m[1][1], s * m[1][2], s * p.t[1] * H * (1 + split), s * m[2][0], s * m[2][1], s * m[2][2], gz + s * (p.t[2] * H - a[1]), 0, 0, 0, 1);
   p.mesh.visible = s > 0.02;
   p.mesh.matrixWorldNeedsUpdate = true;
 }
 const drawnOf = (p, x, y, z) => new THREE.Vector3(p.g[0] + p.s * (x - p.at[0]), p.s * y, p.g[1] + p.s * (z - p.at[1])); // table point -> drawn point, through p
 const tableOf = (p, v) => new THREE.Vector3(p.at[0] + (v.x - p.g[0]) / p.s, v.y / p.s, p.at[1] + (v.z - p.g[1]) / p.s);   // and back
 function regroup() { // parts that hold each other get one anchor: the middle of the build
-  const edges = grips(), seen = new Set();
+  const edges = grips(), seen = new Set(), who = new Map(parts.map((p) => [p.uid, p]));
   for (const p of parts) {
     if (seen.has(p.uid)) continue;
     const comp = [p], stack = [p]; seen.add(p.uid);
-    while (stack.length) for (const u of edges.get(stack.pop().uid)) if (!seen.has(u)) { seen.add(u); const q = parts.find((r) => r.uid === u); comp.push(q); stack.push(q); }
+    while (stack.length) for (const u of edges.get(stack.pop().uid)) if (!seen.has(u)) { seen.add(u); const q = who.get(u); comp.push(q); stack.push(q); }
     if (comp.length === 1) { p.a = null; continue; }
     const c = comp.map(centreOf), a = [c.reduce((n, v) => n + v[0], 0) / c.length, c.reduce((n, v) => n + v[1], 0) / c.length];
     for (const q of comp) q.a = a;
@@ -342,20 +421,40 @@ async function kindOf(id) {
     if (hi.reduce((p, v, a) => p * ((v - lo[a]) / H + 6), 1) > MAX_CELLS) return { tooBig: true, id: part.id, desc: part.desc };
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(part.tris, 3));
-    geometry.computeVertexNormals();
+    geometry.setAttribute('normal', new THREE.BufferAttribute(creased(part.tris), 3));
     const edges = new THREE.BufferGeometry();
     edges.setAttribute('position', new THREE.BufferAttribute(part.lines, 3));
     // the solid is made when the part first comes off the rim; on the rim a part is only drawn
     return { id: part.id, desc: part.desc, lo, hi, tris: part.tris, solid: null, get base() { return (this.solid ||= voxelize(this.tris, H)); }, grids: new Map(), geometry, edges };
   })();
-  kinds.set(id, promise);
+  kinds.set(id, promise); promise.then((k) => { if (k) kindNow.set(id, k); });
   return promise;
 }
 
-function makeMesh(kind, color) {
+// Normals. A face shares the normal at its corner with the neighbouring faces that turn less than about 35 degrees
+// from it, so a stud or a cone reads as round and the edge of a brick stays sharp. The library does not promise which
+// way a face is wound, so a neighbour's normal is turned to this face's side before it is added.
+function creased(tris) {
+  const n = tris.length / 9, fn = new Float32Array(n * 3), out = new Float32Array(tris.length), at = new Map(), keys = new Array(n * 3);
+  for (let f = 0; f < n; f++) {
+    const o = f * 9, ax = tris[o + 3] - tris[o], ay = tris[o + 4] - tris[o + 1], az = tris[o + 5] - tris[o + 2], bx = tris[o + 6] - tris[o], by = tris[o + 7] - tris[o + 1], bz = tris[o + 8] - tris[o + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z) || 1;
+    fn[f * 3] = x / l; fn[f * 3 + 1] = y / l; fn[f * 3 + 2] = z / l;
+    for (let v = 0; v < 3; v++) { const key = Math.round(tris[o + v * 3] * 40) + ',' + Math.round(tris[o + v * 3 + 1] * 40) + ',' + Math.round(tris[o + v * 3 + 2] * 40); keys[f * 3 + v] = key; const list = at.get(key); if (list) list.push(f); else at.set(key, [f]); }
+  }
+  for (let f = 0; f < n; f++) for (let v = 0; v < 3; v++) {
+    const nx = fn[f * 3], ny = fn[f * 3 + 1], nz = fn[f * 3 + 2]; let x = 0, y = 0, z = 0;
+    for (const g of at.get(keys[f * 3 + v])) { const d = nx * fn[g * 3] + ny * fn[g * 3 + 1] + nz * fn[g * 3 + 2]; if (d > 0.82) { x += fn[g * 3]; y += fn[g * 3 + 1]; z += fn[g * 3 + 2]; } else if (d < -0.82) { x -= fn[g * 3]; y -= fn[g * 3 + 1]; z -= fn[g * 3 + 2]; } }
+    const l = Math.hypot(x, y, z) || 1, o = f * 9 + v * 3; out[o] = x / l; out[o + 1] = y / l; out[o + 2] = z / l;
+  }
+  return out;
+}
+const hexOf = (code) => COLOURS[code]?.[0] ?? 0x8d9499, alphaOf = (code) => COLOURS[code]?.[1] ?? 1;
+function makeMesh(kind, color, alpha = 1) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(kind.geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0, side: THREE.DoubleSide, flatShading: true })));
-  g.add(new THREE.LineSegments(kind.edges, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })));
+  const body = new THREE.Mesh(kind.geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.36, metalness: 0, side: THREE.DoubleSide, transparent: alpha < 1, opacity: alpha < 1 ? 0.66 : 1 }));
+  body.castShadow = alpha === 1; body.receiveShadow = true; g.add(body);
+  g.add(new THREE.LineSegments(kind.edges, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 })));
   g.matrixAutoUpdate = false;
   return g;
 }
@@ -386,6 +485,28 @@ function click(strength) {
     src.connect(f).connect(g).connect(audio.destination); src.start();
   } catch { /* no sound */ }
 }
+// A struck bar: its first three free modes (1, 2.76, 5.4 times the pitch), each dying faster than the one below.
+function bar(pitch, long, loud, bend = 1) {
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime;
+    [[1, 1, 1], [2.76, 0.3, 0.55], [5.4, 0.1, 0.3]].forEach(([mode, gain, life]) => {
+      const o = audio.createOscillator(), g = audio.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(pitch * mode, t); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(pitch * mode * bend, t + long * life);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(loud * gain, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + long * life);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + long * life + 0.03);
+    });
+  } catch { /* no sound */ }
+}
+const sound = {
+  seat: (rub) => { click(rub); bar(1500 - Math.min(950, rub * 0.2), 0.09 + Math.min(0.12, rub / 9000), 0.16); }, // held: the larger the grip, the lower the note
+  tick: () => bar(2100, 0.03, 0.045),          // the hand passes a place that would hold
+  lift: () => bar(620, 0.07, 0.07, 1.5),       // a part comes away
+  loose: () => bar(210, 0.09, 0.14, 0.7),      // put down, and nothing holds it
+  turn: () => bar(980, 0.05, 0.08),
+  back: () => bar(440, 0.16, 0.1, 1.26),       // a step back along the trail
+};
 
 const fading = [];
 function fxAdd(owner, obj, life, extra) { // a short-lived sign that stays with its part on the field
@@ -434,7 +555,58 @@ async function add(id, opt = {}) {
 }
 
 let bulk = false; // while many parts are added at once, builds are not looked for after each one
-function changed(op, p, extra) { if (!bulk) regroup(); dirty = true; rev++; events.push({ rev, op, uid: p && p.uid, part: p && p.id, ...extra }); if (events.length > 400) events.shift(); syncSubstrate(); }
+// ---------- the trail: time as a thing ----------
+// Every change leaves one stud on the ring. A tap on a stud puts the field back as it was at that moment. The studs
+// after it stay until the next change, so a step back can be taken forward again.
+const trail = { steps: [], at: -1, beads: [], restoring: false, on: false, angle: 0 };
+function snapshot(op) {
+  const last = trail.steps[trail.at], s = bed?.kind.sand;
+  return { op, parts: parts.filter((p) => !p.kind.sand).map((p) => ({ uid: p.uid, id: p.id, code: p.code, color: p.color, rot: p.rot, t: p.t.slice(), weld: p.weld, home: p.home ? { t: p.home.t.slice(), rot: p.home.rot } : null })),
+    sand: !bed ? null : last?.sand && last.sand.rev === bedRev ? last.sand : { rev: bedRev, t: bed.t.slice(), h: s.h.slice(), k: s.k.slice(), fired: s.fired, pores: s.pores } };
+}
+function record(op) {
+  if (!trail.on || trail.restoring || bulk) return;
+  trail.steps.length = trail.at + 1; trail.steps.push(snapshot(op));
+  if (trail.steps.length > 30) trail.steps.shift();
+  trail.at = trail.steps.length - 1; layTrail();
+}
+function goTo(i) {
+  const step = trail.steps[i]; if (!step || i === trail.at) return false;
+  trail.restoring = true;
+  const want = new Map(step.parts.map((q) => [q.uid, q]));
+  for (const p of parts.slice()) if (!p.kind.sand && !want.has(p.uid)) { world.remove(p.mesh); parts.splice(parts.indexOf(p), 1); }
+  const have = new Map(parts.map((p) => [p.uid, p]));
+  for (const q of step.parts) {
+    let p = have.get(q.uid);
+    if (!p) { const kind = kindNow.get(q.id); if (!kind) continue; p = { uid: q.uid, id: kind.id, desc: kind.desc, kind, code: q.code, color: q.color }; p.mesh = makeMesh(kind, q.color, alphaOf(q.code)); p.mesh.userData.part = p; world.add(p.mesh); parts.push(p); }
+    p.rot = q.rot; p.grid = gridFor(p.kind, q.rot); p.t = q.t.slice(); p.weld = q.weld; p.home = q.home ? { t: q.home.t.slice(), rot: q.home.rot } : null;
+  }
+  if (bed && step.sand && step.sand.rev !== bedRev) {
+    const s = bed.kind.sand, was = s.fired; s.h.set(step.sand.h); s.k.set(step.sand.k); s.fired = step.sand.fired; s.pores = step.sand.pores; bed.t = step.sand.t.slice();
+    bedRev = step.sand.rev; drawBed(); solidBed(); if (!s.fired) { ceilBed(); s.active = true; s.flow = 0; } else s.active = false; void was;
+  }
+  const from = trail.at; trail.at = i; trail.restoring = false;
+  regroup(); dirty = true; rev++; syncSubstrate(); layTrail(); sound.back();
+  const n = trail.steps.length, next = trail.steps[i + 1];
+  say.innerHTML = i < from ? `<b>back</b> to step ${i + 1} of ${n}` + (next ? ` · before: ${next.op}` : '') + ' · the later studs stay until the next change' : `<b>forward</b> to step ${i + 1} of ${n} · after: ${step.op}`;
+  events.push({ rev, op: 'trail', to: i, of: n });
+  return true;
+}
+function layTrail() { // the studs lie on the ring, the newest toward the camera's right; the one for now is yellow
+  for (const b of trail.beads) world.remove(b.mesh);
+  trail.beads = [];
+  const kind = kindNow.get('6141') ?? kindNow.get('4073') ?? kindNow.get('3024'); if (!kind) return;
+  const n = trail.steps.length, shown = Math.min(n, SMALL ? 9 : 14), first = Math.max(0, Math.min(trail.at - Math.floor(shown / 2), n - shown));
+  const size = (SMALL ? 1.9 : 1.5) * K, gap = 24 * size / RF;
+  for (let k = 0; k < shown; k++) {
+    const i = first + k, now = i === trail.at, a = trail.angle + (k - (shown - 1) / 2) * gap;
+    const mesh = makeMesh(kind, now ? hexOf(14) : hexOf(15), i > trail.at ? 0.5 : 1); mesh.children[0].castShadow = false;
+    const s = size * (now ? 1.25 : 1), x = Math.cos(a) * RF, z = Math.sin(a) * RF;
+    mesh.matrix.set(s, 0, 0, x - s * (kind.lo[0] + kind.hi[0]) / 2, 0, s, 0, -s * kind.hi[1], 0, 0, s, z - s * (kind.lo[2] + kind.hi[2]) / 2, 0, 0, 0, 1); mesh.matrixWorldNeedsUpdate = true;
+    mesh.userData.bead = i; world.add(mesh); trail.beads.push({ i, mesh });
+  }
+}
+function changed(op, p, extra) { record(op); if (!bulk) regroup(); dirty = true; rev++; events.push({ rev, op, uid: p && p.uid, part: p && p.id, ...extra }); if (events.length > 400) events.shift(); syncSubstrate(); }
 function stateOf(p) { return { uid: p.uid, part: p.id, desc: p.desc, rot: ROTATIONS[p.rot].m.flat(), t: p.t.map((v) => v * H) }; }
 function syncSubstrate() {
   document.getElementById('legomorph-substrate').textContent = JSON.stringify({ protocol: 'legomorph-solid/0', units: 'LDU', up: '-y', cell: H, rev, parts: parts.map(stateOf) });
@@ -446,7 +618,7 @@ let studioSubstrate = null, subDue = false, subAt = 0; // set below, when the ri
 // A family is a pile of real parts on the rim. Its members are the parts that the census measured to do the same
 // thing. The nearest places in the pile are the largest. A tap on the family's name turns the pile: the front
 // members go to the back and the next ones come forward.
-const CELL = SMALL ? 64 : 80, SHOWN = SMALL ? 18 : 30, TURN = SMALL ? 4 : 6;
+const CELL = (SMALL ? 64 : 80) * K * (OPEN === 'island' ? 1.2 : 1), SHOWN = OPEN === 'island' ? (SMALL ? 10 : 14) : SMALL ? 18 : 30, TURN = SMALL ? 4 : 6;
 // the parts that lie on the rim as tools; a tool is not also shown in a family, so one thing does one thing
 const TOOL_PARTS = '55295,3837,6936,6126a,55296,96874,30152a,30089b';
 const TOOL_IDS = new Set(TOOL_PARTS.split(','));
@@ -462,7 +634,7 @@ if (FAM) {
 }
 function slot(f, i) { // the i-th place of a family: rows go outward, and each row is a little wider
   for (let row = 0, start = 0; ; row++) {
-    const r = RF + (SMALL ? 70 : 88) + row * CELL, n = Math.max(1, Math.floor(f.width * r / CELL));
+    const r = RF + (SMALL ? 70 : 88) * K + row * CELL, n = Math.max(1, Math.floor(f.width * r / CELL));
     if (i < start + n) { const a = f.angle + (i - start - (n - 1) / 2) * CELL / r; return [Math.cos(a) * r, Math.sin(a) * r]; }
     start += n;
   }
@@ -488,9 +660,9 @@ function makeLabel(f) {
   const wrap = (text, font) => { x.font = font; const out = []; let line = ''; for (const w of text.split(' ')) { if (line && x.measureText(line + ' ' + w).width > W - 16) { out.push(line); line = w; } else line = line ? line + ' ' + w : w; } out.push(line); return out; };
   const rows = [...wrap(f.name, big).map((t) => [t, big, 1, 54]), ...wrap(f.tool ? 'things that act on things' : SMALL || !PACK ? `${f.count.toLocaleString('en')} parts` : `${f.count.toLocaleString('en')} parts · ${f.ids.length} in this file`, small).map((t) => [t, small, 0.72, 42])];
   c.width = W; c.height = rows.reduce((h, r) => h + r[3], 14);
-  x.textAlign = 'center'; x.fillStyle = '#26231d';
+  x.textAlign = 'center'; x.fillStyle = '#f4f9f8'; x.shadowColor = 'rgba(2, 34, 44, 0.6)'; x.shadowBlur = 7;
   let y = 0; for (const [t, font, alpha, h] of rows) { y += h; x.font = font; x.globalAlpha = alpha; x.fillText(t, W / 2, y - 8); }
-  f.labelSize = SMALL ? [78, 78 * c.height / W] : [205, 205 * c.height / W];
+  f.labelSize = (SMALL ? [78, 78 * c.height / W] : [205, 205 * c.height / W]).map((v) => v * K);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   // the name is written flat on the table, along the ring, like the words around the rim of a plate
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
@@ -498,7 +670,7 @@ function makeLabel(f) {
 }
 function placeLabel(f) {
   if (!f.label) return;
-  const r = RF + (SMALL ? 20 : 24), [gx, gz, s] = fovea(Math.cos(f.angle) * r, Math.sin(f.angle) * r);
+  const r = RF + (SMALL ? 20 : 24) * K, [gx, gz, s] = fovea(Math.cos(f.angle) * r, Math.sin(f.angle) * r);
   // scene axes: the world group is turned over (y down), so z changes sign. The top of the words points away from the
   // centre on the far side of the ring and toward it on the near side, so the camera always reads them upright.
   let ux = gx, uz = -gz; const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n;
@@ -512,8 +684,8 @@ async function iconFor(f, id, place) {
   const kind = await kindOf(id);
   if (!kind || kind.tooBig) { f.ids = f.ids.filter((v) => v !== id); return null; }
   if (f.icons.has(id)) return f.icons.get(id);
-  const color = f.tool ? TOOLS[id][1] : COLORS[(parseInt(id, 10) || id.length) % COLORS.length];
-  ic = { id, fam: f, kind, color, mesh: makeMesh(kind, color), place, goal: slot(f, place), y: 0, fit: Math.min(f.tool ? 1.5 : 1, CELL * 0.86 / Math.max(kind.hi[0] - kind.lo[0], kind.hi[2] - kind.lo[2], 1)) };
+  const pickCode = CODES[(parseInt(id, 10) || id.length) % CODES.length], color = f.tool ? TOOLS[id][1] : hexOf(pickCode);
+  ic = { id, fam: f, kind, color, code: f.tool ? undefined : pickCode, mesh: makeMesh(kind, color), place, goal: slot(f, place), y: 0, fit: Math.min((f.tool ? 1.5 : 1) * K * (OPEN === 'island' ? 1.35 : 1), CELL * 0.86 / Math.max(kind.hi[0] - kind.lo[0], kind.hi[2] - kind.lo[2], 1)) };
   ic.pos = slot(f, place + SHOWN).slice(); // it comes forward from the back of the pile
   ic.mesh.userData.icon = ic; world.add(ic.mesh); icons.push(ic); f.icons.set(id, ic); placeIcon(ic);
   return ic;
@@ -547,7 +719,7 @@ function focus(x, z) { Fgoal[0] = x; Fgoal[1] = z; }
 
 // A part of a family comes away as a solid part, at the place where it lay.
 function spawn(ic) {
-  const kind = ic.kind, p = { uid: 'p' + nextUid++, id: kind.id, desc: kind.desc, kind, color: ic.color, rot: IDENTITY, grid: gridFor(kind, IDENTITY), t: [0, 0, 0] };
+  const kind = ic.kind, p = { uid: 'p' + nextUid++, id: kind.id, desc: kind.desc, kind, code: ic.code, color: ic.color, rot: IDENTITY, grid: gridFor(kind, IDENTITY), t: [0, 0, 0] };
   p.mesh = makeMesh(kind, p.color); p.mesh.userData.part = p; world.add(p.mesh);
   const g = p.grid, ti = 2 * Math.round((ic.pos[0] / H - (g.lo[0] + g.hi[0]) / 2) / 2), tk = 2 * Math.round((ic.pos[1] / H - (g.lo[2] + g.hi[2]) / 2) / 2);
   p.t = [ti, dropGroup(solo(p), ti, tk, only(p)), tk];
@@ -567,7 +739,7 @@ function putAway(p) { // a single part let go on the rim, inside its own family,
   if (!f) return false;
   const c = centreOf(p), r = Math.hypot(c[0], c[1]);
   let da = Math.atan2(c[1], c[0]) - f.angle; da = Math.atan2(Math.sin(da), Math.cos(da));
-  if (r < RF + 40 || Math.abs(da) > f.width / 2 + 0.08) return false;
+  if (r < RF + 40 * K || Math.abs(da) > f.width / 2 + 0.08) return false;
   remove(p);
   say.innerHTML = `<b>${p.id}</b> ${p.desc} · put back with its family, <b>${f.name}</b>`;
   return true;
@@ -638,7 +810,7 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 // ---------- sand: a second material under the same rules ----------
 // The bed is a part in `parts`. Its solid is made from the sand's columns (sand.mjs), so every rule above works on it
 // unchanged. Until it is fired it stays where it is, and tools change it. When it is fired it is a part like any other.
-let bed = null;
+let bed = null, bedRev = 0;
 const softBed = (p) => !!(p && p.kind.sand && !p.kind.sand.fired);
 function makeBed(x, z) {
   const side = SMALL ? 70 : 120, sand = makeSand({ cells: 2 * (side + 20), bed: side, height: 10 });
@@ -650,6 +822,14 @@ function makeBed(x, z) {
   bed = { uid: 'p' + nextUid++, id: 'sand', desc: 'Sand', kind, color: 0xdcc79a, rot: IDENTITY, grid: gridFor(kind, IDENTITY), t: [2 * Math.round(x), 0, 2 * Math.round(z)], mesh };
   mesh.userData.part = bed; world.add(mesh); parts.push(bed);
   drawBed(); place(bed);
+}
+function bedSpot(x, z) { // a bare place in the centre for the sand, as near (x, z) as there is one
+  for (let k = 0; k < 900; k++) {
+    const a = k * 2.4, d = 6 * Math.sqrt(k), t = [2 * Math.round((x + Math.cos(a) * d) / H / 2), 0, 2 * Math.round((z + Math.sin(a) * d) / H / 2)];
+    if (Math.max(...[bed.grid.lo, bed.grid.hi].flatMap((c) => [bed.grid.lo, bed.grid.hi].map((e) => Math.hypot((c[0] + t[0]) * H, (e[2] + t[2]) * H)))) > RF - 8) continue;
+    if (!parts.some((o) => o !== bed && xzNear(bed.grid, t, o.grid, o.t, 10))) return t;
+  }
+  return null;
 }
 function drawBed() {
   const k = bed.kind, m = (k.draw = meshOf(k.sand, k.draw)), g = k.geometry;
@@ -663,7 +843,7 @@ function ceilBed(skip = new Set()) { // how high the sand may stand: up to the u
   for (const q of parts) if (q !== bed && !skip.has(q.uid) && xzNear(q.grid, q.t, bed.grid, bed.t, 0)) limitUnder(s, q.grid, [q.t[0] - bed.t[0], q.t[1] - bed.t[1], q.t[2] - bed.t[2]], lim);
   return (s.ceil = lim);
 }
-function stirBed(skip, touched = false) { if (!softBed(bed)) return; ceilBed(skip); const s = bed.kind.sand; s.active = true; s.touched ||= touched; s.flow = 0; }
+function stirBed(skip, touched = false) { if (!softBed(bed)) return; bedRev++; ceilBed(skip); const s = bed.kind.sand; s.active = true; s.touched ||= touched; s.flow = 0; }
 function sandStep() { // loose sand slumps a little each frame; when it is still, the solid is made again
   const s = bed.kind.sand;
   const moved = relax(s, 24); s.flow += moved;
@@ -691,60 +871,121 @@ const TOOLS = {
   '55296': ['solvent', 0xa0a5a9, 'It welds the parts of a build into one body.'],
   '96874': ['wedge', 0x237841, 'It parts a part from the parts that hold it.'],
   '30152a': ['lens', 0x1b2a34, 'It shows through a part, with all the marks of its measured holds.'],
-  '30089b': ['camera', 0x1b2a34, 'It takes a build as LDraw text, for the other builders. On the table it takes everything.'],
+  '30089b': ['camera', 0x1b2a34, 'It takes a build as LDraw text, for the other builders. On the water it takes everything.'],
 };
 if (fams.length || !FAM) {
   const ids = TOOL_PARTS.split(',').filter((id) => !PACK || PACK.files.has(id + '.dat'));
   if (ids.length) fams.push({ key: 'tools', name: 'tools', tool: true, count: ids.length, ids, turn: 0, angle: 0, width: 0.8, icons: new Map(), label: null });
 }
 // The field as LDraw text: one line per part, in the library's own units and axes. Sand is not a library part; it is noted.
-const LDRAW_COLOUR = { 0xc91a09: 4, 0x0055bf: 1, 0xf2cd37: 14, 0x237841: 2, 0xf4f4f4: 15, 0xa0a5a9: 71, 0x6c6e68: 72, 0xfe8a18: 25, 0xe4cd9e: 19, 0x1b2a34: 0, 0x36aebf: 322, 0xbbe90b: 27 };
+const LDRAW_COLOUR = Object.fromEntries(CODES.map((c) => [COLOURS[c][0], c]));
 function ldrawText(set = parts.filter((q) => !q.kind.sand)) {
   const lines = ['0 Lego Morph field', '0 Name: legomorph.ldr', '0 Author: Lego Morph field (solid contact v0)', `0 // ${set.length} parts. Places are in LDU, y down. Each part sits where the contact rules left it.`];
   if (bed) lines.push(`0 // a sand bed (${bed.kind.sand.fired ? 'fired' : 'not fired'}) lies at ${bed.t[0] * H} 0 ${bed.t[2] * H}; it is not a library part and is not written`);
-  for (const q of set) lines.push(`1 ${LDRAW_COLOUR[q.color] ?? 7} ${q.t[0] * H} ${q.t[1] * H} ${q.t[2] * H} ${ROTATIONS[q.rot].m.flat().join(' ')} ${q.id}.dat`);
+  for (const q of set) lines.push(`1 ${q.code ?? LDRAW_COLOUR[q.color] ?? 7} ${q.t[0] * H} ${q.t[1] * H} ${q.t[2] * H} ${ROTATIONS[q.rot].m.flat().join(' ')} ${q.id}.dat`);
   return lines.join('\n') + '\n';
 }
 // ---------- LDraw text in ----------
 // The other builders write a build as LDraw text. The field reads it: each line of type 1 is one part. A part goes
 // where the text puts it only if it shares no volume with a part already read; if it would, it lies beside the build.
 // A part that is turned off the lattice, or mirrored, is left out and counted. Sub-models of an MPD file are followed.
-const HEX_OF = Object.fromEntries(Object.entries(LDRAW_COLOUR).map(([hex, code]) => [code, +hex]));
-async function loadLDraw(text, name = 'LDraw text') {
+async function loadLDraw(text, name = 'LDraw text', opt = {}) {
   const rows = flatLDraw(String(text)), ok = [], unknown = new Set(); let skew = 0;
+  const clock = { t0: performance.now() };
+  // While each design is made solid, the parts already read are drawn where the text puts them, so the build is
+  // seen to arrive. They are only drawn: no rule acts on a part until all of them are solid.
+  const ghost = new THREE.Group(); ghost.visible = !!opt.show; world.add(ghost);
+  { const xs = rows.map((r) => (opt.half ? -r.t[0] : r.t[0])), zs = rows.map((r) => (opt.half ? -r.t[2] : r.t[2]));
+    if (rows.length) ghost.position.set(F[0] - (Math.min(...xs) + Math.max(...xs)) / 2, 0, F[1] - (Math.min(...zs) + Math.max(...zs)) / 2); }
+  let lowSoFar = -Infinity;
   for (const r of rows) {
+    if (opt.half) { r.t = [-r.t[0], r.t[1], -r.t[2]]; r.m = [-r.m[0], -r.m[1], -r.m[2], r.m[3], r.m[4], r.m[5], -r.m[6], -r.m[7], -r.m[8]]; } // the build is turned half round, to face the camera
     const m = r.m.map(Math.round), rot = r.m.every((v, i) => Math.abs(v - m[i]) < 0.02) ? ROT_INDEX.get(m.join()) : undefined;
     if (rot === undefined) { skew++; continue; }
-    const id = r.file.replace(/^parts\//, '').replace(/\.dat$/, ''), kind = await kindOf(id);
+    const id = r.file.replace(/^parts\//, '').replace(/\.dat$/, '');
+    if (!kinds.has(id)) { say.textContent = `${name} · making each part solid from its file · ${kinds.size} designs so far…`; await new Promise((f) => setTimeout(f, 0)); }
+    const kind = await kindOf(id);
     if (!kind || kind.tooBig) { unknown.add(id); continue; }
-    ok.push({ kind, rot, grid: gridFor(kind, rot), t: r.t.map((v) => Math.round(v / H)), color: HEX_OF[r.colour] ?? COLORS[(parseInt(id, 10) || id.length) % COLORS.length] });
+    const row = { kind, rot, grid: gridFor(kind, rot), t: r.t.map((v) => Math.round(v / H)), code: COLOURS[r.colour] ? r.colour : undefined, color: COLOURS[r.colour]?.[0] ?? COLORS[(parseInt(id, 10) || id.length) % COLORS.length] };
+    ok.push(row);
+    row.mesh = makeMesh(kind, row.color, alphaOf(row.code));
+    { const m = ROTATIONS[rot].m; row.mesh.matrix.set(m[0][0], m[0][1], m[0][2], row.t[0] * H, m[1][0], m[1][1], m[1][2], row.t[1] * H, m[2][0], m[2][1], m[2][2], row.t[2] * H, 0, 0, 0, 1); row.mesh.matrixWorldNeedsUpdate = true; }
+    ghost.add(row.mesh);
+    const low1 = (row.t[1] + row.grid.hi[1]) * H; if (low1 > lowSoFar) { lowSoFar = low1; ghost.position.y = -lowSoFar; }
   }
-  if (!rows.length) return { ok: false, reason: 'No LDraw part lines were found in that text.' };
-  if (!ok.length) { say.innerHTML = `<b>${name}</b> · no part could be read · not in ${PACK ? 'this file' : 'the library'}: ${[...unknown].slice(0, 6).join(', ') || 'none'} · ${skew} turned off the square`; return { ok: false, placed: 0, beside: 0, skew, unknown: [...unknown] }; }
+  clock.solids = performance.now();
+  if (!rows.length) { world.remove(ghost); return { ok: false, reason: 'No LDraw part lines were found in that text.' }; }
+  if (!ok.length) { world.remove(ghost); say.innerHTML = `<b>${name}</b> · no part could be read · not in ${PACK ? 'this file' : 'the library'}: ${[...unknown].slice(0, 6).join(', ') || 'none'} · ${skew} turned off the square`; return { ok: false, placed: 0, beside: 0, skew, unknown: [...unknown] }; }
   // the build keeps its own shape: it is moved as one body so that its lowest part stands on the table, at a bare place near the centre
   const low = Math.max(...ok.map((r) => r.t[1] + r.grid.hi[1]));
-  const cx = 2 * Math.round(ok.reduce((a, r) => a + r.t[0], 0) / ok.length / 2), cz = 2 * Math.round(ok.reduce((a, r) => a + r.t[2], 0) / ok.length / 2);
+  const mid = (a) => 2 * Math.round((Math.min(...ok.map((r) => r.t[a] + r.grid.lo[a])) + Math.max(...ok.map((r) => r.t[a] + r.grid.hi[a]))) / 4), cx = mid(0), cz = mid(2);
   for (const r of ok) { r.t[0] -= cx; r.t[1] -= low; r.t[2] -= cz; }
   const span = (x, z) => ok.some((r) => parts.some((o) => xzNear(r.grid, [r.t[0] + x, 0, r.t[2] + z], o.grid, o.t, 4)));
   let at = null;
   for (let k = 0; k < 400 && !at; k++) { const a = k * 2.4, d = 6 * Math.sqrt(k), x = 2 * Math.round((F[0] + Math.cos(a) * d) / H / 2), z = 2 * Math.round((F[1] + Math.sin(a) * d) / H / 2); if (!span(x, z)) at = [x, z]; }
   at ??= [2 * Math.round(F[0] / H / 2), 2 * Math.round(F[1] / H / 2)];
-  bulk = true; let placed = 0, beside = 0; const made = [];
-  for (const r of ok.sort((a, b) => (b.t[1] + b.grid.hi[1]) - (a.t[1] + a.grid.hi[1]))) { // from the table upward
-    const p = { uid: 'p' + nextUid++, id: r.kind.id, desc: r.kind.desc, kind: r.kind, color: r.color, rot: r.rot, grid: r.grid, t: [r.t[0] + at[0], r.t[1], r.t[2] + at[1]] };
-    p.mesh = makeMesh(r.kind, p.color); p.mesh.userData.part = p; world.add(p.mesh);
-    if (hitsAny(solo(p), p.t, only(p))) { const c = freeSpot(p.grid, p.t[0] * H, p.t[2] * H, Math.random, 70); p.t = [c[0], dropGroup(solo(p), c[0], c[2], only(p)), c[2]]; beside++; } else placed++;
-    parts.push(p); made.push(p); place(p);
+  ghost.position.set((at[0] - cx) * H, -low * H, (at[1] - cz) * H); // now every part is solid, the drawn build is at its true place
+  await new Promise((f) => setTimeout(f, 0));
+  // Which parts would share volume with another part of the same text. A part with fewer such neighbours is put down
+  // first, so the fewest parts have to give way.
+  // The parts that give way are chosen one at a time: the part that clears the most clashes and has the fewest parts
+  // resting on it goes first, until no two parts share volume. So a tree gives way before the plate a tower stands on.
+  for (const r of ok) r.clash = new Set();
+  for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) {
+    const a = ok[i], b = ok[j];
+    if (!xzNear(a.grid, a.t, b.grid, b.t, 0) || a.t[1] + a.grid.lo[1] > b.t[1] + b.grid.hi[1] || b.t[1] + b.grid.lo[1] > a.t[1] + a.grid.hi[1]) continue;
+    if (collides(a.grid, b.grid, [b.t[0] - a.t[0], b.t[1] - a.t[1], b.t[2] - a.t[2]])) { a.clash.add(b); b.clash.add(a); }
+  }
+  const mid1 = (r) => r.t[1] + (r.grid.lo[1] + r.grid.hi[1]) / 2;
+  for (const a of ok) if (a.clash.size) { a.load = 0; for (const b of ok) if (b !== a && !a.clash.has(b) && mid1(b) < mid1(a) && xzNear(a.grid, a.t, b.grid, b.t, 2) && contact(a.grid, b.grid, [b.t[0] - a.t[0], b.t[1] - a.t[1], b.t[2] - a.t[2]]) > 0) a.load++; }
+  for (;;) {
+    let worst = null, score = 0;
+    for (const a of ok) if (!a.gives && a.clash.size) { const v = a.clash.size / (1 + a.load); if (v > score) { score = v; worst = a; } }
+    if (!worst) break;
+    worst.gives = true; for (const b of worst.clash) b.clash.delete(worst); worst.clash.clear();
+  }
+  clock.clash = performance.now();
+  bulk = true; let placed = 0, beside = 0, moved = 0; const made = [], later = [];
+  const make = (r) => { const p = { uid: 'p' + nextUid++, id: r.kind.id, desc: r.kind.desc, kind: r.kind, code: r.code, color: r.color, rot: r.rot, grid: r.grid, t: [r.t[0] + at[0], r.t[1], r.t[2] + at[1]] }; p.mesh = r.mesh; p.mesh.userData.part = p; world.add(p.mesh); return p; };
+  for (const r of ok.sort((a, b) => (a.gives ? 1 : 0) - (b.gives ? 1 : 0) || (b.t[1] + b.grid.hi[1]) - (a.t[1] + a.grid.hi[1]))) { // from the table upward; the parts that give way come last
+    const p = make(r);
+    if (hitsAny(solo(p), p.t, only(p))) { later.push(p); continue; }
+    placed++; parts.push(p); made.push(p); place(p);
+    if (made.length % 12 === 0) { say.textContent = `${name} · ${made.length} of ${ok.length} parts stand…`; await new Promise((f) => setTimeout(f, 0)); }
+  }
+  // A part that cannot stand where the text puts it goes to the nearest place at the same height where it shares no
+  // volume and is held. If there is none within four studs, it lies beside the build.
+  for (const p of later) {
+    const home = p.t.slice(), cands = []; let seat = null, rest = null;
+    for (let dx = -8; dx <= 8; dx++) for (let dz = -8; dz <= 8; dz++) if (dx || dz) cands.push([dx * dx + dz * dz, home[0] + dx * 20, home[2] + dz * 20]);
+    const t0 = performance.now();
+    for (const c of cands.sort((a, b) => a[0] - b[0])) {
+      if (performance.now() - t0 > 2500) break;
+      const t = [c[1], home[1], c[2]];
+      if (hitsAny(solo(p), t, only(p))) continue;
+      const mask = blockedMask(solo(p), t, only(p));
+      if ((mask & LATERAL) === LATERAL) { seat = t; break; }
+      if ((mask & 4) && !rest) rest = t;
+    }
+    if (seat) { p.t = seat; moved++; }
+    else { const c = freeSpot(p.grid, home[0] * H, home[2] * H, Math.random, 70); p.t = [c[0], dropGroup(solo(p), c[0], c[2], only(p)), c[2]]; beside++; }
+    p.gaveWay = true; parts.push(p); made.push(p); place(p);
     await new Promise((f) => setTimeout(f, 0));
   }
+  clock.stand = performance.now();
+  world.remove(ghost);
   settle(); bulk = false; regroup(); dirty = true;
+  clock.settle = performance.now();
   const held = made.filter((q) => seatOf(q).held).length;
-  changed('load', made[0], { name, placed, beside, skew, unknown: [...unknown] });
+  clock.held = performance.now();
+  api.timing = { solidsMs: Math.round(clock.solids - clock.t0), clashMs: Math.round(clock.clash - clock.solids), standMs: Math.round(clock.stand - clock.clash), settleMs: Math.round(clock.settle - clock.stand), heldMs: Math.round(clock.held - clock.settle) };
+  changed('load', made[0], { name, placed, moved, beside, skew, unknown: [...unknown] });
   say.innerHTML = `<b>${name}</b> · ${placed === 1 ? '1 part stands where the text puts it' : `${placed} parts stand where the text puts them`} · ${held} of ${made.length} held`
+    + (moved ? ` · ${moved} would share volume with another part, and ${moved === 1 ? 'stands' : 'stand'} at the nearest place that holds` : '')
     + (beside ? ` · ${beside} would share volume with another part, and ${beside === 1 ? 'lies' : 'lie'} beside` : '')
     + (skew ? ` · ${skew} turned off the square, left out` : '')
     + (unknown.size ? ` · not in ${PACK ? 'this file' : 'the library'}: ${[...unknown].slice(0, 6).join(', ')}${unknown.size > 6 ? '…' : ''}` : '');
-  return { ok: true, placed, beside, held, skew, unknown: [...unknown], uids: made.map((q) => q.uid) };
+  return { ok: true, placed, moved, beside, held, skew, unknown: [...unknown], uids: made.map((q) => q.uid), gaveWay: made.filter((q) => q.gaveWay).map((q) => ({ uid: q.uid, part: q.id, desc: q.desc })) };
 }
 // a file let go on the field, or text put in with the keyboard's paste, is read as a build
 addEventListener('dragover', (ev) => ev.preventDefault());
@@ -767,7 +1008,7 @@ function moveTool(ev) {
   tool.over = r.part; tool.at = r.at;
   tool.ic.pos = [r.at.x, r.at.z]; tool.ic.goal = tool.ic.pos; tool.ic.y = r.at.y - 12; placeIcon(tool.ic);
   const name = TOOLS[tool.ic.id][0];
-  say.innerHTML = `<b>${name}</b> over ${r.part ? `<b>${r.part.id}</b> ${r.part.desc}` : 'the table'}`;
+  say.innerHTML = `<b>${name}</b> over ${r.part ? `<b>${r.part.id}</b> ${r.part.desc}` : 'the water'}`;
 }
 function fallOff(q) { // a part that nothing holds comes off and lies beside
   const c = centreOf(q);
@@ -802,9 +1043,14 @@ function useTool(id, o, at) {
     document.getElementById('legomorph-ldraw').textContent = text; navigator.clipboard?.writeText(text).catch(() => {});
     say.innerHTML = `<b>camera</b> · ${set.length} part${set.length === 1 ? '' : 's'} written as LDraw text (legomorph.ldr). Any LDraw builder can read it.`; return { ok: true, did: 'ldraw', parts: set.length, text };
   }
-  if (!o) return nothing('it met only the table');
+  if (!o && name === 'wedge') { // on the water it opens every build in layers, and closes them again
+    splitGoal = splitGoal ? 0 : 1.15;
+    say.innerHTML = splitGoal ? '<b>wedge</b> on the water · every build is drawn open in layers, so each level shows. No part has moved. The wedge on the water again closes them.' : '<b>wedge</b> on the water · the layers are closed';
+    return { ok: true, did: 'layers', open: !!splitGoal };
+  }
+  if (!o) return nothing('it met only the water');
   if (name === 'hammer') {
-    if (soft) { const [cx, cz] = bedCell(at), lost = pack(s, cx, cz, 30); stirBed(new Set(), true); say.innerHTML = `<b>hammer</b> on sand · packed here: it holds a wall now · ${Math.round(lost)} LDU³ of pore space closed`; return { ok: true, did: 'pack', lost }; }
+    if (soft) { const [cx, cz] = bedCell(at), lost = pack(s, cx, cz, 30); stirBed(new Set(), true); say.innerHTML = `<b>hammer</b> on sand · packed here: it holds a wall now · ${Math.round(lost)} LDU³ of pore space closed`; changed('pack', bed); return { ok: true, did: 'pack', lost }; }
     if (onBed(o)) { // the part goes down into the sand; the sand it pushes out goes up around it
       const body = carryBody(o), skip = new Set([...body.map((q) => q.uid), bed.uid]), members = body.map((q) => ({ g: q.grid, d: [q.t[0] - o.t[0], q.t[1] - o.t[1], q.t[2] - o.t[2]] }));
       let down = 0; for (; down < 8; down++) { if (hitsAny(members, [o.t[0], o.t[1] + down + 1, o.t[2]], skip)) break; }
@@ -819,16 +1065,16 @@ function useTool(id, o, at) {
     if (!soft) return nothing(o.kind.sand ? 'fired sand does not dig' : 'it digs only sand');
     const [cx, cz] = bedCell(at), c = s.W / 2, far = Math.hypot(cx - c, cz - c) || 1, dir = far > 30 ? [(c - cx) / far, (c - cz) / far] : [1, 0];
     const v = dig(s, cx, cz, cx + dir[0] * 56, cz + dir[1] * 56, 24, 7); stirBed(new Set(), true);
-    say.innerHTML = `<b>shovel</b> on sand · ${Math.round(v).toLocaleString('en')} LDU³ dug here and put down beside · none made, none lost`; return { ok: true, did: 'dig', moved: v };
+    say.innerHTML = `<b>shovel</b> on sand · ${Math.round(v).toLocaleString('en')} LDU³ dug here and put down beside · none made, none lost`; changed('dig', bed); return { ok: true, did: 'dig', moved: v };
   }
   if (name === 'water') {
     if (!soft) return nothing(o.kind.sand ? 'fired sand takes no water' : 'water changes only sand');
-    wet(s); drawBed(); say.innerHTML = '<b>water</b> on sand · wet sand holds a wall: a print in it keeps its shape'; return { ok: true, did: 'wet' };
+    wet(s); drawBed(); bedRev++; say.innerHTML = '<b>water</b> on sand · wet sand holds a wall: a print in it keeps its shape'; changed('wet', bed); return { ok: true, did: 'wet' };
   }
   if (name === 'fire') {
     if (!o.kind.sand) return nothing('this plastic is made already; fire changes only sand');
     if (!soft) return nothing('it is fired already');
-    s.fired = true; s.active = false; drawBed(); solidBed(); settle(); changed('fire', o);
+    s.fired = true; s.active = false; bedRev++; drawBed(); solidBed(); settle(); changed('fire', o);
     say.innerHTML = `<b>fire</b> on sand · fired: ${Math.round(volume(s)).toLocaleString('en')} LDU³ of rigid solid. It is a part now. Only the contact rules say what it holds.`; return { ok: true, did: 'fire' };
   }
   if (name === 'solvent') {
@@ -849,8 +1095,8 @@ function useTool(id, o, at) {
   }
   if (name === 'lens') {
     if (o.kind.sand) { say.innerHTML = sandText(); return { ok: true, did: 'look' }; }
-    const m = o.mesh.children[0].material; m.transparent = true; m.opacity = 0.35; m.depthWrite = false;
-    setTimeout(() => { m.transparent = false; m.opacity = 1; m.depthWrite = true; }, 7000);
+    const m = o.mesh.children[0].material, was = [m.transparent, m.opacity]; m.transparent = true; m.opacity = 0.35; m.depthWrite = false;
+    setTimeout(() => { m.transparent = was[0]; m.opacity = was[1]; m.depthWrite = true; }, 7000);
     showMarks(o); say.innerHTML = marksText(o); return { ok: true, did: 'look' };
   }
   return nothing('nothing happened');
@@ -874,7 +1120,7 @@ studioSubstrate = () => {
     rim: fams.map((f) => ({ family: f.key, name: f.name, measured: f.count, here: f.ids.length, shown: [...f.icons.keys()], zone: 'rim-pile' })),
     tools: (fams.find((f) => f.tool)?.ids ?? []).map((id) => ({ id: TOOLS[id][0], partId: id + '.dat', toolRole: TOOLS[id][2], zone: 'rim-pile' })),
     invariants: { zeroMenu: { select: document.querySelectorAll('select').length, input: document.querySelectorAll('input').length, button: document.querySelectorAll('button').length, dialog: document.querySelectorAll('dialog').length },
-      sharedVolumePairs: parts.filter((p) => hitsAny(solo(p), p.t, only(p))).length, maxBend: 0, sandVolumeLDU3: s ? +volume(s).toFixed(1) : null },
+      sharedVolumePairs: sharing(), maxBend: 0, sandVolumeLDU3: s ? +volume(s).toFixed(1) : null },
   });
 };
 
@@ -887,15 +1133,15 @@ function turnField(by) { camera.position.sub(controls.target).applyAxisAngle(new
 function onRing(ev) {
   ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   const v = new THREE.Vector3();
-  return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v) && Math.abs(Math.hypot(v.x - 0, v.z - 0) - RF) < (SMALL ? 14 : 11) ? v : null;
+  return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v) && Math.abs(Math.hypot(v.x - 0, v.z - 0) - RF) < (SMALL ? 14 : 11) * K ? v : null;
 }
 function startWheel(ev, v) {
   const c = screenOfCentre(), a = Math.atan2(ev.clientY - c[1], ev.clientX - c[0]);
   const angOf = () => { const q = v.clone().project(camera); return Math.atan2((1 - q.y) / 2 * innerHeight - c[1], (q.x + 1) / 2 * innerWidth - c[0]); };
   // which way the picture turns when the camera turns: found by trying a small turn
   const before = angOf(); turnField(0.02); const d = angOf() - before; turnField(-0.02);
-  wheel = { a, t: performance.now(), speed: 0, sign: Math.sign(Math.atan2(Math.sin(d), Math.cos(d))) || 1, turned: 0 };
-  ring.material.opacity = 0.7;
+  wheel = { v: v.clone(), t0: performance.now(), a, t: performance.now(), speed: 0, sign: Math.sign(Math.atan2(Math.sin(d), Math.cos(d))) || 1, turned: 0 };
+  ring.material.opacity = 1;
 }
 function moveWheel(ev) {
   const c = screenOfCentre(), a = Math.atan2(ev.clientY - c[1], ev.clientX - c[0]), now = performance.now();
@@ -911,15 +1157,35 @@ function whip(speed) {
   return r;
 }
 function endWheel() {
-  const w = wheel; wheel = null; ring.material.opacity = 0.28;
+  const w = wheel; wheel = null; ring.material.opacity = RING_REST;
   if (performance.now() - w.t < 120 && Math.abs(w.speed) > 5) whip(w.speed);
+  else if (w.turned < 0.02 && performance.now() - w.t0 < 450) { // a tap on the wheel: that side of it comes to the front
+    const off = camera.position.clone().sub(controls.target), by = Math.atan2(off.z, off.x) - Math.atan2(w.v.z - controls.target.z, w.v.x - controls.target.x);
+    spinLeft = Math.atan2(Math.sin(by), Math.cos(by)); sound.turn();
+  }
 }
+let spinLeft = 0;
 
 
 let hand = null; // {lead, body, members, skip, plane, off, cache, cands, idx, target, pose, moved, down}
+let lastTap = null;
+function goHome(p) { // back to the seat it left, with everything it carries, if that seat is still free
+  if (!p.home || p.rot !== p.home.rot) return false;
+  const body = carryBody(p), members = body.map((q) => ({ g: q.grid, d: [q.t[0] - p.t[0], q.t[1] - p.t[1], q.t[2] - p.t[2]] })), skip = new Set(body.map((q) => q.uid));
+  if (hitsAny(members, p.home.t, skip)) { say.innerHTML = `<b>${p.id}</b> ${p.desc} · the seat it left is taken now`; sound.loose(); return true; }
+  const d = [0, 1, 2].map((a) => p.home.t[a] - p.t[a]);
+  for (const q of body) q.t = [q.t[0] + d[0], q.t[1] + d[1], q.t[2] + d[2]];
+  p.home = null; settle();
+  const st = seatOf(p); say.innerHTML = `<b>${p.id}</b> ${p.desc} · back in the seat it left · <b>${st.state}</b>` + (body.length > 1 ? ` · with ${body.length - 1} more` : '');
+  if (st.held) sound.seat(st.rubLDU2); else sound.loose();
+  changed('home', p, { state: st.state });
+  return true;
+}
 function pick(ev) { // a solid part, a part of a family on the rim, or a family's name
   ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
+  const bead = ray.intersectObjects(trail.beads.map((b) => b.mesh.children[0]), false)[0];
+  if (bead) return { bead: bead.object.parent.userData.bead };
   const hit = ray.intersectObjects([...parts.map((p) => p.mesh.children[0]), ...icons.map((ic) => ic.mesh.children[0])], false)[0];
   if (!hit) { const name = ray.intersectObjects(fams.map((f) => f.label).filter((l) => l?.visible), false)[0]; return name ? { label: name.object.userData.fam } : null; }
   const ud = hit.object.parent.userData;
@@ -964,7 +1230,7 @@ function carryBody(lead) { // the part, and everything gripped to it from above
 function poseAt(ti, tk) {
   const key = ti + ',' + tk;
   if (!hand.cache.has(key)) {
-    const tj = dropGroup(hand.members, ti, tk, hand.skip), t = [ti, tj, tk];
+    const tj = downAt(ti, tk), t = [ti, tj, tk];
     const mask = blockedMask(hand.members, t, hand.skip);
     hand.cache.set(key, { t, mask, held: (mask & LATERAL) === LATERAL });
   }
@@ -973,19 +1239,108 @@ function poseAt(ti, tk) {
 function retarget(ti, tk) {
   hand.target = [ti, tk]; hand.cands = [];
   for (let dx = -SNAP_R; dx <= SNAP_R; dx++) for (let dz = -SNAP_R; dz <= SNAP_R; dz++) { const r2 = dx * dx + dz * dz; if (r2 && r2 <= SNAP_R * SNAP_R) hand.cands.push([r2, ti + 2 * dx, tk + 2 * dz]); }
-  hand.cands.sort((a, b) => a[0] - b[0]); hand.idx = 0;
+  hand.cands.sort((a, b) => a[0] - b[0]); hand.idx = 0; hand.order = null;
+  // The parts of this system are made on one module: 10 LDU, half the pitch of the studs. So the first places asked
+  // are the nine nearest that lie a whole number of modules from the part under the hand. This is only the order
+  // of the questions. Whether the part is held at a place is still decided by contact alone.
+  hand.quick = [];
+  if (hand.over && !hand.over.kind.sand) {
+    const o = hand.over.t, x0 = o[0] + MODULE * Math.round((ti - o[0]) / MODULE), z0 = o[2] + MODULE * Math.round((tk - o[2]) / MODULE);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const x = x0 + a * MODULE, z = z0 + b * MODULE, r2 = (x - ti) ** 2 + (z - tk) ** 2; if (r2 && r2 <= QUICK_R * QUICK_R) hand.quick.push([r2, x, z]); }
+    hand.quick.sort((a, b) => a[0] - b[0]);
+  }
   hand.pose = poseAt(ti, tk); hand.snapped = hand.pose.held;
   showHand();
 }
-function searchStep(budgetMs) { // look outward from the hand for the nearest pose where the part is held
+// Look outward from the hand for the nearest pose where the part is held. A part that is held has gone down onto
+// what holds it, so the poses are asked in this order: first how far the part comes down at each pose near the hand
+// (one cheap question each), then the poses where it comes down a little farther than under the hand (by a stud's
+// height or less), nearest first, then the rest. A pose is given up at the first side on which nothing blocks the part.
+function heldAt(ti, tk) {
+  const key = ti + ',' + tk, got = hand.cache.get(key);
+  if (got) return got.held ? got : null;
+  if (hand.not.has(key)) return null;
+  const t = [ti, downAt(ti, tk), tk];
+  for (const d of [0, 1, 4, 5]) { const u = DIRV[d]; if (!hitsAny(hand.members, [t[0] + u[0] * STEP, t[1], t[2] + u[2] * STEP], hand.skip)) { hand.not.add(key); return null; } }
+  return poseAt(ti, tk);
+}
+function downAt(ti, tk) {
+  const key = ti + ',' + tk; let v = hand.down1.get(key);
+  if (v === undefined) { v = dropGroup(hand.members, ti, tk, hand.skip); hand.down1.set(key, v); }
+  return v;
+}
+// When the part in the hand has found one place that holds it, the same question is asked over the whole build under
+// the hand: at each place one stud pitch (20 LDU) from that first place, nearest first. A few are asked each frame.
+function holdsAt(ti, tk) { // the height at which the part is held at this place, or null
+  const key = ti + ',' + tk, got = hand.cache.get(key);
+  if (got) return got.held ? got.t[1] : null;
+  if (hand.not.has(key)) return null;
+  const tj = downAt(ti, tk);
+  for (const d of [0, 1, 4, 5]) { const u = DIRV[d]; if (!hitsAny(hand.members, [ti + u[0] * STEP, tj, tk + u[2] * STEP], hand.skip)) { hand.not.add(key); return null; } }
+  return tj;
+}
+function startPlaces() {
+  // every part that is in the centre at full size is asked about, not only the build under the hand: builds that
+  // lie side by side look like one thing, and a person does not see where one ends
+  const o = hand.over, key = 'centre', seen = new Set(parts.filter((q) => !hand.skip.has(q.uid) && !q.kind.sand && (q.s ?? 1) > 0.9).map((q) => q.uid));
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const q of parts) if (seen.has(q.uid) && !q.kind.sand) { x0 = Math.min(x0, q.t[0] + q.grid.lo[0]); x1 = Math.max(x1, q.t[0] + q.grid.hi[0]); z0 = Math.min(z0, q.t[2] + q.grid.lo[2]); z1 = Math.max(z1, q.t[2] + q.grid.hi[2]); }
+  const g = hand.lead.grid, t = hand.pose.t, P = 2 * MODULE, list = [];
+  for (let x = t[0] + P * Math.ceil((x0 - g.hi[0] - t[0]) / P); x + g.lo[0] <= x1; x += P) for (let z = t[2] + P * Math.ceil((z0 - g.hi[2] - t[2]) / P); z + g.lo[2] <= z1; z += P) list.push([(x - t[0]) ** 2 + (z - t[2]) ** 2, x, z]);
+  list.sort((a, b) => a[0] - b[0]);
+  hand.places = { key, over: o, list: list.slice(0, PLACES_MAX), idx: 0, n: 0, at: [], parts: seen.size, done: false };
+  noPlaces();
+}
+const dotAt = new THREE.Matrix4();
+function placesStep(budgetMs) {
+  if (!hand || !hand.moved || hand.body.length !== 1 || hand.lead.kind.sand || !hand.down) return;
+  const o = hand.over;
+  if (hand.snapped && o && !o.kind.sand && (o.s ?? 1) > 0.9 && !hand.places) startPlaces();
+  const pl = hand.places; if (!pl || pl.done) return;
+  const t0 = performance.now(), g = hand.lead.grid, was = pl.n;
+  while (pl.idx < pl.list.length) {
+    const c = pl.list[pl.idx++], tj = holdsAt(c[1], c[2]);
+    if (tj !== null) { // the dot lies over the place where the middle of the part's foot would be, clear of the studs there
+      const v = new THREE.Vector3((c[1] + (g.lo[0] + g.hi[0]) / 2) * H - F[0], (tj + g.hi[1]) * H - 9, (c[2] + (g.lo[2] + g.hi[2]) / 2) * H - F[1]); // the centre is drawn at true size: a table point, less the centre's own place
+      pl.at.push([c[1] * H, tj * H, c[2] * H]);
+      dotAt.makeTranslation(v.x, v.y, v.z); placeDots.setMatrixAt(pl.n, dotAt);
+      dotAt.makeTranslation(v.x, v.y + 0.5, v.z); placeRims.setMatrixAt(pl.n++, dotAt);
+    }
+    if (performance.now() - t0 > budgetMs) break;
+  }
+  if (pl.idx >= pl.list.length) pl.done = true;
+  if (pl.n !== was || pl.done) { placeDots.count = placeRims.count = pl.n; placeDots.instanceMatrix.needsUpdate = placeRims.instanceMatrix.needsUpdate = true; handSay(); }
+}
+function placesText() { const pl = hand?.places; return pl && pl.n ? ` · <b>${pl.n}</b> place${pl.n === 1 ? '' : 's'} in the centre would hold it${pl.done ? '' : ' so far…'}` : ''; }
+function searchStep(budgetMs) {
   if (!hand || !hand.moved || hand.snapped) return;
-  const t0 = performance.now();
-  while (hand.idx < hand.cands.length && performance.now() - t0 < budgetMs) {
-    const c = hand.cands[hand.idx++], q = poseAt(c[1], c[2]);
-    if (q.held) { hand.pose = q; hand.snapped = true; showHand(); try { navigator.vibrate && navigator.vibrate(8); } catch { /* no buzz */ } return; }
+  const t0 = performance.now(), late = () => performance.now() - t0 > budgetMs;
+  if (hand.quick.length) { // the module places first: there are at most nine
+    const list = hand.quick; hand.quick = [];
+    for (const c of list) { const q = heldAt(c[1], c[2]); if (q) { hand.pose = q; hand.snapped = true; showHand(); return; } }
+  }
+  if (!hand.order) { // first: how far down at each pose
+    while (hand.idx < hand.cands.length) { const c = hand.cands[hand.idx++]; c[3] = downAt(c[1], c[2]); if (late()) return; }
+    const here = hand.pose.t[1];
+    const first = (c) => (c[3] > here && c[3] - here <= 12 ? 0 : 1); // down by a stud's height or less: the part has gone onto studs, not off an edge
+    hand.order = hand.cands.slice().sort((a, b) => first(a) - first(b) || a[0] - b[0]); hand.idx = 0;
+  }
+  while (hand.idx < hand.order.length) {
+    const c = hand.order[hand.idx++], q = heldAt(c[1], c[2]);
+    if (q) { hand.pose = q; hand.snapped = true; showHand(); return; }
+    if (late()) return;
   }
 }
+function handSay() { // while a part is in the hand: would it hold where it is now
+  if (!hand.down) return; // a call from the program interface says nothing
+  const p = hand.lead, held = hand.snapped, key = hand.pose.t.join();
+  if (held && hand.seatKey !== key) { hand.seatKey = key; sound.tick(); try { navigator.vibrate && navigator.vibrate(6); } catch { /* no buzz */ } }
+  if (!held) hand.seatKey = null;
+  const more = hand.body.length > 1 ? ` · with ${hand.body.length - 1} more` : '';
+  say.innerHTML = `<b>${p.id}</b> ${p.desc}${more} · ` + (held ? `<b>would hold here</b> · ${(rubbing(hand.members, hand.pose.t, hand.skip) * H * H).toFixed(0)} LDU² of skin rubs` : hand.over ? 'loose here: nothing blocks it sideways' : 'over the water') + placesText();
+}
 function showHand() {
+  handSay();
   const t = hand.pose.t;
   for (let i = 0; i < hand.body.length; i++) { const q = hand.body[i], d = hand.members[i].d; q.t = [t[0] + d[0], t[1] + d[1], t[2] + d[2]]; }
   const a = centreOf(hand.lead); // what is in the hand moves through the fovea as one thing
@@ -1009,14 +1364,16 @@ async function pour(x, z, count = 6) {
       await new Promise((f) => setTimeout(f, 0));
     }
     settle();
-    say.innerHTML = `poured ${got.map((id) => `<b>${id}</b>`).join(', ')} · ${parts.length} parts on the table`;
+    say.innerHTML = `poured ${got.map((id) => `<b>${id}</b>`).join(', ')} · ${parts.length} parts in the field`;
     return { ok: true, parts: got };
   } finally { pouring = false; }
 }
 
 canvas.addEventListener('pointerdown', (ev) => {
   if (!ev.isPrimary) return;
-  const hit = pick(ev);
+  let hit = pick(ev);
+  if (hit?.bead !== undefined) { ev.stopImmediatePropagation(); goTo(hit.bead); return; } // a stud of the trail: the field goes back to that moment
+  if (split && hit?.part) { split = splitGoal = 0; for (const p of parts) place(p); world.updateMatrixWorld(true); hit = pick(ev); } // a part is taken at its true place: the layers close
   if (hit?.part && softBed(hit.part)) { say.innerHTML = sandText(); return; } // sand is not picked up; a drag on it turns the view
   if (!hit || hit.label) { // the ring is a wheel; two quick taps on the bare table bring the centre to that place
     const onIt = onRing(ev);
@@ -1041,9 +1398,9 @@ canvas.addEventListener('pointerdown', (ev) => {
     const c = centreOf(hit.part); hit.point = new THREE.Vector3(c[0], (hit.part.grid.lo[1] + hit.part.t[1]) * H, c[1]);
   }
   const lead = hit.part, body = carryBody(lead);
-  showMarks(lead); say.innerHTML = marksText(lead);
-  hand = { fromIcon, lead, body, members: body.map((q) => ({ g: q.grid, d: [q.t[0] - lead.t[0], q.t[1] - lead.t[1], q.t[2] - lead.t[2]] })), skip: new Set(body.map((q) => q.uid)),
-    off: [lead.t[0] * H - hit.point.x, lead.t[2] * H - hit.point.z], cache: new Map(), cands: [], idx: 0, moved: false, down: [ev.clientX, ev.clientY, performance.now()], from: lead.t.slice() };
+  showMarks(lead); say.innerHTML = marksText(lead) + (body.length > 1 ? ` · ${body.length - 1} more part${body.length === 2 ? ' stands' : 's stand'} on it and would come with it` : '');
+  hand = { fromIcon, wasHeld: !fromIcon && lead.s > 0.9 && seatOf(lead).held, lead, body, members: body.map((q) => ({ g: q.grid, d: [q.t[0] - lead.t[0], q.t[1] - lead.t[1], q.t[2] - lead.t[2]] })), skip: new Set(body.map((q) => q.uid)),
+    off: [lead.t[0] * H - hit.point.x, lead.t[2] * H - hit.point.z], cache: new Map(), down1: new Map(), not: new Set(), cands: [], idx: 0, moved: false, down: [ev.clientX, ev.clientY, performance.now()], from: lead.t.slice() };
   const under = world.localToWorld(drawnOf(lead, hit.point.x, (lead.grid.hi[1] + lead.t[1]) * H, hit.point.z)).project(camera);
   hand.sOff = [(under.x + 1) / 2 * innerWidth - ev.clientX, (1 - under.y) / 2 * innerHeight - ev.clientY];
 }, { capture: true });
@@ -1054,7 +1411,7 @@ canvas.addEventListener('pointermove', (ev) => {
   if (!hand) return;
   if (!hand.moved) {
     if (Math.hypot(ev.clientX - hand.down[0], ev.clientY - hand.down[1]) < 7) return;
-    hand.moved = true;
+    hand.moved = true; sound.lift();
     settle(hand.skip); // what the lifted body was holding up comes down
     if (hand.body.some(onBed)) stirBed(hand.skip); // and loose sand slumps into the place it leaves
   }
@@ -1075,22 +1432,31 @@ function release(ev) {
   }
   if (!hand) return;
   controls.enabled = true;
-  const h = hand; hand = null;
+  if (hand.moved && !hand.snapped && hand.target) searchStep(160); // the part is let go: the look for the nearest place that holds it is finished first
+  const h = hand; hand = null; noPlaces();
+  api.places = h.places ? { count: h.places.n, asked: h.places.idx, of: h.places.list.length, done: h.places.done, buildParts: h.places.parts, at: h.places.at } : null;
   if (!h.moved) {
+    const now = performance.now(), twice = lastTap && lastTap[0] === h.lead.uid && now - lastTap[1] < 420; lastTap = [h.lead.uid, now];
     if (h.fromIcon) bring(h.lead);                       // a tap on a part of a family brings it to the centre
-    else if (h.lead.s < 0.5) focus(h.lead.at[0], h.lead.at[1]); // a tap on a small thing brings the centre to it
-    else if (h.body.length === 1) turn(h.lead, performance.now() - h.down[2] > 450 ? PITCH : YAW); // a tap turns a part; a long press tips it
+    else if (h.lead.s < 0.5) { if (!goHome(h.lead)) focus(h.lead.at[0], h.lead.at[1]); } // a tap on a small thing sends it back to the seat it left; if it left none, the centre goes to it
+    else if (h.body.length === 1 && !h.wasHeld) turn(h.lead, now - h.down[2] > 450 ? PITCH : YAW); // a tap turns a loose part; a long press tips it
+    else if (twice) { const c = centreOf(h.lead); focus(c[0] , c[1]); } // two taps on a held part bring the centre to it
     return;
   }
   settle();
-  if (h.body.length === 1 && putAway(h.lead)) return;
+  // A part that leaves a seat where it was held, and is let go on the rim, keeps that seat: a tap sends it back.
+  const out = Math.hypot(...centreOf(h.lead).map((v, a) => v - F[a])) > RF;
+  const keeps = h.wasHeld && out;
+  if (keeps) h.lead.home = { t: h.from, rot: h.lead.rot };
+  if (h.body.length === 1 && !keeps && putAway(h.lead)) return;
   const fell = h.body.length === 1 ? balance(h.lead) : 0;
   if (fell) settle();
   const s = seatOf(h.lead), build = buildOf(h.lead);
-  say.innerHTML = s.text + (fell ? ' · it tipped over' : '') + (h.body.length > 1 ? ` · carried with ${h.body.length - 1} more` : '') + (build > 1 ? ` · a build of ${build} parts` : '');
+  const among = s.held && h.places && h.places.n > 1 ? ` · one of ${h.places.done ? '' : 'at least '}${h.places.n} places in the centre that hold it` : '';
+  say.innerHTML = s.text + (fell ? ' · it tipped over' : '') + (h.body.length > 1 ? ` · carried with ${h.body.length - 1} more` : '') + (build > 1 ? ` · a build of ${build} parts` : '') + among;
   showRub(h.lead, solo(h.lead), h.lead.t, only(h.lead)); showFree(h.lead, s.mask);
-  if (s.held) click(s.rubLDU2);
-  changed('place', h.lead, { t: h.lead.t.map((v) => v * H), state: s.state, free: s.free, rubLDU2: s.rubLDU2 });
+  if (s.held) sound.seat(s.rubLDU2); else sound.loose();
+  changed('place', h.lead, { t: h.lead.t.map((v) => v * H), state: s.state, free: s.free, rubLDU2: s.rubLDU2, ...(h.places ? { placesThatHold: h.places.n, placesAllAsked: h.places.done } : {}) });
 }
 canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
@@ -1102,7 +1468,7 @@ function turn(p, by) {
   p.t = [ti, dropGroup(solo(p), ti, tk, only(p)), tk];
   settle();
   if (balance(p)) settle();
-  const s = seatOf(p); say.innerHTML = s.text; showFree(p, s.mask);
+  const s = seatOf(p); say.innerHTML = s.text; showFree(p, s.mask); sound.turn();
   changed('turn', p, { state: s.state });
   showMarks(p);
 }
@@ -1111,6 +1477,7 @@ function turn(p, by) {
 // (the single-file build carries a smaller set).
 let typed = '';
 addEventListener('keydown', async (ev) => {
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); goTo(trail.at + (ev.shiftKey ? 1 : -1)); return; }
   if (ev.metaKey || ev.ctrlKey) return;
   if (ev.key === 'Enter' && typed) { const id = typed; typed = ''; say.textContent = `fetching ${id} from the library…`; const r = await add(id, { x: controls.target.x, z: -controls.target.z }); say.innerHTML = r.ok ? r.text : r.reason + (PACK ? ` This file carries ${PACK.list.length} parts; the page served from the repository reads all of them.` : ''); }
   else if (ev.key === 'Backspace') { typed = typed.slice(0, -1); say.textContent = typed; }
@@ -1134,7 +1501,7 @@ const api = {
     const p = byUid(uid); if (!p) return { ok: false, reason: 'No such part.' };
     if (rot !== undefined) { p.rot = rot; p.grid = gridFor(p.kind, rot); }
     const body = [p];
-    hand = { lead: p, body, members: solo(p), skip: only(p), cache: new Map(), cands: [], idx: 0, moved: true };
+    hand = { lead: p, body, members: solo(p), skip: only(p), cache: new Map(), down1: new Map(), not: new Set(), cands: [], idx: 0, moved: true };
     settle(hand.skip);
     retarget(2 * Math.round(x), 2 * Math.round(z));
     if (snap) searchStep(1e9);
@@ -1167,6 +1534,35 @@ const api = {
   load: (text, name) => loadLDraw(text, name),
   substrate() { studioSubstrate(); return JSON.parse(document.getElementById('legomorph-agent-substrate').textContent); },
   turnField: (by) => turnField(by),
+  // the trail: the steps so far, and a step back or forward
+  trail: () => ({ at: trail.at, steps: trail.steps.map((st) => st.op), studs: trail.beads.map((b) => ({ step: b.i, screen: (() => { const v = new THREE.Vector3().setFromMatrixPosition(b.mesh.matrixWorld).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; })() })) }),
+  undo: () => goTo(trail.at - 1), redo: () => goTo(trail.at + 1),
+  layers: () => split,
+  builds: () => { // the sizes of the builds: sets of parts that hold each other
+    const edges = grips(), seen = new Set(), out = [];
+    for (const p of parts) { if (seen.has(p.uid) || p.kind.sand) continue; let n = 0; const stack = [p.uid]; seen.add(p.uid); while (stack.length) { n++; for (const u of edges.get(stack.pop())) if (!seen.has(u)) { seen.add(u); stack.push(u); } } out.push(n); }
+    return out.sort((a, b) => b - a);
+  },
+  cost(uid, x, z) { // how long the two questions of the hand take for this part at this place (ms)
+    const p = byUid(uid), m = solo(p), sk = only(p), ti = 2 * Math.round(x), tk = 2 * Math.round(z);
+    const t0 = performance.now(); let tj; for (let i = 0; i < 5; i++) tj = dropGroup(m, ti, tk, sk);
+    const t1 = performance.now(); for (let i = 0; i < 5; i++) blockedMask(m, [ti, tj, tk], sk);
+    const t2 = performance.now(); const near = parts.filter((o) => !sk.has(o.uid) && xzNear(m[0].g, [ti, 0, tk], o.grid, o.t, 0)).map((o) => o.id + ' ' + (o.grid.n ?? []).join('x'));
+    return { downMs: (t1 - t0) / 5, blockedMs: (t2 - t1) / 5, near };
+  },
+  at: (x, y) => { const h = pick({ clientX: x, clientY: y }); return !h ? null : h.bead !== undefined ? { stud: h.bead } : h.label ? { name: h.label.key } : h.icon ? { icon: h.icon.id } : { uid: h.part.uid, part: h.part.id }; },
+  see: (uid) => { // a screen point at which a pointer takes this part, or null if no such point is found
+    const p = byUid(uid); if (!p) return null;
+    const lo = p.grid.lo, hi = p.grid.hi, n = 6;
+    for (let k = 0; k < n * n * 3; k++) {
+      const u = ((k % n) + 0.5) / n, v = ((Math.floor(k / n) % n) + 0.5) / n, w = [0, 0.5, 1][Math.floor(k / (n * n))];
+      const pt = world.localToWorld(drawnOf(p, (p.t[0] + lo[0] + (hi[0] - lo[0]) * u) * H, (p.t[1] + lo[1] + (hi[1] - lo[1]) * w) * H, (p.t[2] + lo[2] + (hi[2] - lo[2]) * v) * H)).project(camera);
+      const x = (pt.x + 1) / 2 * innerWidth, y = (1 - pt.y) / 2 * innerHeight, h = pick({ clientX: x, clientY: y });
+      if (h?.part === p) return [x, y];
+    }
+    return null;
+  },
+  home: (uid) => { const p = byUid(uid); return p ? goHome(p) : false; },
   // inspection: is this screen point on the wheel, and is the wheel in the hand now
   wheel: (x, y) => ({ onRing: !!onRing({ clientX: x, clientY: y }), turning: !!wheel, speed: wheel?.speed ?? null, picked: (() => { const h = pick({ clientX: x, clientY: y }); return h ? (h.label ? 'name' : h.icon ? 'icon ' + h.icon.id : 'part ' + h.part.id) : null; })() }),
   view(pos, target) { framed = false; camera.position.set(...pos); controls.target.set(...target); controls.update(); },
@@ -1178,7 +1574,11 @@ addEventListener('unhandledrejection', (ev) => { say.textContent = 'Something br
 
 // ---------- start ----------
 function frame() {
-  searchStep(9);
+  { // a screen that draws slowly gets more time for the questions in each frame, so that the answers do not wait on the drawing
+    const t = performance.now(), dt = t - (frame.last ?? t); frame.last = t;
+    searchStep(Math.min(60, Math.max(9, dt * 0.2)));
+    placesStep(Math.min(60, Math.max(7, dt * 0.2)));
+  }
   const now = performance.now();
   for (let i = fading.length - 1; i >= 0; i--) {
     const f = fading[i], k = 1 - (now - f.born) / f.life;
@@ -1186,6 +1586,8 @@ function frame() {
     if (f.holder) { const o = f.owner, q = o.s ?? 1, g = o.g ?? [0, 0], a = o.at ?? [0, 0]; f.holder.matrix.set(q, 0, 0, g[0] - q * a[0], 0, q, 0, 0, 0, 0, q, g[1] - q * a[1], 0, 0, 0, 1); f.holder.matrixWorldNeedsUpdate = true; }
     if (f.arrow) { f.obj.line.material.opacity = f.obj.cone.material.opacity = Math.min(1, k * 2); } else f.obj.material.opacity = Math.min(1, k * (f.gain ?? 1));
   }
+  if (Math.abs(splitGoal - split) > 0.004) { split += (splitGoal - split) * 0.16; dirty = true; } else if (split !== splitGoal) { split = splitGoal; dirty = true; }
+  if (Math.abs(spinLeft) > 0.003) { const step = spinLeft * 0.14; turnField(step); spinLeft -= step; }
   if (Math.hypot(Fgoal[0] - F[0], Fgoal[1] - F[1]) > 0.4) { F[0] += (Fgoal[0] - F[0]) * 0.16; F[1] += (Fgoal[1] - F[1]) * 0.16; dirty = true; }
   for (const ic of icons) {
     const far = Math.hypot(ic.goal[0] - ic.pos[0], ic.goal[1] - ic.pos[1]);
@@ -1194,30 +1596,53 @@ function frame() {
   if (bed && bed.kind.sand.active && !bed.kind.sand.fired && !hand) sandStep();
   if (dirty) { for (const p of parts) place(p); dirty = false; }
   if (subDue && !bulk && now > subAt) { subDue = false; subAt = now + 500; studioSubstrate(); }
+  { const ox = camera.position.x - controls.target.x, oz = -(camera.position.z - controls.target.z), l = Math.hypot(ox, oz) || 1;
+    if (Math.abs(ox / l - rimTurn[0]) + Math.abs(oz / l - rimTurn[1]) > 0.004) { rimTurn[0] = ox / l; rimTurn[1] = oz / l; for (const p of parts) place(p); for (const ic of icons) placeIcon(ic); } }
+  seaMap.offset.x = now * 0.0000035; seaMap.offset.y = now * 0.0000016;
   for (const f of fams) placeLabel(f); // the names turn with the camera, so they are placed each frame
-  controls.update(); renderer.render(scene, camera);
+  controls.update(); if (!NORENDER) renderer.render(scene, camera); else { scene.updateMatrixWorld(); camera.updateMatrixWorld(); }
   requestAnimationFrame(frame);
 }
 frame();
 
 api.ready = (async () => {
-  let ids = (qs.get('parts') ?? DEFAULT_PARTS).split(',').map((s) => s.trim()).filter(Boolean);
-  if (!qs.has('parts')) ids = ids.filter((_, i) => i % (SMALL ? 5 : 2) === 0); // a small pile in the centre: the rest of the library is on the rim
   bulk = true;
-  if (!qs.has('nosand')) makeBed(SMALL ? -62 : -110, SMALL ? -50 : -60);
-  const rand = rng(+(qs.get('seed') ?? 1));
-  say.textContent = 'reading parts from the LDraw library…';
-  let n = 0;
-  for (const id of ids) {
-    const res = await add(id, { x: 0, z: 0, spread: 70, rest: true, rand, color: COLORS[Math.floor(rand() * COLORS.length)] });
-    if (res.ok) n++;
-    say.textContent = `${n} of ${ids.length} parts on the table…`;
-    await new Promise((f) => setTimeout(f, 0));
+  if (OPEN === 'island') {
+    // The field opens on a whole build: Beacon Island, as its LDraw text. Every part of it is made solid from its own
+    // file and stands under the same three rules as a part from the rim.
+    const r = await loadLDraw(ISLAND, 'Beacon Island', { half: true, show: true });
+    if (!qs.has('nosand')) { makeBed(4000, 4000); const t = bedSpot(-230, -200); /* toward the camera and to the left: open water in front of the island */ if (t) { bed.t = t; place(bed); } else { world.remove(bed.mesh); parts.splice(parts.indexOf(bed), 1); bed = null; } }
+    regroup();
+    api.opened = r;
+    const n = r.placed + r.moved + r.beside, gave = [...new Set(r.gaveWay.map((g) => (/tree/i.test(g.desc) ? 'tree' : g.part)))];
+    say.innerHTML = `<b>Beacon Island</b> · ${r.held} of ${n} parts are held by contact alone`
+      + (r.moved + r.beside && !SMALL ? ` · ${r.moved + r.beside} (${gave.join(', ')}${gave.length === 1 && r.moved + r.beside > 1 ? 's' : ''}) would pass through other parts where the text puts them, so each stands at the nearest place that holds it` : r.moved + r.beside ? ` · ${r.moved + r.beside} moved to a place that holds` : '')
+      + (SMALL ? '. Lift a part. Drag one in from the rim. Drag the ring to turn.' : '. Lift a part: what it holds up comes with it. Drag a part in from the rim. Drag a tool onto a thing. Drag the ring to turn the island.');
+  } else {
+    let ids = (qs.get('parts') ?? DEFAULT_PARTS).split(',').map((s) => s.trim()).filter(Boolean);
+    if (!qs.has('parts')) ids = ids.filter((_, i) => i % (SMALL ? 5 : 2) === 0); // a small pile in the centre: the rest of the library is on the rim
+    if (!qs.has('nosand')) makeBed(SMALL ? -62 : -110, SMALL ? -50 : -60);
+    const rand = rng(+(qs.get('seed') ?? 1));
+    say.textContent = 'reading parts from the LDraw library…';
+    let n = 0;
+    for (const id of ids) {
+      const res = await add(id, { x: 0, z: 0, spread: 70, rest: true, rand, color: COLORS[Math.floor(rand() * COLORS.length)] });
+      if (res.ok) n++;
+      say.textContent = `${n} of ${ids.length} parts in the field…`;
+      await new Promise((f) => setTimeout(f, 0));
+    }
+    settle(); bulk = false; regroup();
+    say.innerHTML = fams.length
+      ? 'The centre is the bench. The rim is the library, in families by what each part was measured to do. Drag a part in, or tap it. Drag a tool onto a thing. Drag the ring to turn the field.'
+      : 'Drag a part onto another. Tap a part to turn it; hold it to tip it over. Drag the water to look around.';
   }
-  settle(); bulk = false; regroup();
-  say.innerHTML = fams.length
-    ? 'The centre is the bench. The rim is the library, in families by what each part was measured to do. Drag a part in, or tap it. Drag a tool onto a thing. Drag the ring to turn the field.'
-    : 'Drag a part onto another. Tap a part to turn it; hold it to tip it over. Drag the table to look around.';
+  bulk = false;
+  { // the trail lies on the near side of the ring between two families; on a tall screen it lies at the side
+    const a = Math.atan2(rimTurn[1], rimTurn[0]), n = fams.length || 1; let best = a, far = 9;
+    for (let i = 0; i < n; i++) { const m = (i + 0.5) * 2 * Math.PI / n, d = Math.abs(Math.atan2(Math.sin(m - a + 0.5), Math.cos(m - a + 0.5))); if (d < far) { far = d; best = m; } }
+    trail.angle = camera.aspect < 0.8 ? Math.atan2(rimTurn[0], -rimTurn[1]) : best; trail.on = true;
+  }
+  record('the start');
   api.rim = fillRim();
   // a build handed over in the address: ?ldr= holds the text (base64), ?mpd= names a file, as the WAG viewers take it
   try {

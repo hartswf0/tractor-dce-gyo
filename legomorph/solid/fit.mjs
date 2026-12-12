@@ -86,10 +86,43 @@ export function blocked(A, B, t, step = 4) {
 }
 
 // Lower B onto A along +y (LDraw down) at lateral offset (ti, tk). Returns the resting tj, or null when B passes A.
-export function drop(A, B, ti, tk) {
+// dropScan asks at every height from above. drop gives the same answer faster: shared volume needs an inside cell
+// (depth >= DEEP) of B in the same place as an inside cell of A, and as B comes down from above, the first such pair
+// in a column is B's lowest inside cell and A's highest. So the heights above that meeting are not asked.
+export function dropScan(A, B, ti, tk) {
   let tj = A.o[1] - (B.o[1] + B.n[1]) - 1; // B entirely above A
   const end = A.o[1] + A.n[1] - B.o[1] + 1;  // B entirely below A
   if (collides(A, B, [ti, tj, tk])) return null;
+  while (tj < end) {
+    if (collides(A, B, [ti, tj + 1, tk])) return tj;
+    tj++;
+  }
+  return null;
+}
+const NONE = 32767;
+function columns(g) { // for each column of the grid: its highest and its lowest inside cell (y is down: highest = least j)
+  if (g.top) return g;
+  const [nx, ny, nz] = g.n, top = new Int16Array(nx * nz).fill(NONE), bot = new Int16Array(nx * nz).fill(-1), D = g.depth;
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) {
+    const row = nx * (j + ny * k), col = nx * k;
+    for (let i = 0; i < nx; i++) if (D[row + i] >= DEEP) { if (top[col + i] === NONE) top[col + i] = j; bot[col + i] = j; }
+  }
+  g.top = top; g.bot = bot;
+  return g;
+}
+export function drop(A, B, ti, tk) {
+  columns(A); columns(B);
+  const ax = A.n[0], az = A.n[2], bx = B.n[0], bz = B.n[2];
+  const di = B.o[0] + ti - A.o[0], dk = B.o[2] + tk - A.o[2];
+  const i0 = Math.max(0, -di), i1 = Math.min(bx - 1, ax - 1 - di), k0 = Math.max(0, -dk), k1 = Math.min(bz - 1, az - 1 - dk);
+  let gap = Infinity;
+  for (let k = k0; k <= k1; k++) {
+    const rb = bx * k, ra = ax * (k + dk) + di;
+    for (let i = i0; i <= i1; i++) { const b = B.bot[rb + i]; if (b < 0) continue; const a = A.top[ra + i]; if (a !== NONE && a - b < gap) gap = a - b; }
+  }
+  if (gap === Infinity) return null; // no inside cell of B is over an inside cell of A: B passes A
+  let tj = Math.max(A.o[1] - (B.o[1] + B.n[1]) - 1, gap + A.o[1] - B.o[1] - 1); // at this height and above, no inside cells meet
+  const end = A.o[1] + A.n[1] - B.o[1] + 1;
   while (tj < end) {
     if (collides(A, B, [ti, tj + 1, tk])) return tj;
     tj++;

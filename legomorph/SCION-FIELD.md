@@ -1,5 +1,5 @@
 SCION — LEGO MORPH FIELD
-THE PART IS THE RULE: ONE FIELD, MEASURED FAMILIES, TOOLS AS THINGS
+THE PART IS THE RULE: ONE FIELD, ONE WORLD, MEASURED FAMILIES, TOOLS AS THINGS
 
 This instruction replaces `SCION-LEGOMORPH.md` for all new work. That file wrote a rule sheet by hand and laid it over tables. It is kept as a record. Do not build on it.
 
@@ -13,6 +13,7 @@ The standard is the truth of the material. A claim about a hold is true only if 
 → [Owns] → ◻ THREE CONTACT RULES
 → [Measures] → ◻ THE WHOLE LIBRARY
 → [Maintains] → ◻ ONE FIELD WITH NO MENU
+→ [Opens On] → ◻ A WORLD THAT A PERSON WANTS TO CHANGE
 → [Admits] → ◻ MATERIALS AND TOOLS ONLY THROUGH THE RULES
 → [Exchanges With] → ◻ THE OTHER BUILDERS AND THE STUDIOS
 → [Tests Against] → ◻ REAL SETS AND A CRITIC WHO DID NOT BUILD
@@ -56,7 +57,10 @@ Do not add a fourth rule for a new part, a new material, or a new tool. If a beh
 → [Form From] → ◻ FOVEA MORPH: CENTRE, RIM, WHEEL
 → [Form From] → ◻ FIELD DESK: FAMILIES AT HAND, THE THING IS ITS OWN ICON, ONE CARD
 → [Matter From] → ◻ LEGOMORPH STUDIOS: SAND, FIRE, WATER, SOLVENT, THE WHIP
+→ [World And Feel From] → ◻ BEACON ISLAND: A SEA, AN ISLAND, A SEAT SHOWN BEFORE RELEASE
 → [Truth From] → ◻ REAL SETS IN `kits/`
+
+Each reference has one thing and lacks the others. Fovea Morph has handles on the thing and no rule of contact. The Beacon Island has a world and a hand-written table of studs with exceptions by part number. The Field-Desk Island has the whole taxonomy at the rim and a console of buttons. A law with no world is a pile. A world with no law is a picture. Take the world from one, the form from another, and keep the law measured.
 
 The real sets are the measure. Run every check on them first. The share of real-set parts that a check calls wrong is the floor of that check. Report the floor beside every result.
 
@@ -73,6 +77,12 @@ The real sets are the measure. Run every check on them first. The share of real-
 - A part on the rim is the part. Pulled in, it is solid.
 - A name is written on the table. A part, a tool, and the ring take the pointer before a name does.
 - Every gesture is also a call on `window.LegoMorph`, so a program can do what a hand does.
+- The field opens on a whole build that stands in a world: the Beacon Island in a sea, with one sun and shadows. Every part of it is solid under the three rules before any part can be moved. It is drawn while it is made solid.
+- An operation of another builder is taken only as a gesture on a thing. Layers: the wedge on the water. A step back: a tap on a stud of the trail on the ring. A part's way home: a tap on the part where it lies on the rim. The view: the ring.
+- An operation that breaks a rule is not taken. Trade puts a part into a seat that is full, so it is two gestures here: lift one, put the other.
+- A part in the hand says what the rules say at that place before it is let go: would hold, loose, or over the water.
+- What a choice leaves is shown, and it is counted by the rules. While one part is in the hand over a build, each place on that build where contact would hold the part gets a dot, and the card gives the count. Say which places were asked, so that the count is not read as all places.
+- Feel is measured. Throw a part from the rim onto each reachable plate with no rest, and count how many are held. Report the count before and after a change.
 
 4. MATERIALS AND TOOLS
 
@@ -101,7 +111,8 @@ Run the census on the whole library, not on a sample. Keep the records (`results
 → [Keeps] → ◻ THE STUDIOS' RECORD, `legomorph-substrate/v1`
 → [Reads Under The Rules] → ◻ THE BUILDS OF THE OTHER BUILDERS
 
-- A build read from text stands where the text puts it only if it shares no volume there. A part that would share volume lies beside, and is counted.
+- A build read from text stands where the text puts it only if it shares no volume there. Of the parts that clash, the one that clears the most clashes and has the fewest parts resting on it gives way first. It stands at the nearest place at the same height where it shares no volume and is held. If there is none, it lies beside. Each is counted and named on the card.
+- Which part gives way is decided by that rule. Never by a list of part numbers.
 - Compare by measurement. For every other builder, read its builds under the rules and report held, touching nothing, and sharing volume, beside the floor from the real sets.
 - When a claim about another builder is wrong, correct it on the page, in plain words.
 
@@ -122,6 +133,9 @@ A state dump is not a visual check. A screenshot is not a state check. A call on
 - A check with no floor: a count of faults in others' work, with no count on real sets.
 - A label in front of the thing: text or a panel that takes the pointer from a part.
 - A test that the test bench cannot make: say so, and say what was tested instead.
+- A table by another name: a list of part numbers in the code that changes what the rules say. The order in which places are asked can use the module of the system (10 LDU). The answer at a place comes from contact alone.
+- A faster question with a different answer: when a rule is made faster, run the old and the new on the same cases and report how many differ. The number must be 0.
+- A test that aims badly: before a pointer step is called a fault of the page, ask the page what the pointer takes at that point (`at`, `see`).
 
 9. MAKE PROGRESS AND STOPPING HONEST
 
@@ -131,13 +145,13 @@ Deliver:
 
 - The field as one file (`legomorph/solid/legomorph-bench.html`) and as a page served from the repository (`legomorph/solid/index.html`).
 - The census records, the families, and the marks.
-- The checks: `test-sand.mjs`, `compare-ports.mjs`, `check-builds.mjs`.
+- The checks: `test-sand.mjs`, `test-drop.mjs`, `compare-ports.mjs`, `check-builds.mjs` (on the real sets, the other builders' builds, and the Beacon Island).
 - The limits that remain.
 
-Known limits, to work on next: parts turn only in the 24 square orientations; plastic has no give, so clips read as not held; sand is a height for each column, so it has no arch; the shake of the hammer and the wheel is not physics; clay and the press mould are in the studios only.
+Known limits, to work on next: the hand lowers a part from above only, so a hold on a side cannot be made by dragging; the island is not solid until some seconds after it is drawn; only one world is tuned; parts turn only in the 24 square orientations; plastic has no give, so clips read as not held; sand is a height for each column, so it has no arch; the shake of the hammer and the wheel is not physics; clay and the press mould are in the studios only.
 
 START NOW
 
-Open the field. Take a part from the rim. Press it on another. Read the card.
+Open the field. Lift the cap off the light. Tap the stud on the ring to put it back. Take a part from the rim. Press it on the island. Read the card.
 
 Make every claim about the material answerable by pressing a part.

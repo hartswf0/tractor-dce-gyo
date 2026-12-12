@@ -16,7 +16,9 @@ const esbuild = await import(pathToFileURL(path.resolve(process.argv[2])).href);
 const MAX = +(process.argv[3] || 400);
 
 const bench = fs.readFileSync(path.join(here, 'web/bench.mjs'), 'utf8');
-const defaults = [...new Set([...bench.match(/DEFAULT_PARTS = '([^']+)'/)[1].split(','), ...bench.match(/TOOL_PARTS = '([^']+)'/)[1].split(',')])];
+// the opening build's own designs travel in the pack, so the island opens whole
+const islandIds = fs.readFileSync(path.join(here, 'web/island.ldr'), 'utf8').split(/\r?\n/).filter((l) => l.startsWith('1 ')).map((l) => l.trim().split(/\s+/)[14].replace(/\.dat$/i, '').toLowerCase());
+const defaults = [...new Set([...islandIds, ...bench.match(/DEFAULT_PARTS = '([^']+)'/)[1].split(','), ...bench.match(/TOOL_PARTS = '([^']+)'/)[1].split(',')])];
 const library = JSON.parse(fs.readFileSync(path.join(here, 'web/library.json'), 'utf8'));
 const FAMILY = /^(Brick|Plate|Tile|Slope|Technic|Hinge|Bar|Wedge|Cone|Cylinder|Panel|Arch|Bracket|Wheel|Tyre|Minifig|Door|Window|Fence|Antenna|Car|Wing|Dish|Round|Support|Container|Plant|Tap|Hose|Ladder)\b/;
 const plain = library.filter(([id, d]) => /^\d{3,5}[a-z]?$/.test(id) && FAMILY.test(d) && !/pattern|sticker|baseplate|\(obsolete\)|needs work/i.test(d))
