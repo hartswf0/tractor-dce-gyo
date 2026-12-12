@@ -259,7 +259,7 @@ export function createKernel({ material: M, registry, rules, seed = 1, sourceChe
         P.t = [rnd(z[0] + rand() * (z[2] - z[0])), floor.y - (floor.studded ? studH : 0) - rel0, rnd(z[1] + rand() * (z[3] - z[1]))];
         const fb = fullBox(P);
         placed = fb.lo[0] >= z[0] && fb.hi[0] <= z[2] && fb.lo[2] >= z[1] && fb.hi[2] <= z[3] && !clashLoose(P, all());
-        if (!placed && tries > 400) { P.t = rest(P, P.t); placed = true; }
+        if (!placed && tries > 4000) { P.t = rest(P, P.t); placed = true; }
       }
     }
   }

@@ -252,6 +252,7 @@ function derive(id, description, out) {
     if (ratio < 0.98) reasons.push('underside outline is not a rectangle (hull fills ' + (ratio * 100).toFixed(0) + '% of its box)');
     if (!mult(w) || !mult(d)) reasons.push('underside ' + r4(w) + ' x ' + r4(d) + ' LDU is not a multiple of 20');
   }
+  if (area > 0 && bodyArea > 0 && area < 0.95 * bodyArea) reasons.push('lowest outline covers ' + (100 * area / bodyArea).toFixed(0) + '% of the body box: stepped or sloped underside, sockets at other levels are not derived');
   if (out.otherStuds.length) reasons.push('has non-System studs (' + [...new Set(out.otherStuds.map((s) => s.prim))].join(',') + ')');
   if (out.missing.size) reasons.push('missing subfiles: ' + [...out.missing].join(','));
   if (studs.some((s) => s.n[1] > 0.5)) reasons.push('has studs that point down');

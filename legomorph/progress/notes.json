@@ -1,5 +1,8 @@
 {
  "03-bond-graph": {
   "report": "Two hands press onto the same studs from one revision: one commits, the other is refused (P5) and repairs. With 64 hands, 539 of 1,421 proposals are refused (513 pile contention, 26 volume) and all hands still finish with invariants passing. The cost of checking breaks first: 21,229 commits/s when checked at the end, 111 when checked after every commit. Checking every 8 commits misses 3 transient faults from a faulty hand."
+ },
+ "06-clay-to-brick": {
+  "report": "A clay mug with a handle overhang, a grip hole and a cavity becomes 249 bricks from a 598-part pile, in one bonded structure with 1,158 bonds. 2,800 of 2,820 wanted cells are built; volume match 1.017, overlap (IoU) 0.923. 42 cells are reported as loss: 20 with no bond path, 22 too thin. The morph is real pick and press operations, so the invariants hold at every one of the 250 steps. When the pile runs out, nothing is spawned. Bricks cannot yet be handled by pointer."
  }
 }

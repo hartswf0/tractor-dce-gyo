@@ -13,7 +13,7 @@ import { packPorts } from './ports-codec.mjs';
 function doOne(name) {
   const r = resolveRef(name);
   const d = derivePart(r.key, r.file);
-  return { id: name.replace(/\.dat$/, ''), d: describe(r.key, r.file), b: d.b, c: d.c, p: packPorts(d.ports), n: d.ports.length, o: d.other, f: d.flags, diag: d.diag };
+  return { id: name.replace(/\.dat$/, ''), d: describe(r.key, r.file), b: d.b, c: d.c, p: packPorts(d.ports), n: d.ports.length, w: d.weak, o: d.other, f: d.flags, diag: d.diag };
 }
 
 if (!isMainThread) {
@@ -61,6 +61,7 @@ if (!isMainThread) {
     const rec = { b: r.b, c: r.c, p: r.p };
     if (Object.keys(r.o).length) rec.o = r.o;
     if (r.f.length) rec.f = r.f;
+    if (r.w.length) rec.w = r.w;
     parts[r.id] = rec;
   }
   const meta = {
@@ -69,8 +70,8 @@ if (!isMainThread) {
     units: 'LDU, LDraw frame, Y down',
     types: TYPES, typeInfo: TYPE_INFO, axes: AXES, sectionRules: SECTION_RULES,
     encoding: 'p: point [type,x,y,z,axis] | line [type,x,y,z,axis,length] | run [type,x,y,z,axis,length,n,dx,dy,dz]; axis = index into axes or a unit vector',
-    fields: 'b: bounding box [minx,miny,minz,maxx,maxy,maxz]; c: confidence 0..1 from internal evidence (0 = no connection feature found); o: features outside the vocabulary {tag: count}; f: flags',
-    socketRule: 'socket = stud-sized void (r6, depth 4, axis Y, opening +Y) on the half-pitch lattice: mouth on the lowest material within a stud radius; no surface nearer than 5.4 to the axis; surfaces at 5.4..6.6 from directions whose largest angular gap is <= 180 degrees. Voids inside a tube primitive or a vertical bore are not emitted as sockets.',
+    fields: 'b: bounding box [minx,miny,minz,maxx,maxy,maxz]; c: confidence 0..1 from internal evidence (0 = no connection feature found); o: features outside the vocabulary {tag: count}; f: flags; w: positions of sockets that are touched but not held (weak)',
+    socketRule: 'socket = stud-sized void (r6, depth 4, axis Y, opening +Y) on the half-pitch lattice: mouth on the lowest material within a stud radius; no surface nearer than 5.4 to the axis (FREE); a surface at 5.4..6.6 (TOUCHED); HELD when the touching directions leave no angular gap over 180 degrees. Held voids count anywhere on the half-pitch lattice; voids only touched count on the part\'s 20-pitch lattice and are listed in w (weak). A blocked candidate may settle up to 3.5 LDU off the nearest surface and counts if held there. Voids inside a tube primitive or a vertical bore are not emitted as sockets.',
     totals: tot, seconds: Math.round((Date.now() - t0) / 1000),
   };
   const descs = {};

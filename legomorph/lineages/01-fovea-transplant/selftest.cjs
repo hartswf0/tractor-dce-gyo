@@ -14,7 +14,7 @@ const check = (name, ok, detail) => { if (!ok) failed += 1; console.log((ok ? " 
 
 (async () => {
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, hasTouch: true });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -91,7 +91,7 @@ const check = (name, ok, detail) => { if (!ok) failed += 1; console.log((ok ? " 
   const onTile = await apply({ op: "press", id: smooth, t: [110, -32, -70], r: I });
   check("press on a studless top: it touches, nothing clutches -> P4", !onTile.ok && onTile.refusedBy === "P4", onTile.reason);
   await apply({ op: "drop", id: smooth });
-  const [s1, s2, s3] = [ids[10], ids[11], ids[12]];
+  const [s2, s3] = [ids[10], ids[11]];                // middle and top of the 3-stack
   const pull = await apply({ op: "pull", id: s2 });
   const afterPull = await state();
   check("pull the middle of a 3-stack: bonds break, the top part loses support and falls to the pile", pull.ok && pull.fell.length === 1 && pull.fell[0] === s3 && afterPull.parts.find((p) => p.id === s3).where === "pile", JSON.stringify(pull));
@@ -113,7 +113,7 @@ const check = (name, ok, detail) => { if (!ok) failed += 1; console.log((ok ? " 
   const dragged = sB.parts.find((p) => p.id === loose.id);
   check("mouse drag: pick + press through the same kernel, bonded where ports coincide", dragged.where === "build" && sB.bonds.some((b) => b.a === loose.id || b.b === loose.id) && logAfter.length === logBefore + 2, loose.id + " -> t " + JSON.stringify(dragged.t) + ", live label: \"" + tagText + "\", log +" + (logAfter.length - logBefore));
   // the same gesture with touch pointers, released at the rim: the part goes back to the pile
-  const cdp = await ctx.newCdpSession(page);
+  const cdp = await ctx.newCDPSession(page);
   const loose2 = sB.parts.find((p) => p.where === "pile" && p.part === "3022");
   const f2 = await LM((id) => window.LegoMorph.screenOf(id), loose2.id);
   const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });

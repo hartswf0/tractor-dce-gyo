@@ -52,7 +52,7 @@ function makeView(kernel, M) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; scene.add(sun);
 
   // ---- the floor: a baseplate with a stud at every lattice point ----
-  const P = M.pitch, SR = M.stud.radius, SH = M.stud.height, fy = M.floor.y, Z = M.pile.zone, ext = [Z[0] - 60, Z[1] - 50, Z[2] + 60, 190];
+  const P = M.pitch, SR = M.stud.radius, SH = M.stud.height, fy = M.floor.y, Z = M.pile.zone, ext = [Z[0] - 60, Z[1] - 40, Z[2] + 60, 180];
   const plateMat = new THREE.MeshStandardMaterial({ color: '#b8bcb4', roughness: 0.75 });
   const plate = new THREE.Mesh(new THREE.BoxGeometry(ext[2] - ext[0], 8, ext[3] - ext[1]), plateMat);
   plate.position.set((ext[0] + ext[2]) / 2, fy + 4, (ext[1] + ext[3]) / 2); plate.receiveShadow = true; root.add(plate);
@@ -165,7 +165,7 @@ function makeView(kernel, M) {
       const o = objs.get(p.id);
       o.where = p.where;
       if (carry && carry.id === p.id && p.where === 'hand') continue;
-      const t = p.where === 'hand' ? [p.t[0], p.t[1] - 40, p.t[2]] : p.t, tg = poseOf(t, p.r, p.where === 'build' ? defl[p.id] : null);
+      const t = p.where === 'hand' ? [p.t[0], p.t[1] - 44, p.t[2] - 70] : p.t, tg = poseOf(t, p.r, p.where === 'build' ? defl[p.id] : null);
       if (fell.has(p.id) || (p.where === 'pile' && o.pos.distanceTo(tg.pos) > 1)) o.fall = { from: o.grp.position.clone(), q0: o.grp.quaternion.clone(), s: 0, dur: Math.max(0.16, Math.sqrt(Math.abs(tg.pos.y - o.grp.position.y) / 900)), loud: fell.has(p.id) };
       o.pos.copy(tg.pos); o.quat.copy(tg.quat);
     }
@@ -183,7 +183,7 @@ function makeView(kernel, M) {
       const poses = new Map(lastPoses);
       if (op.op === 'press') poses.set(op.id, { id: op.id, t: op.t, r: op.r });
       for (const id of Object.keys(before.defl)) { const p = poses.get(id), o = objs.get(id), tg = poseOf(p.t, p.r, before.defl[id]); o.pos.copy(tg.pos); o.quat.copy(tg.quat); o.where = 'build'; }
-      if (op.op !== 'press') { const o = objs.get(op.id), p = kernel.getState().parts.find((x) => x.id === op.id); if (!(carry && carry.id === op.id)) o.pos.set(p.t[0], p.t[1] - 40, p.t[2]); }
+      if (op.op !== 'press') { const o = objs.get(op.id), p = kernel.getState().parts.find((x) => x.id === op.id); if (!(carry && carry.id === op.id)) o.pos.set(p.t[0], p.t[1] - 44, p.t[2] - 70); }
       const max = setMarks(before.loads, poses);
       sound.creak(1); for (const o of objs.values()) if (o.strain >= creakAt) o.shake = 1;
       api.maxRatio = max; lastMax = max;
@@ -260,12 +260,12 @@ function makeView(kernel, M) {
   canvas.addEventListener('pointercancel', release);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, 20, 150); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 200; controls.maxDistance = 3000;
+  controls.target.set(0, 20, 105); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 200; controls.maxDistance = 3000;
   function fit() {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), dist = Math.max(1250, Math.min(2300, 640 / Math.tan(half)));
-    const dir = new THREE.Vector3(0, 0.6, 0.8).normalize();
+    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), dist = Math.max(1120, Math.min(2300, 590 / Math.tan(half)));
+    const dir = new THREE.Vector3(0, 0.5, 0.866).normalize();
     camera.position.copy(controls.target).addScaledVector(dir, dist); camera.updateProjectionMatrix(); controls.update();
   }
   window.addEventListener('resize', fit); fit();
@@ -300,5 +300,6 @@ function makeView(kernel, M) {
   requestAnimationFrame(frame);
   api.idle = () => new Promise((ok) => { const t0 = performance.now(); const tick = () => (api.settled && performance.now() - t0 > 120) || performance.now() - t0 > 6000 ? ok() : requestAnimationFrame(tick); tick(); });
   api.camera = camera; api.controls = controls;
+  api.screenOf = (t) => { const v = new THREE.Vector3(t[0], -t[1], -t[2]).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; };
   return api;
 }

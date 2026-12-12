@@ -159,7 +159,7 @@ export function probeSockets(tris, n, phase) {
     if (e.state > 0) { sites.push([cx, e.y0, cz, e.state]); continue; }
     // SETTLE: a stud pressed near a seat slides into it. Push away from the nearest surface, up to 3.5 LDU in all.
     let x = cx, z = cz;
-    for (let it = 0; it < 3 && e.state === 0 && e.d >= 2 && e.d < R_FREE; it++) {
+    for (let it = 0; !process.env.NOSETTLE && it < 3 && e.state === 0 && e.d >= 2 && e.d < R_FREE; it++) {
       const push = 6 - e.d;
       x += ((x - e.bx) / e.d) * push; z += ((z - e.bz) / e.d) * push;
       if (Math.hypot(x - cx, z - cz) > 3.5) break;
