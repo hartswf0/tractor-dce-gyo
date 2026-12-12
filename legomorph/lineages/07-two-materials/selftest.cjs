@@ -139,7 +139,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
     return page.evaluate(n => ({ ops: window.LegoMorph.log().slice(n).map(e => e.action), last: window.LegoMorph.refusals().slice(-1)[0], inv: window.LegoMorph.invariants().ok }), before);
   })();
   console.log('\n== Pointer: mouse drag then tap on the tray ==\n' + JSON.stringify(pointer));
-  check('pointer drag and tap reach the hand', pointer.ops.includes('take') && pointer.ops.includes('put') && pointer.ops.includes('push') && pointer.inv, pointer.ops.join(' '));
+  check('pointer drag and tap reach the hand', (pointer.ops.includes('take') || pointer.ops.includes('pull')) && pointer.ops.includes('carry') && pointer.ops.includes('put') && pointer.ops.includes('push') && pointer.inv, pointer.ops.join(' '));
 
   // ---------- separation ----------
   console.log('\n== Separation check (check-separation.cjs) ==');

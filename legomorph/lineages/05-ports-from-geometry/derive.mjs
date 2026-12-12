@@ -154,12 +154,12 @@ export function derivePart(key, file) {
   const lat = [0, 2].map((ax) => {
     const h = new Map();
     for (const p of pts) if (p.t === 'stud' && p.n[1] < -0.985) h.set(m20(p.p[ax]), (h.get(m20(p.p[ax])) || 0) + 1);
-    for (const s of probe.sites) if (s[3] === 2) h.set(m20(s[ax]), (h.get(m20(s[ax])) || 0) + 1);
+    for (const s of probe.sites) if (s[3] >= 2) h.set(m20(s[ax]), (h.get(m20(s[ax])) || 0) + 1);
     let best = m20(b[ax] + 10), bc = 0;
     for (const [k, c] of h) if (c > bc) { bc = c; best = k; }
     return best;
   });
-  const weak = [];
+  const weak = [], settledSites = [];
   for (const s of probe.sites) {
     // a void that is only touched, not held, counts on the lattice only
     if (s[3] < 2 && (process.env.NOWEAK || m20(s[0]) !== lat[0] || m20(s[2]) !== lat[1] || Math.abs(s[0] - Math.round(s[0])) > 0.01 || Math.abs(s[2] - Math.round(s[2])) > 0.01)) continue;
@@ -178,6 +178,7 @@ export function derivePart(key, file) {
     sockets++;
     emit([TI.socket, r2(s[0]), r2(s[1]), r2(s[2]), 2]);
     if (s[3] < 2) weak.push([r2(s[0]), r2(s[1]), r2(s[2])]);
+    if (s[3] === 3) settledSites.push([r2(s[0]), r2(s[1]), r2(s[2])]);
   }
   tubesSeen = tubeHit.size;
 
@@ -206,7 +207,7 @@ export function derivePart(key, file) {
   }
   return {
     b: n ? b.map((v) => Math.round(v * 10) / 10) : null,
-    ports: out, other, c, flags, weak,
+    ports: out, other, c, flags, weak, settledSites,
     diag: { tris: n / 9, cols: probe.diag.cols, inBore, tubesDown, tubesSeen, stubsDown },
   };
 }

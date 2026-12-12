@@ -164,7 +164,7 @@ export function probeSockets(tris, n, phase) {
       x += ((x - e.bx) / e.d) * push; z += ((z - e.bz) / e.d) * push;
       if (Math.hypot(x - cx, z - cz) > 3.5) break;
       e = evalAt(x, z);
-      if (e.state === 2) { settled.push([Math.round(x * 10) / 10, e.y0, Math.round(z * 10) / 10, 2]); break; }
+      if (e.state === 2) { settled.push([Math.round(x * 10) / 10, e.y0, Math.round(z * 10) / 10, 3]); break; }
     }
   }
   for (const s of settled) if (!sites.some((q) => Math.hypot(q[0] - s[0], q[2] - s[2]) < 6) ) sites.push(s);
