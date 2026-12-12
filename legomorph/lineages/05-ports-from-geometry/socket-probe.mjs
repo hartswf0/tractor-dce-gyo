@@ -5,10 +5,14 @@
 //   (1) OPENING  its mouth lies on the lowest material within a stud radius of its axis (plane y0);
 //   (2) FREE     no surface of the part enters the cylinder (nothing closer than 5.4 to the axis
 //                between y0-4 and y0);
-//   (3) GRIPPED  surfaces touch the cylinder (5.4 <= distance <= 6.6) from directions that do not
-//                all lie in one open half-plane (largest angular gap <= 180 degrees).
+//   (3) TOUCHED  at least one surface touches the cylinder (5.4 <= distance <= 6.6);
+//       HELD     the touching directions do not all lie in one open half-plane (largest angular
+//                gap <= 180 degrees): this void alone grips a stud.
 // Candidate axes lie on the half-pitch lattice (10 LDU) whose phase is the part's own vertical
-// ports (or the origin when it has none). The rule reads triangles only. It knows no part.
+// ports (or the origin when it has none). A lattice void that is FREE and TOUCHED is a socket;
+// it is marked weak when it is not HELD (thin-walled and tubeless parts clutch only collectively).
+// SETTLE: a blocked candidate is pushed off the nearest surface (at most 3.5 LDU); the settled
+// position counts only when HELD. The rule reads triangles only. It knows no part.
 
 const R_FREE = 5.4, R_GRIP = 6.6, DEPTH = 4, EPS = 0.3, STEP = 10, CELL = 12;
 const MAX_CELLS = 4e6, MAX_INSERT = 2.5e7, MAX_COLS = 60000;
@@ -54,7 +58,7 @@ function distXZ(P, n, cx, cz) {
   hit.d = best; hit.x = bx; hit.z = bz; return hit;
 }
 
-/** tris: Float32Array of xyz triples, n floats used. phase: [px,pz]. Returns {sites:[[x,y,z]], diag}. */
+/** tris: Float32Array of xyz triples, n floats used. phase: [px,pz]. Returns {sites:[[x,y,z,grip]], diag}; grip 2 held, 1 touched. */
 export function probeSockets(tris, n, phase) {
   const nt = (n / 9) | 0;
   const diag = { cols: 0, skipped: null };
@@ -93,15 +97,17 @@ export function probeSockets(tris, n, phase) {
   }
   const stamp = new Int32Array(nt).fill(-1);
   const near = [];
-  const sites = [];
+  const sites = [], settled = [];
   const xs = [], zs = [];
   for (let x = Math.ceil((minx + 4 - phase[0]) / STEP) * STEP + phase[0]; x <= maxx - 4; x += STEP) xs.push(x);
   for (let z = Math.ceil((minz + 4 - phase[1]) / STEP) * STEP + phase[1]; z <= maxz - 4; z += STEP) zs.push(z);
   if (xs.length * zs.length > MAX_COLS) { diag.skipped = 'columns'; return { sites: [], diag }; }
-  let col = 0;
+  let col = 0, stampId = 0;
   const angles = [];
-  for (const cx of xs) for (const cz of zs) {
-    col++;
+  const ev = { state: 0, y0: 0, d: 0, bx: 0, bz: 0 };
+  // state: 0 nothing / blocked, 1 touched (free, some surface at grip distance), 2 held (touched from opposed sides)
+  function evalAt(cx, cz) {
+    stampId++;
     const qx0 = cx - R_GRIP, qx1 = cx + R_GRIP, qz0 = cz - R_GRIP, qz1 = cz + R_GRIP;
     const i0 = Math.max(0, Math.floor(qx0 / CELL) - gx0), i1 = Math.min(nx - 1, Math.floor(qx1 / CELL) - gx0);
     const k0 = Math.max(0, Math.floor(qz0 / CELL) - gz0), k1 = Math.min(nz - 1, Math.floor(qz1 / CELL) - gz0);
@@ -111,8 +117,8 @@ export function probeSockets(tris, n, phase) {
       const c = i * nz + k;
       for (let q = cnt[c]; q < cnt[c + 1]; q++) {
         const t = items[q];
-        if (stamp[t] === col) continue;
-        stamp[t] = col;
+        if (stamp[t] === stampId) continue;
+        stamp[t] = stampId;
         if (bx1[t] < qx0 || bx0[t] > qx1 || bz1[t] < qz0 || bz0[t] > qz1) continue;
         const o = t * 9;
         for (let v = 0; v < 9; v++) A[v] = tris[o + v];
@@ -124,9 +130,9 @@ export function probeSockets(tris, n, phase) {
         near.push(t);
       }
     }
-    if (!near.length) continue;
+    ev.state = 0; ev.y0 = y0; ev.d = Infinity;
+    if (!near.length) return ev;
     const ya = y0 - DEPTH + EPS, yb = y0 - EPS;
-    let blocked = false;
     angles.length = 0;
     for (const t of near) {
       if (by0[t] > yb || by1[t] < ya) continue;
@@ -135,15 +141,33 @@ export function probeSockets(tris, n, phase) {
       let m = clip(A, 3, 1, ya, 1, B); if (!m) continue;
       m = clip(B, m, 1, yb, -1, A); if (!m) continue;
       const h = distXZ(A, m, cx, cz);
-      if (h.d < R_FREE) { blocked = true; break; }
-      if (h.d <= R_GRIP) angles.push(Math.atan2(h.z - cz, h.x - cx));
+      if (h.d < ev.d) { ev.d = h.d; ev.bx = h.x; ev.bz = h.z; }
+      if (h.d >= R_FREE && h.d <= R_GRIP) angles.push(Math.atan2(h.z - cz, h.x - cx));
     }
-    if (blocked || angles.length < 2) continue;
+    if (ev.d < R_FREE || !angles.length) return ev;
+    ev.state = 1;
+    if (angles.length < 2) return ev;
     angles.sort((a, b) => a - b);
     let gap = angles[0] + 2 * Math.PI - angles[angles.length - 1];
     for (let i = 1; i < angles.length; i++) gap = Math.max(gap, angles[i] - angles[i - 1]);
-    if (gap <= Math.PI + 0.06) sites.push([cx, y0, cz]);
+    if (gap <= Math.PI + 0.06) ev.state = 2;
+    return ev;
   }
+  for (const cx of xs) for (const cz of zs) {
+    col++;
+    let e = evalAt(cx, cz);
+    if (e.state > 0) { sites.push([cx, e.y0, cz, e.state]); continue; }
+    // SETTLE: a stud pressed near a seat slides into it. Push away from the nearest surface, up to 3.5 LDU in all.
+    let x = cx, z = cz;
+    for (let it = 0; it < 3 && e.state === 0 && e.d >= 2 && e.d < R_FREE; it++) {
+      const push = 6 - e.d;
+      x += ((x - e.bx) / e.d) * push; z += ((z - e.bz) / e.d) * push;
+      if (Math.hypot(x - cx, z - cz) > 3.5) break;
+      e = evalAt(x, z);
+      if (e.state === 2) { settled.push([Math.round(x * 10) / 10, e.y0, Math.round(z * 10) / 10, 2]); break; }
+    }
+  }
+  for (const s of settled) if (!sites.some((q) => Math.hypot(q[0] - s[0], q[2] - s[2]) < 6) ) sites.push(s);
   diag.cols = col;
   return { sites, diag };
 }
