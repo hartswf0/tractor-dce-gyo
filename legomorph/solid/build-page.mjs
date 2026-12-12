@@ -182,7 +182,7 @@ ${landscapeSvg}
 </figure>
 
 <h3>Holds that no table lists</h3>
-<p>For eleven pairs of real parts, every approach direction and every orientation was tried at every 1 LDU offset. These four holds came out of that search. All 353 holds from the search were re-tested directly in the fixed part's frame; all 353 agreed.</p>
+<p>For ${pairs.length} pairs of real parts, every approach direction and every orientation was tried at every 1 LDU offset. These four holds came out of that search. All 353 holds from the search were re-tested directly in the fixed part's frame; all 353 agreed.</p>
 <div class="four">
 <figure class="card"><img alt="A 1 x 1 plate held sideways with its stud inside the hole of a Technic brick" src="${img['technic-hole']}"><figcaption>A stud inside a Technic brick's hole. The plate can leave only the way it came.</figcaption></figure>
 <figure class="card"><img alt="A 1 x 1 plate held on the back of a headlight brick" src="${img['headlight-back']}"><figcaption>A stud in the recessed back of a headlight brick.</figcaption></figure>
@@ -192,6 +192,7 @@ ${landscapeSvg}
 <div class="scroll"><table>
 <thead><tr><th>Fixed part</th><th>Part brought to it</th><th class="num">Held, one way out</th><th class="num">Slides (two ways free)</th><th class="num">Drops tried</th></tr></thead>
 <tbody>${pairRows}</tbody></table></div>
+<p>The counts include every orientation, and some of them are loose rests with little rub; the pin row has many of those.</p>
 <p class="note">Two rows show zero, and they should not. A bar does snap into a clip, and a bar does stay in a hollow stud. Both need the plastic to give a little or to hold by friction alone. A rule made only of rigid contact cannot see either. This is the first real hole in the material.</p>
 
 <h2>The whole library</h2>
@@ -213,7 +214,7 @@ ${landscapeSvg}
 
 <h3>Check against the names the kernel never saw</h3>
 <p>LDraw files build their studs from primitives with names such as <code>stud.dat</code>. The kernel only sees triangles, so those names make an independent answer key. Across the library there are ${n(sc.studs)} named studs that point along an axis. The rules found a plate hold on <b>${n(sc.found)}</b> of them: <b>${pct(sc.recall, 2)}</b>. On ${n(sc.partsAllFound)} of ${n(sc.partsWithStuds)} studded parts every stud was found; on ${n(sc.partsMissedSome)} parts at least one was missed. ${n(sc.tiltedStuds)} more studs sit at an angle and were not tried, because only the 24 square orientations are searched.</p>
-<p>The misses that were looked at fall in three groups. Some are errors in the answer key: a stud primitive used inside the part as an underside tube (the car base 30235, the arch 30528). Some are studs on a lattice turned 45 or 60 degrees (the hexagonal plate 27255, the angled plate 79846), which a plate in a square orientation cannot fit. Some are studs a square plate cannot reach, such as a stud already covered by another piece of the same assembly.</p>
+<p>The misses that were looked at fall in three groups. Some are errors in the answer key: a stud primitive used inside the part as an underside tube (the car base 30235, the arch 30528). Some are studs on a lattice turned 45 or 60 degrees (the hexagonal plate 27255, the angled plate 79846), which a plate in a square orientation cannot fit. The rest have not been checked one by one; several are complete assemblies in which another piece already covers the stud.</p>
 
 <h3>Grip is a quantity, and it separates studs from pockets</h3>
 <p>The probe is held in many places that are not studs: a dimple in a hair piece, the gap between two gear teeth. The second rule tells them apart without naming anything. The yardstick is the rub a plate gets on another plate of its own kind (${C.reference.S / 4} LDU²). Holds on named studs sit at 0.7 to 0.9 of it. Holds on parts with no stud are mostly far below.</p>
