@@ -22,7 +22,7 @@ async function images() {
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   const out = {};
-  for (const [name, w] of [['technic-hole', 760], ['headlight-back', 760], ['tube-interior', 760], ['jumper-centre', 760], ['pile', 1500]]) {
+  for (const [name, w] of [['technic-hole', 760], ['headlight-back', 760], ['tube-interior', 760], ['jumper-centre', 760], ['field', 1500], ['field-moved', 1500], ['marks', 760]]) {
     const b64 = fs.readFileSync(path.join(here, 'figures', name + '.png')).toString('base64');
     const page = await browser.newPage({ viewport: { width: w, height: 800 }, deviceScaleFactor: 1 });
     await page.setContent(`<body style="margin:0"><img id="i" style="width:${w}px;display:block" src="data:image/png;base64,${b64}"></body>`);
@@ -33,6 +33,9 @@ async function images() {
   return out;
 }
 const img = await images();
+const { familiesAndMarks } = await import('./build-families.mjs');
+const FAMS = (await familiesAndMarks([])).families;
+const famWord = { both: 'A plate holds firm on it, and it holds firm on a stud below.', side: 'A plate holds firm on one of its four sides.', pin: 'A pin holds firm in one of its sides, or a pin is the only thing that holds firm.', takes: 'It holds firm on a stud. No plate holds firm on it.', gives: 'A plate holds firm on it. It holds firm on nothing.', none: 'None of the three probes found a firm hold.' };
 
 // ---------- figure 1: where a 2x4 brick comes to rest on another, at every offset
 const LATERAL = 0b110011;
@@ -96,7 +99,7 @@ const sc = C.studScore, done = C.filesDone >= C.filesInLibrary;
 const kd = C.kinds;
 const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 const benchSize = fs.existsSync(path.join(here, 'legomorph-bench.html')) ? (fs.statSync(path.join(here, 'legomorph-bench.html')).size / 1e6).toFixed(1) : null;
-const packCount = benchSize ? +(fs.readFileSync(path.join(here, 'legomorph-bench.html'), 'utf8').match(/\/\/ (\d+) real LDraw part files/) || [0, 0])[1] : 0;
+const packCount = benchSize ? +(fs.readFileSync(path.join(here, 'legomorph-bench.html'), 'utf8').match(/(\d+) real LDraw part files/) || [0, 0])[1] : 0;
 
 const html = `<!DOCTYPE html>
 <html lang="en">
@@ -161,7 +164,8 @@ code{font:13.5px ui-monospace,Menlo,monospace;background:color-mix(in srgb,var(-
 
 <h2>What changed</h2>
 <p>The first round wrote a rule sheet by hand (ports, verbs, invariants), laid it over the stud and tube tables the repository already had, and drew ten parts as boxes. That was more of what was already there. It is set aside.</p>
-<p>This round starts from the one thing that is certainly true about a part: its shape. A part is the solid that its file describes. There is no stud table, no port list, no grid, and no part family anywhere in the new code.</p>
+<p>This round starts from the one thing that is certainly true about a part: its shape. A part is the solid that its file describes. There is no stud table, no port list, and no grid anywhere in the new code.</p>
+<p>The first bench built on that was a bare table with a caption. It had the material and none of the design direction: no centre and rim, no families at hand, nothing written on the things. The bench is now a field in the form of Fovea Morph and the Field Desk. Its families are not part names. They are what the census measured.</p>
 
 <h2>The material, in three rules</h2>
 <ol class="law">
@@ -236,15 +240,24 @@ ${C.examples.missed.length ? `<details><summary>Parts where a named stud was mis
 <tbody>${kindRows}</tbody></table></div>
 <p class="note">Three probes are a small alphabet. A part that only takes a bar, an axle, or a ball lands in the "grips nothing" kind today. The earlier name-based census (lineage 05) needed 22 hand-defined port types to reach 78.4% of files. The question for the next step is how few probes reach the same cover with no types defined at all.</p>
 
-<h2>The bench</h2>
-<p>The bench is one page with a blank table and a pile of real parts. Drag a part onto another and it is lowered until it would share volume. If a held place is near, it is pulled in. The caption says what the rules say: held or resting, how much skin rubs, which way is free. Tap a part to turn it. Tap the bare table twice to pour a handful more.</p>
-<figure class="card"><img alt="The bench: forty real LDraw parts lying on a blank table" src="${img.pile}"><figcaption>Forty parts read from LDraw files, made solid in the browser. No part here has a connection table.</figcaption></figure>
-<p>${benchSize ? `<b><code>legomorph/solid/legomorph-bench.html</code></b> is the whole bench in one ${benchSize} MB file. It carries ${packCount} real part files inside it and needs no server. ` : ''}The page <code>legomorph/solid/index.html</code>, served from the repository root, reads any of the ${n(C.filesInLibrary)} files: type a part number and press Enter. Programs can drive it through <code>window.LegoMorph</code> (<code>add</code>, <code>put</code>, <code>turn</code>, <code>seat</code>, <code>test</code>, <code>pour</code>, <code>parts</code>, <code>events</code>).</p>
+<h2>The field</h2>
+<p>The bench is one field with no menu. The centre shows parts at true size. Past the ring a part is drawn smaller the farther it lies, so the library lies on the rim as real parts, and anything brought to the centre is full size. A part on the rim is the part: pull it in and it is solid. Throw a thing out and it stays there, small. Two taps on the table bring the centre to that place.</p>
+<figure class="card"><img alt="The field: a pile of real parts in a light centre disc, and six family piles of smaller parts around it" src="${img.field}"><figcaption>The centre and the rim. Every part is drawn from its LDraw file. The six piles are the families below.</figcaption></figure>
+<p>The rim has six families. A part's family is decided by the three probes of the census and by nothing else. The first rule that is true gives the family.</p>
+<div class="scroll"><table><thead><tr><th>Family</th><th>Rule</th><th class="num">Parts measured</th></tr></thead><tbody>
+${['pin', 'side', 'both', 'takes', 'gives', 'none'].map((k) => { const f = FAMS.find((g) => g.key === k); return `<tr><td><b>${f.name}</b></td><td>${famWord[k]}</td><td class="num">${n(f.count)}</td></tr>`; }).join('\n')}
+</tbody></table></div>
+<figure class="card" style="max-width:560px"><img alt="A 2 x 4 brick with a green dot on each of its eight studs" src="${img.marks}"><figcaption>Marks. A touched part shows its measured holds on its own faces. These eight dots are where a plate was found to hold on a 2 x 4 brick. The marks on the underside show when the part is tipped over.</figcaption></figure>
+<figure class="card"><img alt="The field after the centre was moved to a family: that family is large and the first pile is small on the rim" src="${img['field-moved']}"><figcaption>The centre moved to one family. Its parts are now full size, and the first pile lies small on the rim.</figcaption></figure>
+<p>Drag a part onto another and it is lowered until it would share volume. If a held place is near, it is pulled in. The card says what the rules say: held or resting, how much skin rubs, which way is free. A part that is not over its support tips over. Tap a part to turn it. Tap a family's name to turn up more of the pile. Let a part go over its own family and it goes back.</p>
+<p>${benchSize ? `<b><code>legomorph/solid/legomorph-bench.html</code></b> is the whole field in one ${benchSize} MB file. It carries ${packCount} real part files inside it and needs no server. The rim shows those ${packCount}; the family counts are for the whole library. ` : ''}Programs can drive it through <code>window.LegoMorph</code> (<code>add</code>, <code>put</code>, <code>turn</code>, <code>seat</code>, <code>test</code>, <code>field</code>, <code>focus</code>, <code>stir</code>, <code>marks</code>, <code>parts</code>, <code>events</code>).</p>
 
 <h2>What is wrong or missing</h2>
 <ul>
 <li><b>No give.</b> Clips, snap lips, and friction-only holds need plastic that yields by a fraction of an LDU. The rules are rigid, so these read as "not held".</li>
-<li><b>No balance.</b> A part on the bench rests wherever something blocks its fall. It does not topple. Some parts in the pile lean in ways a real part would not.</li>
+<li><b>Coarse balance.</b> A loose part tips over when its centre is past the box around its support. Builds are not tested for balance, and nothing slides.</li>
+<li><b>The rim holds ${packCount} parts, not the library.</b> The census knows every part's family, but the one-file field carries ${packCount} part files. The other parts are counted on the family names and are not yet reachable.</li>
+<li><b>No tools yet.</b> On the Field Desk, things operate on things. Here a part acts on a part, and that is all. There is no tool that lies in the field as a thing.</li>
 <li><b>Square turns only.</b> Parts turn in the 24 square orientations. Hinged, tilted, and rotating fits are not searched, and turning in place is not tested as a way out.</li>
 <li><b>About 1 LDU of depth.</b> The lattice is 0.5 LDU and skins are drawn one cell generous. Features thinner than about 1 LDU are not resolved, and play under 2 LDU counts as held.</li>
 <li><b>Only drops.</b> A part is brought straight in along one axis. A place that needs a slide and then a push is not found.</li>
@@ -257,7 +270,9 @@ ${C.examples.missed.length ? `<details><summary>Parts where a named stud was mis
 
 <h2>Next</h2>
 <ul>
-<li><b>Make the bench the instrument.</b> Bring Fovea Morph's centre-and-rim idea to the pile: real solids near the hand, the same parts shrinking to their own icons toward the edge, the whole library reachable as a sea sorted by what a part does, not by its name.</li>
+<li><b>Put the whole library on the rim.</b> Served from the repository, a family can read any of its part files when the pile is turned. Inside each family, sort again by the taxonomizer's categories, so a pile has piles.</li>
+<li><b>Tools as things.</b> A shaker that tests what holds, a wedge that parts a build, a turntable under the centre. Each one lies on the rim and is dropped on a thing to act.</li>
+<li><b>Join the studios.</b> The studios in <code>in-other-worlds/legomorph/</code> have sand, clay, the kiln rings and the wheel, with 50 parts. This field has the measured contact rules and the census of every part. They are not joined yet.</li>
 <li><b>Give the material its missing property.</b> One number for how far plastic yields would let clips and friction holds exist without adding a single feature type. Grip already comes out as an area; clutch strength and "this tower will fall" can follow from it.</li>
 <li><b>Grow the probe alphabet from the library itself.</b> Use the parts that grip nothing as the next probes, until few are left.</li>
 </ul>
