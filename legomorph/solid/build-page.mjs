@@ -22,7 +22,7 @@ async function images() {
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   const out = {};
-  for (const [name, w] of [['technic-hole', 760], ['headlight-back', 760], ['tube-interior', 760], ['jumper-centre', 760], ['field', 1500], ['field-moved', 1500], ['marks', 760]]) {
+  for (const [name, w] of [['technic-hole', 760], ['headlight-back', 760], ['tube-interior', 760], ['jumper-centre', 760], ['field', 1500], ['field-moved', 1500], ['marks', 760], ['sand-press', 690], ['sand-slump', 690], ['sand-fired', 690], ['castle-in-field', 1500]]) {
     const b64 = fs.readFileSync(path.join(here, 'figures', name + '.png')).toString('base64');
     const page = await browser.newPage({ viewport: { width: w, height: 800 }, deviceScaleFactor: 1 });
     await page.setContent(`<body style="margin:0"><img id="i" style="width:${w}px;display:block" src="data:image/png;base64,${b64}"></body>`);
@@ -35,6 +35,26 @@ async function images() {
 const img = await images();
 const { familiesAndMarks } = await import('./build-families.mjs');
 const FAMS = (await familiesAndMarks([])).families;
+const CP = JSON.parse(fs.readFileSync(path.join(here, 'results/compare-ports.json'), 'utf8'));
+const share = (a, b) => (100 * a / b).toFixed(1) + '%';
+// the other builders' builds and the real sets, read under the rules (check-builds.mjs)
+const CB = J('results/check-builds.json'), CK = J('results/check-kits.json');
+const GROUPS = [
+  ['Real sets', 'kits/ · 18 sets drawn by people', CK.builds],
+  ['Arena castles', 'slipcase-build/arena · agents place by open ports', CB.builds.filter((b) => b.build.startsWith('arena-'))],
+  ['Gauntlet and cards', 'gauntlet.html', CB.builds.filter((b) => /^(gauntlet|card)-/.test(b.build))],
+  ['Scriptorium and cathedral', 'medusa-scriptorium.html, cathedral-forager.html', CB.builds.filter((b) => /^(medusa|cathedral)-/.test(b.build))],
+  ['Expeditions', 'hms-beagle, isabela, santiago', CB.builds.filter((b) => /^(hms-beagle|isabela|santiago)$/.test(b.build))],
+  ['Doctrines', 'lego-operator-trace, lego-correspondence', CB.builds.filter((b) => /^(operator-trace|correspondence)$/.test(b.build))],
+  ['Finch pages', 'finch-ground, finch-cactus, finch-warbler', CB.builds.filter((b) => b.build.startsWith('finch-'))],
+  ['Models at the root', 'five .mpd files; who wrote them is not recorded', CB.builds.filter((b) => /^(fabuland|data-center|simpsons|mars-rover|truck)/.test(b.build))],
+].map(([name, from, rows]) => { const t = (k) => rows.reduce((a, r) => a + r[k], 0); return { name, from, n: rows.length, lines: t('lines'), read: t('read'), skew: t('skew'), held: t('held'), rest: t('rest'), alone: t('alone'), share: t('share') }; });
+const STATE = [['held', 'held on four sides', '#1f6fb2'], ['rest', 'touches, not held', '#2a9d8f'], ['alone', 'touches nothing', '#8d6cc0'], ['share', 'shares volume', '#cc5a14']];
+const stateBar = (g) => `<div class="sbar" role="img" aria-label="${STATE.map(([k, w]) => `${w} ${share(g[k], g.read)}`).join(', ')}">${STATE.map(([k, w, c]) => (g[k] ? `<i style="flex:${g[k]};background:${c}" title="${w}: ${n(g[k])} of ${n(g.read)} (${share(g[k], g.read)})"></i>` : '')).join('')}</div>`;
+const buildRows = GROUPS.map((g) => `<tr><td><b>${g.name}</b><br><span class="dim">${g.from}</span></td><td class="num">${g.n}</td><td class="num">${n(g.read)}</td><td style="min-width:200px">${stateBar(g)}</td><td class="num">${share(g.held, g.read)}</td><td class="num">${share(g.alone, g.read)}</td><td class="num">${share(g.share, g.read)}</td><td class="num">${share(g.skew, g.lines)}</td></tr>`).join('\n');
+const KIT = GROUPS[0], ARENA = GROUPS[1], FINCH = GROUPS.find((g) => g.name === 'Finch pages'), EXP = GROUPS.find((g) => g.name === 'Expeditions');
+const ALLB = { read: CB.total.read, held: CB.total.held, share: CB.total.share, alone: CB.total.alone, lines: CB.total.lines };
+const UCS = CK.builds.find((b) => b.build.startsWith('10174'));
 const famWord = { both: 'A plate holds firm on it, and it holds firm on a stud below.', side: 'A plate holds firm on one of its four sides.', pin: 'A pin holds firm in one of its sides, or a pin is the only thing that holds firm.', takes: 'It holds firm on a stud. No plate holds firm on it.', gives: 'A plate holds firm on it. It holds firm on nothing.', none: 'None of the three probes found a firm hold.' };
 
 // ---------- figure 1: where a 2x4 brick comes to rest on another, at every offset
@@ -148,6 +168,11 @@ th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line)
 th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);font-weight:600}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
+.dim{color:var(--mute);font-size:12.5px}
+.sbar{display:flex;gap:2px;height:14px}.sbar i{display:block;min-width:2px;border-radius:2px}
+table.cmp{min-width:720px}
+table.cmp td:first-child{white-space:nowrap}
+table.cmp tr:last-child td{background:var(--surface)}
 details{margin:10px 0}summary{cursor:pointer;color:var(--mute);font-size:14px}
 ul{margin:6px 0 12px;padding-left:20px}li{margin:3px 0;max-width:70ch}
 ul.cols{columns:2;column-gap:28px;font-size:14.5px}@media (max-width:640px){ul.cols{columns:1}}
@@ -166,6 +191,7 @@ code{font:13.5px ui-monospace,Menlo,monospace;background:color-mix(in srgb,var(-
 <p>The first round wrote a rule sheet by hand (ports, verbs, invariants), laid it over the stud and tube tables the repository already had, and drew ten parts as boxes. That was more of what was already there. It is set aside.</p>
 <p>This round starts from the one thing that is certainly true about a part: its shape. A part is the solid that its file describes. There is no stud table, no port list, and no grid anywhere in the new code.</p>
 <p>The first bench built on that was a bare table with a caption. It had the material and none of the design direction: no centre and rim, no families at hand, nothing written on the things. The bench is now a field in the form of Fovea Morph and the Field Desk. Its families are not part names. They are what the census measured.</p>
+<p>Since then the library run finished: every one of the ${n(C.filesInLibrary)} part files is measured. The field has tools that are things, sand under the same three rules, a wheel, and LDraw text in and out. It keeps the same record as the Legomorph studios. And the rules were turned on the builds that the other builders wrote, with the real sets as the measure.</p>
 
 <h2>The material, in three rules</h2>
 <ol class="law">
@@ -242,7 +268,7 @@ ${C.examples.missed.length ? `<details><summary>Parts where a named stud was mis
 
 <h2>The field</h2>
 <p>The bench is one field with no menu. The centre shows parts at true size. Past the ring a part is drawn smaller the farther it lies, so the library lies on the rim as real parts, and anything brought to the centre is full size. A part on the rim is the part: pull it in and it is solid. Throw a thing out and it stays there, small. Two taps on the table bring the centre to that place.</p>
-<figure class="card"><img alt="The field: a pile of real parts in a light centre disc, and six family piles of smaller parts around it" src="${img.field}"><figcaption>The centre and the rim. Every part is drawn from its LDraw file. The six piles are the families below.</figcaption></figure>
+<figure class="card"><img alt="The field: a pile of real parts and a bed of sand in a light centre disc, with six family piles and a pile of tools around it. The family names are written on the table along the ring." src="${img.field}"><figcaption>The centre and the rim. Every part is drawn from its LDraw file. The six piles are the families below; the seventh pile is the tools. The names are written on the table, along the ring.</figcaption></figure>
 <p>The rim has six families. A part's family is decided by the three probes of the census and by nothing else. The first rule that is true gives the family.</p>
 <div class="scroll"><table><thead><tr><th>Family</th><th>Rule</th><th class="num">Parts measured</th></tr></thead><tbody>
 ${['pin', 'side', 'both', 'takes', 'gives', 'none'].map((k) => { const f = FAMS.find((g) => g.key === k); return `<tr><td><b>${f.name}</b></td><td>${famWord[k]}</td><td class="num">${n(f.count)}</td></tr>`; }).join('\n')}
@@ -250,15 +276,88 @@ ${['pin', 'side', 'both', 'takes', 'gives', 'none'].map((k) => { const f = FAMS.
 <figure class="card" style="max-width:560px"><img alt="A 2 x 4 brick with a green dot on each of its eight studs" src="${img.marks}"><figcaption>Marks. A touched part shows its measured holds on its own faces. These eight dots are where a plate was found to hold on a 2 x 4 brick. The marks on the underside show when the part is tipped over.</figcaption></figure>
 <figure class="card"><img alt="The field after the centre was moved to a family: that family is large and the first pile is small on the rim" src="${img['field-moved']}"><figcaption>The centre moved to one family. Its parts are now full size, and the first pile lies small on the rim.</figcaption></figure>
 <p>Drag a part onto another and it is lowered until it would share volume. If a held place is near, it is pulled in. The card says what the rules say: held or resting, how much skin rubs, which way is free. A part that is not over its support tips over. Tap a part to turn it. Tap a family's name to turn up more of the pile. Let a part go over its own family and it goes back.</p>
-<p>${benchSize ? `<b><code>legomorph/solid/legomorph-bench.html</code></b> is the whole field in one ${benchSize} MB file. It carries ${packCount} real part files inside it and needs no server. The rim shows those ${packCount}; the family counts are for the whole library. ` : ''}Programs can drive it through <code>window.LegoMorph</code> (<code>add</code>, <code>put</code>, <code>turn</code>, <code>seat</code>, <code>test</code>, <code>field</code>, <code>focus</code>, <code>stir</code>, <code>marks</code>, <code>parts</code>, <code>events</code>).</p>
+<p>${benchSize ? `<b><code>legomorph/solid/legomorph-bench.html</code></b> is the whole field in one ${benchSize} MB file. It carries ${packCount} real part files inside it and needs no server. The rim shows those ${packCount}; the family counts are for the whole library. ` : ''}Programs can drive it through <code>window.LegoMorph</code> (<code>add</code>, <code>put</code>, <code>turn</code>, <code>seat</code>, <code>test</code>, <code>field</code>, <code>focus</code>, <code>stir</code>, <code>marks</code>, <code>tool</code>, <code>sand</code>, <code>whip</code>, <code>ldraw</code>, <code>load</code>, <code>substrate</code>, <code>parts</code>, <code>events</code>).</p>
+<p><b>The whole library.</b> Served from the repository, <code>legomorph/solid/index.html</code> is the same field with every measured part on the rim: ${n(FAMS.reduce((a, f) => a + f.count, 0))} parts in the six piles. It reads a part file when the pile is turned to it, and the marks of a part when the part is first touched. Any part number typed on the keyboard is fetched from the library.</p>
+
+<h2>Sand, tools and the wheel</h2>
+<p>The studios in <code>in-other-worlds/legomorph/</code> have sand that pours, packs and is fired. That material is now in the field, under the same three rules as the parts. Sand has one number, its packing, and nothing else decides how it behaves.</p>
+<ul>
+<li><b>Loose sand</b> holds no slope steeper than 40 degrees. A print in it slumps when the part leaves.</li>
+<li><b>Packed or wet sand</b> holds a wall. A print in it keeps its shape.</li>
+<li><b>Fired sand</b> is rigid. It is then a part like any other, and only the contact rules say what it holds.</li>
+</ul>
+<div class="four">
+<figure class="card"><img alt="A 2 x 4 brick driven into loose sand, with the sand it pushed out raised around it" src="${img['sand-press']}"><figcaption>The hammer drove the brick 4 LDU into loose sand. The sand it pushed out went up around it.</figcaption></figure>
+<figure class="card"><img alt="The same sand after the brick was lifted out: a shallow dent with sloped sides" src="${img['sand-slump']}"><figcaption>The brick lifted out. Loose sand slumped into the print.</figcaption></figure>
+<figure class="card"><img alt="Fired sand, terracotta in colour, with the sharp print of a 2 x 4 brick in it" src="${img['sand-fired']}"><figcaption>The same sand, dug with the shovel, wetted, pressed again and fired, with the brick lifted out. The new print keeps its walls beside the slumped one. Put back, the brick is held: it can leave only upward.</figcaption></figure>
+</div>
+<p>Checked in the kernel (<code>test-sand.mjs</code>) and in the page: a press and a dig move sand and never make or lose it (144,000 LDU³ before and after). A brick put back into a fired print of packed sand is held with 392 to 592 LDU² of skin rubbing, by the same rules that hold it on a brick. No rule was added for sand.</p>
+<p>The tools are real parts of the library and lie on the rim as one more pile. Drag one onto a thing and let go. It acts, and goes back.</p>
+<div class="scroll"><table><thead><tr><th>Tool</th><th>Part</th><th>What it does</th></tr></thead><tbody>
+<tr><td><b>hammer</b></td><td>55295</td><td>On sand it packs the sand. On a part that lies on sand it drives the part in. On a build it shakes off what no part holds.</td></tr>
+<tr><td><b>shovel</b></td><td>3837</td><td>It digs a scoop of sand and puts the same sand down beside the hole.</td></tr>
+<tr><td><b>water</b></td><td>6936</td><td>It wets the sand. Wet sand holds a wall.</td></tr>
+<tr><td><b>fire</b></td><td>6126a</td><td>It fires the sand into a rigid part. It does nothing to plastic.</td></tr>
+<tr><td><b>solvent</b></td><td>55296</td><td>It welds the parts of a build into one body.</td></tr>
+<tr><td><b>wedge</b></td><td>96874</td><td>It parts a part from the parts that hold it. It cannot part a weld.</td></tr>
+<tr><td><b>lens</b></td><td>30152a</td><td>It shows through a part, with all its marks.</td></tr>
+<tr><td><b>camera</b></td><td>30089b</td><td>It writes a build as LDraw text, so the other builders can read it.</td></tr>
+</tbody></table></div>
+<p>The ring around the centre is a wheel, as in Fovea Morph. Drag it and the field turns. Let it go fast and the centre is whipped: a part that lies loose on another part is thrown off, and what is held stays.</p>
+<p class="note">How this was checked. Each tool was dragged from the rim onto its thing with a real pointer, in a browser, and the card read back: 13 steps, no page error. The wheel's fast release could not be made with a real pointer here, because the test browser draws too slowly for a move to count as fast; the press was real and the moves were sent in the page. A tile lying loose on a tile was thrown off, and a brick held on a brick stayed.</p>
+
+<h2>Beside the other builders</h2>
+<p>The repository has many builders. This table says, for each family, what a part is, how a hold is decided, and what form the page has. It was made by reading the code, not by running each page.</p>
+<div class="scroll"><table class="cmp"><thead><tr><th>Builder</th><th>What a part is</th><th>How a hold is decided</th><th>Form</th></tr></thead><tbody>
+<tr><td><b>Fovea Morph</b><br><span class="dim">the start</span></td><td>Clay shapes made in code. No library.</td><td>Touching clay blends at the seam. No contact rule.</td><td>One stage: full size in the centre, small at the rim, a potter's wheel. No menus.</td></tr>
+<tr><td><b>Field Desk</b><br><span class="dim">in-other-worlds/desk</span></td><td>Notes, films and marks. No bricks.</td><td>A thing dropped on a thing acts by a fixed rule.</td><td>One field. Families are icons on the rim. No bars, no panels.</td></tr>
+<tr><td><b>Legomorph studios</b><br><span class="dim">in-other-worlds/legomorph</span></td><td>50 real part files, carried in the page. Sand and clay.</td><td>Clutch from stated material numbers and a 20 by 8 LDU relief. Sand by packing.</td><td>A bowl with the pile on the rim, a wheel, rings as tools. No menus.</td></tr>
+<tr><td><b>WAG Master, Were, Infinity</b></td><td>A box for every part. The file name is a label.</td><td>None. Dials step by 20 and 8 LDU.</td><td>The scene is LDraw text with a dial on each number. Toolbar.</td></tr>
+<tr><td><b>WAG Bronze, Silver, Primitive</b></td><td>Real geometry from the library by path, or boxes.</td><td>None. Free text.</td><td>Panels, a context menu, scenes, a 9 by 9 grid.</td></tr>
+<tr><td><b>WAG Courage, Gold, Grace</b></td><td>Real geometry, the whole library, a catalogue browser.</td><td>Rounding to 20 and 8 LDU. A "stud skeleton" voted from drawn vertices.</td><td>A dense icon toolbar and a line editor.</td></tr>
+<tr><td><b>The -ators</b><br><span class="dim">minifig, vehicle, location</span></td><td>Real file names from chosen lists. No 3D.</td><td>A fixed table of offsets for each slot.</td><td>One part for each slot, by dial.</td></tr>
+<tr><td><b>Word to World, Builder WAG</b></td><td>Real geometry, about 30 parts.</td><td>Grid of 20 and 8 LDU, and a support test: one stud must overlap below. A language model writes a program and a compiler lays the bricks.</td><td>A game: sticks, a palette tray, a prompt bar, hands.</td></tr>
+<tr><td><b>Nabugo</b></td><td>Boxes and ports for 16,910 parts.</td><td>Ports from the names of stud primitives in the files (7,831 parts). Box collision.</td><td>Agents build and a critic scores. Not built by hand.</td></tr>
+<tr><td><b>Affordance bench</b><br><span class="dim">Build Like a Beaver</span></td><td>19 parts with named ports, checked against the files.</td><td>A "click" only on exact stud seating. Pins are not modelled.</td><td>An agent loop with a dock.</td></tr>
+<tr><td><b>Hand Butter</b></td><td>19 parts, real geometry, carried in the page.</td><td>A hand-written port table for 9 parts, then a physics lock.</td><td>About 136 buttons. Tracked hands.</td></tr>
+<tr><td><b>Taxonomizer</b></td><td>33,820 file names: parts, sub-parts and primitives.</td><td>None. It sorts by words in the description, into 51 families.</td><td>Tree, sunburst, treemap, search. It exports a list.</td></tr>
+<tr><td><b>Lego Morph field</b><br><span class="dim">this work</span></td><td>The solid of each part file. ${n(C.filesDone)} files measured; ${packCount} carried in the one file. Sand.</td><td>Three contact rules on the shapes. No table, no grid, no port.</td><td>One field: centre and rim, families by measured holds, tools as parts, a wheel. No menus.</td></tr>
+</tbody></table></div>
+<p><b>A wrong claim of mine, corrected.</b> I wrote that no code in the repository derives connections from the part files. That was wrong. Nabugo's port table and the Affordance bench both find studs by following the stud primitives through each file. They find the features that have a name. The census finds the places where the shape holds, with or without a name.</p>
+<p><b>The census against Nabugo's port table.</b> ${n(CP.both)} parts are in both. The table lists ${n(CP.studs)} studs on them; the census, told nothing about studs, finds a hold at ${n(CP.studsFound)} (${share(CP.studsFound, CP.studs)}), and a firm one at ${n(CP.studsFirm)}. ${n(CP.partsAllFound)} of ${n(CP.partsWithStuds)} parts with listed studs have every one found. The table has no entry for ${n(CP.notInTable)} measured parts; the census finds a firm hold on ${n(CP.notInTableWithHold)} of them. I have not yet sorted the misses into table errors and census errors.</p>
+<p><b>What the field took.</b> The centre, the rim and the wheel from Fovea Morph. Families on the rim, tools as things and the single card from the Field Desk. Sand, packing, fire, water, solvent and the whip from the studios. LDraw text from the WAG editors, both ways: the camera writes a build, and a file let go on the field, or text put in with the keyboard's paste, is read as a build.</p>
+<p><b>What the others have and the field does not.</b> Editing a build as text. A language model that writes a build. Tracked hands. Rigid-body physics. A slot grammar for minifigs. Step-by-step playback. The taxonomizer's 51 named families. Clay that blends, the press mould and sound, from the studios.</p>
+
+<h3>Their builds, read by the field</h3>
+<p>The repository keeps builds that its builder pages wrote on unattended runs (<code>builds/</code>), and ${KIT.n} real sets as LDraw text (<code>kits/</code>). <code>check-builds.mjs</code> reads each one under the three rules. For each part it asks three things. Does it share volume with another part where the text puts it? Does it touch nothing? Is it blocked on four sides?</p>
+<p class="legend">${STATE.map(([, w, c]) => `<span class="sw"><i style="background:${c}"></i>${w}</span>`).join(' ')}</p>
+<div class="scroll"><table class="builds"><thead><tr><th>Made by</th><th class="num">Builds</th><th class="num">Parts read</th><th>What the rules say</th><th class="num">Held</th><th class="num">Touch nothing</th><th class="num">Share volume</th><th class="num">Lines left out</th></tr></thead><tbody>
+${buildRows}
+</tbody></table></div>
+<p><b>The real sets say how far to trust the check.</b> Of ${n(KIT.read)} parts read from the sets, ${share(KIT.held, KIT.read)} are held and ${share(KIT.share, KIT.read)} are said to share volume. Real sets do not share volume. That ${share(KIT.share, KIT.read)} is the check's own error and LDraw's habits: a minifig arm is drawn inside its socket, a clip is drawn closed on a bar. Read it as the floor.</p>
+<p><b>Against that floor.</b> The ${ARENA.n} arena castles, placed by open ports, are as solid as the real sets: ${share(ARENA.held, ARENA.read)} held, ${share(ARENA.share, ARENA.read)} sharing volume. The finch pages put ${share(FINCH.share, FINCH.read)} of their parts inside another part. In the expedition builds ${share(EXP.alone, EXP.read)} of the parts touch nothing; in the real sets ${share(KIT.alone, KIT.read)} do. Over all ${CB.total.builds} builds, ${share(ALLB.held, ALLB.read)} of ${n(ALLB.read)} parts are held and ${share(ALLB.share, ALLB.read)} share volume. I looked at the most common pairs that share volume: they are parts set half a stud off, such as a 1 x 2 brick centred on a stud, and plates 4 LDU apart in height.</p>
+<p><b>What the check cannot read.</b> "Lines left out" are parts turned off the square, which the field does not read. The real sets tilt many parts: ${n(KIT.skew)} of ${n(KIT.lines)} lines, ${n(UCS.skew)} of them in one set. The check says nothing about those.</p>
+<figure class="card"><img alt="A grey castle of real parts opened in the field. The keep stands full size in the centre; the outer walls lie past the ring and are drawn smaller, curving around the rim." src="${img['castle-in-field']}"><figcaption>An arena castle (<code>builds/arena-s01-field-routing.mpd</code>) opened in the field served from the repository. 201 of its 204 parts stand where the text puts them and 191 are held. Three would share volume and lie beside. The keep is in the centre at full size; the outer walls are past the ring, so they are drawn small.</figcaption></figure>
+
+<h2>Joined with the studios</h2>
+<p>The Legomorph studios (<code>in-other-worlds/legomorph/</code>, L1 to L8) each explore one thing: sand, clutch, the pile, the rings, the jigs, the wheel, sound. The field is put beside them as <code>L9-field.html</code>. It is joined in three ways.</p>
+<ul>
+<li><b>The same record.</b> Each studio keeps its state in <code>&lt;script id="legomorph-agent-substrate"&gt;</code> under the protocol <code>legomorph-substrate/v1</code>. The field keeps the same record: the turntable, each piece with its part file, family, place and phase, the rim, the tools, and the invariants. A program that reads a studio can read the field.</li>
+<li><b>The same law of no menus.</b> The field has no select, input, button or dialog element. The record counts them in the page each time it is written, and counts the pairs of parts that share volume: both are 0 in every run above.</li>
+<li><b>The same materials, under one rule.</b> The studios' rings act on matter: hydrate, kiln fire, solvent weld. In the field these are the tools water, fire and solvent, and the wheel is the studios' whip. The difference is the rule beneath. A studio computes clutch in newtons from stated material numbers and a relief of 20 by 8 LDU. The field states no number for plastic and no relief: a hold is skin that rubs, measured on the shape.</li>
+</ul>
+<p><b>Not joined.</b> Clay that blends, the press mould, the tomography and the sound are in the studios only. The studios' sand can stand as an arch; the field's cannot. In the studios water can be taken back; in the field wet sand stays wet. The studios' workbench does not list the field, because its list carries verdicts from the studios' own oracle, and that oracle has not judged the field. By the studios' rule the builder does not award the pass, so no pass is claimed here.</p>
 
 <h2>What is wrong or missing</h2>
 <ul>
 <li><b>No give.</b> Clips, snap lips, and friction-only holds need plastic that yields by a fraction of an LDU. The rules are rigid, so these read as "not held".</li>
 <li><b>Coarse balance.</b> A loose part tips over when its centre is past the box around its support. Builds are not tested for balance, and nothing slides.</li>
-<li><b>The rim holds ${packCount} parts, not the library.</b> The census knows every part's family, but the one-file field carries ${packCount} part files. The other parts are counted on the family names and are not yet reachable.</li>
-<li><b>No tools yet.</b> On the Field Desk, things operate on things. Here a part acts on a part, and that is all. There is no tool that lies in the field as a thing.</li>
-<li><b>Square turns only.</b> Parts turn in the 24 square orientations. Hinged, tilted, and rotating fits are not searched, and turning in place is not tested as a way out.</li>
+<li><b>The one file holds ${packCount} parts.</b> The one-file field carries ${packCount} part files, and its rim shows those. The whole library is on the rim only when the field is served from the repository.</li>
+<li><b>Sand is a height for each column.</b> It cannot overhang, so there is no arch and no tunnel, which the studios' sand has. Packing closes pore space; that loss is counted apart from the rule that sand is never lost.</li>
+<li><b>A dent counts as a hold.</b> A brick in a slumped print reads as held, because the rules test straight moves only. The skin that rubs is smaller there, and that is the only sign.</li>
+<li><b>The shake is not physics.</b> The hammer and the whip throw off what no part grips and what lies on another part. They do not compute forces.</li>
+<li><b>Square turns only.</b> Parts turn in the 24 square orientations. Hinged, tilted, and rotating fits are not searched, and turning in place is not tested as a way out. The real sets show the cost: ${share(KIT.skew, KIT.lines)} of their part lines are tilted and cannot be read.</li>
+<li><b>The check has a floor.</b> The rules say that ${share(KIT.share, KIT.read)} of the parts of real sets share volume. A verdict on one part is not proof; a share far above the floor is.</li>
 <li><b>About 1 LDU of depth.</b> The lattice is 0.5 LDU and skins are drawn one cell generous. Features thinner than about 1 LDU are not resolved, and play under 2 LDU counts as held.</li>
 <li><b>Only drops.</b> A part is brought straight in along one axis. A place that needs a slide and then a push is not found.</li>
 <li><b>The census proposes, then checks.</b> A height map picks candidate places and the exact rules decide each one. On the test parts this gave the same answer as the exhaustive search, but a hold the height map never proposes would be missed.</li>
@@ -270,9 +369,11 @@ ${['pin', 'side', 'both', 'takes', 'gives', 'none'].map((k) => { const f = FAMS.
 
 <h2>Next</h2>
 <ul>
-<li><b>Put the whole library on the rim.</b> Served from the repository, a family can read any of its part files when the pile is turned. Inside each family, sort again by the taxonomizer's categories, so a pile has piles.</li>
-<li><b>Tools as things.</b> A shaker that tests what holds, a wedge that parts a build, a turntable under the centre. Each one lies on the rim and is dropped on a thing to act.</li>
-<li><b>Join the studios.</b> The studios in <code>in-other-worlds/legomorph/</code> have sand, clay, the kiln rings and the wheel, with 50 parts. This field has the measured contact rules and the census of every part. They are not joined yet.</li>
+<li><b>Piles inside piles.</b> A family has thousands of parts and the pile turns six at a time. Inside each family, sort again by the taxonomizer's categories, so a pile has piles.</li>
+<li><b>Tilted parts.</b> Read and place parts at any angle, so the real sets can be read whole and hinges can be built.</li>
+<li><b>Ask the studios' oracle.</b> The field keeps the studios' record. Their oracle and critic can judge it as they judged L1 to L8.</li>
+<li><b>Sort the misses.</b> Check each stud that Nabugo's table lists and the census does not find, and each hold the census finds on a part the table does not know.</li>
+<li><b>Clay and the mould.</b> The studios' clay and press mould are the next materials: a solid that takes a print and keeps volume, under the same rules.</li>
 <li><b>Give the material its missing property.</b> One number for how far plastic yields would let clips and friction holds exist without adding a single feature type. Grip already comes out as an area; clutch strength and "this tower will fall" can follow from it.</li>
 <li><b>Grow the probe alphabet from the library itself.</b> Use the parts that grip nothing as the next probes, until few are left.</li>
 </ul>

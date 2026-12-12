@@ -89,6 +89,13 @@ export function voxelize(tris, h = 0.5) {
     if (k > 0 && !out[p - sz] && !surf[p - sz]) { out[p - sz] = 1; q[qt++] = p - sz; }
     if (k < nz - 1 && !out[p + sz] && !surf[p + sz]) { out[p + sz] = 1; q[qt++] = p + sz; }
   }
+  return solidOf(out, n, o, h);
+}
+
+// A solid from its outside: `out` marks every cell that is not in the solid. Depth is a chamfer distance in from the
+// skin (3 per cell). A solid that is not read from triangles (sand, clay) is made here, and is then like any part.
+export function solidOf(out, n, o, h = 0.5) {
+  const [nx, ny, nz] = n, N = nx * ny * nz;
   // chamfer distance inside the solid
   const BIG = 60000;
   const d = new Uint16Array(N);

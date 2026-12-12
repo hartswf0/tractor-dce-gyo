@@ -10,6 +10,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { voxelize, rotate, ROTATIONS } from '../voxel.mjs';
 import { prep, drop, collides, contact, contactCells } from '../fit.mjs';
 import { makeLibrary } from './ldraw-web.mjs';
+import { flatLDraw } from './ldraw-text.mjs';
+import { makeSand, relax, settleSand, press, pack, dig, wet, toSolid, meshOf, limitUnder, volume, HOLDS } from './sand.mjs';
 
 const H = 0.5;            // cell size, LDU
 const STEP = 4;           // cells: "blocked" means it cannot move 2 LDU that way
@@ -201,6 +203,7 @@ function support(p) {
 const TUMBLE = DIRV.map((d, e) => (d[1] ? -1 : ROTATIONS.findIndex((R) => apply(R, [0, -1, 0]).join() === d.join() && apply(R, e < 2 ? [0, 0, 1] : [1, 0, 0]).join() === (e < 2 ? '0,0,1' : '1,0,0'))));
 function balance(p, tries = 5) {
   let tumbled = 0;
+  if (p.kind.sand) return 0;
   while (tumbled < tries) {
     if ((blockedMask(solo(p), p.t, only(p)) & LATERAL) === LATERAL) break; // gripped: the grip holds it
     const b = support(p);
@@ -435,17 +438,22 @@ function changed(op, p, extra) { if (!bulk) regroup(); dirty = true; rev++; even
 function stateOf(p) { return { uid: p.uid, part: p.id, desc: p.desc, rot: ROTATIONS[p.rot].m.flat(), t: p.t.map((v) => v * H) }; }
 function syncSubstrate() {
   document.getElementById('legomorph-substrate').textContent = JSON.stringify({ protocol: 'legomorph-solid/0', units: 'LDU', up: '-y', cell: H, rev, parts: parts.map(stateOf) });
+  subDue = true;
 }
+let studioSubstrate = null, subDue = false, subAt = 0; // set below, when the rim and the tools exist; written at most twice a second
 
 // ---------- the rim: the library in families ----------
 // A family is a pile of real parts on the rim. Its members are the parts that the census measured to do the same
 // thing. The nearest places in the pile are the largest. A tap on the family's name turns the pile: the front
 // members go to the back and the next ones come forward.
 const CELL = SMALL ? 64 : 80, SHOWN = SMALL ? 18 : 30, TURN = SMALL ? 4 : 6;
+// the parts that lie on the rim as tools; a tool is not also shown in a family, so one thing does one thing
+const TOOL_PARTS = '55295,3837,6936,6126a,55296,96874,30152a,30089b';
+const TOOL_IDS = new Set(TOOL_PARTS.split(','));
 const fams = [];   // {key, name, count, ids, turn, angle, width, icons: Map(id -> icon), label}
 const icons = [];  // {id, fam, kind, color, mesh, pos, goal, fit, s}
 if (FAM) {
-  const here = PACK ? PACK.list.map(([id]) => id) : Object.keys(FAM.family);
+  const here = (PACK ? PACK.list.map(([id]) => id) : Object.keys(FAM.family)).filter((id) => !TOOL_IDS.has(id));
   const first = new Map(BASICS.map((id, i) => [id, i]));
   for (const f of FAM.families) {
     const ids = here.filter((id) => FAM.family[id] === f.key).sort((a, b) => (first.get(a) ?? 1e3) - (first.get(b) ?? 1e3));
@@ -454,7 +462,7 @@ if (FAM) {
 }
 function slot(f, i) { // the i-th place of a family: rows go outward, and each row is a little wider
   for (let row = 0, start = 0; ; row++) {
-    const r = RF + (SMALL ? 62 : 78) + row * CELL, n = Math.max(1, Math.floor(f.width * r / CELL));
+    const r = RF + (SMALL ? 70 : 88) + row * CELL, n = Math.max(1, Math.floor(f.width * r / CELL));
     if (i < start + n) { const a = f.angle + (i - start - (n - 1) / 2) * CELL / r; return [Math.cos(a) * r, Math.sin(a) * r]; }
     start += n;
   }
@@ -470,7 +478,7 @@ function layFamilies() { // around the centre on a wide screen; above and below 
 function placeIcon(ic) {
   const [gx, gz, s0] = fovea(ic.pos[0], ic.pos[1]), k = ic.kind, s = s0 * ic.fit;
   ic.s = s;
-  ic.mesh.matrix.set(s, 0, 0, gx - s * (k.lo[0] + k.hi[0]) / 2, 0, s, 0, -s * k.hi[1], 0, 0, s, gz - s * (k.lo[2] + k.hi[2]) / 2, 0, 0, 0, 1);
+  ic.mesh.matrix.set(s, 0, 0, gx - s * (k.lo[0] + k.hi[0]) / 2, 0, s, 0, -s * k.hi[1] + s0 * ic.y, 0, 0, s, gz - s * (k.lo[2] + k.hi[2]) / 2, 0, 0, 0, 1);
   ic.mesh.visible = s0 > 0.03; ic.mesh.matrixWorldNeedsUpdate = true;
 }
 function makeLabel(f) {
@@ -478,19 +486,25 @@ function makeLabel(f) {
   const W = SMALL ? 300 : 620, big = '600 46px system-ui, -apple-system, "Segoe UI", sans-serif', small = '400 34px system-ui, -apple-system, "Segoe UI", sans-serif';
   const c = document.createElement('canvas'), x = c.getContext('2d');
   const wrap = (text, font) => { x.font = font; const out = []; let line = ''; for (const w of text.split(' ')) { if (line && x.measureText(line + ' ' + w).width > W - 16) { out.push(line); line = w; } else line = line ? line + ' ' + w : w; } out.push(line); return out; };
-  const rows = [...wrap(f.name, big).map((t) => [t, big, 1, 54]), ...wrap(SMALL ? `${f.count.toLocaleString('en')} parts` : `${f.count.toLocaleString('en')} parts · ${f.ids.length} in this file`, small).map((t) => [t, small, 0.72, 42])];
+  const rows = [...wrap(f.name, big).map((t) => [t, big, 1, 54]), ...wrap(f.tool ? 'things that act on things' : SMALL || !PACK ? `${f.count.toLocaleString('en')} parts` : `${f.count.toLocaleString('en')} parts · ${f.ids.length} in this file`, small).map((t) => [t, small, 0.72, 42])];
   c.width = W; c.height = rows.reduce((h, r) => h + r[3], 14);
   x.textAlign = 'center'; x.fillStyle = '#26231d';
   let y = 0; for (const [t, font, alpha, h] of rows) { y += h; x.font = font; x.globalAlpha = alpha; x.fillText(t, W / 2, y - 8); }
   f.labelSize = SMALL ? [88, 88 * c.height / W] : [205, 205 * c.height / W];
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sp.renderOrder = 8; sp.userData.fam = f; world.add(sp); f.label = sp;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  // the name is written flat on the table, along the ring, like the words around the rim of a plate
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.rotation.order = 'YXZ'; sp.renderOrder = 2; sp.userData.fam = f; scene.add(sp); f.label = sp;
 }
 function placeLabel(f) {
   if (!f.label) return;
-  const r = RF + 30, [gx, gz, s] = fovea(Math.cos(f.angle) * r, Math.sin(f.angle) * r);
-  f.label.position.set(gx, -9 * s, gz); f.label.scale.set(f.labelSize[0] * s, f.labelSize[1] * s, 1); f.label.visible = s > 0.12;
+  const r = RF + (SMALL ? 20 : 24), [gx, gz, s] = fovea(Math.cos(f.angle) * r, Math.sin(f.angle) * r);
+  // scene axes: the world group is turned over (y down), so z changes sign. The top of the words points away from the
+  // centre on the far side of the ring and toward it on the near side, so the camera always reads them upright.
+  let ux = gx, uz = -gz; const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n;
+  if (ux * (controls.target.x - camera.position.x) + uz * (controls.target.z - camera.position.z) < 0) { ux = -ux; uz = -uz; }
+  f.label.position.set(gx, 0.5, -gz); f.label.rotation.set(-Math.PI / 2, Math.atan2(-ux, -uz), 0);
+  f.label.scale.set(f.labelSize[0] * s, f.labelSize[1] * s, 1); f.label.visible = s > 0.12;
 }
 async function iconFor(f, id, place) {
   let ic = f.icons.get(id);
@@ -498,8 +512,8 @@ async function iconFor(f, id, place) {
   const kind = await kindOf(id);
   if (!kind || kind.tooBig) { f.ids = f.ids.filter((v) => v !== id); return null; }
   if (f.icons.has(id)) return f.icons.get(id);
-  const color = COLORS[(parseInt(id, 10) || id.length) % COLORS.length];
-  ic = { id, fam: f, kind, color, mesh: makeMesh(kind, color), place, goal: slot(f, place), fit: Math.min(1, CELL * 0.86 / Math.max(kind.hi[0] - kind.lo[0], kind.hi[2] - kind.lo[2], 1)) };
+  const color = f.tool ? TOOLS[id][1] : COLORS[(parseInt(id, 10) || id.length) % COLORS.length];
+  ic = { id, fam: f, kind, color, mesh: makeMesh(kind, color), place, goal: slot(f, place), y: 0, fit: Math.min(f.tool ? 1.5 : 1, CELL * 0.86 / Math.max(kind.hi[0] - kind.lo[0], kind.hi[2] - kind.lo[2], 1)) };
   ic.pos = slot(f, place + SHOWN).slice(); // it comes forward from the back of the pile
   ic.mesh.userData.icon = ic; world.add(ic.mesh); icons.push(ic); f.icons.set(id, ic); placeIcon(ic);
   return ic;
@@ -512,9 +526,10 @@ async function arrange(f) { // which members are in front now
   for (const [id, k] of show) { if (!f.icons.has(id)) { await iconFor(f, id, k); await new Promise((r) => setTimeout(r, 0)); } }
 }
 function stir(f) {
+  if (f.tool) { say.innerHTML = '<b>tools</b> · drag a tool onto a thing and let go. ' + f.ids.map((id) => `<b>${TOOLS[id][0]}</b>`).join(', ') + '.'; return; }
   if (f.ids.length <= TURN) return;
   f.turn = (f.turn + TURN) % f.ids.length;
-  say.innerHTML = `<b>${f.name}</b> · ${f.count.toLocaleString('en')} parts of the library measured this way · ${f.ids.length} of them are in this file · showing from number ${f.turn + 1}`;
+  say.innerHTML = `<b>${f.name}</b> · ${f.count.toLocaleString('en')} parts of the library measured this way · ${PACK ? `${f.ids.length} of them are in this file` : 'all of them are in this pile'} · showing from number ${f.turn + 1}`;
   arrange(f);
 }
 async function fillRim() { // the piles fill one row at a time, all families together
@@ -572,7 +587,18 @@ function markTexture(kind) {
   else { x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(32, 32, shape === 'dot' ? 16 : 19, 0, 7); if (shape === 'dot') x.fill(); else x.stroke(); }
   return (markTex[kind] = new THREE.CanvasTexture(c));
 }
+// Served from the repository, the field knows the family of every measured part, and reads the marks of a part when
+// the part is first touched. The marks lie in one file for each first two characters of the part number.
+const markFiles = new Map();
+function needMarks(id) {
+  if (PACK || !FAM || FAM.marks[id] || !FAM.family[id]) return null;
+  const k = id.slice(0, 2);
+  if (!markFiles.has(k)) markFiles.set(k, fetch(new URL(`./marks/${k}.json`, import.meta.url)).then((r) => (r.ok ? r.json() : {})).then((j) => { Object.assign(FAM.marks, j); }).catch(() => {}));
+  return markFiles.get(k);
+}
 function showMarks(p, keep = null) { // the marks of p; the marks of `keep` stay, all others go
+  const wait = needMarks(p.id);
+  if (wait && !p.asked) { p.asked = true; const plain = `<b>${p.id}</b> ${p.desc}`; wait.then(() => { if (!FAM.marks[p.id]) return; showMarks(p, keep); if (say.innerHTML === plain) say.innerHTML = marksText(p); }); }
   const m = FAM?.marks[p.id];
   for (let i = fading.length - 1; i >= 0; i--) if (fading[i].mark && fading[i].owner !== keep) { fading[i].obj.parent?.remove(fading[i].obj); fading.splice(i, 1); }
   if (!m) return;
@@ -608,13 +634,294 @@ function marksText(p) {
 
 // ---------- the hand ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+
+// ---------- sand: a second material under the same rules ----------
+// The bed is a part in `parts`. Its solid is made from the sand's columns (sand.mjs), so every rule above works on it
+// unchanged. Until it is fired it stays where it is, and tools change it. When it is fired it is a part like any other.
+let bed = null;
+const softBed = (p) => !!(p && p.kind.sand && !p.kind.sand.fired);
+function makeBed(x, z) {
+  const side = SMALL ? 70 : 120, sand = makeSand({ cells: 2 * (side + 20), bed: side, height: 10 });
+  settleSand(sand);
+  const kind = { id: 'sand', desc: 'Sand', sand, grids: new Map(), geometry: new THREE.BufferGeometry(), solid: null, get base() { return (this.solid ||= toSolid(this.sand)); } };
+  const mesh = new THREE.Group();
+  mesh.add(new THREE.Mesh(kind.geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide, flatShading: true })));
+  mesh.matrixAutoUpdate = false;
+  bed = { uid: 'p' + nextUid++, id: 'sand', desc: 'Sand', kind, color: 0xdcc79a, rot: IDENTITY, grid: gridFor(kind, IDENTITY), t: [2 * Math.round(x), 0, 2 * Math.round(z)], mesh };
+  mesh.userData.part = bed; world.add(mesh); parts.push(bed);
+  drawBed(); place(bed);
+}
+function drawBed() {
+  const k = bed.kind, m = (k.draw = meshOf(k.sand, k.draw)), g = k.geometry;
+  if (!g.getAttribute('position')) { g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 3)); }
+  g.getAttribute('position').needsUpdate = true; g.getAttribute('color').needsUpdate = true;
+  g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
+}
+function solidBed() { const k = bed.kind; k.solid = null; k.grids.clear(); bed.grid = gridFor(k, bed.rot); place(bed); }
+function ceilBed(skip = new Set()) { // how high the sand may stand: up to the underside of each part over it
+  const s = bed.kind.sand, lim = new Float32Array(s.W * s.W).fill(1e9);
+  for (const q of parts) if (q !== bed && !skip.has(q.uid) && xzNear(q.grid, q.t, bed.grid, bed.t, 0)) limitUnder(s, q.grid, [q.t[0] - bed.t[0], q.t[1] - bed.t[1], q.t[2] - bed.t[2]], lim);
+  return (s.ceil = lim);
+}
+function stirBed(skip, touched = false) { if (!softBed(bed)) return; ceilBed(skip); const s = bed.kind.sand; s.active = true; s.touched ||= touched; s.flow = 0; }
+function sandStep() { // loose sand slumps a little each frame; when it is still, the solid is made again
+  const s = bed.kind.sand;
+  const moved = relax(s, 24); s.flow += moved;
+  if (moved > 0.02) { drawBed(); return; }
+  s.active = false;
+  if (s.touched || s.flow > 0.5) { drawBed(); solidBed(); settle(); dirty = true; }
+  s.touched = false;
+}
+const onBed = (p) => softBed(bed) && p !== bed && contact(bed.grid, p.grid, [p.t[0] - bed.t[0], p.t[1] - bed.t[1], p.t[2] - bed.t[2]]) > 0;
+const bedCell = (at) => [(at.x - bed.t[0] * H) / H + bed.kind.sand.W / 2, (at.z - bed.t[2] * H) / H + bed.kind.sand.W / 2];
+function sandText() {
+  const s = bed.kind.sand; let n = 0, held = 0;
+  for (let p = 0; p < s.h.length; p++) if (s.h[p] > 0.05) { n++; if (s.k[p] >= HOLDS) held++; }
+  const share = n ? Math.round(100 * held / n) : 0;
+  return `<b>Sand</b> · ${Math.round(volume(s)).toLocaleString('en')} LDU³ · ${s.fired ? 'fired: it is rigid, a part like any other' : share > 90 ? 'packed: it holds a wall' : share < 10 ? 'loose: it holds no wall, and a print in it slumps' : `${share}% packed`}`;
+}
+
+// ---------- tools: things that act on things ----------
+// A tool is a real part of the library that lies on the rim. Drag it onto a thing and let go: it acts, and goes back.
+const TOOLS = {
+  '55295': ['hammer', 0x3d4046, 'On sand it packs the sand. On a part that lies on sand it drives the part in. On a build it shakes off what is not held.'],
+  '3837': ['shovel', 0x6c6e68, 'It digs a scoop of sand and puts the same sand down beside the hole.'],
+  '6936': ['water', 0x36aebf, 'It wets the sand. Wet sand holds a wall.'],
+  '6126a': ['fire', 0xfe8a18, 'It fires the sand. Fired sand is rigid: a part like any other.'],
+  '55296': ['solvent', 0xa0a5a9, 'It welds the parts of a build into one body.'],
+  '96874': ['wedge', 0x237841, 'It parts a part from the parts that hold it.'],
+  '30152a': ['lens', 0x1b2a34, 'It shows through a part, with all the marks of its measured holds.'],
+  '30089b': ['camera', 0x1b2a34, 'It takes a build as LDraw text, for the other builders. On the table it takes everything.'],
+};
+if (fams.length || !FAM) {
+  const ids = TOOL_PARTS.split(',').filter((id) => !PACK || PACK.files.has(id + '.dat'));
+  if (ids.length) fams.push({ key: 'tools', name: 'tools', tool: true, count: ids.length, ids, turn: 0, angle: 0, width: 0.8, icons: new Map(), label: null });
+}
+// The field as LDraw text: one line per part, in the library's own units and axes. Sand is not a library part; it is noted.
+const LDRAW_COLOUR = { 0xc91a09: 4, 0x0055bf: 1, 0xf2cd37: 14, 0x237841: 2, 0xf4f4f4: 15, 0xa0a5a9: 71, 0x6c6e68: 72, 0xfe8a18: 25, 0xe4cd9e: 19, 0x1b2a34: 0, 0x36aebf: 322, 0xbbe90b: 27 };
+function ldrawText(set = parts.filter((q) => !q.kind.sand)) {
+  const lines = ['0 Lego Morph field', '0 Name: legomorph.ldr', '0 Author: Lego Morph field (solid contact v0)', `0 // ${set.length} parts. Places are in LDU, y down. Each part sits where the contact rules left it.`];
+  if (bed) lines.push(`0 // a sand bed (${bed.kind.sand.fired ? 'fired' : 'not fired'}) lies at ${bed.t[0] * H} 0 ${bed.t[2] * H}; it is not a library part and is not written`);
+  for (const q of set) lines.push(`1 ${LDRAW_COLOUR[q.color] ?? 7} ${q.t[0] * H} ${q.t[1] * H} ${q.t[2] * H} ${ROTATIONS[q.rot].m.flat().join(' ')} ${q.id}.dat`);
+  return lines.join('\n') + '\n';
+}
+// ---------- LDraw text in ----------
+// The other builders write a build as LDraw text. The field reads it: each line of type 1 is one part. A part goes
+// where the text puts it only if it shares no volume with a part already read; if it would, it lies beside the build.
+// A part that is turned off the lattice, or mirrored, is left out and counted. Sub-models of an MPD file are followed.
+const HEX_OF = Object.fromEntries(Object.entries(LDRAW_COLOUR).map(([hex, code]) => [code, +hex]));
+async function loadLDraw(text, name = 'LDraw text') {
+  const rows = flatLDraw(String(text)), ok = [], unknown = new Set(); let skew = 0;
+  for (const r of rows) {
+    const m = r.m.map(Math.round), rot = r.m.every((v, i) => Math.abs(v - m[i]) < 0.02) ? ROT_INDEX.get(m.join()) : undefined;
+    if (rot === undefined) { skew++; continue; }
+    const id = r.file.replace(/^parts\//, '').replace(/\.dat$/, ''), kind = await kindOf(id);
+    if (!kind || kind.tooBig) { unknown.add(id); continue; }
+    ok.push({ kind, rot, grid: gridFor(kind, rot), t: r.t.map((v) => Math.round(v / H)), color: HEX_OF[r.colour] ?? COLORS[(parseInt(id, 10) || id.length) % COLORS.length] });
+  }
+  if (!rows.length) return { ok: false, reason: 'No LDraw part lines were found in that text.' };
+  if (!ok.length) { say.innerHTML = `<b>${name}</b> · no part could be read · not in ${PACK ? 'this file' : 'the library'}: ${[...unknown].slice(0, 6).join(', ') || 'none'} · ${skew} turned off the square`; return { ok: false, placed: 0, beside: 0, skew, unknown: [...unknown] }; }
+  // the build keeps its own shape: it is moved as one body so that its lowest part stands on the table, at a bare place near the centre
+  const low = Math.max(...ok.map((r) => r.t[1] + r.grid.hi[1]));
+  const cx = 2 * Math.round(ok.reduce((a, r) => a + r.t[0], 0) / ok.length / 2), cz = 2 * Math.round(ok.reduce((a, r) => a + r.t[2], 0) / ok.length / 2);
+  for (const r of ok) { r.t[0] -= cx; r.t[1] -= low; r.t[2] -= cz; }
+  const span = (x, z) => ok.some((r) => parts.some((o) => xzNear(r.grid, [r.t[0] + x, 0, r.t[2] + z], o.grid, o.t, 4)));
+  let at = null;
+  for (let k = 0; k < 400 && !at; k++) { const a = k * 2.4, d = 6 * Math.sqrt(k), x = 2 * Math.round((F[0] + Math.cos(a) * d) / H / 2), z = 2 * Math.round((F[1] + Math.sin(a) * d) / H / 2); if (!span(x, z)) at = [x, z]; }
+  at ??= [2 * Math.round(F[0] / H / 2), 2 * Math.round(F[1] / H / 2)];
+  bulk = true; let placed = 0, beside = 0; const made = [];
+  for (const r of ok.sort((a, b) => (b.t[1] + b.grid.hi[1]) - (a.t[1] + a.grid.hi[1]))) { // from the table upward
+    const p = { uid: 'p' + nextUid++, id: r.kind.id, desc: r.kind.desc, kind: r.kind, color: r.color, rot: r.rot, grid: r.grid, t: [r.t[0] + at[0], r.t[1], r.t[2] + at[1]] };
+    p.mesh = makeMesh(r.kind, p.color); p.mesh.userData.part = p; world.add(p.mesh);
+    if (hitsAny(solo(p), p.t, only(p))) { const c = freeSpot(p.grid, p.t[0] * H, p.t[2] * H, Math.random, 70); p.t = [c[0], dropGroup(solo(p), c[0], c[2], only(p)), c[2]]; beside++; } else placed++;
+    parts.push(p); made.push(p); place(p);
+    await new Promise((f) => setTimeout(f, 0));
+  }
+  settle(); bulk = false; regroup(); dirty = true;
+  const held = made.filter((q) => seatOf(q).held).length;
+  changed('load', made[0], { name, placed, beside, skew, unknown: [...unknown] });
+  say.innerHTML = `<b>${name}</b> · ${placed === 1 ? '1 part stands where the text puts it' : `${placed} parts stand where the text puts them`} · ${held} of ${made.length} held`
+    + (beside ? ` · ${beside} would share volume with another part, and ${beside === 1 ? 'lies' : 'lie'} beside` : '')
+    + (skew ? ` · ${skew} turned off the square, left out` : '')
+    + (unknown.size ? ` · not in ${PACK ? 'this file' : 'the library'}: ${[...unknown].slice(0, 6).join(', ')}${unknown.size > 6 ? '…' : ''}` : '');
+  return { ok: true, placed, beside, held, skew, unknown: [...unknown], uids: made.map((q) => q.uid) };
+}
+// a file let go on the field, or text put in with the keyboard's paste, is read as a build
+addEventListener('dragover', (ev) => ev.preventDefault());
+addEventListener('drop', async (ev) => { ev.preventDefault(); for (const file of ev.dataTransfer?.files ?? []) await loadLDraw(await file.text(), file.name); });
+addEventListener('paste', (ev) => { const t = ev.clipboardData?.getData('text') ?? ''; if (/^\s*1\s+\d+(\s+-?[\d.eE+-]+){12}\s+\S+/m.test(t)) { ev.preventDefault(); loadLDraw(t, 'pasted LDraw text'); } });
+
+let tool = null; // {ic, key, over, at, down}
+function rayAt(ev) { // what the pointer is on: a solid part, or the table
+  ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(parts.map((p) => p.mesh.children[0]), false)[0];
+  if (hit) { const o = hit.object.parent.userData.part; return { part: o, at: tableOf(o, world.worldToLocal(hit.point.clone())) }; }
+  const v = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v)) return null;
+  world.worldToLocal(v); const [x, z] = unfovea(v.x, v.z);
+  return { part: null, at: new THREE.Vector3(x, 0, z) };
+}
+function moveTool(ev) {
+  const r = rayAt(ev); if (!r) return;
+  tool.over = r.part; tool.at = r.at;
+  tool.ic.pos = [r.at.x, r.at.z]; tool.ic.goal = tool.ic.pos; tool.ic.y = r.at.y - 12; placeIcon(tool.ic);
+  const name = TOOLS[tool.ic.id][0];
+  say.innerHTML = `<b>${name}</b> over ${r.part ? `<b>${r.part.id}</b> ${r.part.desc}` : 'the table'}`;
+}
+function fallOff(q) { // a part that nothing holds comes off and lies beside
+  const c = centreOf(q);
+  q.rot = restRot(q.kind, Math.random); q.grid = gridFor(q.kind, q.rot);
+  const at = freeSpot(q.grid, c[0], c[1], Math.random, 55);
+  q.t = [at[0], dropGroup(solo(q), at[0], at[2], only(q)), at[2]];
+}
+function shake(from) { // from: a part, or null for everything in the centre. What no part grips, and lies on another part, falls off.
+  const edges = grips(); let pile = parts.filter((q) => q !== bed || !softBed(bed));
+  if (from) { // the pile: everything that touches, from this part outward
+    const seen = new Set([from.uid]), stack = [from]; pile = [from];
+    while (stack.length) { const x = stack.pop(); for (const q of parts) { if (seen.has(q.uid) || softBed(q) || !xzNear(x.grid, x.t, q.grid, q.t)) continue; if (contact(x.grid, q.grid, [q.t[0] - x.t[0], q.t[1] - x.t[1], q.t[2] - x.t[2]]) > 0) { seen.add(q.uid); pile.push(q); stack.push(q); } } }
+  }
+  let held = 0, fell = 0;
+  for (const q of pile.slice().sort((a, b) => centreY(a) - centreY(b))) {
+    if (q.kind.sand) continue;
+    if (edges.get(q.uid).size || q.weld) { held++; continue; }
+    if (q.t[1] >= floorRest(q.grid)) continue; // it lies on the table
+    fallOff(q); fell++;
+  }
+  settle();
+  return { held, fell };
+}
+function useTool(id, o, at) {
+  const name = TOOLS[id][0], s = bed?.kind.sand, soft = softBed(o);
+  const nothing = (why) => { say.innerHTML = `<b>${name}</b> · ${why}`; return { ok: false, reason: why }; };
+  if (name === 'camera') { // the build under it, or everything, written as LDraw lines
+    let set = parts.filter((q) => !q.kind.sand);
+    if (o && !o.kind.sand) { const edges = grips(), seen = new Set([o.uid]), stack = [o.uid]; while (stack.length) for (const u of edges.get(stack.pop())) if (!seen.has(u)) { seen.add(u); stack.push(u); } set = set.filter((q) => seen.has(q.uid)); }
+    const text = ldrawText(set);
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'legomorph.ldr'; a.click(); } catch { /* the text is still in the page */ }
+    document.getElementById('legomorph-ldraw').textContent = text; navigator.clipboard?.writeText(text).catch(() => {});
+    say.innerHTML = `<b>camera</b> · ${set.length} part${set.length === 1 ? '' : 's'} written as LDraw text (legomorph.ldr). Any LDraw builder can read it.`; return { ok: true, did: 'ldraw', parts: set.length, text };
+  }
+  if (!o) return nothing('it met only the table');
+  if (name === 'hammer') {
+    if (soft) { const [cx, cz] = bedCell(at), lost = pack(s, cx, cz, 30); stirBed(new Set(), true); say.innerHTML = `<b>hammer</b> on sand · packed here: it holds a wall now · ${Math.round(lost)} LDU³ of pore space closed`; return { ok: true, did: 'pack', lost }; }
+    if (onBed(o)) { // the part goes down into the sand; the sand it pushes out goes up around it
+      const body = carryBody(o), skip = new Set([...body.map((q) => q.uid), bed.uid]), members = body.map((q) => ({ g: q.grid, d: [q.t[0] - o.t[0], q.t[1] - o.t[1], q.t[2] - o.t[2]] }));
+      let down = 0; for (; down < 8; down++) { if (hitsAny(members, [o.t[0], o.t[1] + down + 1, o.t[2]], skip)) break; }
+      for (const q of body) q.t = [q.t[0], q.t[1] + down, q.t[2]];
+      const out = press(s, ceilBed()); stirBed(new Set(), true); for (const q of body) place(q);
+      say.innerHTML = `<b>hammer</b> on <b>${o.id}</b> · driven ${down * H} LDU into the sand · ${Math.round(out).toLocaleString('en')} LDU³ of sand pushed up around it`;
+      changed('press', o, { down: down * H, sandMoved: out }); return { ok: true, did: 'press', down: down * H, moved: out };
+    }
+    const r = shake(o); say.innerHTML = `<b>hammer</b> on <b>${o.id}</b> · shaken: ${r.held} held, ${r.fell} fell off`; changed('shake', o, r); return { ok: true, did: 'shake', ...r };
+  }
+  if (name === 'shovel') {
+    if (!soft) return nothing(o.kind.sand ? 'fired sand does not dig' : 'it digs only sand');
+    const [cx, cz] = bedCell(at), c = s.W / 2, far = Math.hypot(cx - c, cz - c) || 1, dir = far > 30 ? [(c - cx) / far, (c - cz) / far] : [1, 0];
+    const v = dig(s, cx, cz, cx + dir[0] * 56, cz + dir[1] * 56, 24, 7); stirBed(new Set(), true);
+    say.innerHTML = `<b>shovel</b> on sand · ${Math.round(v).toLocaleString('en')} LDU³ dug here and put down beside · none made, none lost`; return { ok: true, did: 'dig', moved: v };
+  }
+  if (name === 'water') {
+    if (!soft) return nothing(o.kind.sand ? 'fired sand takes no water' : 'water changes only sand');
+    wet(s); drawBed(); say.innerHTML = '<b>water</b> on sand · wet sand holds a wall: a print in it keeps its shape'; return { ok: true, did: 'wet' };
+  }
+  if (name === 'fire') {
+    if (!o.kind.sand) return nothing('this plastic is made already; fire changes only sand');
+    if (!soft) return nothing('it is fired already');
+    s.fired = true; s.active = false; drawBed(); solidBed(); settle(); changed('fire', o);
+    say.innerHTML = `<b>fire</b> on sand · fired: ${Math.round(volume(s)).toLocaleString('en')} LDU³ of rigid solid. It is a part now. Only the contact rules say what it holds.`; return { ok: true, did: 'fire' };
+  }
+  if (name === 'solvent') {
+    if (soft) return nothing('loose sand does not weld');
+    const edges = grips(), seen = new Set([o.uid]), stack = [o.uid];
+    while (stack.length) for (const u of edges.get(stack.pop())) if (!seen.has(u)) { seen.add(u); stack.push(u); }
+    if (seen.size < 2) return nothing('it holds nothing to weld to');
+    const w = 'w' + nextUid++; for (const q of parts) if (seen.has(q.uid)) q.weld = w;
+    say.innerHTML = `<b>solvent</b> on <b>${o.id}</b> · ${seen.size} parts welded into one body`; changed('weld', o, { parts: seen.size }); return { ok: true, did: 'weld', parts: seen.size };
+  }
+  if (name === 'wedge') {
+    if (soft) return nothing('it parts parts, not sand');
+    if (o.weld) return nothing('this build is welded: it is one body');
+    const n = grips().get(o.uid).size;
+    if (!n) return nothing('no part holds it');
+    fallOff(o); settle(); place(o);
+    say.innerHTML = `<b>wedge</b> on <b>${o.id}</b> · parted from ${n} part${n === 1 ? '' : 's'}`; changed('part', o, { from: n }); return { ok: true, did: 'part', from: n };
+  }
+  if (name === 'lens') {
+    if (o.kind.sand) { say.innerHTML = sandText(); return { ok: true, did: 'look' }; }
+    const m = o.mesh.children[0].material; m.transparent = true; m.opacity = 0.35; m.depthWrite = false;
+    setTimeout(() => { m.transparent = false; m.opacity = 1; m.depthWrite = true; }, 7000);
+    showMarks(o); say.innerHTML = marksText(o); return { ok: true, did: 'look' };
+  }
+  return nothing('nothing happened');
+}
+
+// ---------- the studios' substrate ----------
+// The Legomorph studios each keep a JSON record of their state in a script element, under one protocol. The field
+// keeps the same record, so the studios' workbench and checks can read the field as one more studio.
+studioSubstrate = () => {
+  const el = document.getElementById('legomorph-agent-substrate'); if (!el) return;
+  const off = camera.position.clone().sub(controls.target), s = bed?.kind.sand;
+  const edges = grips();
+  el.textContent = JSON.stringify({
+    protocol: 'legomorph-substrate/v1', lineage: 'L9-field', units: 'LDU', up: '-y',
+    law: api.law,
+    turntable: { focus: [F[0], 0, F[1]], yawDeg: +(Math.atan2(off.x, off.z) * 180 / Math.PI).toFixed(1), pitchDeg: +(Math.asin(off.y / off.length()) * 180 / Math.PI).toFixed(1), dist: +off.length().toFixed(1), foveaRadius: RF },
+    pieceCount: parts.length,
+    pieces: parts.map((p) => p.kind.sand
+      ? { id: p.uid, title: 'Sand', kind: 'granular-heightfield', material: 'sand', phase: s.fired ? 'fired' : 'granular', regime: s.fired ? 'rigid_fired' : 'granular_sand', zone: 'foveal-3d', pos: p.t.map((v) => v * H), volumeLDU3: +volume(s).toFixed(1) }
+      : { id: p.uid, partId: p.id + '.dat', title: p.desc, kind: 'real-ldraw-part', material: 'ABS', phase: 'rigid', regime: 'rigid_abs', family: FAM?.family[p.id] ?? null, zone: 'foveal-3d', pos: p.t.map((v) => v * H), rot: ROTATIONS[p.rot].m.flat(), weld: p.weld ?? null, grippedBy: edges.get(p.uid)?.size ?? 0 }),
+    rim: fams.map((f) => ({ family: f.key, name: f.name, measured: f.count, here: f.ids.length, shown: [...f.icons.keys()], zone: 'rim-pile' })),
+    tools: (fams.find((f) => f.tool)?.ids ?? []).map((id) => ({ id: TOOLS[id][0], partId: id + '.dat', toolRole: TOOLS[id][2], zone: 'rim-pile' })),
+    invariants: { zeroMenu: { select: document.querySelectorAll('select').length, input: document.querySelectorAll('input').length, button: document.querySelectorAll('button').length, dialog: document.querySelectorAll('dialog').length },
+      sharedVolumePairs: parts.filter((p) => hitsAny(solo(p), p.t, only(p))).length, maxBend: 0, sandVolumeLDU3: s ? +volume(s).toFixed(1) : null },
+  });
+};
+
+// ---------- the wheel ----------
+// The ring around the centre is a wheel. Drag it and the field turns. Let it go fast and everything in the centre is
+// whipped: a part that no part grips, and that lies on another part, is thrown off. What is held stays.
+let wheel = null;
+const screenOfCentre = () => { const v = controls.target.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+function turnField(by) { camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), by).add(controls.target); camera.lookAt(controls.target); }
+function onRing(ev) {
+  ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const v = new THREE.Vector3();
+  return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v) && Math.abs(Math.hypot(v.x - 0, v.z - 0) - RF) < (SMALL ? 14 : 11) ? v : null;
+}
+function startWheel(ev, v) {
+  const c = screenOfCentre(), a = Math.atan2(ev.clientY - c[1], ev.clientX - c[0]);
+  const angOf = () => { const q = v.clone().project(camera); return Math.atan2((1 - q.y) / 2 * innerHeight - c[1], (q.x + 1) / 2 * innerWidth - c[0]); };
+  // which way the picture turns when the camera turns: found by trying a small turn
+  const before = angOf(); turnField(0.02); const d = angOf() - before; turnField(-0.02);
+  wheel = { a, t: performance.now(), speed: 0, sign: Math.sign(Math.atan2(Math.sin(d), Math.cos(d))) || 1, turned: 0 };
+  ring.material.opacity = 0.7;
+}
+function moveWheel(ev) {
+  const c = screenOfCentre(), a = Math.atan2(ev.clientY - c[1], ev.clientX - c[0]), now = performance.now();
+  let d = a - wheel.a; d = Math.atan2(Math.sin(d), Math.cos(d));
+  turnField(d * wheel.sign); wheel.turned += Math.abs(d);
+  const dt = Math.max(1, now - wheel.t) / 1000; wheel.speed = wheel.speed * 0.6 + (d / dt) * 0.4;
+  wheel.a = a; wheel.t = now;
+}
+function whip(speed) {
+  const r = shake(null);
+  say.innerHTML = `The wheel was whipped · ${r.held} held, stayed · ${r.fell} loose on another part, thrown off`;
+  changed('whip', null, { speed, ...r });
+  return r;
+}
+function endWheel() {
+  const w = wheel; wheel = null; ring.material.opacity = 0.28;
+  if (performance.now() - w.t < 120 && Math.abs(w.speed) > 5) whip(w.speed);
+}
+
+
 let hand = null; // {lead, body, members, skip, plane, off, cache, cands, idx, target, pose, moved, down}
 function pick(ev) { // a solid part, a part of a family on the rim, or a family's name
   ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects([...parts.map((p) => p.mesh.children[0]), ...icons.map((ic) => ic.mesh.children[0]), ...fams.map((f) => f.label).filter(Boolean)], false)[0];
-  if (!hit) return null;
-  if (hit.object.userData.fam) return { label: hit.object.userData.fam };
+  const hit = ray.intersectObjects([...parts.map((p) => p.mesh.children[0]), ...icons.map((ic) => ic.mesh.children[0])], false)[0];
+  if (!hit) { const name = ray.intersectObjects(fams.map((f) => f.label).filter((l) => l?.visible), false)[0]; return name ? { label: name.object.userData.fam } : null; }
   const ud = hit.object.parent.userData;
   if (ud.icon) return { icon: ud.icon };
   return { part: ud.part, point: tableOf(ud.part, world.worldToLocal(hit.point.clone())) };
@@ -651,7 +958,7 @@ function buildOf(p) { // how many parts hang together with this one
 }
 function carryBody(lead) { // the part, and everything gripped to it from above
   const edges = grips(), body = [lead], seen = new Set([lead.uid]), stack = [lead];
-  while (stack.length) { const x = stack.pop(); for (const u of edges.get(x.uid)) { const q = parts.find((r) => r.uid === u); if (!seen.has(u) && centreY(q) < centreY(x)) { seen.add(u); body.push(q); stack.push(q); } } }
+  while (stack.length) { const x = stack.pop(); for (const u of edges.get(x.uid)) { const q = parts.find((r) => r.uid === u); if (!seen.has(u) && (centreY(q) < centreY(x) || (x.weld && q.weld === x.weld))) { seen.add(u); body.push(q); stack.push(q); } } }
   return body;
 }
 function poseAt(ti, tk) {
@@ -710,18 +1017,24 @@ async function pour(x, z, count = 6) {
 canvas.addEventListener('pointerdown', (ev) => {
   if (!ev.isPrimary) return;
   const hit = pick(ev);
-  if (!hit) { // two quick taps on the bare table bring the centre to that place
-    const now = performance.now();
-    if (lastBare && now - lastBare[2] < 380 && Math.hypot(ev.clientX - lastBare[0], ev.clientY - lastBare[1]) < 28) {
-      lastBare = null;
-      const pt = planePoint(ev, 0);
-      if (pt) { ev.stopImmediatePropagation(); focus(pt.x, pt.z); }
-    } else lastBare = [ev.clientX, ev.clientY, now];
-    return;
+  if (hit?.part && softBed(hit.part)) { say.innerHTML = sandText(); return; } // sand is not picked up; a drag on it turns the view
+  if (!hit || hit.label) { // the ring is a wheel; two quick taps on the bare table bring the centre to that place
+    const onIt = onRing(ev);
+    if (onIt) { ev.stopImmediatePropagation(); controls.enabled = false; canvas.setPointerCapture(ev.pointerId); startWheel(ev, onIt); return; }
+    if (!hit) {
+      const now = performance.now();
+      if (lastBare && now - lastBare[2] < 380 && Math.hypot(ev.clientX - lastBare[0], ev.clientY - lastBare[1]) < 28) {
+        lastBare = null;
+        const pt = planePoint(ev, 0);
+        if (pt) { ev.stopImmediatePropagation(); focus(pt.x, pt.z); }
+      } else lastBare = [ev.clientX, ev.clientY, now];
+      return;
+    }
   }
   ev.stopImmediatePropagation(); // the camera does not turn while a part is in the hand
   if (hit.label) { stir(hit.label); return; }
   controls.enabled = false; canvas.setPointerCapture(ev.pointerId);
+  if (hit.icon?.fam.tool) { tool = { ic: hit.icon, down: [ev.clientX, ev.clientY], moved: false, over: null, at: null }; say.innerHTML = `<b>${TOOLS[hit.icon.id][0]}</b> · ${TOOLS[hit.icon.id][2]}`; return; }
   let fromIcon = null;
   if (hit.icon) { // a part of a family: the thing on the rim is the part, and it comes away solid
     fromIcon = hit.icon; hit.part = spawn(hit.icon);
@@ -735,11 +1048,15 @@ canvas.addEventListener('pointerdown', (ev) => {
   hand.sOff = [(under.x + 1) / 2 * innerWidth - ev.clientX, (1 - under.y) / 2 * innerHeight - ev.clientY];
 }, { capture: true });
 canvas.addEventListener('pointermove', (ev) => {
-  if (!hand || !ev.isPrimary) return;
+  if (!ev.isPrimary) return;
+  if (wheel) { moveWheel(ev); return; }
+  if (tool) { if (tool.moved || Math.hypot(ev.clientX - tool.down[0], ev.clientY - tool.down[1]) > 6) { tool.moved = true; moveTool(ev); } return; }
+  if (!hand) return;
   if (!hand.moved) {
     if (Math.hypot(ev.clientX - hand.down[0], ev.clientY - hand.down[1]) < 7) return;
     hand.moved = true;
     settle(hand.skip); // what the lifted body was holding up comes down
+    if (hand.body.some(onBed)) stirBed(hand.skip); // and loose sand slumps into the place it leaves
   }
   const pt = aim(ev);
   if (!pt) return;
@@ -748,7 +1065,15 @@ canvas.addEventListener('pointermove', (ev) => {
   if (!hand.target || hand.target[0] !== ti || hand.target[1] !== tk) retarget(ti, tk);
 });
 function release(ev) {
-  if (!hand || !ev.isPrimary) return;
+  if (!ev.isPrimary) return;
+  if (wheel) { controls.enabled = true; endWheel(); return; }
+  if (tool) { // the tool acts on the thing it is over, and goes back to the rim
+    controls.enabled = true; const t = tool; tool = null;
+    if (t.moved) useTool(t.ic.id, t.over, t.at);
+    t.ic.goal = slot(t.ic.fam, t.ic.place);
+    return;
+  }
+  if (!hand) return;
   controls.enabled = true;
   const h = hand; hand = null;
   if (!h.moved) {
@@ -833,6 +1158,17 @@ const api = {
   stir: (key) => { const f = fams.find((g) => g.key === key); if (f) stir(f); return !!f; },
   icon: (id) => { const ic = icons.find((i) => i.id === id); return ic ? { id, family: ic.fam.key, at: ic.pos.slice(), screen: api.project([ic.pos[0], -4, ic.pos[1]]) } : null; },
   marks: (id) => FAM?.marks[id] ?? null,
+  // tools and sand, as calls: tool name, the uid of the thing (or 'sand'), and a place on the table in LDU
+  tool(name, uid, at) { const id = Object.keys(TOOLS).find((k) => TOOLS[k][0] === name), o = uid === 'sand' ? bed : byUid(uid); if (!id) return { ok: false, reason: 'No such tool.' }; const c = o ? centreOf(o) : [0, 0]; return useTool(id, o, new THREE.Vector3(at?.[0] ?? c[0], 0, at?.[1] ?? c[1])); },
+  tools: () => Object.values(TOOLS).map(([name, , does]) => ({ name, does })),
+  sand: () => (bed ? { uid: bed.uid, at: [bed.t[0] * H, bed.t[2] * H], volume: volume(bed.kind.sand), fired: bed.kind.sand.fired, active: bed.kind.sand.active, poresClosed: bed.kind.sand.pores } : null),
+  whip: (speed = 20) => whip(speed),
+  ldraw: () => ldrawText(),
+  load: (text, name) => loadLDraw(text, name),
+  substrate() { studioSubstrate(); return JSON.parse(document.getElementById('legomorph-agent-substrate').textContent); },
+  turnField: (by) => turnField(by),
+  // inspection: is this screen point on the wheel, and is the wheel in the hand now
+  wheel: (x, y) => ({ onRing: !!onRing({ clientX: x, clientY: y }), turning: !!wheel, speed: wheel?.speed ?? null, picked: (() => { const h = pick({ clientX: x, clientY: y }); return h ? (h.label ? 'name' : h.icon ? 'icon ' + h.icon.id : 'part ' + h.part.id) : null; })() }),
   view(pos, target) { framed = false; camera.position.set(...pos); controls.target.set(...target); controls.update(); },
   rotations: { IDENTITY, YAW, PITCH, compose: composeRot },
 };
@@ -853,9 +1189,12 @@ function frame() {
   if (Math.hypot(Fgoal[0] - F[0], Fgoal[1] - F[1]) > 0.4) { F[0] += (Fgoal[0] - F[0]) * 0.16; F[1] += (Fgoal[1] - F[1]) * 0.16; dirty = true; }
   for (const ic of icons) {
     const far = Math.hypot(ic.goal[0] - ic.pos[0], ic.goal[1] - ic.pos[1]);
-    if (far > 0.4) { ic.pos[0] += (ic.goal[0] - ic.pos[0]) * 0.2; ic.pos[1] += (ic.goal[1] - ic.pos[1]) * 0.2; placeIcon(ic); } else if (dirty) placeIcon(ic);
+    if (far > 0.4) { ic.pos[0] += (ic.goal[0] - ic.pos[0]) * 0.2; ic.pos[1] += (ic.goal[1] - ic.pos[1]) * 0.2; if (ic !== tool?.ic) ic.y *= 0.8; placeIcon(ic); } else if (dirty) placeIcon(ic);
   }
-  if (dirty) { for (const p of parts) place(p); for (const f of fams) placeLabel(f); dirty = false; }
+  if (bed && bed.kind.sand.active && !bed.kind.sand.fired && !hand) sandStep();
+  if (dirty) { for (const p of parts) place(p); dirty = false; }
+  if (subDue && !bulk && now > subAt) { subDue = false; subAt = now + 500; studioSubstrate(); }
+  for (const f of fams) placeLabel(f); // the names turn with the camera, so they are placed each frame
   controls.update(); renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -865,6 +1204,7 @@ api.ready = (async () => {
   let ids = (qs.get('parts') ?? DEFAULT_PARTS).split(',').map((s) => s.trim()).filter(Boolean);
   if (!qs.has('parts')) ids = ids.filter((_, i) => i % (SMALL ? 5 : 2) === 0); // a small pile in the centre: the rest of the library is on the rim
   bulk = true;
+  if (!qs.has('nosand')) makeBed(SMALL ? -62 : -110, SMALL ? -50 : -60);
   const rand = rng(+(qs.get('seed') ?? 1));
   say.textContent = 'reading parts from the LDraw library…';
   let n = 0;
@@ -876,8 +1216,13 @@ api.ready = (async () => {
   }
   settle(); bulk = false; regroup();
   say.innerHTML = fams.length
-    ? 'The centre is the bench. The rim is the library, in families by what each part was measured to do. Drag a part in, or tap it. Tap a family’s name for more of it.'
+    ? 'The centre is the bench. The rim is the library, in families by what each part was measured to do. Drag a part in, or tap it. Drag a tool onto a thing. Drag the ring to turn the field.'
     : 'Drag a part onto another. Tap a part to turn it; hold it to tip it over. Drag the table to look around.';
   api.rim = fillRim();
+  // a build handed over in the address: ?ldr= holds the text (base64), ?mpd= names a file, as the WAG viewers take it
+  try {
+    if (qs.has('ldr')) await loadLDraw(decodeURIComponent(escape(atob(qs.get('ldr').replace(/-/g, '+').replace(/_/g, '/')))), 'the build in the address');
+    else if (qs.has('mpd')) await loadLDraw(await (await fetch(qs.get('mpd'))).text(), qs.get('mpd').split('/').pop());
+  } catch (e) { say.textContent = 'The build in the address could not be read.'; }
   return true;
 })();
