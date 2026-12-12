@@ -9,12 +9,14 @@
 //       HELD     the touching directions do not all lie in one open half-plane (largest angular
 //                gap <= 180 degrees): this void alone grips a stud.
 // Candidate axes lie on the half-pitch lattice (10 LDU) whose phase is the part's own vertical
-// ports (or the origin when it has none). A lattice void that is FREE and TOUCHED is a socket;
-// it is marked weak when it is not HELD (thin-walled and tubeless parts clutch only collectively).
-// SETTLE: a blocked candidate is pushed off the nearest surface (at most 3.5 LDU); the settled
-// position counts only when HELD. The rule reads triangles only. It knows no part.
+// ports (or the origin when it has none). A void that is FREE and HELD is a socket.
+// A void that is FREE and only TOUCHED is reported apart, as a candidate: thin-walled and tubeless
+// parts clutch only collectively, and one void cannot prove it.
+// SETTLE: a candidate blocked by less than 1.5 LDU is pushed off the nearest surface (a part drawn
+// a hair off the lattice); the settled position counts only when HELD.
+// The rule reads triangles only. It knows no part.
 
-const R_FREE = 5.4, R_GRIP = 6.6, DEPTH = 4, EPS = 0.3, STEP = 10, CELL = 12;
+const R_FREE = 5.4, R_GRIP = 6.6, DEPTH = 4, EPS = 0.3, STEP = 10, CELL = 12, SETTLE = 1.5;
 const MAX_CELLS = 4e6, MAX_INSERT = 2.5e7, MAX_COLS = 60000;
 
 // clip a polygon (flat xyz array in P, count n) against s*(coord[axis]-v) >= 0, into Q; returns count
@@ -157,12 +159,12 @@ export function probeSockets(tris, n, phase) {
     col++;
     let e = evalAt(cx, cz);
     if (e.state > 0) { sites.push([cx, e.y0, cz, e.state]); continue; }
-    // SETTLE: a stud pressed near a seat slides into it. Push away from the nearest surface, up to 3.5 LDU in all.
+    // SETTLE: a stud pressed near a seat slides into it. Push away from the nearest surface, up to 1.5 LDU in all.
     let x = cx, z = cz;
-    for (let it = 0; !process.env.NOSETTLE && it < 3 && e.state === 0 && e.d >= 2 && e.d < R_FREE; it++) {
+    for (let it = 0; it < 2 && e.state === 0 && e.d >= 3.9 && e.d < R_FREE; it++) {
       const push = 6 - e.d;
       x += ((x - e.bx) / e.d) * push; z += ((z - e.bz) / e.d) * push;
-      if (Math.hypot(x - cx, z - cz) > 3.5) break;
+      if (Math.hypot(x - cx, z - cz) > SETTLE) break;
       e = evalAt(x, z);
       if (e.state === 2) { settled.push([Math.round(x * 10) / 10, e.y0, Math.round(z * 10) / 10, 3]); break; }
     }

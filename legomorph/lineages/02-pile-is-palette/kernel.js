@@ -615,8 +615,11 @@ export function createKernel(data, compat, opts = {}) {
     }
     if (hit.id != null) return null; // a loose part: nothing to press onto
     const t = [aim[0] - centreOff[0], FLOOR.y - fb[4], aim[2] - centreOff[2]];
-    if (mine.length) { // floor: keep ports on one table-wide lattice so later parts can meet
-      const a = mine[0].p;
+    // floor: keep the ports that can bond on one table-wide lattice, so later parts can meet
+    const kin = m => compat.rules.some(R => (R.a.type === m.q.type && R.a.gender === m.q.gender) || (R.b.type === m.q.type && R.b.gender === m.q.gender));
+    const anchor = mine.find(kin);
+    if (anchor) {
+      const a = anchor.p;
       t[0] += Math.round((t[0] + a[0] - PITCH / 2) / PITCH) * PITCH + PITCH / 2 - (t[0] + a[0]);
       t[2] += Math.round((t[2] + a[2] - PITCH / 2) / PITCH) * PITCH + PITCH / 2 - (t[2] + a[2]);
     }

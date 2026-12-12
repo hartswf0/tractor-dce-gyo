@@ -1,0 +1,147 @@
+{
+ "dir": "legomorph/lineages/03-bond-graph",
+ "scanned": [
+  {
+   "file": "legomorph/lineages/03-bond-graph/build-subset.mjs",
+   "codeLines": 112
+  },
+  {
+   "file": "legomorph/lineages/03-bond-graph/index.html",
+   "codeLines": 126
+  },
+  {
+   "file": "legomorph/lineages/03-bond-graph/kernel.mjs",
+   "codeLines": 536
+  },
+  {
+   "file": "legomorph/lineages/03-bond-graph/selftest.cjs",
+   "codeLines": 59
+  },
+  {
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "codeLines": 256
+  }
+ ],
+ "externalReferences": [],
+ "hits": [
+  {
+   "priority": "low",
+   "what": "part-id literal in code (starter pile or demo script?)",
+   "file": "legomorph/lineages/03-bond-graph/build-subset.mjs",
+   "line": 13,
+   "text": ": ['3001', '3003', '3004', '3005', '3020', '3022', '3023', '3024', '3039', '3068b', '3010', '3069b'];"
+  },
+  {
+   "priority": "low",
+   "what": "part-id literal in code (starter pile or demo script?)",
+   "file": "legomorph/lineages/03-bond-graph/build-subset.mjs",
+   "line": 113,
+   "text": "colors: { 4: 'c91a09', 1: '0055bf', 14: 'f2cd37', 2: '237841', 15: 'f4f4f4', 25: 'fe8a18', 71: 'a0a5a9', 72: '6c6e68', 19: 'e4cd9e', 0: '1b2a34', 27: 'bbe90b', 321: '36aebf' },"
+  },
+  {
+   "priority": "low",
+   "what": "part-id literal in code (starter pile or demo script?)",
+   "file": "legomorph/lineages/03-bond-graph/build-subset.mjs",
+   "line": 114,
+   "text": "starter: { 3001: 4, 3003: 4, 3004: 4, 3005: 4, 3020: 4, 3022: 4, 3023: 2, 3024: 2, 3039: 2, '3068b': 2, 3010: 2, '3069b': 2 },"
+  },
+  {
+   "priority": "low",
+   "what": "compare with a port-type word (ports are material data; listed for completeness)",
+   "file": "legomorph/lineages/03-bond-graph/kernel.mjs",
+   "line": 42,
+   "text": "const opposite = (pa.gender === 'male' && pb.gender === 'female') || (pa.gender === 'female' && pb.gender === 'male') || pa.gender === 'neutral' || pb.gender === 'neutral';"
+  },
+  {
+   "priority": "low",
+   "what": "compare with a port-type word (ports are material data; listed for completeness)",
+   "file": "legomorph/lineages/03-bond-graph/kernel.mjs",
+   "line": 167,
+   "text": "out.push(port.gender === 'male' ? { a: part.id, aPort: port.id, b: o.part.id, bPort: o.port.id, joint } : { a: o.part.id, aPort: o.port.id, b: part.id, bPort: port.id, joint });"
+  },
+  {
+   "priority": "low",
+   "what": "compare with a port-type word (ports are material data; listed for completeness)",
+   "file": "legomorph/lineages/03-bond-graph/kernel.mjs",
+   "line": 361,
+   "text": "made.push(port.gender === 'male' ? { a: self.id, aPort: port.id, b: o.id, bPort: op.id, joint } : { a: o.id, aPort: op.id, b: self.id, bPort: port.id, joint });"
+  },
+  {
+   "priority": "low",
+   "what": "compare with a port-type word (ports are material data; listed for completeness)",
+   "file": "legomorph/lineages/03-bond-graph/kernel.mjs",
+   "line": 521,
+   "text": "for (let j = 0; j < near.length; j += 2) { if (near[j] === ix) continue; const o = parts[near[j]], oport = defs.get(o.part).ports[near[j + 1]], joint = compat(port, oport); if (!joint || dot(w.pn[i], "
+  },
+  {
+   "priority": "high",
+   "what": "compare with a part-id literal",
+   "file": "legomorph/lineages/03-bond-graph/selftest.cjs",
+   "line": 19,
+   "text": "const two = s0.parts.filter(p => p.part === '3001' && p.where === 'pile').slice(0, 2).map(p => p.id);"
+  },
+  {
+   "priority": "high",
+   "what": "compare with a part-id literal",
+   "file": "legomorph/lineages/03-bond-graph/selftest.cjs",
+   "line": 32,
+   "text": "const spare = s1.parts.find(p => p.part === '3003' && p.where === 'pile').id, before = { rev: s1.rev, hash: L.hash() };"
+  },
+  {
+   "priority": "low",
+   "what": "compare with a port-type word (ports are material data; listed for completeness)",
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "line": 20,
+   "text": "const tops = def.ports.filter(p => p.gender === 'male' && p.n[1] === UP[1] && p.n[0] === 0 && p.n[2] === 0).length;"
+  },
+  {
+   "priority": "low",
+   "what": "compare with a port-type word (ports are material data; listed for completeness)",
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "line": 21,
+   "text": "const under = def.ports.filter(p => p.gender === 'female' && p.derived).length;"
+  },
+  {
+   "priority": "low",
+   "what": "part-id literal in code (starter pile or demo script?)",
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "line": 25,
+   "text": "const UNIT = { 3001: 2, 3003: 5, 3004: 6, 3005: 4, 3010: 2, 3020: 2, 3022: 2, 3023: 2, 3024: 2, 3039: 1, '3068b': 1, '3069b': 2 }; // pile per hand"
+  },
+  {
+   "priority": "high",
+   "what": "condition on a name, description, family or category field",
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "line": 53,
+   "text": "if (k.volumeFree([oi * PITCH, f.y - H, ok * PITCH, (oi + T.w) * PITCH, f.y, (ok + T.d) * PITCH])) h.origin = [oi, ok];"
+  },
+  {
+   "priority": "high",
+   "what": "condition on a name, description, family or category field",
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "line": 70,
+   "text": "for (let a = 0; a < fu && fits; a++) for (let b = 0; b < fv && fits; b++) { const ci = slot[0] + a, ck = slot[1] + b; if (ci >= T.w || ck >= T.d || filled.has(ci + ',' + ck)) fits = false; else cells."
+  },
+  {
+   "priority": "low",
+   "what": "part-id literal in code (starter pile or demo script?)",
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "line": 207,
+   "text": "const [a, b, c] = ids('3001'); const press = (id, t) => { k.apply({ op: 'pick', id }); return k.apply({ op: 'press', id, t, r: ID }); };"
+  },
+  {
+   "priority": "low",
+   "what": "part-id literal in code (starter pile or demo script?)",
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "line": 213,
+   "text": "['duplicate part id', { op: 'spawn', id: a, part: '3001', t: [200, -24, 200], r: ID, where: 'build' }],"
+  },
+  {
+   "priority": "low",
+   "what": "part-id literal in code (starter pile or demo script?)",
+   "file": "legomorph/lineages/03-bond-graph/swarm.mjs",
+   "line": 219,
+   "text": "const res = k.unchecked(op), br = k.breaker(), whileOpen = k.apply({ op: 'pick', id: ids('3003')[0] });"
+  }
+ ]
+}

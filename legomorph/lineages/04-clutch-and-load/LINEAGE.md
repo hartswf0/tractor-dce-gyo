@@ -26,7 +26,7 @@ Where it is wrong:
 - First-yield removal, no plastic redistribution, no friction after slip, no bending of plates, no bracing by side faces.
 - The hand's own press force is not a load. Statics only: no impact, no swing. A fallen sub-assembly breaks into loose parts and lands at the nearest free place, not where dynamics would put it.
 - The floor is an unbounded baseplate, so a tower cannot topple; its floor bonds can only let go.
-- `clutch.slip_ldu` (0.25) sets only the size of the visible sag. Real pre-slip motion is roughly ten times smaller.
+- `clutch.slip_ldu` (0.25) sets only the size of the visible sag. It is chosen so the sag can be seen; it is not measured.
 
 ## What it proves
 - MEASURED: one build, two outcomes, same numbers. Bridge of three plates (18 studs between supports) on two towers, two 2 x 4 bricks near the right tower. Both supports: max ratio 0.062. Pull left tower top: root pairs carry 0.738 N of 1.000 N and it holds. Pull right tower top: 1.266 N > 1.000 N, both root pairs let go, 3 plates and 2 bricks fall to the pile.
@@ -40,7 +40,7 @@ Where it is wrong:
 - UNKNOWN: whether a builder learns the lever rule from this without being told. Whether the creak sound helps (not heard in headless runs). Behaviour of a bond that slips while the structure still stands (`slipped:true`), which no test reached. The circuit breaker never fired.
 
 ## What failed
-- With real constants a plate bridge does not fail under its own weight at table scale: a 2-wide plate needs about 25 studs of cantilever on one row. The passage therefore needs a long span plus a load. The constants were kept; the passage was changed.
+- With real constants a plate bridge does not fail under its own weight at table scale: by this model a 2-wide plate needs about 27 studs of cantilever on one row (computed, not built). The passage therefore needs a long span plus a load. The constants were kept; the passage was changed.
 - `3023` has no registry entry. The subset tool follows the LDraw "~Moved to 3023b" header. This is data work, not kernel code.
 - A phone in portrait shows only the middle of the pile; the rest needs a two-finger pan.
 - The slope (`3039`) is a box for exclusion and mass.

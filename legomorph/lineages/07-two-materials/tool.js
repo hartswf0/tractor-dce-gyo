@@ -16,13 +16,13 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xe9e4da);
 const camera = new THREE.PerspectiveCamera(32, 1, 10, 6000);
-camera.position.set(-250, 300, 700);
+camera.position.set(-300, 250, 780);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(-200, 10, 20); controls.maxPolarAngle = Math.PI / 2 - 0.03; controls.update();
+controls.target.set(-215, 10, 0); controls.maxPolarAngle = Math.PI / 2 - 0.03; controls.update();
 scene.add(new THREE.HemisphereLight(0xffffff, 0xb8ad9c, 1.25));
 const sun = new THREE.DirectionalLight(0xfff4e2, 2.1);
-sun.position.set(-500, 700, 420); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.6;
-Object.assign(sun.shadow.camera, { left: -800, right: 800, top: 600, bottom: -600, near: 100, far: 2200 });
+sun.position.set(-500, 700, 420); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.25;
+Object.assign(sun.shadow.camera, { left: -700, right: 700, top: 520, bottom: -520, near: 100, far: 2200 });
 scene.add(sun);
 // matter lives in the LDraw frame (Y down); the view turns it over
 const frame = new THREE.Group(); frame.rotation.x = Math.PI; scene.add(frame);
@@ -147,6 +147,6 @@ window.LegoMorph = {
     const twin = world.fresh().replay(world.entries);
     return { ok: JSON.stringify(twin.getState()) === JSON.stringify(world.getState()), operations: world.entries.length };
   },
-  screen(p) { const v = frame.localToWorld(new THREE.Vector3(...p)).project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
+  screen(p) { camera.updateMatrixWorld(); scene.updateMatrixWorld(); const v = frame.localToWorld(new THREE.Vector3(...p)).project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
   view(position, target) { camera.position.set(...position); controls.target.set(...target); controls.update(); renderer.render(scene, camera); },
 };

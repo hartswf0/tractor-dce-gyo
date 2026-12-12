@@ -2,6 +2,7 @@
 // verify.mjs: independent invariant checker for Lego Morph lineage pages.
 //
 //   node legomorph/verify/verify.mjs <url> [--out report.json] [--pre "<js run in the page first>"] [--timeout 60000]
+//        [--no-legalize]   do not call legalize() when the build is empty (test the page as it opens)
 //        [--op-extra '{"hand":"critic","rev":"$rev"}']   extra fields merged into every operation ($rev = current rev)
 //   node legomorph/verify/verify.mjs --static <dir> [--out hits.json]
 //
@@ -582,7 +583,7 @@ export async function run(url, opts = {}) {
 
     // ---------- initial state (and legalize, for a page whose bricks appear that way)
     let st = st0;
-    if (!st.parts.some((p) => p.where === 'build') && info.fns.legalize === 'function' && !opts.pre) {
+    if (!st.parts.some((p) => p.where === 'build') && info.fns.legalize === 'function' && !opts.pre && !opts.noLegalize) {
       const r = await S.call('legalize');
       report.notes.push('build was empty and the page offers legalize(): called it with no arguments -> ' + JSON.stringify(r.threw ? { threw: r.threw } : r.value).slice(0, 200));
       const again = await S.state();
@@ -849,7 +850,7 @@ export async function run(url, opts = {}) {
         const ex = await S.call('exportLDraw');
         const r = await S.call(importName, ex.value);
         const after = (await S.state()).state;
-        set('I6b', ...roundTrip(cur, after, r, importName, null));
+        set('I6b', ...roundTrip(cur, after, r, importName, null).slice(0, 3));
       }
     } else {
       await S.open();
@@ -865,8 +866,13 @@ export async function run(url, opts = {}) {
         const r = await S.call(importName, ex.value);
         const s2 = (await S.state()).state;
         const verdict = roundTrip(s1, s2, r, importName, fresh);
-        if (s2) { const { c } = await examine('after import of the export', s2); verdict[2].checkerOnImported = brief(c); }
-        set('I6b', ...verdict);
+        const imported = verdict[3] || s2;
+        if (verdict[3]) { // a returned state: the page's invariants() speak of the live state, so only the checker judges it
+          const c = checkState(imported);
+          stateChecks.push({ label: 'state returned by import of the export', I1: c.I1, I2: c.I2, I2plus: c.I2plus, I3: c.I3, POSE: c.POSE, counts: c.counts, unknownParts: c.unknownParts });
+          verdict[2].checkerOnImported = brief(c);
+        } else if (imported) { const { c } = await examine('after import of the export', imported); verdict[2].checkerOnImported = brief(c); }
+        set('I6b', ...verdict.slice(0, 3));
       }
     }
 
@@ -914,6 +920,20 @@ function trim(x) { // keep evidence short
   return o;
 }
 function roundTrip(s1, s2, callResult, importName, fresh) {
+  const live = roundTripCore(s1, s2, callResult, importName, fresh);
+  const v = callResult.value;
+  if (live[0] === 'PASS' || !v || !Array.isArray(v.parts) || !Array.isArray(v.bonds)) return live;
+  // The import returned a state instead of loading it into the page: apply the same comparison to the returned state.
+  const ret = normState({ units: 'LDU', rev: 0, floor: s1.floor, ...v }).state;
+  const pure = roundTripCore(s1, ret, callResult, importName, null);
+  const untouched = !!(s2 && fresh && digest(s2) === digest(fresh));
+  pure[1] = `${importName}() returns a state and does not load it into the page (live state ${untouched ? 'unchanged' : 'changed'}); returned state: ` + pure[1];
+  pure[2].importResult = { returnedState: true, keys: Object.keys(v), parts: v.parts.length, bonds: v.bonds.length };
+  pure[2].liveStateUnchanged = untouched;
+  pure[3] = ret;
+  return pure;
+}
+function roundTripCore(s1, s2, callResult, importName, fresh) {
   if (callResult.threw) return ['FAIL', `${importName}() threw: ${callResult.threw}`, {}];
   if (!s2) return ['FAIL', 'getState() failed after import', {}];
   const b1 = s1.parts.filter((p) => p.where === 'build'), b2 = s2.parts.filter((p) => p.where === 'build');
@@ -1034,6 +1054,7 @@ export function summarize(report) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const opt = (name) => { const i = args.indexOf(name); if (i < 0) return undefined; const v = args[i + 1]; args.splice(i, 2); return v; };
+  const noLegalize = args.includes('--no-legalize'); if (noLegalize) args.splice(args.indexOf('--no-legalize'), 1);
   const out = opt('--out'), pre = opt('--pre'), timeout = opt('--timeout'), stat = opt('--static'), extra = opt('--op-extra');
   if (stat) {
     const res = staticScan(stat);
@@ -1050,7 +1071,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error('usage: node verify.mjs <url> [--out report.json] [--pre "<js>"] [--timeout ms] [--op-extra <json>]\n       node verify.mjs --static <dir> [--out hits.json]');
     process.exit(2);
   } else {
-    const report = await run(args[0], { ...(pre ? { pre } : {}), ...(timeout ? { timeout: Number(timeout) } : {}), ...(extra ? { opExtra: JSON.parse(extra) } : {}) });
+    const report = await run(args[0], { noLegalize, ...(pre ? { pre } : {}), ...(timeout ? { timeout: Number(timeout) } : {}), ...(extra ? { opExtra: JSON.parse(extra) } : {}) });
     console.log(summarize(report));
     if (out) { fs.writeFileSync(out, JSON.stringify(report, null, 1)); console.log('  report: ' + out); }
     process.exit(report.crash ? 2 : Object.values(report.checks).some((c) => c.status === 'FAIL') ? 1 : 0);

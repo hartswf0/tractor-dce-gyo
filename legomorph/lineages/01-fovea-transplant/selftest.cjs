@@ -3,6 +3,7 @@
 // Then:  node selftest.cjs            (optional: BASE=http://localhost:8701 node selftest.cjs)
 // It drives the page only through window.LegoMorph and through real pointer input, prints the
 // invariant report, and writes shot.png next to this file.
+// Headless Chromium draws WebGL in software (about 3 frames a second at 2880x1800), so allow 2 to 3 minutes.
 const path = require("path");
 const { chromium } = require("playwright");
 
@@ -106,7 +107,7 @@ const check = (name, ok, detail) => { if (!ok) failed += 1; console.log((ok ? " 
   const to = await LM(() => window.LegoMorph.screenOfPoint([20, -52, -10]));          // over the free studs of the cross part
   const logBefore = (await LM(() => window.LegoMorph.log())).length;
   await page.mouse.move(from.x, from.y); await page.mouse.down();
-  for (let i = 1; i <= 24; i++) { await page.mouse.move(from.x + (to.x - from.x) * i / 24, from.y + (to.y - from.y) * i / 24); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 10; i++) await page.mouse.move(from.x + (to.x - from.x) * i / 10, from.y + (to.y - from.y) * i / 10);
   const tagText = await page.evaluate(() => document.getElementById("tag").textContent);
   await page.mouse.up();
   const sB = await state(), logAfter = await LM(() => window.LegoMorph.log());
@@ -118,9 +119,9 @@ const check = (name, ok, detail) => { if (!ok) failed += 1; console.log((ok ? " 
   const f2 = await LM((id) => window.LegoMorph.screenOf(id), loose2.id);
   const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
   await touch("touchStart", f2.x, f2.y);
-  for (let i = 1; i <= 12; i++) { await touch("touchMove", f2.x + (720 - f2.x) * i / 12, f2.y + (450 - f2.y) * i / 12); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 6; i++) await touch("touchMove", f2.x + (720 - f2.x) * i / 6, f2.y + (450 - f2.y) * i / 6);
   const held = (await state()).parts.find((p) => p.id === loose2.id).where;
-  for (let i = 1; i <= 12; i++) { await touch("touchMove", 720 + (1425 - 720) * i / 12, 450 + (60 - 450) * i / 12); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 6; i++) await touch("touchMove", 720 + (1425 - 720) * i / 6, 450 + (60 - 450) * i / 6);
   await touch("touchEnd", 0, 0);
   const sC = await state();
   check("touch drag: carried in the hand, let go at the rim (rho >= 0.83) -> drop, back in the pile", held === "hand" && sC.parts.find((p) => p.id === loose2.id).where === "pile", loose2.id + " held=" + held + ", last ops " + JSON.stringify((await LM(() => window.LegoMorph.log())).slice(-2).map((e) => e.op)));

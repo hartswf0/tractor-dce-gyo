@@ -222,7 +222,7 @@ const sh = { available: shadowAvailable };
 if (shadowAvailable) {
   const near = (a, b) => Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1 && Math.abs(a[2] - b[2]) <= 1;
   const uniq = (list) => { const o = []; for (const p of list) if (!o.some((q) => near(p, q))) o.push(p); return o; };
-  const so = { parts: 0, exact: 0, shadowSites: 0, found: 0, mineSites: 0, mineInShadow: 0, mineLattice: 0, mineLatticeInShadow: 0, shadowSideSockets: 0, shadowSitesThatAreMyTubes: 0, missByKingdom: {}, partsWithMiss: 0, allShadowSitesFound: 0, missExamples: [], extraExamples: [] };
+  const so = { parts: 0, exact: 0, shadowSites: 0, found: 0, mineSites: 0, mineInShadow: 0, mineLattice: 0, mineLatticeInShadow: 0, shadowSideSockets: 0, shadowSitesThatAreMyTubes: 0, missByKingdom: {}, partsWithMiss: 0, allShadowSitesFound: 0, candidates: 0, candidatesInShadow: 0, foundWithCandidates: 0, missExamples: [], extraExamples: [] };
   const typeRecall = {}, typeExtra = {};
   let partsWithSnaps = 0, partsTypeSetEqual = 0, partsShadowSubset = 0;
   for (const id of ids) {
@@ -255,6 +255,9 @@ if (shadowAvailable) {
     if (f < sDown.length) bump(so.missByKingdom, nameOf[id] ? kingdom(id) : '?');
     const g = mineS.filter((q) => sDown.some((p) => near(p, q))).length;
     const lat = mineS.filter(onLat);
+    const cand = P.parts[id].w || [];
+    so.candidates += cand.length; so.candidatesInShadow += cand.filter((q) => sDown.some((p) => near(p, q))).length;
+    so.foundWithCandidates += sDown.filter((p) => mineS.some((q) => near(p, q)) || mineT.some((q) => near(p, q)) || cand.some((q) => near(p, q))).length;
     so.found += f; so.mineInShadow += g; so.mineLattice += lat.length; so.mineLatticeInShadow += lat.filter((q) => sDown.some((p) => near(p, q))).length;
     if (f === sDown.length && g === mineS.length) so.exact++;
     if (f === sDown.length) so.allShadowSitesFound++;
@@ -264,6 +267,7 @@ if (shadowAvailable) {
   }
   so.recall = pct(so.found, so.shadowSites); so.precision = pct(so.mineInShadow, so.mineSites);
   so.precisionOnLattice = pct(so.mineLatticeInShadow, so.mineLattice); so.exactParts = pct(so.exact, so.parts);
+  so.partsAllShadowSitesFound = pct(so.allShadowSitesFound, so.parts); so.recallWithCandidates = pct(so.foundWithCandidates, so.shadowSites); so.candidatePrecision = pct(so.candidatesInShadow, so.candidates);
   for (const t of Object.keys(typeRecall)) typeRecall[t].recall = pct(typeRecall[t].alsoMine, typeRecall[t].shadowParts);
   sh.note = 'LDCad shadow snaps are hand-written by another author and are not read by the derivation. SNAP_CLEAR / SNAP_INCL are followed approximately.';
   sh.sockets = so;
@@ -275,11 +279,12 @@ if (shadowAvailable) {
 }
 
 // ---------------------------------------------------------------- 8. discoveries measured on the way
-const disc = { tubePortsDown: 0, socketsTotal: 0, socketsOffLattice: 0, partsWithOffLatticeSocket: 0, partsStudsNoReceptor: 0, partsReceptorNoStud: 0 };
+const disc = { candidateSockets: 0, partsWithCandidateSockets: 0, tubePortsDown: 0, socketsTotal: 0, socketsOffLattice: 0, partsWithOffLatticeSocket: 0, partsStudsNoReceptor: 0, partsReceptorNoStud: 0 };
 for (const id of ids) {
   const ps = ports[id];
   const st = ps.filter((p) => p[0] === 0).length, so = ps.filter((p) => p[0] === 1), tu = ps.filter((p) => p[0] === 2).length;
   disc.tubePortsDown += tu; disc.socketsTotal += so.length;
+  if (P.parts[id].w) { disc.candidateSockets += P.parts[id].w.length; disc.partsWithCandidateSockets++; }
   const m = /socket\(offset\) down ×(\d+)/.exec(S[id].sig);
   if (m) { disc.socketsOffLattice += +m[1]; disc.partsWithOffLatticeSocket++; }
   if (st && !so.length && !tu) disc.partsStudsNoReceptor++;
@@ -289,13 +294,15 @@ const conf = { 0: 0 }; for (const id of ids) bump(conf, String(P.parts[id].c));
 const flags = {}; for (const id of ids) for (const f of P.parts[id].f || []) bump(flags, f);
 
 // ---------------------------------------------------------------- write
+const STARTER = new Set(['3001', '3003', '3004', '3005', '3020', '3022', '3023', '3024', '3039', '3068b']);
 function sample(members, n) { // real members, most common signature first, plain parts before variants
   const bySig = new Map();
   for (const id of members) { const k = S[id].sig; if (!bySig.has(k)) bySig.set(k, []); bySig.get(k).push(id); }
   const groups = [...bySig.values()].sort((a, b) => b.length - a.length);
   for (const g of groups) g.sort((a, b) => (clean(b) - clean(a)) || (a.length - b.length) || (a < b ? -1 : 1));
-  const out = [];
-  for (let r = 0; out.length < n && r < 4; r++) for (const g of groups) { if (g[r] && out.length < n) out.push(g[r]); }
+  const out = members.filter((id) => STARTER.has(id)).slice(0, n); // the contract's starter pile, for display only
+  const deepest = Math.max(...groups.map((g) => g.length));
+  for (let r = 0; out.length < n && r < deepest; r++) for (const g of groups) { if (g[r] && out.length < n && !out.includes(g[r]) && P.parts[g[r]].b) out.push(g[r]); }
   return out;
 }
 const kindIndex = new Map(kinds.map(([k], i) => [k, i]));
@@ -308,7 +315,7 @@ const tax = {
   },
   kinds: kinds.map(([k, m]) => {
     const kk = {}; for (const id of m) if (nameOf[id]) bump(kk, kingdom(id));
-    return { kind: k, parts: m.length, signatures: new Set(m.map((id) => S[id].sig)).size, kingdoms: Object.fromEntries(Object.entries(kk).sort((a, b) => b[1] - a[1]).slice(0, 6)), nKingdoms: Object.keys(kk).length, sample: sample(m, 14).map((id) => [id, NAMES[id]]) };
+    return { kind: k, parts: m.length, signatures: new Set(m.map((id) => S[id].sig)).size, kingdoms: Object.fromEntries(Object.entries(kk).sort((a, b) => b[1] - a[1]).slice(0, 6)), nKingdoms: Object.keys(kk).length, sample: sample(m, Math.max(1, Math.min(36, Math.round(1.2 * Math.sqrt(m.length))))).map((id) => [id, NAMES[id]]) };
   }),
   signatures: sigs.map(([k, m]) => [k, m.length]),
   parts: Object.fromEntries(ids.map((id) => [id, [kindIndex.get(S[id].kind), sigIndex.get(S[id].sig)]])),

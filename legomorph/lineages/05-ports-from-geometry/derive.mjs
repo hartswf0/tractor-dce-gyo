@@ -161,8 +161,11 @@ export function derivePart(key, file) {
   });
   const weak = [], settledSites = [];
   for (const s of probe.sites) {
-    // a void that is only touched, not held, counts on the lattice only
-    if (s[3] < 2 && (process.env.NOWEAK || m20(s[0]) !== lat[0] || m20(s[2]) !== lat[1] || Math.abs(s[0] - Math.round(s[0])) > 0.01 || Math.abs(s[2] - Math.round(s[2])) > 0.01)) continue;
+    // a void that is only touched, not held, is a candidate (and only on the part's own lattice): listed apart
+    if (s[3] < 2) {
+      if (m20(s[0]) === lat[0] && m20(s[2]) === lat[1]) weak.push([r2(s[0]), r2(s[1]), r2(s[2])]);
+      continue;
+    }
     let merged = false;
     for (let i = 0; i < tubes.length; i++) {
       const t = tubes[i];
@@ -177,7 +180,6 @@ export function derivePart(key, file) {
     if (merged) continue;
     sockets++;
     emit([TI.socket, r2(s[0]), r2(s[1]), r2(s[2]), 2]);
-    if (s[3] < 2) weak.push([r2(s[0]), r2(s[1]), r2(s[2])]);
     if (s[3] === 3) settledSites.push([r2(s[0]), r2(s[1]), r2(s[2])]);
   }
   tubesSeen = tubeHit.size;
@@ -195,7 +197,7 @@ export function derivePart(key, file) {
     if (inferred) { c -= 0.1; flags.push('section-inferred'); }
     if ((tubesDown + stubsDown) > 0 && sockets === 0 && tubesSeen === 0) { c -= 0.25; flags.push('understructure-no-socket'); }
     if (tubesDown > 0 && tubesSeen < tubesDown) { c -= 0.1; flags.push('tube-not-probed'); }
-    if (weak.length) { c -= 0.1; flags.push('weak-sockets'); }
+    if (weak.length) { c -= 0.05; flags.push('candidate-sockets'); }
     if (probe.diag.skipped || truncated) { c -= 0.2; flags.push('probe-' + (probe.diag.skipped || 'truncated')); }
     const studsUp = out.filter((p) => p[0] === TI.stud && p[4] === 3);
     if (sockets > 0 && studsUp.length === sockets && !nOther && !oblique) {

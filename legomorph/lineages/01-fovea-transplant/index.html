@@ -307,9 +307,9 @@ const fitDist = (lay) => { const R = LAY.r1 + 60; return Math.max(R * FOCAL / ((
 // =========================================================================
 // 9. RENDERER (three.js). PARTS ARE DRAWN FROM THEIR DATA ROW: BODY BOX PLUS ONE CYLINDER PER PROTRUDING PORT.
 // =========================================================================
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = Q.get("shadows") !== "0"; renderer.shadowMap.type = THREE.PCFShadowMap;
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b111b);
@@ -321,12 +321,12 @@ sun.position.set(380, 900, 520); sun.castShadow = true; sun.shadow.mapSize.set(1
 Object.assign(sun.shadow.camera, { left: -720, right: 720, top: 720, bottom: -720, near: 100, far: 2400 }); sun.shadow.bias = -0.0006;
 scene.add(sun);
 
-const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000, 160, 160).rotateX(-Math.PI / 2), withLens(new THREE.MeshStandardMaterial({ color: 0x172131, roughness: 0.95 })));
+const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000, 160, 160).rotateX(-Math.PI / 2), withLens(new THREE.MeshLambertMaterial({ color: 0x172131 })));
 floorMesh.receiveShadow = true; floorMesh.frustumCulled = false; scene.add(floorMesh);
 
 // 6. THE TURNTABLE: a platter and a cyan ring on the floor under the focus, four cardinal grips on the ring.
 const turntable = new THREE.Group(); scene.add(turntable);
-const platter = new THREE.Mesh(new THREE.RingGeometry(0, LAY.stage, 96, 12).rotateX(-Math.PI / 2), withLens(new THREE.MeshStandardMaterial({ color: 0x1f2c40, roughness: 0.9 })));
+const platter = new THREE.Mesh(new THREE.RingGeometry(0, LAY.stage, 96, 12).rotateX(-Math.PI / 2), withLens(new THREE.MeshLambertMaterial({ color: 0x1f2c40 })));
 platter.position.y = 0.25; platter.receiveShadow = true; platter.frustumCulled = false; turntable.add(platter);
 const ring = new THREE.Mesh(new THREE.RingGeometry(LAY.stage - 1.6, LAY.stage + 2.2, 144, 1).rotateX(-Math.PI / 2), withLens(new THREE.MeshBasicMaterial({ color: 0x68b5ff })));
 ring.position.y = 0.5; ring.frustumCulled = false; turntable.add(ring);

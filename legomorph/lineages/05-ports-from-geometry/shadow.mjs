@@ -86,7 +86,7 @@ export function snapType(s) {
   const raw = s.raw || '';
   if (s.gender === 'M') {
     if (rs.every((r) => r === 6) && total <= 5) return 'stud';
-    if (/_L/i.test(raw) && rs.some((r) => r >= 6 && r <= 6.5)) return 'pin';
+    if (/_L/i.test(raw) && s.secs.some((x) => x.shape === 'R' && x.r === 6 && x.len >= 6)) return 'pin';
     if (rs.every((r) => r === 4)) return 'bar';
     return 'other';
   }
@@ -113,4 +113,3 @@ export function shadowPorts(name) {
   }
   return out;
 }
-export function hasShadow(name) { return have.parts.has(name) || true; }

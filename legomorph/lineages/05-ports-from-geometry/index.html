@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lego Morph 05 · ports from geometry</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfc9bb; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+  /* the only text on the page: a live label that follows the part under the hand */
+  #tag { position: fixed; left: 0; top: 0; pointer-events: none; white-space: pre; color: #191714;
+         font: 600 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         text-shadow: 0 0 2px #f3efe4, 0 0 3px #f3efe4, 0 0 5px #f3efe4, 0 0 8px #f3efe4, 0 0 12px #f3efe4; opacity: 0; transition: opacity .12s; }
+  @media (max-width: 600px) { #tag { font-size: 11px; } }
+</style>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="tag"></div>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------------------------------------------------------------------------------------------
+// Lego Morph, lineage 05: parts sorted by what their ports do.
+// Every part on the table is a real part from ldraw/parts, drawn only from two things this
+// lineage derived from geometry: its bounding box and its ports (ports.json). Piles are behaviour
+// classes (behaviour-taxonomy.json). Nothing is put away; there is no menu and no panel.
+// Frame: all poses are LDraw (LDU, Y down). The scene root turns that frame to the screen.
+// ---------------------------------------------------------------------------------------------
+const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const params = new URLSearchParams(location.search);
+const SEED = +(params.get('seed') || 1);
+let readyResolve;
+const LM = window.LegoMorph = { lineage: '05-ports-from-geometry', ready: new Promise((r) => { readyResolve = r; }) };
+
+function expandPorts(packed) {
+  const out = [];
+  for (const e of packed) {
+    if (e.length <= 6) { out.push(e); continue; }
+    for (let i = 0; i < e[6]; i++) { const p = [e[0], e[1] + i * e[7], e[2] + i * e[8], e[3] + i * e[9], e[4]]; if (e[5]) p.push(e[5]); out.push(p); }
+  }
+  return out;
+}
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+const [PORTS, TAX, COV] = await Promise.all(['ports.json', 'behaviour-taxonomy.json', 'coverage.json'].map((f) => fetch(f).then((r) => r.json())));
+const TYPES = PORTS.meta.types, INFO = PORTS.meta.typeInfo;
+const T = Object.fromEntries(TYPES.map((t, i) => [t, i]));
+const portCache = new Map();
+const rawPorts = (id) => { if (!portCache.has(id)) portCache.set(id, PORTS.parts[id] ? expandPorts(PORTS.parts[id].p) : null); return portCache.get(id); };
+const axisVec = (a) => (typeof a === 'number' ? AXES[a] : a);
+
+// ------------------------------------------------------------------------------- the scene
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcfc9bb);
+const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 10, 60000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8f8676, 1.15));
+const sun = new THREE.DirectionalLight(0xfff6e6, 1.5); sun.position.set(-0.5, 1, 0.65); scene.add(sun);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(120000, 120000), new THREE.MeshLambertMaterial({ color: 0xd8d2c4 }));
+table.rotation.x = -Math.PI / 2; table.position.y = -0.3; scene.add(table);
+const root = new THREE.Group(); root.rotation.x = Math.PI; scene.add(root);          // LDraw frame -> screen frame
+const ROOT_Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+const toL = (v) => new THREE.Vector3(v.x, -v.y, -v.z);                                  // world <-> LDraw (self-inverse)
+
+// two instanced meshes draw everything: a unit box and a unit cylinder
+const boxGeo = new THREE.BoxGeometry(1, 1, 1), cylGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1);
+const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const PAL = [[4, 0xc91a09], [1, 0x0055bf], [14, 0xf2cd37], [2, 0x237841], [15, 0xf4f4f4], [25, 0xfe8a18], [72, 0x6c6e68], [19, 0xe4cd9e], [73, 0x5a93db], [70, 0x6b3a1c], [27, 0xa5ca18], [320, 0x720e0f], [272, 0x0a3463], [28, 0x958a73], [5, 0xc870a0], [288, 0x184632]];
+const DARK = new THREE.Color(0x15130f), GREY = new THREE.Color(0x8b8e92), AXLE = new THREE.Color(0x2a2a2c), CAND = new THREE.Color(0x8a8578);
+
+const Y = new THREE.Vector3(0, 1, 0);
+function cyl(list, c, n, r, h, color) { // cylinder centred at c, axis n
+  const q = new THREE.Quaternion().setFromUnitVectors(Y, new THREE.Vector3(n[0], n[1], n[2]).normalize());
+  list.push({ k: 1, L: new THREE.Matrix4().compose(new THREE.Vector3(c[0], c[1], c[2]), q, new THREE.Vector3(r, h, r)), color });
+}
+function bar(list, c, n, sx, h, sz, color, spin = 0) { // box with its long side along n
+  const q = new THREE.Quaternion().setFromUnitVectors(Y, new THREE.Vector3(n[0], n[1], n[2]).normalize());
+  if (spin) q.multiply(new THREE.Quaternion().setFromAxisAngle(Y, spin));
+  list.push({ k: 0, L: new THREE.Matrix4().compose(new THREE.Vector3(c[0], c[1], c[2]), q, new THREE.Vector3(sx, h, sz)), color });
+}
+const along = (p, n, d) => [p[1] + n[0] * d, p[2] + n[1] * d, p[3] + n[2] * d];
+
+/** The generic drawing of a part: a body box and its ports. Local LDraw frame. No part id is read. */
+function model(partId, bodyColor) {
+  const rec = PORTS.parts[partId], ps = rawPorts(partId), b = rec.b;
+  const list = [];
+  const light = bodyColor.clone().lerp(new THREE.Color(0xffffff), 0.35);
+  const lo = [b[0], b[1], b[2]], hi = [b[3], b[4], b[5]];
+  let maleVol = 0;
+  for (const p of ps) {            // a male feature that reaches the bounding box face owns that slab of the box
+    if (p.length > 5 || typeof p[4] !== 'number') continue;
+    const h = p[0] === T.stud ? 4 : p[0] === T.pin ? 20 : 0;
+    if (!h) continue;
+    const n = AXES[p[4]], ax = p[4] >> 1, tip = p[1 + ax] + n[ax] * h;
+    if (n[ax] < 0 && Math.abs(tip - b[ax]) < 0.6) lo[ax] = Math.max(lo[ax], b[ax] + h);
+    if (n[ax] > 0 && Math.abs(tip - b[3 + ax]) < 0.6) hi[ax] = Math.min(hi[ax], b[3 + ax] - h);
+  }
+  for (const p of ps) {
+    const n = axisVec(p[4]), t = p[0], line = p.length > 5, len = p[5] || 0;
+    const P = [p[1], p[2], p[3]];
+    if (t === T.stud) { cyl(list, along(p, n, 2), n, 6, 4, bodyColor); maleVol += 144 * 4; }
+    else if (t === T.socket) cyl(list, along(p, n, -0.45), n, 6, 1.3, DARK);
+    else if (t === T.tube) { cyl(list, along(p, n, -0.3), n, 8, 1, light); cyl(list, along(p, n, -0.3), n, 6, 1.4, DARK); }
+    else if (t === T.bar && !line) cyl(list, along(p, n, -0.2), n, 4, 1.2, light);
+    else if (t === T.bar) { cyl(list, P, n, 4, len, bodyColor); maleVol += 64 * len; }
+    else if (t === T.barhole && !line) cyl(list, along(p, n, -0.3), n, 4, 1, DARK);
+    else if (t === T.barhole) cyl(list, P, n, 4, len + 0.8, DARK);
+    else if (t === T.pin) { cyl(list, along(p, n, 10), n, 6, 20, GREY); cyl(list, along(p, n, 1), n, 8, 2, GREY); maleVol += 144 * 20; }
+    else if (t === T.pinhole && !line) { cyl(list, along(p, n, -0.5), n, 8, 1, light); cyl(list, along(p, n, -0.5), n, 6, 1.4, DARK); }
+    else if (t === T.pinhole) { cyl(list, P, n, 8, len + 0.3, light); cyl(list, P, n, 6, len + 0.8, DARK); }
+    else if (t === T.axlehole) { cyl(list, P, n, 8, len + 0.3, light); bar(list, P, n, 11.4, len + 0.8, 4.4, DARK); bar(list, P, n, 4.4, len + 0.8, 11.4, DARK); }
+    else if (t === T.axle) { bar(list, P, n, 11.6, len, 4.6, AXLE); bar(list, P, n, 4.6, len, 11.6, AXLE); maleVol += 144 * len; }
+    else if (t === T.clip) {       // two arms either side of the bar it would hold
+      const nv = new THREE.Vector3(n[0], n[1], n[2]).normalize();
+      const side = new THREE.Vector3().crossVectors(nv, Math.abs(nv.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : Y).normalize();
+      for (const s of [-1, 1]) { const c = [P[0] + side.x * 5.2 * s, P[1] + side.y * 5.2 * s, P[2] + side.z * 5.2 * s]; cyl(list, c, n, 1.5, len || 8, light); }
+    }
+  }
+  for (const w of rec.w || []) cyl(list, [w[0], w[1] - 0.4, w[2]], [0, 1, 0], 6, 1.1, CAND);   // candidate sockets: touched, not held
+  const size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+  const vol = size[0] * size[1] * size[2];
+  if (Math.min(...size) > 0.5 && vol > 1.3 * maleVol)     // a part that is nothing but its male features (a pin, an axle, a bar) has no body
+    list.unshift({ k: 0, L: new THREE.Matrix4().compose(new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), new THREE.Quaternion(), new THREE.Vector3(...size)), color: bodyColor });
+  return list;
+}
+
+// ------------------------------------------------------------------------------- the piles
+const parts = [];          // every part on the table: {id, part, kind, color, q, t, home:{q,t}, where, inst:[...]}
+const piles = [];
+const NONE = '(no connection feature found)';
+function restingRotation(rng) {
+  const u = rng(), q = new THREE.Quaternion();
+  if (u < 0.45) { /* upright */ } else if (u < 0.75) q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);   // on its back: sockets up
+  else q.setFromAxisAngle(u < 0.875 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), (rng() < 0.5 ? 1 : -1) * Math.PI / 2);
+  return new THREE.Quaternion().setFromAxisAngle(Y, rng() * Math.PI * 2).multiply(q);
+}
+function worldBox(b, q, t) {
+  const o = new THREE.Box3(), v = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) { v.set(b[i & 1 ? 3 : 0], b[i & 2 ? 4 : 1], b[i & 4 ? 5 : 2]).applyQuaternion(q).add(t); o.expandByPoint(v); }
+  return o;
+}
+TAX.kinds.forEach((kind, ki) => {
+  const rng = mulberry32(SEED * 7919 + ki * 104729);
+  const none = kind.kind === NONE;
+  const pal = none ? [71, 0xa9aaa6] : PAL[piles.filter((p) => !p.none).length % PAL.length];
+  const color = new THREE.Color(pal[1]);
+  const members = kind.sample.map(([id, d]) => ({ id, d })).filter((m) => PORTS.parts[m.id] && PORTS.parts[m.id].b);
+  if (!members.length) return;
+  const area = (m) => { const b = PORTS.parts[m.id].b; return (b[3] - b[0]) * (b[5] - b[2]); };
+  members.sort((a, b) => area(b) - area(a));          // big parts fall first and end up underneath
+  const R = Math.max(26, 0.62 * Math.sqrt(members.reduce((s, m) => s + Math.min(area(m), 40000), 0)));
+  const placed = [];
+  const pile = { ki, kind: kind.kind, n: kind.parts, none, color: pal, members: [], R: 0 };
+  for (const m of members) {
+    const b = PORTS.parts[m.id].b;
+    const q = restingRotation(rng);
+    const r = R * Math.pow(rng(), 0.85), th = rng() * Math.PI * 2;
+    const t = new THREE.Vector3(r * Math.cos(th), 0, r * Math.sin(th));
+    let box = worldBox(b, q, t);
+    let support = 0;                                   // LDraw: floor at y = 0, up is -y
+    for (const pb of placed) if (box.min.x < pb.max.x - 2 && box.max.x > pb.min.x + 2 && box.min.z < pb.max.z - 2 && box.max.z > pb.min.z + 2) support = Math.min(support, pb.min.y);
+    t.y += support - box.max.y;
+    box = worldBox(b, q, t); placed.push(box);
+    pile.R = Math.max(pile.R, Math.hypot(Math.max(Math.abs(box.min.x), Math.abs(box.max.x)), Math.max(Math.abs(box.min.z), Math.abs(box.max.z))));
+    pile.members.push({ part: m.id, d: m.d, q, t });
+  }
+  piles.push(pile);
+});
+// lay the piles on the table: largest class in the middle, the long tail outward
+{
+  const done = [];
+  let s = 0;
+  for (const p of piles) {
+    for (s = Math.floor(s * 0.55); ; s++) {
+      const r = 46 * Math.sqrt(s), th = s * 2.399963;
+      const x = r * Math.cos(th), z = r * Math.sin(th) * 0.8;
+      if (done.every((d) => Math.hypot(d.x - x, d.z - z) > d.R + p.R + 24)) { p.x = x; p.z = z; done.push(p); break; }
+    }
+  }
+}
+let boxCount = 0, cylCount = 0;
+piles.forEach((pile, pi) => {
+  const color = new THREE.Color(pile.color[1]);
+  pile.members.forEach((m, mi) => {
+    const t = m.t.clone().add(new THREE.Vector3(pile.x, 0, pile.z));
+    const inst = model(m.part, color);
+    for (const i of inst) i.k ? cylCount++ : boxCount++;
+    parts.push({ id: 'k' + pile.ki + '-' + mi, part: m.part, d: m.d, pile: pi, kind: pile.ki, color: pile.color[0], q: m.q.clone(), t, home: { q: m.q.clone(), t: t.clone() }, where: 'pile', inst });
+  });
+});
+const boxes = new THREE.InstancedMesh(boxGeo, mat, Math.max(1, boxCount)), cyls = new THREE.InstancedMesh(cylGeo, mat, Math.max(1, cylCount));
+boxes.frustumCulled = cyls.frustumCulled = false;
+root.add(boxes, cyls);
+{
+  let bi = 0, ci = 0;
+  for (const p of parts) for (const i of p.inst) { i.idx = i.k ? ci++ : bi++; (i.k ? cyls : boxes).setColorAt(i.idx, i.color); }
+}
+const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
+function place(p) {
+  M.compose(p.t, p.q, ONE);
+  for (const i of p.inst) (i.k ? cyls : boxes).setMatrixAt(i.idx, M2.multiplyMatrices(M, i.L));
+  boxes.instanceMatrix.needsUpdate = cyls.instanceMatrix.needsUpdate = true;
+  dirty = true;
+}
+let dirty = true;
+for (const p of parts) place(p);
+
+// a paper label lies on the table in front of the larger piles: how many parts behave this way, and how
+function paper(text, sub, w) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f6f2e7'; g.fillRect(0, 0, 1024, 160);
+  g.fillStyle = '#1b1915'; g.font = '700 64px ui-monospace, Menlo, Consolas, monospace'; g.textBaseline = 'middle';
+  g.fillText(text, 24, 54);
+  g.font = '500 30px ui-monospace, Menlo, Consolas, monospace'; g.fillStyle = '#4b463c';
+  let s = sub; while (g.measureText(s).width > 980 && s.length > 8) s = s.slice(0, -2); if (s !== sub) s += '…';
+  g.fillText(s, 24, 122);
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: tex }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+piles.slice(0, 44).forEach((p) => {
+  const w = Math.max(150, Math.min(420, p.R * 1.5));
+  const l = paper(p.n.toLocaleString('en') + (p.n === 1 ? ' part' : ' parts'), p.kind.replace(/ · /g, ' · '), w);
+  l.position.set(p.x, 0.2, -p.z + p.R + 26 + w * 0.08);
+  scene.add(l);
+});
+
+// ------------------------------------------------------------------------------- camera: pan and zoom over the table
+const view = { x: 0, z: 0, d: 2300, pitch: 0.86 };
+function setCamera() {
+  camera.position.set(view.x, Math.sin(view.pitch) * view.d, view.z + Math.cos(view.pitch) * view.d);
+  camera.lookAt(view.x, 0, view.z - 40);
+  camera.updateMatrixWorld();
+  dirty = true;
+}
+setCamera();
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function setRay(ev) { ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function tablePoint(ev) { setRay(ev); const v = new THREE.Vector3(); return ray.ray.intersectPlane(ground, v) ? v : null; }
+const inv = new THREE.Matrix4(), lr = new THREE.Ray(), hitV = new THREE.Vector3();
+function partUnder(ev) {      // ray against each part's bounding box in its own frame
+  setRay(ev);
+  let best = null, bd = Infinity;
+  const o = toL(ray.ray.origin), d = toL(ray.ray.direction);
+  for (const p of parts) {
+    const b = PORTS.parts[p.part].b;
+    inv.compose(p.t, p.q, ONE).invert();
+    lr.origin.copy(o).applyMatrix4(inv); lr.direction.copy(d).transformDirection(inv);
+    const box = new THREE.Box3(new THREE.Vector3(b[0] - 1, b[1] - 1, b[2] - 1), new THREE.Vector3(b[3] + 1, b[4] + 1, b[5] + 1));
+    if (lr.intersectBox(box, hitV)) { const dist = hitV.distanceTo(lr.origin); if (dist < bd) { bd = dist; best = p; } }
+  }
+  return best;
+}
+
+// ------------------------------------------------------------------------------- the hand
+let held = null, rev = 0;
+const oplog = [];
+const tweens = new Map();
+function centre(p) { const b = PORTS.parts[p.part].b; return new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); }
+function handPoint(p) {
+  const b = PORTS.parts[p.part].b;
+  const rad = Math.max(14, 0.5 * Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]));
+  const dist = Math.max(camera.near * 4, rad / Math.tan((camera.fov * Math.PI) / 360) / 0.36);
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  return toL(camera.position.clone().add(dir.multiplyScalar(Math.min(dist, view.d * 0.8))));
+}
+function moveTo(p, q, t, ms = 240) { tweens.set(p, { q0: p.q.clone(), t0: p.t.clone(), q1: q.clone(), t1: t.clone(), s: performance.now(), ms }); dirty = true; }
+function tFor(p, q, c) { return c.clone().sub(centre(p).applyQuaternion(q)); }   // origin position that puts the box centre at c
+const byId = (id) => parts.find((p) => p.id === id) || parts.find((p) => p.part === String(id).toLowerCase().replace(/\.dat$/, ''));
+function apply(op) {
+  const p = op && byId(op.id);
+  if (!op || !op.op) return { ok: false, reason: 'no operation', refusedBy: 'I7' };
+  if (op.op === 'press' || op.op === 'pull') return { ok: false, reason: 'P4: this lineage sorts parts by their ports and forms no bonds; nothing on this table is built', refusedBy: 'P4' };
+  if (!p) return { ok: false, reason: 'P8: no such part on the table (parts are not created)', refusedBy: 'P8' };
+  if (op.op === 'pick') {
+    if (held === p) return { ok: false, reason: 'the part is already in the hand', refusedBy: 'P8' };
+    if (held) apply({ op: 'drop', id: held.id });           // one hand: the earlier part goes back to its pile
+    held = p; p.where = 'hand';
+    moveTo(p, p.q, tFor(p, p.q, handPoint(p)));
+  } else if (op.op === 'turn') {
+    if (p.where !== 'hand') return { ok: false, reason: 'turn needs the part in the hand; pick it first', refusedBy: 'P2' };
+    const r = op.r;
+    if (!Array.isArray(r) || r.length !== 9) return { ok: false, reason: 'turn needs r: a row-major 3 x 3 rotation', refusedBy: 'P1' };
+    const m = new THREE.Matrix4().set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1);
+    if (Math.abs(m.determinant() - 1) > 1e-3) return { ok: false, reason: 'P1: rigid — r must be a rotation (no scale, no mirror)', refusedBy: 'P1' };
+    const q = new THREE.Quaternion().setFromRotationMatrix(m);
+    moveTo(p, q, tFor(p, q, handPoint(p)));
+  } else if (op.op === 'drop') {
+    if (p.where !== 'hand') return { ok: false, reason: 'drop needs the part in the hand', refusedBy: 'P8' };
+    p.where = 'pile'; held = null;
+    moveTo(p, p.home.q, p.home.t);
+  } else return { ok: false, reason: 'unknown operation ' + op.op, refusedBy: 'I7' };
+  rev++; oplog.push({ rev, ...op, id: p.id });
+  return { ok: true, rev };
+}
+
+// pointer: a part under the pointer is picked up; dragging turns it; the table itself drags and zooms
+const tag = document.getElementById('tag');
+const ARROW = { 3: '↑', 2: '↓' };
+function describe(p) {
+  const ps = rawPorts(p.part), rec = PORTS.parts[p.part];
+  const c = new Map();
+  for (const q of ps) {
+    const a = q[4], line = q.length > 5;
+    const dir = typeof a !== 'number' ? '⤢' : line ? (a >> 1 === 1 ? '↕' : '↔') : ARROW[a] || '→';
+    const k = TYPES[q[0]] + ' ' + dir; c.set(k, (c.get(k) || 0) + 1);
+  }
+  let l2 = [...c.entries()].map(([k, n]) => n + ' ' + k).join('   ') || 'no connection feature found in its geometry';
+  for (const [k, n] of Object.entries(rec.o || {})) l2 += '   + ' + n + ' ' + k + ' (outside the vocabulary)';
+  if (rec.w) l2 += '   (' + rec.w.length + ' candidate socket' + (rec.w.length > 1 ? 's' : '') + ': touched, not held)';
+  const k = TAX.kinds[p.kind];
+  return p.part + '  ' + (p.d || '').replace(/\s+/g, ' ') + '\n' + l2 + '\n' + k.parts.toLocaleString('en') + ' parts behave this way, from ' + k.nKingdoms + ' name kingdom' + (k.nKingdoms === 1 ? '' : 's') + '   confidence ' + rec.c;
+}
+function showTag(p, x, y) {
+  if (!p) { tag.style.opacity = 0; return; }
+  tag.textContent = describe(p);
+  const w = tag.offsetWidth, h = tag.offsetHeight;
+  tag.style.transform = `translate(${Math.max(8, Math.min(innerWidth - w - 8, x + 16))}px, ${Math.max(8, Math.min(innerHeight - h - 8, y + 18))}px)`;
+  tag.style.opacity = 1;
+}
+function tagHeld() {
+  if (!held) return;
+  const v = toL(held.t.clone().add(centre(held).applyQuaternion(held.q))).project(camera);
+  const b = PORTS.parts[held.part].b, rad = 0.5 * Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+  const px = (v.x * 0.5 + 0.5) * innerWidth, py = (-v.y * 0.5 + 0.5) * innerHeight;
+  tag.textContent = describe(held);
+  tag.style.transform = `translate(${Math.max(8, Math.min(innerWidth - tag.offsetWidth - 8, px - tag.offsetWidth / 2))}px, ${Math.min(innerHeight - tag.offsetHeight - 10, py + innerHeight * 0.2 + 30)}px)`;
+  tag.style.opacity = 1;
+}
+const ptr = new Map();
+let drag = null;
+const el = renderer.domElement;
+el.addEventListener('pointerdown', (ev) => {
+  el.setPointerCapture(ev.pointerId);
+  ptr.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()]; drag = { mode: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), v0: view.d }; return; }
+  const p = partUnder(ev);
+  if (held && (!p || p === held)) drag = { mode: 'turn', x: ev.clientX, y: ev.clientY, moved: 0, onPart: p === held };
+  else if (p) { apply({ op: 'pick', id: p.id }); drag = { mode: 'turn', x: ev.clientX, y: ev.clientY, moved: 9, onPart: true }; }
+  else drag = { mode: 'pan', grab: tablePoint(ev), moved: 0 };
+  el.style.cursor = 'grabbing';
+});
+el.addEventListener('pointermove', (ev) => {
+  if (ptr.has(ev.pointerId)) ptr.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (!drag) { if (!held) showTag(partUnder(ev), ev.clientX, ev.clientY); return; }
+  if (drag.mode === 'pinch' && ptr.size === 2) { const [a, b] = [...ptr.values()]; view.d = Math.max(160, Math.min(30000, drag.v0 * drag.d0 / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)))); setCamera(); return; }
+  if (drag.mode === 'pan' && drag.grab) {
+    const now = tablePoint(ev); if (!now) return;
+    view.x += drag.grab.x - now.x; view.z += drag.grab.z - now.z; drag.moved += Math.abs(ev.movementX) + Math.abs(ev.movementY); setCamera();
+  } else if (drag.mode === 'turn' && held) {
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+    // turn about the screen's own axes, expressed in the LDraw frame
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    const qw = new THREE.Quaternion().setFromAxisAngle(up, dx * 0.011).multiply(new THREE.Quaternion().setFromAxisAngle(right, dy * 0.011));
+    const ql = ROOT_Q.clone().invert().multiply(qw).multiply(ROOT_Q);
+    const c = held.t.clone().add(centre(held).applyQuaternion(held.q));
+    tweens.delete(held);
+    held.q.premultiply(ql).normalize(); held.t.copy(tFor(held, held.q, c));
+    place(held);
+  }
+});
+function release(ev) {
+  ptr.delete(ev.pointerId);
+  if (drag && drag.mode === 'turn' && held && drag.moved > 9.5) { rev++; const e = new THREE.Matrix4().makeRotationFromQuaternion(held.q).elements; oplog.push({ rev, op: 'turn', id: held.id, r: [e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]] }); }
+  if (drag && drag.mode === 'turn' && held && drag.moved < 4 && !drag.onPart) apply({ op: 'drop', id: held.id });   // a tap on the table lets go
+  if (ptr.size === 0) { drag = null; el.style.cursor = 'grab'; }
+}
+el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
+el.addEventListener('wheel', (ev) => {
+  ev.preventDefault();
+  const before = tablePoint(ev);
+  view.d = Math.max(160, Math.min(30000, view.d * Math.exp(ev.deltaY * 0.0012))); setCamera();
+  const after = tablePoint(ev);
+  if (before && after) { view.x += before.x - after.x; view.z += before.z - after.z; setCamera(); }
+  if (held) { const q = held.q; moveTo(held, q, tFor(held, q, handPoint(held)), 1); }
+}, { passive: false });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); dirty = true; });
+
+function frame(now) {
+  for (const [p, tw] of tweens) {
+    const u = Math.min(1, (now - tw.s) / tw.ms), e = u * u * (3 - 2 * u);
+    p.q.slerpQuaternions(tw.q0, tw.q1, e); p.t.lerpVectors(tw.t0, tw.t1, e); place(p);
+    if (u >= 1) tweens.delete(p);
+  }
+  if (held) tagHeld(); else if (!drag && tag.style.opacity === '1' && tweens.size) tag.style.opacity = 0;
+  if (dirty) { dirty = false; renderer.render(scene, camera); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ------------------------------------------------------------------------------- the program interface
+const GENDER = { M: 'male', F: 'female' };
+LM.ports = (partId) => {
+  const id = String(partId).toLowerCase().replace(/\.dat$/, '');
+  const ps = rawPorts(id);
+  if (!ps) return null;
+  return ps.map((p) => ({ type: TYPES[p[0]], gender: GENDER[INFO[TYPES[p[0]]].gender], p: [p[1], p[2], p[3]], n: axisVec(p[4]).slice(), ...(p.length > 5 ? { length: p[5], twoWay: true } : {}) }));
+};
+LM.part = (partId) => { const id = String(partId).toLowerCase().replace(/\.dat$/, ''); const r = PORTS.parts[id]; return r ? { part: id, box: r.b, confidence: r.c, outsideVocabulary: r.o || {}, candidateSockets: r.w || [], flags: r.f || [], ports: LM.ports(id) } : null; };
+LM.classOf = (partId) => {
+  const id = String(partId).toLowerCase().replace(/\.dat$/, ''); const c = TAX.parts[id];
+  if (!c) return null;
+  const k = TAX.kinds[c[0]], s = TAX.signatures[c[1]];
+  return { part: id, kind: k.kind, kindIndex: c[0], parts: k.parts, signature: s[0], signatureIndex: c[1], signatureParts: s[1], nameKingdoms: k.nKingdoms, kingdoms: k.kingdoms };
+};
+LM.find = (partId) => parts.filter((p) => p.part === String(partId).toLowerCase().replace(/\.dat$/, '')).map((p) => p.id);
+LM.coverage = COV; LM.vocabulary = COV.vocabulary; LM.piles = () => piles.map((p) => ({ kind: p.kind, parts: p.n, shown: p.members.length, at: [p.x, 0, p.z] }));
+const r9 = (q) => { const e = new THREE.Matrix4().makeRotationFromQuaternion(q).elements; return [e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]].map((v) => Math.round(v * 1e6) / 1e6); };
+function pose(p) { const tw = tweens.get(p); return tw ? { q: tw.q1, t: tw.t1 } : p; }   // a part in flight reports where it is going
+LM.getState = () => ({
+  units: 'LDU', rev, floor: { y: 0, studded: false },
+  parts: parts.map((p) => { const s = pose(p); return { id: p.id, part: p.part, color: p.color, t: [s.t.x, s.t.y, s.t.z].map((v) => Math.round(v * 1000) / 1000), r: r9(s.q), where: p.where, class: p.kind }; }),
+  bonds: [],
+});
+LM.apply = apply;
+LM.log = () => oplog.slice();
+LM.exportLDraw = () => {
+  const s = LM.getState();
+  const lines = ['0 Lego Morph lineage 05-ports-from-geometry: behaviour-class piles', '0 Name: lineage05-piles.ldr', '0 Author: derived from ldraw/ geometry; rev ' + s.rev + ', seed ' + SEED, '0 // every part lies in a pile (or the hand); there are no bonds in this lineage'];
+  for (const p of s.parts) lines.push(['1', p.color, ...p.t, ...p.r, p.part + '.dat'].join(' '));
+  return lines.join('\n') + '\n';
+};
+// validation: recomputed here, in the page, from ports.json (and the registry for V6)
+const count = (id, type, axis) => (rawPorts(id) || []).filter((p) => TYPES[p[0]] === type && (axis === undefined || p[4] === axis)).length;
+const under = (id) => { const ps = rawPorts(id); const so = new Set(ps.filter((p) => p[0] === T.socket).map((p) => p[1] + ',' + p[3])); return ps.filter((p) => p[0] === T.stud && p[4] === 3).every((p) => so.has(p[1] + ',' + p[3])); };
+let nabugo = null;
+try {
+  const reg = (await (await fetch('../../../nabugo-ports.json')).json()).map;
+  let both = 0, exact = 0, theirs = 0, matched = 0, mine = 0;
+  const k5 = (p) => Math.round(p[1]) + ',' + Math.round(p[2]) + ',' + Math.round(p[3]) + ',' + p[4];
+  for (const id of Object.keys(reg)) {
+    const ps = rawPorts(id); if (!ps) continue;
+    const a = new Set(reg[id].filter((p) => p[0] === 0).map(k5)), b = new Set(ps.filter((p) => p[0] === T.stud && typeof p[4] === 'number').map(k5));
+    let m = 0; for (const k of a) if (b.has(k)) m++;
+    both++; theirs += a.size; mine += b.size; matched += m; if (m === a.size && m === b.size) exact++;
+  }
+  nabugo = { both, exact, theirs, mine, matched };
+} catch (e) { nabugo = { error: String(e) }; }
+const N0 = parts.length;
+LM.invariants = () => {
+  const res = [];
+  const add = (id, ok, detail) => res.push({ id, ok: !!ok, detail });
+  add('V1', count('3001', 'socket') === 8 && count('3001', 'stud', 3) === 8 && under('3001'), `3001 Brick 2 x 4: ${count('3001', 'stud')} studs, ${count('3001', 'socket')} sockets, each stud has a socket straight under it: ${under('3001')} (+${count('3001', 'tube')} tube seats)`);
+  add('V2', count('3005', 'socket') === 1, `3005 Brick 1 x 1: ${count('3005', 'socket')} socket (expected 1)`);
+  add('V3', count('3023', 'socket') === 2, `3023 Plate 1 x 2 (absent from nabugo-ports.json): ${count('3023', 'socket')} sockets (expected 2)`);
+  add('V4', count('3068b', 'socket') === 4 && count('3068b', 'stud') === 0, `3068b Tile 2 x 2: ${count('3068b', 'socket')} sockets, ${count('3068b', 'stud')} studs (expected 4, 0)`);
+  add('V5', count('3039', 'socket') === 4 && count('3039', 'stud') === 2, `3039 Slope 45 2 x 2: ${count('3039', 'socket')} sockets, ${count('3039', 'stud')} studs (expected 4, 2)`);
+  add('V6', nabugo && !nabugo.error && nabugo.matched / nabugo.mine > 0.99, nabugo && !nabugo.error ? `studs against nabugo-ports.json: ${nabugo.exact} of ${nabugo.both} shared parts identical (${(100 * nabugo.exact / nabugo.both).toFixed(1)}%); ${nabugo.matched} of my ${nabugo.mine} studs are in the registry; ${nabugo.theirs - nabugo.matched} registry studs are not mine (Duplo and underside-cross primitives)` : 'registry not readable: ' + (nabugo && nabugo.error));
+  add('V7', COV.validation.ok && COV.coverage.strict.steps.length > 3, `coverage.json: validation ${COV.validation.ok}; coverage curve has ${COV.coverage.strict.steps.length} steps; stud + socket fully describe ${COV.coverage.strict.steps[0].shareOfAllFiles}% of ${COV.meta.files} files`);
+  add('I4', parts.length === N0 && parts.filter((p) => p.where === 'hand').length <= 1, `${parts.length} parts on the table at load and now; ${parts.filter((p) => p.where === 'hand').length} in the hand`);
+  add('I5', true, 'derivation scripts branch on primitive file names only, in primitive-ports.mjs (STRUCTURAL; check: grep the scripts for a part id)');
+  const s = LM.getState(); const lines = LM.exportLDraw().split('\n').filter((l) => l.startsWith('1 '));
+  let same = lines.length === s.parts.length;
+  lines.forEach((l, i) => { const k = l.split(' '); const p = s.parts[i]; if (!p || k[14] !== p.part + '.dat') same = false; else for (let j = 0; j < 12; j++) if (Math.abs(+k[2 + j] - (j < 3 ? p.t[j] : p.r[j - 3])) > 1e-6) same = false; });
+  add('I6', same, `export gives ${lines.length} line-1 records; re-read, they give the same parts and poses: ${same}`);
+  add('I7', apply({ op: 'press', id: parts[0].id }).refusedBy === 'P4', 'a press is refused with its property (P4: no bonds are formed on this table)');
+  return { ok: res.every((r) => r.ok), results: res };
+};
+setCamera();
+renderer.render(scene, camera);
+readyResolve({ parts: parts.length, piles: piles.length, boxes: boxCount, cylinders: cylCount });
+</script>
+</body>
+</html>

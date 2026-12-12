@@ -95,7 +95,7 @@ const idle = page => page.evaluate(() => window.LegoMorph.view.idle());
   // 1c. an overlapping press is refused with P5, and the brick goes back to the pile
   const C = await findVisible(page, '3001', [A.id]);
   const halfX = Math.abs(a.r[0]) > 0.5 ? 40 : 20; // the first brick's half length along x, from its pose
-  const beside = await proj(page, [a.t[0] + halfX + 12, 0, a.t[2]]);
+  const beside = await proj(page, [a.t[0] + halfX + 4, 0, a.t[2]]); // bare table, 4 LDU from the brick's side
   const atBeside = await page.evaluate(p => window.LegoMorph.view.at(p.x, p.y), beside);
   await page.mouse.move(C.x, C.y); await page.mouse.down();
   await page.mouse.move(beside.x, beside.y, { steps: 16 });

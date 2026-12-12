@@ -126,7 +126,8 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
   console.log(`log ${records.log} operations; LDraw export ${records.ldraw} type-1 lines; circuit breaker ${records.breaker ? 'TRIPPED ' + JSON.stringify(records.breaker) : 'never tripped'}`);
 
   // ---------- the shot: the held tunnel and the build in one view ----------
-  await page.evaluate(() => window.LegoMorph.view([-170, 150, 600], [-200, 22, 40]));
+  const view = process.env.VIEW ? JSON.parse(process.env.VIEW) : [[-365, 112, 690], [-215, 8, 0]];
+  await page.evaluate(v => window.LegoMorph.view(v[0], v[1]), view);
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(__dirname, 'shot.png') });
 
