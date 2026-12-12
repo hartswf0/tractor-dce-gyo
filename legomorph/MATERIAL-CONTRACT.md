@@ -85,4 +85,22 @@ window.LegoMorph = {
 ```
 
 `r` is a row-major 3 x 3 rotation matrix. `t` is in LDU in the LDraw frame.
+
+### Operations
+
+| Operation | Shape | Accepted when |
+| --- | --- | --- |
+| pick | `{op:"pick", id}` | The part is in the pile, or in the build with no part bonded above it. The part goes to the hand. |
+| turn | `{op:"turn", id, r:[9]}` | The part is in the hand. |
+| press | `{op:"press", id, t:[x,y,z], r:[9]}` | The part is in the hand, the volume is free (P5), and the pose forms at least one bond or rests on the floor (P4, P6). The reply lists the bonds: `{ok:true, rev, bonds:[...]}`. |
+| pull | `{op:"pull", id}` | The part is in the build. Its bonds break. The part goes to the hand. |
+| drop | `{op:"drop", id}` | The part is in the hand. The part returns to the pile. |
+
+`getState()` also returns `floor: {y, studded}`. The floor is the plane `y = floor.y`; a brick that rests on it has its bottom face on that plane. `studded` says whether the floor acts as a baseplate with a stud at every lattice point.
+
+### Starter pile
+
+With the URL parameter `?seed=1`, every brick lineage loads the same deterministic pile. The pile holds at least 4 each of `3001`, `3003`, `3004`, `3005`, `3020`, `3022`, and 2 each of `3023`, `3024`, `3039`, `3068b`. A lineage may add more parts.
+
+A lineage whose bet needs other verbs (for example 05 and 06) documents them in the "Interface" section of its `LINEAGE.md` and keeps `getState()`, `invariants()`, and `exportLDraw()`.
 A lineage for a material other than brick states its own properties, verbs, and invariants in the same three-table form.
