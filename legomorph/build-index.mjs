@@ -1,4 +1,4 @@
-// Regenerates legomorph/index.html from what is on disk.
+// Regenerates legomorph/swarm-round-1.html (the first-round page, set aside) from what is on disk.
 // Run from anywhere: node legomorph/build-index.mjs
 // Inputs: lineages/<id>/{index.html,LINEAGE.md,shot.png,selftest.cjs}, progress/notes.json, verify/.
 import fs from 'node:fs';
@@ -185,5 +185,5 @@ ${cards}
 </body>
 </html>
 `;
-fs.writeFileSync(P('index.html'), html);
+fs.writeFileSync(P('swarm-round-1.html'), html);
 console.log(`index.html written: ${landed}/${LINEAGES.length} landed, ${Object.keys(imgs).length} screenshots, ${(html.length / 1024).toFixed(0)} KB`);

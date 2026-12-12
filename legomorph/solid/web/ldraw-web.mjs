@@ -1,7 +1,9 @@
 // Browser reader for the LDraw library in this repository. Any of the 23,513 parts loads by id.
 import { parseText, flatten } from '../ldraw-core.mjs';
 
-export function makeLibrary(base) {
+// With `pack` (a Map of file name -> LDraw text) the library is read from the pack and nothing is fetched:
+// that is how the single-file build carries its parts.
+export function makeLibrary(base, pack = null) {
   const files = new Map();     // name -> parsed | null
   const pending = new Map();
   let prims = null;
@@ -10,13 +12,14 @@ export function makeLibrary(base) {
     if (files.has(name)) return files.get(name);
     if (pending.has(name)) return pending.get(name);
     const p = (async () => {
-      const set = await primSet();
-      const dir = set.has(name) ? 'p/' : 'parts/';
-      let parsed = null, head = '';
-      try {
-        const r = await fetch(base + dir + name);
-        if (r.ok) { const text = await r.text(); parsed = parseText(text); head = (text.split(/\r?\n/, 1)[0] || '').replace(/^0\s+/, '').trim(); parsed.desc = head; }
-      } catch { /* missing file */ }
+      let parsed = null, head = '', text = null;
+      if (pack) text = pack.get(name) ?? null;
+      else {
+        const set = await primSet();
+        const dir = set.has(name) ? 'p/' : 'parts/';
+        try { const r = await fetch(base + dir + name); if (r.ok) text = await r.text(); } catch { /* missing file */ }
+      }
+      if (text !== null) { parsed = parseText(text); head = (text.split(/\r?\n/, 1)[0] || '').replace(/^0\s+/, '').trim(); parsed.desc = head; }
       files.set(name, parsed);
       if (parsed) await Promise.all(parsed.refs.map((ref) => get(ref.file)));
       return parsed;

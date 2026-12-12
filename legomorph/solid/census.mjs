@@ -24,7 +24,35 @@ const apply = (R, v) => [0, 1, 2].map((a) => R.sign[a] * v[R.perm[a]]);
 const rotTo = (from, to) => ROTATIONS.findIndex((R) => apply(R, from).join() === to.join());
 const neg = (v) => v.map((x) => -x || 0);
 // Names of primitives that are standard protruding studs. Used ONLY to score the result afterwards.
-const STUD_NAMES = new Set(['stud', 'stud2', 'stud2a', 'stud6', 'stud6a', 'stud9', 'stud10', 'stud13', 'stud15', 'stud17', 'stud17a', 'stud26', 'studa', 'studel', 'studh', 'studhl', 'studhr', 'studp01', 'studx', 'studxa']);
+// (studx / studxa are cross studs on undersides and are left out.)
+const STUD_NAMES = new Set(['stud', 'stud2', 'stud2a', 'stud6', 'stud6a', 'stud9', 'stud10', 'stud13', 'stud15', 'stud17', 'stud17a', 'stud26', 'studa', 'studel', 'studh', 'studhl', 'studhr', 'studp01']);
+
+// Scores a census record against the stud primitives named in the part's file. Never used by the kernel.
+// A stud that points along e is met by the hollow-side probe that travels along -e.
+export function scoreStuds(rec, studPrims) {
+  const studs = [0, 0, 0, 0, 0, 0], studPos = [[], [], [], [], [], []];
+  let tilted = 0;
+  for (const sp of studPrims) {
+    if (!STUD_NAMES.has(sp.prim)) continue;
+    const len = Math.hypot(...sp.up) || 1, n = sp.up.map((x) => x / len);
+    const e = DIRV.findIndex((w) => w[0] * n[0] + w[1] * n[1] + w[2] * n[2] > 0.999);
+    if (e < 0) tilted++; else { studs[e]++; studPos[e].push(sp.p); }
+  }
+  rec.studs = studs; delete rec.tilted; if (tilted) rec.tilted = tilted;
+  if (!rec.S) return rec;
+  const matched = [0, 0, 0, 0, 0, 0];
+  let extra = 0;
+  for (let e = 0; e < 6; e++) {
+    const sites = rec.S[e ^ 1], a = e >> 1, u = a === 0 ? 1 : 0, v = a === 2 ? 1 : 2, used = new Set();
+    for (const p of studPos[e]) {
+      const hit = sites.findIndex((c, i2) => !used.has(i2) && Math.abs(c[u] - p[u]) <= 2 && Math.abs(c[v] - p[v]) <= 2 && Math.abs(c[a] - p[a]) <= 12);
+      if (hit >= 0) { used.add(hit); matched[e]++; }
+    }
+    extra += sites.length - used.size;
+  }
+  rec.matched = matched; rec.extraS = extra;
+  return rec;
+}
 
 // ---------- probe: an oriented small solid as lists of deep cells and skin cells (global cell coordinates)
 function makeProbe(g) {
@@ -196,31 +224,12 @@ export function censusPart(id) {
   const A = voxelize(part.tris, H);
   const HM = heightMaps(A);
   rec.cells = A.depth.length; rec.filled = A.filled; rec.deep = HM.deep;
-  // ground truth from primitive names, used only for scoring
-  const studs = [0, 0, 0, 0, 0, 0]; let tilted = 0; const studPos = [[], [], [], [], [], []];
-  for (const sp of part.studPrims) {
-    if (!STUD_NAMES.has(sp.prim)) continue;
-    const len = Math.hypot(...sp.up) || 1, n = sp.up.map((x) => x / len);
-    const e = DIRV.findIndex((w) => w[0] * n[0] + w[1] * n[1] + w[2] * n[2] > 0.999);
-    if (e < 0) tilted++; else { studs[e]++; studPos[e].push(sp.p); }
-  }
-  rec.studs = studs; if (tilted) rec.tilted = tilted;
+  scoreStuds(rec, part.studPrims);
   if (!HM.deep) { rec.kind = 'sheet'; rec.ms = Date.now() - t0; return rec; }
   rec.kind = 'solid';
   rec.S = [[], [], [], [], [], []]; rec.T = [[], [], [], [], [], []]; rec.P = [[], [], [], [], [], []];
   for (const pr of probes()) rec[pr.kind][pr.d] = probeDirection(A, HM, pr.probe, pr.d);
-  // score: a stud that points along e is met by the hollow-side probe that travels along -e
-  const matched = [0, 0, 0, 0, 0, 0];
-  let extra = 0;
-  for (let e = 0; e < 6; e++) {
-    const sites = rec.S[e ^ 1], a = e >> 1, u = a === 0 ? 1 : 0, v = a === 2 ? 1 : 2, used = new Set();
-    for (const p of studPos[e]) {
-      const hit = sites.findIndex((c, i2) => !used.has(i2) && Math.abs(c[u] - p[u]) <= 2 && Math.abs(c[v] - p[v]) <= 2 && Math.abs(c[a] - p[a]) <= 12);
-      if (hit >= 0) { used.add(hit); matched[e]++; }
-    }
-    extra += sites.length - used.size;
-  }
-  rec.matched = matched; rec.extraS = extra;
+  scoreStuds(rec, part.studPrims);
   rec.ms = Date.now() - t0;
   return rec;
 }

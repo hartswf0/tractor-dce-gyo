@@ -9,6 +9,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const LDRAW = path.resolve(here, '../../ldraw');
 
 const fileCache = new Map();
+export const clearCache = () => fileCache.clear();
 function locate(ref) {
   const name = ref.replace(/\\/g, '/').toLowerCase().trim();
   for (const dir of ['parts', 'p', 'models']) {

@@ -12,13 +12,16 @@ const H = 0.5;            // cell size, LDU
 const STEP = 4;           // cells: "blocked" means it cannot move 2 LDU that way
 const SNAP_R = 8;         // LDU: a held pose this near the hand pulls the part in
 const LATERAL = 0b110011; // +x -x +z -z
+const MAX_CELLS = 9e6;    // a part larger than this many cells is not made solid in the browser yet
 const DIRV = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const DIR_WORD = ['east', 'west', 'down', 'up', 'south', 'north'];
 const COLORS = [0xc91a09, 0x0055bf, 0xf2cd37, 0x237841, 0xf4f4f4, 0xa0a5a9, 0x6c6e68, 0xfe8a18, 0xe4cd9e, 0x1b2a34, 0x36aebf, 0xbbe90b];
 const DEFAULT_PARTS = '3001,3001,3001,3003,3003,3004,3004,3005,3005,3020,3020,3022,3023b,3023b,3024,3024,3024,3068b,3069b,3039,3040b,3062b,3062b,6141,6141,3700,3700,3794b,4070,4085c,30374,2780,3705,32064a,3660,3665,2420,3010,3622,4286';
 
 const qs = new URLSearchParams(location.search);
-const lib = makeLibrary(new URL('../../../ldraw/', import.meta.url).href);
+// The single-file build sets LEGOMORPH_PACK (file name -> LDraw text); the served page reads the repository's library.
+const PACK = await (globalThis.LEGOMORPH_PACK ?? null);
+const lib = PACK ? makeLibrary('', PACK.files) : makeLibrary(new URL('../../../ldraw/', import.meta.url).href);
 
 // ---------- rotations ----------
 const apply = (R, v) => [0, 1, 2].map((a) => R.sign[a] * v[R.perm[a]]);
@@ -160,7 +163,17 @@ table.rotation.x = -Math.PI / 2; table.position.y = -0.3; scene.add(table);
 const world = new THREE.Group(); world.rotation.x = Math.PI; scene.add(world); // LDraw: y down
 const fx = new THREE.Group(); world.add(fx);
 
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+// Until the builder moves the camera, it stands far enough back for the whole pile to fit the screen's width.
+let framed = true;
+const PILE_R = qs.has('parts') ? 150 : 235;
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (framed) {
+    const need = PILE_R / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect) * 0.9;
+    camera.position.sub(controls.target).setLength(Math.max(578, need)).add(controls.target);
+  }
+}
+controls.addEventListener('start', () => { framed = false; });
 addEventListener('resize', resize); resize();
 
 function place(p) {
@@ -174,6 +187,9 @@ async function kindOf(id) {
   const promise = (async () => {
     const part = await lib.loadPart(id);
     if (!part || !part.tris.length) return null;
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < part.tris.length; i++) { const a = i % 3, v = part.tris[i]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; }
+    if (hi.reduce((p, v, a) => p * ((v - lo[a]) / H + 6), 1) > MAX_CELLS) return { tooBig: true, id: part.id, desc: part.desc };
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(part.tris, 3));
     geometry.computeVertexNormals();
@@ -250,6 +266,7 @@ function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 10139
 async function add(id, opt = {}) {
   const kind = await kindOf(String(id).toLowerCase());
   if (!kind) return { ok: false, reason: `No part "${id}" in the library.` };
+  if (kind.tooBig) return { ok: false, reason: `<b>${kind.id}</b> ${kind.desc} is too large for the bench to make solid yet.` };
   const rot = opt.rot ?? IDENTITY;
   const p = { uid: 'p' + nextUid++, id: kind.id, desc: kind.desc, kind, color: opt.color ?? COLORS[(nextUid * 7) % COLORS.length], rot, grid: gridFor(kind, rot), t: [0, 0, 0] };
   p.mesh = makeMesh(kind, p.color); p.mesh.userData.part = p; world.add(p.mesh);
@@ -315,10 +332,40 @@ function showHand() {
   for (let i = 0; i < hand.body.length; i++) { const q = hand.body[i], d = hand.members[i].d; q.t = [t[0] + d[0], t[1] + d[1], t[2] + d[2]]; place(q); }
 }
 
+// Two quick taps on the bare table pour a handful more parts from the library at that place.
+let lastBare = null, pourList = null, pouring = false;
+async function pour(x, z, count = 6) {
+  if (pouring) return { ok: false, reason: 'Still pouring.' };
+  pouring = true;
+  try {
+    pourList ||= (await api.library()).filter(([, d]) => d && !/^[~=_]/.test(d) && !/sticker|pattern|baseplate/i.test(d));
+    say.textContent = 'pouring a handful from the library…';
+    const got = [];
+    for (let tries = 0; got.length < count && tries < count * 3; tries++) {
+      const [id] = pourList[Math.floor(Math.random() * pourList.length)];
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 70;
+      const res = await add(id, { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, rot: Math.floor(Math.random() * 24) });
+      if (res.ok) got.push(id);
+      await new Promise((f) => setTimeout(f, 0));
+    }
+    settle();
+    say.innerHTML = `poured ${got.map((id) => `<b>${id}</b>`).join(', ')} · ${parts.length} parts on the table`;
+    return { ok: true, parts: got };
+  } finally { pouring = false; }
+}
+
 canvas.addEventListener('pointerdown', (ev) => {
   if (!ev.isPrimary) return;
   const hit = pick(ev);
-  if (!hit) return;
+  if (!hit) {
+    const now = performance.now();
+    if (lastBare && now - lastBare[2] < 380 && Math.hypot(ev.clientX - lastBare[0], ev.clientY - lastBare[1]) < 28) {
+      lastBare = null;
+      const pt = planePoint(ev, 0);
+      if (pt) { ev.stopImmediatePropagation(); pour(pt.x, pt.z); }
+    } else lastBare = [ev.clientX, ev.clientY, now];
+    return;
+  }
   ev.stopImmediatePropagation(); // the camera does not turn while a part is in the hand
   controls.enabled = false; canvas.setPointerCapture(ev.pointerId);
   const lead = hit.part, body = carryBody(lead);
@@ -365,11 +412,12 @@ function turn(p, by) {
   changed('turn', p, { state: s.state });
 }
 
-// Typing a part number and Enter brings that part from the library. Any of the 23,511 files works.
+// Typing a part number and Enter brings that part from the library. Any of the 23,511 files works
+// (the single-file build carries a smaller set).
 let typed = '';
 addEventListener('keydown', async (ev) => {
   if (ev.metaKey || ev.ctrlKey) return;
-  if (ev.key === 'Enter' && typed) { const id = typed; typed = ''; say.textContent = `fetching ${id} from the library…`; const r = await add(id, { x: controls.target.x, z: -controls.target.z }); say.innerHTML = r.ok ? r.text : r.reason; }
+  if (ev.key === 'Enter' && typed) { const id = typed; typed = ''; say.textContent = `fetching ${id} from the library…`; const r = await add(id, { x: controls.target.x, z: -controls.target.z }); say.innerHTML = r.ok ? r.text : r.reason + (PACK ? ` This file carries ${PACK.list.length} parts; the page served from the repository reads all of them.` : ''); }
   else if (ev.key === 'Backspace') { typed = typed.slice(0, -1); say.textContent = typed; }
   else if (ev.key === 'Escape') { typed = ''; say.textContent = ''; }
   else if (/^[a-z0-9]$/i.test(ev.key)) { typed += ev.key.toLowerCase(); say.textContent = typed + ' ⏎'; }
@@ -379,11 +427,12 @@ addEventListener('keydown', async (ev) => {
 function byUid(u) { return parts.find((p) => p.uid === u); }
 const api = {
   law: 'solid contact v0: no shared volume; touching skin rubs; blocked on four sides is held',
-  library: () => fetch(new URL('./library.json', import.meta.url)).then((r) => r.json()),
+  library: () => (PACK ? Promise.resolve(PACK.list) : fetch(new URL('./library.json', import.meta.url)).then((r) => r.json())),
   parts: () => parts.map(stateOf),
   state: () => JSON.parse(document.getElementById('legomorph-substrate').textContent),
   events: () => events.slice(),
   add,
+  pour: (x = 0, z = 0, count = 6) => pour(x, z, count),
   seat(uid) { const p = byUid(uid); if (!p) return { ok: false, reason: 'No such part.' }; const s = seatOf(p); return { ok: true, state: s.state, held: s.held, free: s.free, rubLDU2: s.rubLDU2 }; },
   // Put a part down at (x, z) in LDU. It is lowered until it would share volume. With snap, the nearest held pose within reach wins.
   put(uid, { x, z, rot, snap = false } = {}) {
@@ -408,7 +457,7 @@ const api = {
   ghost(uid, opacity = 0.35) { const p = byUid(uid); if (!p) return; const m = p.mesh.children[0].material; m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity >= 1; },
   // screen position (CSS px) of a point given in LDU, for driving the page with a real pointer
   project(t) { const v = world.localToWorld(new THREE.Vector3(...t)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
-  view(pos, target) { camera.position.set(...pos); controls.target.set(...target); controls.update(); },
+  view(pos, target) { framed = false; camera.position.set(...pos); controls.target.set(...target); controls.update(); },
   rotations: { IDENTITY, YAW, PITCH, compose: composeRot },
 };
 window.LegoMorph = api;
@@ -442,6 +491,6 @@ api.ready = (async () => {
     await new Promise((f) => setTimeout(f, 0));
   }
   settle();
-  say.innerHTML = `${n} parts on the table, read from the LDraw library. Drag one onto another. Tap to turn, long-press to tumble. Type a part number and Enter to bring any other part.`;
+  say.innerHTML = `${n} parts on the table, read from the LDraw library. Drag one onto another. Tap to turn, long-press to tumble. Tap the bare table twice to pour more. Type a part number and Enter to bring ${PACK ? `another (this file carries ${PACK.list.length} of them)` : 'any other part'}.`;
   return true;
 })();
