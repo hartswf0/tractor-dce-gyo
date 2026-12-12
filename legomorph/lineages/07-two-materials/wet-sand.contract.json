@@ -1,0 +1,196 @@
+{
+  "material": "wet-sand",
+  "version": "0",
+  "source": "third contract: the same unit of matter with other numbers. Loads with no change to the tool code.",
+  "unit": {
+    "model": "cell-field",
+    "says": "A grain cell with water between the grains. Same lattice as the dry contract.",
+    "cell": [
+      10,
+      2,
+      10
+    ]
+  },
+  "numbers": {
+    "repose": {
+      "degrees": 60,
+      "looseBelow": 0.5,
+      "says": "Wet grains stand steeper: 8 layers per edge step."
+    },
+    "compaction": {
+      "start": 0.25,
+      "perPush": 0.5,
+      "max": 1,
+      "onCollapse": 0.25,
+      "says": "Water gives every cell some cohesion before any push."
+    },
+    "span": {
+      "base": 1.5,
+      "gain": 3,
+      "says": "Unpacked wet cells already span floor(1.5 + 3*0.25) = 2 cells."
+    },
+    "handful": 400,
+    "yield": {
+      "compact": 1,
+      "depth": 4,
+      "says": "Grains give way to a pressed rigid body: the cells in its volume go to the rim around it and are packed; the cells under it are packed."
+    }
+  },
+  "properties": [
+    {
+      "id": "W1",
+      "name": "Granular",
+      "meaning": "Matter is cells of 10 x 2 x 10 LDU inside a tray. Grains are fungible: no ids, no ports, no bonds."
+    },
+    {
+      "id": "W2",
+      "name": "Weight",
+      "meaning": "A cell with no support falls straight down."
+    },
+    {
+      "id": "W3",
+      "name": "Repose",
+      "meaning": "Loose cells (compaction < 0.5) flow until every slope is at or under 60 degrees."
+    },
+    {
+      "id": "W4",
+      "name": "Compaction",
+      "meaning": "Cells start at 0.25. A push adds 0.5, up to 1. A collapse resets to 0.25."
+    },
+    {
+      "id": "W5",
+      "name": "Cohesion",
+      "meaning": "A cell spans floor(1.5 + 3c) cells: 2 before any push, 4 when packed."
+    },
+    {
+      "id": "W6",
+      "name": "Exclusion",
+      "meaning": "A cell and a rigid part never share volume. Grains yield to a pressed part and rest on a part under them."
+    },
+    {
+      "id": "W7",
+      "name": "Conserved",
+      "meaning": "Cells in the tray plus cells in the hand is constant."
+    }
+  ],
+  "answers": {
+    "take": {
+      "law": "scoop",
+      "reach": [
+        3,
+        4,
+        3
+      ],
+      "hover": 14,
+      "says": "The top cells under the hand go to the hand."
+    },
+    "carry": {
+      "law": "move",
+      "hover": 14,
+      "says": "The handful follows the hand."
+    },
+    "put": {
+      "law": "pour",
+      "reach": [
+        3,
+        0,
+        3
+      ],
+      "says": "The handful falls from above and lands loose."
+    },
+    "push": {
+      "law": "compact",
+      "reach": [
+        5,
+        40,
+        5
+      ],
+      "says": "The cells under the hand gain compaction. A handful is poured first, then packed."
+    },
+    "pull": {
+      "law": "dig",
+      "reach": [
+        3,
+        8,
+        3
+      ],
+      "hover": 14,
+      "says": "The cells around the point go to the hand, also from a side or from below."
+    }
+  },
+  "settle": [
+    {
+      "law": "collapse-spans",
+      "says": "Cells beyond their span fall and break up."
+    },
+    {
+      "law": "relax-slopes",
+      "says": "Loose cells roll downhill until every slope is at or under the angle of repose."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "WI1",
+      "check": "mass",
+      "text": "Cells in the tray plus cells in the hand equals the count at load."
+    },
+    {
+      "id": "WI2",
+      "check": "repose",
+      "text": "After settling, no loose surface cell stands over a drop steeper than the angle of repose."
+    },
+    {
+      "id": "WI3",
+      "check": "spans",
+      "text": "After settling, every cell stands on matter or is within its span."
+    },
+    {
+      "id": "WI4",
+      "check": "exclusion",
+      "text": "No cell shares volume with a rigid part."
+    },
+    {
+      "id": "WI5",
+      "check": "reasons",
+      "text": "Every refusal names a property."
+    }
+  ],
+  "refusals": {
+    "nothing": {
+      "by": "W1",
+      "say": "no grains here"
+    },
+    "outside": {
+      "by": "W1",
+      "say": "no tray here to hold grains"
+    },
+    "full": {
+      "by": "W6",
+      "say": "volume taken: the column is full"
+    },
+    "hand-full": {
+      "by": "W7",
+      "say": "the hand already holds something else"
+    },
+    "handful": {
+      "by": "W7",
+      "say": "the hand holds a full handful"
+    },
+    "not-in-hand": {
+      "by": "W7",
+      "say": "no grains in the hand"
+    },
+    "no-answer": {
+      "by": "W1",
+      "say": "the material does not answer this action"
+    }
+  },
+  "export": {
+    "as": "wetSand"
+  },
+  "look": {
+    "loose": "#c9a973",
+    "packed": "#8a6a3c",
+    "rim": "#5a5148"
+  }
+}

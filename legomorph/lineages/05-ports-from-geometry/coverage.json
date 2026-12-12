@@ -1,0 +1,1841 @@
+{
+ "meta": {
+  "lineage": "05-ports-from-geometry",
+  "files": 23511,
+  "note": "Every number is recomputed by build-taxonomy.mjs from ports.json and the repository."
+ },
+ "vocabulary": [
+  {
+   "type": "stud",
+   "gender": "M",
+   "section": "r6",
+   "mates": [
+    "socket",
+    "tube",
+    "pinhole"
+   ],
+   "note": "cylinder r6 h4",
+   "parts": 7223,
+   "ports": 189231
+  },
+  {
+   "type": "socket",
+   "gender": "F",
+   "section": "r6",
+   "mates": [
+    "stud"
+   ],
+   "note": "DERIVED: stud-sized void in the underside gripped by walls, tubes, bars",
+   "parts": 11360,
+   "ports": 85142
+  },
+  {
+   "type": "tube",
+   "gender": "F",
+   "section": "r6",
+   "mates": [
+    "stud"
+   ],
+   "note": "open underside tube r8/r6; a stud seats inside it, half a pitch off the socket lattice",
+   "parts": 4978,
+   "ports": 27420
+  },
+  {
+   "type": "bar",
+   "gender": "M",
+   "section": "r4",
+   "mates": [
+    "barhole",
+    "clip"
+   ],
+   "note": "cylinder r4: handle, or the solid underside stub of 1 x N parts",
+   "parts": 4720,
+   "ports": 15398
+  },
+  {
+   "type": "barhole",
+   "gender": "F",
+   "section": "r4",
+   "mates": [
+    "bar"
+   ],
+   "note": "hole r4 in an open stud",
+   "parts": 3801,
+   "ports": 21119
+  },
+  {
+   "type": "clip",
+   "gender": "F",
+   "section": "r4",
+   "mates": [
+    "bar"
+   ],
+   "note": "lateral grip on a bar, 8 long",
+   "parts": 1550,
+   "ports": 3005
+  },
+  {
+   "type": "pin",
+   "gender": "M",
+   "section": "r6",
+   "mates": [
+    "pinhole"
+   ],
+   "note": "Technic pin end, 20 (or 10, 40) long, collar or friction ribs",
+   "parts": 233,
+   "ports": 393
+  },
+  {
+   "type": "pinhole",
+   "gender": "F",
+   "section": "r6",
+   "mates": [
+    "pin",
+    "stud"
+   ],
+   "note": "bore r6, counterbore r8",
+   "parts": 1513,
+   "ports": 9513
+  },
+  {
+   "type": "axle",
+   "gender": "M",
+   "section": "x",
+   "mates": [
+    "axlehole"
+   ],
+   "note": "cross section, slides",
+   "parts": 447,
+   "ports": 632
+  },
+  {
+   "type": "axlehole",
+   "gender": "F",
+   "section": "x",
+   "mates": [
+    "axle"
+   ],
+   "note": "cross bore",
+   "parts": 908,
+   "ports": 1501
+  }
+ ],
+ "outsideVocabulary": {
+  "minifig-joint": {
+   "parts": 1362,
+   "count": 2683
+  },
+  "duplo-system": {
+   "parts": 458,
+   "count": 6851
+  },
+  "click-hinge": {
+   "parts": 116,
+   "count": 277
+  },
+  "electric": {
+   "parts": 109,
+   "count": 273
+  },
+  "hinge-finger": {
+   "parts": 97,
+   "count": 172
+  },
+  "other-system": {
+   "parts": 91,
+   "count": 2199
+  },
+  "gear-tooth": {
+   "parts": 80,
+   "count": 1898
+  },
+  "wheel-pin": {
+   "parts": 42,
+   "count": 114
+  },
+  "wheel-pin-hole": {
+   "parts": 23,
+   "count": 25
+  },
+  "bush-lock": {
+   "parts": 11,
+   "count": 14
+  },
+  "ball-socket": {
+   "parts": 8,
+   "count": 8
+  },
+  "steer-end": {
+   "parts": 7,
+   "count": 15
+  },
+  "ball": {
+   "parts": 6,
+   "count": 8
+  }
+ },
+ "totals": {
+  "files": 23511,
+  "withAnyPort": 17085,
+  "withAnyFeature": 18024,
+  "noFeatureFound": 5487,
+  "ports": 353354
+ },
+ "validation": {
+  "ok": true,
+  "cases": [
+   {
+    "part": "3001",
+    "expect": "8 sockets directly under its 8 studs",
+    "got": {
+     "studs": 8,
+     "sockets": 8,
+     "tubes": 3
+    },
+    "ok": true
+   },
+   {
+    "part": "3005",
+    "expect": "1 socket",
+    "got": {
+     "studs": 1,
+     "sockets": 1
+    },
+    "ok": true
+   },
+   {
+    "part": "3023",
+    "expect": "2 sockets (no entry in nabugo-ports.json)",
+    "got": {
+     "studs": 2,
+     "sockets": 2,
+     "barStubs": 1
+    },
+    "ok": true
+   },
+   {
+    "part": "3068b",
+    "expect": "4 sockets, 0 studs",
+    "got": {
+     "studs": 0,
+     "sockets": 4,
+     "tubes": 1
+    },
+    "ok": true
+   },
+   {
+    "part": "3039",
+    "expect": "4 sockets, 2 studs",
+    "got": {
+     "studs": 2,
+     "sockets": 4,
+     "tubes": 1
+    },
+    "ok": true
+   }
+  ]
+ },
+ "behaviourClasses": {
+  "kinds": {
+   "count": 943,
+   "coverPartsWithFeatures": {
+    "p50": 9,
+    "p80": 52,
+    "p95": 339
+   },
+   "top": [
+    {
+     "kind": "socket down",
+     "parts": 2631
+    },
+    {
+     "kind": "socket down · tube down",
+     "parts": 1020
+    },
+    {
+     "kind": "socket down · stud up · tube down",
+     "parts": 998
+    },
+    {
+     "kind": "tube down",
+     "parts": 884
+    },
+    {
+     "kind": "bar down · socket down · stud up",
+     "parts": 845
+    },
+    {
+     "kind": "clip oblique · socket down · +minifig-joint",
+     "parts": 787
+    },
+    {
+     "kind": "barhole up · socket down · stud up",
+     "parts": 685
+    },
+    {
+     "kind": "socket down · stud up",
+     "parts": 679
+    },
+    {
+     "kind": "bar down · socket down",
+     "parts": 561
+    },
+    {
+     "kind": "stud up",
+     "parts": 501
+    },
+    {
+     "kind": "bar vertical",
+     "parts": 460
+    },
+    {
+     "kind": "+duplo-system",
+     "parts": 425
+    },
+    {
+     "kind": "+minifig-joint",
+     "parts": 398
+    },
+    {
+     "kind": "bar down · barhole up · socket down · stud up",
+     "parts": 320
+    },
+    {
+     "kind": "barhole up · socket down · stud up · tube down",
+     "parts": 212
+    }
+   ]
+  },
+  "signatures": {
+   "count": 3310,
+   "coverPartsWithFeatures": {
+    "p50": 37,
+    "p80": 651,
+    "p95": 2409
+   },
+   "singletons": 1905,
+   "top": [
+    {
+     "signature": "socket down ×2 | 1x2 | h-",
+     "parts": 1208
+    },
+    {
+     "signature": "socket down ×1 | 1x1 | h-",
+     "parts": 913
+    },
+    {
+     "signature": "tube down ×1 | 1x1 | h-",
+     "parts": 864
+    },
+    {
+     "signature": "clip oblique ×2 · socket down ×2 · +minifig-joint | 1x2 | h- | multi-axis",
+     "parts": 774
+    },
+    {
+     "signature": "socket down ×4 · tube down ×1 | 2x2 | h-",
+     "parts": 533
+    },
+    {
+     "signature": "+duplo-system | - | h-",
+     "parts": 425
+    },
+    {
+     "signature": "barhole up ×1 · socket down ×1 · stud up ×1 | 1x1 | h24",
+     "parts": 416
+    },
+    {
+     "signature": "bar vertical ×1 | - | h-",
+     "parts": 414
+    },
+    {
+     "signature": "+minifig-joint | - | h-",
+     "parts": 398
+    },
+    {
+     "signature": "socket down ×2 · socket(offset) down ×1 | 1x2 | h-",
+     "parts": 305
+    },
+    {
+     "signature": "socket down ×1 · stud up ×1 | 1x1 | h24",
+     "parts": 196
+    },
+    {
+     "signature": "socket down ×6 · tube down ×2 | 2x3 | h-",
+     "parts": 190
+    },
+    {
+     "signature": "socket down ×8 · tube down ×3 | 2x4 | h-",
+     "parts": 167
+    },
+    {
+     "signature": "bar down ×3 · socket down ×4 | 1x4 | h-",
+     "parts": 157
+    },
+    {
+     "signature": "axlehole horizontal ×1 | - | h-",
+     "parts": 144
+    }
+   ]
+  },
+  "includingTheNoFeatureClass": {
+   "kinds": 944,
+   "coverAllFiles": {
+    "p50": 6,
+    "p80": 31,
+    "p95": 268
+   },
+   "signatures": 3311,
+   "coverAllFilesSignatures": {
+    "p50": 12,
+    "p80": 375,
+    "p95": 2136
+   }
+  }
+ },
+ "nameTaxonomy": {
+  "partsWithName": 23511,
+  "partsWithNameAndPorts": 18024,
+  "nameKingdoms": 51,
+  "nameClasses4Level": 2946,
+  "kingdomsSplitIntoBehaviourKinds": [
+   {
+    "name": "OTHER",
+    "parts": 2460,
+    "splitsInto": 360
+   },
+   {
+    "name": "TECHNIC",
+    "parts": 1111,
+    "splitsInto": 227
+   },
+   {
+    "name": "MINIFIG",
+    "parts": 4214,
+    "splitsInto": 162
+   },
+   {
+    "name": "BRICK",
+    "parts": 2745,
+    "splitsInto": 158
+   },
+   {
+    "name": "ELECTRIC",
+    "parts": 566,
+    "splitsInto": 145
+   },
+   {
+    "name": "PLATE",
+    "parts": 950,
+    "splitsInto": 122
+   },
+   {
+    "name": "WHEEL",
+    "parts": 442,
+    "splitsInto": 102
+   },
+   {
+    "name": "ANIMAL",
+    "parts": 396,
+    "splitsInto": 72
+   },
+   {
+    "name": "PANEL",
+    "parts": 489,
+    "splitsInto": 48
+   },
+   {
+    "name": "AXLE",
+    "parts": 101,
+    "splitsInto": 46
+   },
+   {
+    "name": "BOAT",
+    "parts": 136,
+    "splitsInto": 38
+   },
+   {
+    "name": "HINGE",
+    "parts": 93,
+    "splitsInto": 32
+   }
+  ],
+  "kingdomsSplitIntoSignatures": [
+   {
+    "name": "OTHER",
+    "parts": 2460,
+    "splitsInto": 871
+   },
+   {
+    "name": "BRICK",
+    "parts": 2745,
+    "splitsInto": 544
+   },
+   {
+    "name": "TECHNIC",
+    "parts": 1111,
+    "splitsInto": 412
+   },
+   {
+    "name": "PLATE",
+    "parts": 950,
+    "splitsInto": 407
+   },
+   {
+    "name": "ELECTRIC",
+    "parts": 566,
+    "splitsInto": 299
+   },
+   {
+    "name": "MINIFIG",
+    "parts": 4214,
+    "splitsInto": 252
+   },
+   {
+    "name": "WHEEL",
+    "parts": 442,
+    "splitsInto": 140
+   },
+   {
+    "name": "PANEL",
+    "parts": 489,
+    "splitsInto": 126
+   },
+   {
+    "name": "ANIMAL",
+    "parts": 396,
+    "splitsInto": 112
+   },
+   {
+    "name": "BOAT",
+    "parts": 136,
+    "splitsInto": 87
+   },
+   {
+    "name": "WINDSCREEN",
+    "parts": 139,
+    "splitsInto": 86
+   },
+   {
+    "name": "WINDOW",
+    "parts": 187,
+    "splitsInto": 69
+   }
+  ],
+  "behaviourKindsSpanningKingdoms": [
+   {
+    "name": "socket down",
+    "parts": 2631,
+    "splitsInto": 28
+   },
+   {
+    "name": "socket down · stud up · tube down",
+    "parts": 998,
+    "splitsInto": 28
+   },
+   {
+    "name": "barhole up · socket down · stud up · tube down",
+    "parts": 212,
+    "splitsInto": 25
+   },
+   {
+    "name": "socket down · stud up",
+    "parts": 679,
+    "splitsInto": 24
+   },
+   {
+    "name": "bar down · socket down · stud up",
+    "parts": 845,
+    "splitsInto": 24
+   },
+   {
+    "name": "bar down · barhole up · socket down · stud up",
+    "parts": 320,
+    "splitsInto": 24
+   },
+   {
+    "name": "socket down · tube down",
+    "parts": 1020,
+    "splitsInto": 24
+   },
+   {
+    "name": "barhole up · socket down · stud up",
+    "parts": 685,
+    "splitsInto": 23
+   },
+   {
+    "name": "bar vertical",
+    "parts": 460,
+    "splitsInto": 22
+   },
+   {
+    "name": "bar down · socket down",
+    "parts": 561,
+    "splitsInto": 21
+   },
+   {
+    "name": "bar horizontal",
+    "parts": 201,
+    "splitsInto": 19
+   },
+   {
+    "name": "barhole up · stud up",
+    "parts": 126,
+    "splitsInto": 17
+   }
+  ],
+  "signaturesSpanningKingdoms": [
+   {
+    "name": "socket down ×1 | 1x1 | h-",
+    "parts": 913,
+    "splitsInto": 17
+   },
+   {
+    "name": "bar vertical ×1 | - | h-",
+    "parts": 414,
+    "splitsInto": 17
+   },
+   {
+    "name": "socket down ×4 · tube down ×1 | 2x2 | h-",
+    "parts": 533,
+    "splitsInto": 15
+   },
+   {
+    "name": "bar horizontal ×1 | - | h-",
+    "parts": 125,
+    "splitsInto": 14
+   },
+   {
+    "name": "tube down ×1 | 1x1 | h-",
+    "parts": 864,
+    "splitsInto": 13
+   },
+   {
+    "name": "socket down ×2 | 1x2 | h-",
+    "parts": 1208,
+    "splitsInto": 12
+   },
+   {
+    "name": "axlehole horizontal ×1 | - | h-",
+    "parts": 144,
+    "splitsInto": 12
+   },
+   {
+    "name": "barhole up ×4 · stud up ×4 | 2x2 | h-",
+    "parts": 44,
+    "splitsInto": 11
+   },
+   {
+    "name": "+duplo-system | - | h-",
+    "parts": 425,
+    "splitsInto": 11
+   },
+   {
+    "name": "barhole vertical ×1 | - | h-",
+    "parts": 33,
+    "splitsInto": 10
+   },
+   {
+    "name": "bar horizontal ×2 | - | h-",
+    "parts": 57,
+    "splitsInto": 10
+   },
+   {
+    "name": "bar down ×1 · socket down ×2 | 1x2 | h-",
+    "parts": 134,
+    "splitsInto": 10
+   }
+  ],
+  "purity": {
+   "note": "share of parts that fall in the majority class of the other taxonomy",
+   "kindGivenKingdom": 23.9,
+   "kingdomGivenKind": 58.4,
+   "kindGivenNameClass4": 57.7,
+   "nameClass4GivenKind": 32.7
+  },
+  "entropyBits": {
+   "behaviourKind": 6.23,
+   "behaviourKindGivenKingdom": 4.31,
+   "shareExplainedByName": 30.9
+  },
+  "example": {
+   "part": "3039",
+   "kind": "socket down · stud up · tube down",
+   "parts": 998,
+   "kingdoms": {
+    "BRICK": 453,
+    "PLATE": 224,
+    "OTHER": 100,
+    "WEDGE": 38,
+    "WING": 34,
+    "DISH": 28,
+    "STICKER": 20,
+    "BOAT": 13
+   }
+  }
+ },
+ "coverage": {
+  "definition": "A part is fully described when it has at least one connection feature and every feature type found on it is in the vocabulary. Features outside the 10 port types (hinge fingers, gear teeth, ...) are named and counted, and enter the curve as candidate types.",
+  "strict": {
+   "partsWithAnyFeature": 18024,
+   "steps": [
+    {
+     "add": "stud + socket",
+     "vocabulary": 2,
+     "described": 3854,
+     "shareOfAllFiles": 16.4,
+     "shareOfPartsWithFeatures": 21.4
+    },
+    {
+     "add": "tube",
+     "inVocabulary": true,
+     "vocabulary": 3,
+     "described": 6848,
+     "gain": 2994,
+     "shareOfAllFiles": 29.1,
+     "shareOfPartsWithFeatures": 38
+    },
+    {
+     "add": "bar",
+     "inVocabulary": true,
+     "vocabulary": 4,
+     "described": 9645,
+     "gain": 2797,
+     "shareOfAllFiles": 41,
+     "shareOfPartsWithFeatures": 53.5
+    },
+    {
+     "add": "barhole",
+     "inVocabulary": true,
+     "vocabulary": 5,
+     "described": 12580,
+     "gain": 2935,
+     "shareOfAllFiles": 53.5,
+     "shareOfPartsWithFeatures": 69.8
+    },
+    {
+     "add": "pinhole",
+     "inVocabulary": true,
+     "vocabulary": 6,
+     "described": 13500,
+     "gain": 920,
+     "shareOfAllFiles": 57.4,
+     "shareOfPartsWithFeatures": 74.9
+    },
+    {
+     "add": "axlehole",
+     "inVocabulary": true,
+     "vocabulary": 7,
+     "described": 14296,
+     "gain": 796,
+     "shareOfAllFiles": 60.8,
+     "shareOfPartsWithFeatures": 79.3
+    },
+    {
+     "add": "clip",
+     "inVocabulary": true,
+     "vocabulary": 8,
+     "described": 14989,
+     "gain": 693,
+     "shareOfAllFiles": 63.8,
+     "shareOfPartsWithFeatures": 83.2
+    },
+    {
+     "add": "minifig-joint",
+     "inVocabulary": false,
+     "vocabulary": 9,
+     "described": 16350,
+     "gain": 1361,
+     "shareOfAllFiles": 69.5,
+     "shareOfPartsWithFeatures": 90.7
+    },
+    {
+     "add": "duplo-system",
+     "inVocabulary": false,
+     "vocabulary": 10,
+     "described": 16807,
+     "gain": 457,
+     "shareOfAllFiles": 71.5,
+     "shareOfPartsWithFeatures": 93.2
+    },
+    {
+     "add": "axle",
+     "inVocabulary": true,
+     "vocabulary": 11,
+     "described": 17220,
+     "gain": 413,
+     "shareOfAllFiles": 73.2,
+     "shareOfPartsWithFeatures": 95.5
+    },
+    {
+     "add": "pin",
+     "inVocabulary": true,
+     "vocabulary": 12,
+     "described": 17439,
+     "gain": 219,
+     "shareOfAllFiles": 74.2,
+     "shareOfPartsWithFeatures": 96.8
+    },
+    {
+     "add": "click-hinge",
+     "inVocabulary": false,
+     "vocabulary": 13,
+     "described": 17554,
+     "gain": 115,
+     "shareOfAllFiles": 74.7,
+     "shareOfPartsWithFeatures": 97.4
+    },
+    {
+     "add": "electric",
+     "inVocabulary": false,
+     "vocabulary": 14,
+     "described": 17663,
+     "gain": 109,
+     "shareOfAllFiles": 75.1,
+     "shareOfPartsWithFeatures": 98
+    },
+    {
+     "add": "hinge-finger",
+     "inVocabulary": false,
+     "vocabulary": 15,
+     "described": 17760,
+     "gain": 97,
+     "shareOfAllFiles": 75.5,
+     "shareOfPartsWithFeatures": 98.5
+    },
+    {
+     "add": "other-system",
+     "inVocabulary": false,
+     "vocabulary": 16,
+     "described": 17851,
+     "gain": 91,
+     "shareOfAllFiles": 75.9,
+     "shareOfPartsWithFeatures": 99
+    },
+    {
+     "add": "gear-tooth",
+     "inVocabulary": false,
+     "vocabulary": 17,
+     "described": 17929,
+     "gain": 78,
+     "shareOfAllFiles": 76.3,
+     "shareOfPartsWithFeatures": 99.5
+    },
+    {
+     "add": "wheel-pin",
+     "inVocabulary": false,
+     "vocabulary": 18,
+     "described": 17969,
+     "gain": 40,
+     "shareOfAllFiles": 76.4,
+     "shareOfPartsWithFeatures": 99.7
+    },
+    {
+     "add": "wheel-pin-hole",
+     "inVocabulary": false,
+     "vocabulary": 19,
+     "described": 17992,
+     "gain": 23,
+     "shareOfAllFiles": 76.5,
+     "shareOfPartsWithFeatures": 99.8
+    },
+    {
+     "add": "bush-lock",
+     "inVocabulary": false,
+     "vocabulary": 20,
+     "described": 18003,
+     "gain": 11,
+     "shareOfAllFiles": 76.6,
+     "shareOfPartsWithFeatures": 99.9
+    },
+    {
+     "add": "ball-socket",
+     "inVocabulary": false,
+     "vocabulary": 21,
+     "described": 18011,
+     "gain": 8,
+     "shareOfAllFiles": 76.6,
+     "shareOfPartsWithFeatures": 99.9
+    },
+    {
+     "add": "steer-end",
+     "inVocabulary": false,
+     "vocabulary": 22,
+     "described": 18018,
+     "gain": 7,
+     "shareOfAllFiles": 76.6,
+     "shareOfPartsWithFeatures": 100
+    },
+    {
+     "add": "ball",
+     "inVocabulary": false,
+     "vocabulary": 23,
+     "described": 18024,
+     "gain": 6,
+     "shareOfAllFiles": 76.7,
+     "shareOfPartsWithFeatures": 100
+    }
+   ]
+  },
+  "undersideStructureNotRequired": {
+   "note": "same curve when tube seats and solid underside stubs are treated as structure that makes sockets, not as ports a description must name",
+   "partsWithAnyFeature": 18024,
+   "steps": [
+    {
+     "add": "stud + socket",
+     "vocabulary": 2,
+     "described": 8497,
+     "shareOfAllFiles": 36.1,
+     "shareOfPartsWithFeatures": 47.1
+    },
+    {
+     "add": "barhole",
+     "inVocabulary": true,
+     "vocabulary": 3,
+     "described": 10956,
+     "gain": 2459,
+     "shareOfAllFiles": 46.6,
+     "shareOfPartsWithFeatures": 60.8
+    },
+    {
+     "add": "bar",
+     "inVocabulary": true,
+     "vocabulary": 4,
+     "described": 12580,
+     "gain": 1624,
+     "shareOfAllFiles": 53.5,
+     "shareOfPartsWithFeatures": 69.8
+    },
+    {
+     "add": "pinhole",
+     "inVocabulary": true,
+     "vocabulary": 5,
+     "described": 13500,
+     "gain": 920,
+     "shareOfAllFiles": 57.4,
+     "shareOfPartsWithFeatures": 74.9
+    },
+    {
+     "add": "axlehole",
+     "inVocabulary": true,
+     "vocabulary": 6,
+     "described": 14296,
+     "gain": 796,
+     "shareOfAllFiles": 60.8,
+     "shareOfPartsWithFeatures": 79.3
+    },
+    {
+     "add": "clip",
+     "inVocabulary": true,
+     "vocabulary": 7,
+     "described": 14989,
+     "gain": 693,
+     "shareOfAllFiles": 63.8,
+     "shareOfPartsWithFeatures": 83.2
+    },
+    {
+     "add": "minifig-joint",
+     "inVocabulary": false,
+     "vocabulary": 8,
+     "described": 16350,
+     "gain": 1361,
+     "shareOfAllFiles": 69.5,
+     "shareOfPartsWithFeatures": 90.7
+    },
+    {
+     "add": "duplo-system",
+     "inVocabulary": false,
+     "vocabulary": 9,
+     "described": 16807,
+     "gain": 457,
+     "shareOfAllFiles": 71.5,
+     "shareOfPartsWithFeatures": 93.2
+    },
+    {
+     "add": "axle",
+     "inVocabulary": true,
+     "vocabulary": 10,
+     "described": 17220,
+     "gain": 413,
+     "shareOfAllFiles": 73.2,
+     "shareOfPartsWithFeatures": 95.5
+    },
+    {
+     "add": "pin",
+     "inVocabulary": true,
+     "vocabulary": 11,
+     "described": 17439,
+     "gain": 219,
+     "shareOfAllFiles": 74.2,
+     "shareOfPartsWithFeatures": 96.8
+    },
+    {
+     "add": "click-hinge",
+     "inVocabulary": false,
+     "vocabulary": 12,
+     "described": 17554,
+     "gain": 115,
+     "shareOfAllFiles": 74.7,
+     "shareOfPartsWithFeatures": 97.4
+    },
+    {
+     "add": "electric",
+     "inVocabulary": false,
+     "vocabulary": 13,
+     "described": 17663,
+     "gain": 109,
+     "shareOfAllFiles": 75.1,
+     "shareOfPartsWithFeatures": 98
+    },
+    {
+     "add": "hinge-finger",
+     "inVocabulary": false,
+     "vocabulary": 14,
+     "described": 17760,
+     "gain": 97,
+     "shareOfAllFiles": 75.5,
+     "shareOfPartsWithFeatures": 98.5
+    },
+    {
+     "add": "other-system",
+     "inVocabulary": false,
+     "vocabulary": 15,
+     "described": 17851,
+     "gain": 91,
+     "shareOfAllFiles": 75.9,
+     "shareOfPartsWithFeatures": 99
+    },
+    {
+     "add": "gear-tooth",
+     "inVocabulary": false,
+     "vocabulary": 16,
+     "described": 17929,
+     "gain": 78,
+     "shareOfAllFiles": 76.3,
+     "shareOfPartsWithFeatures": 99.5
+    },
+    {
+     "add": "wheel-pin",
+     "inVocabulary": false,
+     "vocabulary": 17,
+     "described": 17969,
+     "gain": 40,
+     "shareOfAllFiles": 76.4,
+     "shareOfPartsWithFeatures": 99.7
+    },
+    {
+     "add": "wheel-pin-hole",
+     "inVocabulary": false,
+     "vocabulary": 18,
+     "described": 17992,
+     "gain": 23,
+     "shareOfAllFiles": 76.5,
+     "shareOfPartsWithFeatures": 99.8
+    },
+    {
+     "add": "bush-lock",
+     "inVocabulary": false,
+     "vocabulary": 19,
+     "described": 18003,
+     "gain": 11,
+     "shareOfAllFiles": 76.6,
+     "shareOfPartsWithFeatures": 99.9
+    },
+    {
+     "add": "ball-socket",
+     "inVocabulary": false,
+     "vocabulary": 20,
+     "described": 18011,
+     "gain": 8,
+     "shareOfAllFiles": 76.6,
+     "shareOfPartsWithFeatures": 99.9
+    },
+    {
+     "add": "steer-end",
+     "inVocabulary": false,
+     "vocabulary": 21,
+     "described": 18018,
+     "gain": 7,
+     "shareOfAllFiles": 76.6,
+     "shareOfPartsWithFeatures": 100
+    },
+    {
+     "add": "ball",
+     "inVocabulary": false,
+     "vocabulary": 22,
+     "described": 18024,
+     "gain": 6,
+     "shareOfAllFiles": 76.7,
+     "shareOfPartsWithFeatures": 100
+    }
+   ]
+  },
+  "caveat": "Upper bound. A feature drawn with raw polygons instead of a primitive is invisible to this walk; see ldcadShadow.typePresenceRecall for the measured miss rate."
+ },
+ "nabugoPorts": {
+  "studs": {
+   "partsBoth": 7831,
+   "partsExact": 7417,
+   "studsNabugo": 26949,
+   "studsMine": 24616,
+   "studsMatched": 24614,
+   "nabugoOnly": 2335,
+   "mineOnly": 2,
+   "kinds": {
+    "nabugo-only: registry calls stud7.dat a stud": 2005,
+    "nabugo-only: registry calls stud7a.dat a stud": 102,
+    "nabugo-only: registry calls studxa.dat a stud": 96,
+    "nabugo-only: registry calls stud12.dat a stud": 41,
+    "nabugo-only: registry calls stud5.dat a stud": 30,
+    "nabugo-only: registry calls stud14.dat a stud": 28,
+    "nabugo-only: registry calls stud24.dat a stud": 26,
+    "nabugo-only: registry calls stud27a.dat a stud": 2,
+    "nabugo-only: registry calls stud8.dat a stud": 2,
+    "nabugo-only: registry calls stud.dat a stud": 2,
+    "mine-only: stud absent from registry (its walk stops at depth 8 / 192 ports, or dedupes after rounding)": 2,
+    "nabugo-only: registry calls stud27.dat a stud": 1
+   },
+   "partsOnlyInNabugo": 0,
+   "examples": [
+    {
+     "part": "250",
+     "nabugoOnly": 8,
+     "mineOnly": 0
+    },
+    {
+     "part": "2032",
+     "nabugoOnly": 8,
+     "mineOnly": 0
+    },
+    {
+     "part": "2156",
+     "nabugoOnly": 14,
+     "mineOnly": 0
+    },
+    {
+     "part": "2291",
+     "nabugoOnly": 20,
+     "mineOnly": 0
+    },
+    {
+     "part": "2300",
+     "nabugoOnly": 12,
+     "mineOnly": 0
+    },
+    {
+     "part": "2312",
+     "nabugoOnly": 12,
+     "mineOnly": 0
+    },
+    {
+     "part": "2332",
+     "nabugoOnly": 8,
+     "mineOnly": 0
+    },
+    {
+     "part": "2376",
+     "nabugoOnly": 1,
+     "mineOnly": 0
+    },
+    {
+     "part": "3011",
+     "nabugoOnly": 8,
+     "mineOnly": 0
+    },
+    {
+     "part": "3437",
+     "nabugoOnly": 4,
+     "mineOnly": 0
+    },
+    {
+     "part": "3519",
+     "nabugoOnly": 3,
+     "mineOnly": 0
+    },
+    {
+     "part": "3808",
+     "nabugoOnly": 2,
+     "mineOnly": 0
+    }
+   ],
+   "agreementParts": 94.7,
+   "recallOfNabugoStuds": 91.3,
+   "precisionOfMyStuds": 100
+  },
+  "tubes": {
+   "partsBoth": 7831,
+   "partsExact": 7341,
+   "theirs": 17380,
+   "matched": 16168,
+   "note": "registry type 1 (stud3 + stud4) against this lineage's tube + bar-stub ports, compared by axis line (the registry seats a tube at the primitive origin, this lineage at its open mouth)",
+   "recall": 93,
+   "agreementParts": 93.7
+  }
+ },
+ "ldcadShadow": {
+  "available": true,
+  "note": "LDCad shadow snaps are hand-written by another author and are not read by the derivation. SNAP_CLEAR / SNAP_INCL are followed approximately.",
+  "sockets": {
+   "parts": 10563,
+   "exact": 7859,
+   "shadowSites": 64451,
+   "found": 55826,
+   "mineSites": 65102,
+   "mineInShadow": 55218,
+   "mineLattice": 60250,
+   "mineLatticeInShadow": 54939,
+   "shadowSideSockets": 2451,
+   "shadowSitesThatAreMyTubes": 608,
+   "missByKingdom": {
+    "WINDSCREEN": 10,
+    "OTHER": 216,
+    "PLATE": 46,
+    "CONE": 8,
+    "BRICK": 150,
+    "ELECTRIC": 78,
+    "SLOPE": 7,
+    "GEAR": 4,
+    "CONTAINER": 8,
+    "MINIFIG": 613,
+    "PANEL": 22,
+    "BOAT": 10,
+    "TECHNIC": 32,
+    "TAIL": 8,
+    "WING": 23,
+    "HINGE": 2,
+    "BARREL": 2,
+    "WINDOW": 5,
+    "WHEEL": 8,
+    "VEHICLE": 1,
+    "WEDGE": 57,
+    "DUPLO": 3,
+    "ANIMAL": 28,
+    "TILE": 25,
+    "FENCE": 6,
+    "COCKPIT": 4,
+    "PLANT": 2,
+    "CYLINDER": 5,
+    "AXLE": 5,
+    "CAR": 1,
+    "STICKER": 13,
+    "DISH": 1,
+    "CONNECTOR": 2,
+    "TURNTABLE": 1,
+    "SIGN": 1
+   },
+   "partsWithMiss": 1407,
+   "allShadowSitesFound": 9156,
+   "missExamples": [
+    {
+     "part": "21",
+     "d": "Windscreen  2 x  4 x  1 & 2/3",
+     "shadow": 8,
+     "found": 0
+    },
+    {
+     "part": "271",
+     "d": "Plate  2 x  2 with Hinges",
+     "shadow": 4,
+     "found": 0
+    },
+    {
+     "part": "272",
+     "d": "Cone  4 x  4 x  3",
+     "shadow": 4,
+     "found": 2
+    },
+    {
+     "part": "678",
+     "d": "Slope Homemaker Awning  2 x  6",
+     "shadow": 8,
+     "found": 0
+    },
+    {
+     "part": "710",
+     "d": "Car Base  6 x 17 with Hole",
+     "shadow": 86,
+     "found": 84
+    },
+    {
+     "part": "733",
+     "d": "Brick 10 x 10",
+     "shadow": 100,
+     "found": 0
+    },
+    {
+     "part": "803",
+     "d": "Car Base  4 x 12 with Hole and Steering Gear Slot",
+     "shadow": 36,
+     "found": 28
+    },
+    {
+     "part": "804",
+     "d": "Car Base  4 x 14 with Hole and Steering Gear Slot",
+     "shadow": 44,
+     "found": 36
+    },
+    {
+     "part": "805",
+     "d": "Car Base  4 x 16 with Hole and Steering Gear Slot",
+     "shadow": 52,
+     "found": 44
+    },
+    {
+     "part": "806",
+     "d": "Car Base  6 x 17 with 2 Holes and Steering Gear Slot",
+     "shadow": 74,
+     "found": 66
+    },
+    {
+     "part": "902",
+     "d": "Electric Light Reflector Round  2 x  2 x  0.667",
+     "shadow": 4,
+     "found": 0
+    },
+    {
+     "part": "956",
+     "d": "Container  4 x  4 x  3.333 Crate",
+     "shadow": 16,
+     "found": 8
+    },
+    {
+     "part": "2356",
+     "d": "Brick  4 x  6",
+     "shadow": 24,
+     "found": 12
+    },
+    {
+     "part": "2374",
+     "d": "Boat Cargo Loading Plate 10 x 12 x  3.333",
+     "shadow": 36,
+     "found": 20
+    },
+    {
+     "part": "2422",
+     "d": "Bracket  2 x  2 -  1 x  4",
+     "shadow": 6,
+     "found": 4
+    },
+    {
+     "part": "2439",
+     "d": "Container  2 x  2 Rubbish Bin",
+     "shadow": 4,
+     "found": 0
+    },
+    {
+     "part": "2466",
+     "d": "Panel  3 x  2 x  6",
+     "shadow": 4,
+     "found": 2
+    },
+    {
+     "part": "2483",
+     "d": "Windscreen  4 x  4 x  3.667 Helicopter",
+     "shadow": 2,
+     "found": 0
+    },
+    {
+     "part": "2560",
+     "d": "Boat Base  8 x 16",
+     "shadow": 96,
+     "found": 8
+    },
+    {
+     "part": "2577",
+     "d": "Brick  4 x  4 Corner Round",
+     "shadow": 13,
+     "found": 6
+    },
+    {
+     "part": "2623",
+     "d": "Boat Top  8 x 10",
+     "shadow": 28,
+     "found": 18
+    },
+    {
+     "part": "2681",
+     "d": "Support  6 x  6 x 10 Stanchion",
+     "shadow": 36,
+     "found": 20
+    },
+    {
+     "part": "2712",
+     "d": "Technic Rotor  3 Blade",
+     "shadow": 3,
+     "found": 1
+    },
+    {
+     "part": "2792",
+     "d": "Technic Steering Top",
+     "shadow": 6,
+     "found": 4
+    },
+    {
+     "part": "2856",
+     "d": "Technic Turntable Type 1 Bottom",
+     "shadow": 12,
+     "found": 8
+    },
+    {
+     "part": "2972",
+     "d": "Train Base  6 x 34 Split-Level",
+     "shadow": 176,
+     "found": 140
+    },
+    {
+     "part": "2991",
+     "d": "Technic Brick  1 x  2 Double Angled with Bumper Holder",
+     "shadow": 4,
+     "found": 2
+    },
+    {
+     "part": "3176",
+     "d": "Plate  3 x  2 with Hole",
+     "shadow": 5,
+     "found": 4
+    },
+    {
+     "part": "3263",
+     "d": "Plate  4 x  3 x  0.667 with Rounded Corners on one Side",
+     "shadow": 12,
+     "found": 10
+    },
+    {
+     "part": "3479",
+     "d": "Tail  4 x  2 x  2",
+     "shadow": 6,
+     "found": 0
+    },
+    {
+     "part": "3544",
+     "d": "Wing  3 x  8 Left",
+     "shadow": 16,
+     "found": 12
+    },
+    {
+     "part": "3545",
+     "d": "Wing  3 x  8 Right",
+     "shadow": 16,
+     "found": 12
+    },
+    {
+     "part": "3585",
+     "d": "Wing  7 x 12 Right",
+     "shadow": 44,
+     "found": 43
+    },
+    {
+     "part": "3586",
+     "d": "Wing  7 x 12 Left",
+     "shadow": 44,
+     "found": 43
+    },
+    {
+     "part": "3691",
+     "d": "Technic Holder Block  4 x  4 x  3",
+     "shadow": 16,
+     "found": 8
+    },
+    {
+     "part": "3933",
+     "d": "Wing  4 x  8 Left",
+     "shadow": 18,
+     "found": 17
+    },
+    {
+     "part": "3934",
+     "d": "Wing  4 x  8 Right",
+     "shadow": 18,
+     "found": 17
+    },
+    {
+     "part": "3956",
+     "d": "Bracket  2 x  2 -  2 x  2 Up",
+     "shadow": 6,
+     "found": 4
+    },
+    {
+     "part": "4201",
+     "d": "Brick  8 x  8",
+     "shadow": 64,
+     "found": 40
+    },
+    {
+     "part": "4202",
+     "d": "Brick  4 x 12",
+     "shadow": 48,
+     "found": 24
+    }
+   ],
+   "extraExamples": [
+    {
+     "part": "15",
+     "d": "Minifig Hips and Legs with Integral Legs",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "17",
+     "d": "Minifig Torso with Integral Arms",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "45",
+     "d": "Tile  1 x  2 with Ball",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "272",
+     "d": "Cone  4 x  4 x  3",
+     "mine": 10,
+     "inShadow": 2
+    },
+    {
+     "part": "389",
+     "d": "Technic Brick  1 x  2 with Hole and Thin Top",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "422",
+     "d": "Plate  2 x  2 with Axle Brackets",
+     "mine": 5,
+     "inShadow": 4
+    },
+    {
+     "part": "509",
+     "d": "Plate  2 x  4 with Hook Holder",
+     "mine": 9,
+     "inShadow": 8
+    },
+    {
+     "part": "710",
+     "d": "Car Base  6 x 17 with Hole",
+     "mine": 86,
+     "inShadow": 84
+    },
+    {
+     "part": "737",
+     "d": "Plate  2 x  4 with Coupling, Female",
+     "mine": 9,
+     "inShadow": 8
+    },
+    {
+     "part": "753",
+     "d": "Plate  2 x  4 with Magnet Holder",
+     "mine": 9,
+     "inShadow": 8
+    },
+    {
+     "part": "772",
+     "d": "Brick  1 x  2 x  2 without Centre Studs",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "902",
+     "d": "Electric Light Reflector Round  2 x  2 x  0.667",
+     "mine": 1,
+     "inShadow": 0
+    },
+    {
+     "part": "925",
+     "d": "Brick  1 x  8 without Center Studs",
+     "mine": 15,
+     "inShadow": 8
+    },
+    {
+     "part": "957",
+     "d": "Umbrella Stand with Round Base",
+     "mine": 11,
+     "inShadow": 6
+    },
+    {
+     "part": "1126",
+     "d": "Tile  1 x  2 with Rounded Ends",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "2131",
+     "d": "Fabuland Refrigerator Cabinet",
+     "mine": 6,
+     "inShadow": 4
+    },
+    {
+     "part": "2339",
+     "d": "Arch  1 x  5 x  4",
+     "mine": 4,
+     "inShadow": 1
+    },
+    {
+     "part": "2342",
+     "d": "Tile  1 x  2 with Console",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "2345",
+     "d": "Panel Wall  3 x  3 x  6 Corner",
+     "mine": 8,
+     "inShadow": 6
+    },
+    {
+     "part": "2374",
+     "d": "Boat Cargo Loading Plate 10 x 12 x  3.333",
+     "mine": 80,
+     "inShadow": 20
+    },
+    {
+     "part": "2376",
+     "d": "Tile  2 x  2 Round with Lifting Ring",
+     "mine": 8,
+     "inShadow": 4
+    },
+    {
+     "part": "2401",
+     "d": "Plate 10 x 10 without Corner",
+     "mine": 69,
+     "inShadow": 63
+    },
+    {
+     "part": "2409",
+     "d": "Panel 10 x 10 x 12 Corner",
+     "mine": 16,
+     "inShadow": 10
+    },
+    {
+     "part": "2419",
+     "d": "Plate  3 x  6 without Corners",
+     "mine": 16,
+     "inShadow": 12
+    },
+    {
+     "part": "2450",
+     "d": "Plate  3 x  3 without Corner",
+     "mine": 8,
+     "inShadow": 6
+    },
+    {
+     "part": "2462",
+     "d": "Brick  3 x  3 Facet",
+     "mine": 5,
+     "inShadow": 3
+    },
+    {
+     "part": "2463",
+     "d": "Brick  3 x  3 x  2 Facet Top",
+     "mine": 8,
+     "inShadow": 6
+    },
+    {
+     "part": "2508",
+     "d": "Plate  1 x  2 with 3L Extension and Towball",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "2518",
+     "d": "Plant Tree Palm Leaf Large",
+     "mine": 2,
+     "inShadow": 0
+    },
+    {
+     "part": "2539",
+     "d": "Plate  6 x  6 Open Center without 4 Corners with 4 Clips",
+     "mine": 28,
+     "inShadow": 20
+    },
+    {
+     "part": "2560",
+     "d": "Boat Base  8 x 16",
+     "mine": 56,
+     "inShadow": 8
+    },
+    {
+     "part": "2571",
+     "d": "Panel  3 x  4 x  6 with Curved Top",
+     "mine": 8,
+     "inShadow": 4
+    },
+    {
+     "part": "2623",
+     "d": "Boat Top  8 x 10",
+     "mine": 20,
+     "inShadow": 18
+    },
+    {
+     "part": "2706",
+     "d": "Technic Action Figure Foot",
+     "mine": 3,
+     "inShadow": 2
+    },
+    {
+     "part": "2711",
+     "d": "Technic Rotor  2 Blade with 2 Studs",
+     "mine": 4,
+     "inShadow": 2
+    },
+    {
+     "part": "2712",
+     "d": "Technic Rotor  3 Blade",
+     "mine": 2,
+     "inShadow": 1
+    },
+    {
+     "part": "2719",
+     "d": "Technic Plate  1 x 10 with Holes",
+     "mine": 10,
+     "inShadow": 8
+    },
+    {
+     "part": "2792",
+     "d": "Technic Steering Top",
+     "mine": 12,
+     "inShadow": 4
+    },
+    {
+     "part": "2823",
+     "d": "Technic Forklift Fork",
+     "mine": 12,
+     "inShadow": 2
+    },
+    {
+     "part": "2826",
+     "d": "Windscreen  5 x  8 x  3",
+     "mine": 14,
+     "inShadow": 10
+    }
+   ],
+   "recall": 86.6,
+   "precision": 84.8,
+   "precisionOnLattice": 91.2,
+   "exactParts": 74.4
+  },
+  "partsWithSnaps": 18014,
+  "typePresenceRecall": {
+   "stud": {
+    "shadowParts": 7696,
+    "alsoMine": 7171,
+    "recall": 93.2
+   },
+   "barhole": {
+    "shadowParts": 2647,
+    "alsoMine": 2584,
+    "recall": 97.6
+   },
+   "socket": {
+    "shadowParts": 10618,
+    "alsoMine": 9843,
+    "recall": 92.7
+   },
+   "clip": {
+    "shadowParts": 1565,
+    "alsoMine": 1332,
+    "recall": 85.1
+   },
+   "bar": {
+    "shadowParts": 3809,
+    "alsoMine": 3602,
+    "recall": 94.6
+   },
+   "hinge-finger": {
+    "shadowParts": 896,
+    "alsoMine": 146,
+    "recall": 16.3
+   },
+   "tube": {
+    "shadowParts": 866,
+    "alsoMine": 866,
+    "recall": 100
+   },
+   "pinhole": {
+    "shadowParts": 1617,
+    "alsoMine": 1382,
+    "recall": 85.5
+   },
+   "axlehole": {
+    "shadowParts": 1193,
+    "alsoMine": 906,
+    "recall": 75.9
+   },
+   "pin": {
+    "shadowParts": 1101,
+    "alsoMine": 197,
+    "recall": 17.9
+   },
+   "axle": {
+    "shadowParts": 238,
+    "alsoMine": 212,
+    "recall": 89.1
+   }
+  },
+  "typesIFoundThatShadowLacks": {
+   "tube": 3892,
+   "socket": 2280,
+   "hinge-finger": 57,
+   "barhole": 1136,
+   "bar": 811,
+   "axle": 220,
+   "clip": 151,
+   "stud": 45,
+   "gear-tooth": 72,
+   "duplo-system": 427,
+   "click-hinge": 106,
+   "electric": 99,
+   "minifig-joint": 1362,
+   "pin": 30,
+   "wheel-pin": 40,
+   "pinhole": 106,
+   "steer-end": 7,
+   "ball": 6,
+   "axlehole": 2,
+   "bush-lock": 11,
+   "other-system": 80,
+   "ball-socket": 7,
+   "wheel-pin-hole": 16
+  },
+  "partsWhereEveryShadowTypeWasFound": {
+   "parts": 14434,
+   "share": 80.1
+  },
+  "partsWithEqualTypeSets": {
+   "parts": 7702,
+   "share": 42.8
+  }
+ },
+ "discoveries": {
+  "tubePortsDown": 27420,
+  "socketsTotal": 85142,
+  "socketsOffLattice": 7015,
+  "partsWithOffLatticeSocket": 1654,
+  "partsStudsNoReceptor": 1156,
+  "partsReceptorNoStud": 6828
+ },
+ "confidenceHistogram": {
+  "0": 5487,
+  "0.95": 2245,
+  "0.9": 10083,
+  "0.7": 1517,
+  "0.8": 2659,
+  "0.85": 237,
+  "0.65": 219,
+  "0.6": 77,
+  "0.75": 38,
+  "0.1": 2,
+  "0.35": 4,
+  "0.55": 14,
+  "0.5": 63,
+  "0.45": 860,
+  "0.4": 5,
+  "0.3": 1
+ },
+ "flags": {
+  "other": 2404,
+  "section-inferred": 4098,
+  "oblique": 1066,
+  "tube-not-probed": 291,
+  "understructure-no-socket": 84
+ }
+}

@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Lego Morph · 01 fovea transplant</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b111b; color: #cfe3ff;
+    font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overscroll-behavior: none; }
+  #stage { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #badge { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 92vw;
+    padding: 5px 12px; border-radius: 12px; background: rgba(14, 23, 38, .82); border: 1px solid rgba(104, 181, 255, .35);
+    color: #bfe0ff; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  #badge.no { border-color: #ff7a6b; color: #ffd0c8; }
+  #tag { position: fixed; left: 0; top: 0; padding: 3px 8px; border-radius: 9px; background: rgba(14, 23, 38, .9);
+    border: 1px solid #68b5ff; color: #d6ecff; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .18s; will-change: transform; }
+  #tag.no { border-color: #ff7a6b; color: #ffd0c8; }
+  #curtain { position: fixed; left: 0; right: 0; top: 0; height: 0; overflow: hidden; background: rgba(8, 13, 22, .9);
+    border-bottom: 1px solid rgba(104, 181, 255, .5); }
+  #ldr { box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 10px 14px 16px; border: 0; outline: 0; resize: none;
+    background: transparent; color: #a9d4ff; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow: auto; }
+  #grip { position: fixed; left: 50%; top: 0; transform: translateX(-50%); padding: 3px 14px 5px; border-radius: 0 0 11px 11px;
+    background: rgba(14, 23, 38, .88); border: 1px solid rgba(104, 181, 255, .5); border-top: 0; color: #8fc4f5; font-size: 10px;
+    letter-spacing: .12em; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js" } }</script>
+<script>
+  // The program interface exists before the page loads its data. Await LegoMorph.ready, then drive it.
+  (function () {
+    let ok, fail;
+    const ready = new Promise((a, b) => { ok = a; fail = b; });
+    const early = (name) => function () { throw new Error("LegoMorph." + name + ": await LegoMorph.ready first"); };
+    window.LegoMorph = { lineage: "01-fovea-transplant", ready, _ok: ok, _fail: fail };
+    for (const n of ["getState", "apply", "log", "invariants", "exportLDraw"]) window.LegoMorph[n] = early(n);
+    window.addEventListener("error", (e) => fail(e.error || new Error(e.message)));
+    window.addEventListener("unhandledrejection", (e) => fail(e.reason));
+  })();
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="curtain"><textarea id="ldr" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="LDraw lines of the world"></textarea></div>
+<div id="grip">LDRAW</div>
+<div id="tag"></div>
+<div id="badge"></div>
+<script type="application/json" id="legomorph-substrate">{}</script>
+
+<script type="module">
+import * as THREE from "three";
+import { createKernel, ORIENTATIONS, nearestOrientation } from "./kernel.js";
+
+// =========================================================================
+// 1. THEORY OF THE PROGRAM: THE FOVEA MORPH STAGE, TRANSPLANTED TO A RIGID MATERIAL
+// =========================================================================
+// Kept from Fovea Morph: the foveal turntable (orbit about a focus, flywheel spin, saccade to a
+// piece), the radial profile of the rim (same constants), the physical-modeling audio bus, the
+// live text curtain, the JSON substrate, and a deterministic program interface.
+// Changed: the rim scale law is no longer a size change of the piece (P1 forbids it). It is the
+// magnification of the eye: one lens, applied to every vertex after projection. A part at the rim
+// is the same mesh at the same world pose, drawn small. The stash at the rim is the pile.
+// Deleted: every clay operation. The kernel (kernel.js) refuses them by property.
+
+const stage = document.getElementById("stage");
+const tagEl = document.getElementById("tag"), badgeEl = document.getElementById("badge");
+const gripEl = document.getElementById("grip"), curtainEl = document.getElementById("curtain"), ldrEl = document.getElementById("ldr");
+const Q = new URLSearchParams(location.search);
+
+const RHO_FOVEA = 0.46, RHO_COMPACT = 0.75, RHO_STASH_OUT = 0.83, RHO_ICONIC = 0.88;   // Fovea Morph constants, unchanged
+const FOCAL = 1.72, DEG2RAD = Math.PI / 180, RAD2DEG = 180 / Math.PI;
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / Math.max(1e-5, e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+const wrapAngleRad = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+// =========================================================================
+// 2. PHYSICAL-MODELING WEB AUDIO ENGINE (ABS CLICK, PILE SCRAPE, FLYWHEEL, SACCADE & ROOM)
+// =========================================================================
+// The bus, room, pink-noise resonator, detent, wheel bearing and saccade are Fovea Morph's.
+// The clay voices (fusion, mitosis) are gone with their events. Every voice here reports a material event.
+const Acoustic = (function () {
+  let ctx = null, master = null, dryBus = null, noiseBurstBuf = null, scrubFilter = null, scrubGain = null, scrubPan = null, scrubQuietTimer = 0;
+  let enabled = !Q.has("mute"), armed = false, lastTickMs = 0;
+  function buildPinkNoiseBuffer(ac, seconds) {
+    const len = Math.floor(ac.sampleRate * seconds), buf = ac.createBuffer(1, len, ac.sampleRate), data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179; b1 = 0.99332 * b1 + white * 0.0750759; b2 = 0.969 * b2 + white * 0.153852;
+      b3 = 0.8665 * b3 + white * 0.3104856; b4 = 0.55 * b4 + white * 0.5329522; b5 = -0.7616 * b5 - white * 0.016898;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08; b6 = white * 0.115926;
+    }
+    return buf;
+  }
+  function buildRoomImpulse(ac, seconds, decay) {
+    const len = Math.floor(ac.sampleRate * seconds), buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const w = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); lp = lp * 0.62 + w * 0.38; d[i] = lp; } }
+    return buf;
+  }
+  function ensure() {
+    if (!enabled || !armed) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) {
+        ctx = new AC();
+        const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ctx.destination);
+        master = ctx.createGain(); master.gain.value = 0.82; master.connect(comp);
+        dryBus = ctx.createGain(); dryBus.gain.value = 0.86; dryBus.connect(master);
+        const conv = ctx.createConvolver(); conv.buffer = buildRoomImpulse(ctx, 0.26, 3.4);
+        const wetBus = ctx.createGain(); wetBus.gain.value = 0.17; conv.connect(wetBus); wetBus.connect(master); dryBus._reverbIn = conv;
+        noiseBurstBuf = buildPinkNoiseBuffer(ctx, 0.04);
+        const loopSrc = ctx.createBufferSource(); loopSrc.buffer = buildPinkNoiseBuffer(ctx, 1.8); loopSrc.loop = true;
+        scrubFilter = ctx.createBiquadFilter(); scrubFilter.type = "bandpass"; scrubFilter.frequency.value = 420; scrubFilter.Q.value = 2.8;
+        scrubGain = ctx.createGain(); scrubGain.gain.value = 0.0;
+        scrubPan = typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+        loopSrc.connect(scrubFilter); scrubFilter.connect(scrubGain);
+        if (scrubPan) { scrubGain.connect(scrubPan); scrubPan.connect(dryBus); scrubPan.connect(conv); } else scrubGain.connect(dryBus);
+        loopSrc.start();
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function routeOut(node, panVal, reverbSend) {
+    if (!ctx || !dryBus) return;
+    if (typeof ctx.createStereoPanner === "function") {
+      const p = ctx.createStereoPanner(); p.pan.setValueAtTime(clamp(panVal || 0, -0.88, 0.88), ctx.currentTime);
+      node.connect(p); p.connect(dryBus); if (reverbSend && dryBus._reverbIn) p.connect(dryBus._reverbIn);
+    } else { node.connect(dryBus); if (reverbSend && dryBus._reverbIn) node.connect(dryBus._reverbIn); }
+  }
+  // One hard modal tick: a noise burst and two inharmonic partials (1.0, 2.72). Fovea Morph's detent.
+  function tick(ac, t0, f0, hard, gain, panX) {
+    const bus = ac.createGain(); bus.gain.setValueAtTime(gain, t0); routeOut(bus, panX, true);
+    if (noiseBurstBuf) {
+      const ns = ac.createBufferSource(); ns.buffer = noiseBurstBuf;
+      const hp = ac.createBiquadFilter(); hp.type = "bandpass"; hp.frequency.setValueAtTime(lerp(1350, 3150, hard), t0); hp.Q.setValueAtTime(2.2, t0);
+      const ng = ac.createGain(); ng.gain.setValueAtTime(0.026 * (0.6 + 0.6 * hard), t0); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.006);
+      ns.connect(hp); hp.connect(ng); ng.connect(bus); ns.start(t0); ns.stop(t0 + 0.008);
+    }
+    [1.0, 2.72].forEach((ratio, idx) => {
+      const osc = ac.createOscillator(), g = ac.createGain(); osc.type = "sine";
+      osc.frequency.setValueAtTime(f0 * ratio, t0); osc.frequency.exponentialRampToValueAtTime(f0 * ratio * 0.86, t0 + 0.032);
+      const peak = idx === 0 ? 0.023 : 0.008 * hard, dur = idx === 0 ? 0.036 : 0.018;
+      g.gain.setValueAtTime(Math.max(0.0002, peak), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(bus); osc.start(t0); osc.stop(t0 + dur + 0.004);
+    });
+  }
+  return {
+    arm() { armed = true; ensure(); },
+    getDiagnostics() { return { enabled, armed, initialized: Boolean(ctx), hasConvolver: Boolean(dryBus && dryBus._reverbIn), hasScrubResonator: Boolean(scrubFilter) }; },
+    // A part dragged across the pile or the floor: band-passed pink noise, pitch by speed.
+    scrub(speedPx, panX) {
+      const ac = ensure(); if (!ac || !scrubGain) return;
+      const now = ac.currentTime, spd = clamp(speedPx / 42, 0, 1.4);
+      scrubFilter.frequency.setTargetAtTime(lerp(820, 1540, clamp(spd * 0.75, 0, 1)), now, 0.022);
+      scrubFilter.Q.setTargetAtTime(4.6, now, 0.025); scrubGain.gain.setTargetAtTime(clamp(spd * 0.03, 0, 0.04), now, 0.018);
+      if (scrubPan) scrubPan.pan.setTargetAtTime(clamp(panX || 0, -0.85, 0.85), now, 0.025);
+      clearTimeout(scrubQuietTimer); scrubQuietTimer = setTimeout(() => { if (scrubGain && ctx) scrubGain.gain.setTargetAtTime(0.0, ctx.currentTime, 0.024); }, 55);
+    },
+    wheelBearing(angSpeedRad, panX) {
+      const ac = ensure(); if (!ac || !scrubGain) return;
+      const now = ac.currentTime, spd = clamp(Math.abs(angSpeedRad) * 14, 0, 1.3);
+      scrubFilter.frequency.setTargetAtTime(lerp(135, 290, clamp(spd, 0, 1)), now, 0.025); scrubFilter.Q.setTargetAtTime(2.0, now, 0.025);
+      scrubGain.gain.setTargetAtTime(clamp(spd * 0.038, 0, 0.045), now, 0.02);
+      if (scrubPan) scrubPan.pan.setTargetAtTime(clamp(panX || 0, -0.7, 0.7), now, 0.03);
+      clearTimeout(scrubQuietTimer); scrubQuietTimer = setTimeout(() => { if (scrubGain && ctx) scrubGain.gain.setTargetAtTime(0.0, ctx.currentTime, 0.028); }, 60);
+    },
+    detent(freqHz, hardness, panX) {
+      const nowMs = performance.now(); if (nowMs - lastTickMs < 24) return; lastTickMs = nowMs;
+      const ac = ensure(); if (!ac) return;
+      try { tick(ac, ac.currentTime, clamp(freqHz || 480, 130, 2200), clamp(hardness ?? 0.5, 0, 1), 1.0, panX); } catch (e) {}
+    },
+    // A bond: one tick per pair of ports, a few milliseconds apart. Bigger part, lower pitch.
+    click(ports, size, panX) {
+      const ac = ensure(); if (!ac) return;
+      try { const f = clamp(1700 / Math.pow(Math.max(1, size), 0.22), 520, 1900); for (let i = 0; i < Math.min(ports, 8); i++) tick(ac, ac.currentTime + i * 0.007, f * (1 + 0.035 * ((i * 7) % 5 - 2)), 1.0, 1.6, panX); } catch (e) {}
+    },
+    // A refusal: two dull knocks. Nothing seated.
+    knock(panX) {
+      const ac = ensure(); if (!ac) return;
+      try { tick(ac, ac.currentTime, 168, 0.05, 2.2, panX); tick(ac, ac.currentTime + 0.085, 150, 0.05, 1.6, panX); } catch (e) {}
+    },
+    // A part let down on the floor or the pile.
+    thud(size, panX) {
+      const ac = ensure(); if (!ac) return;
+      try { tick(ac, ac.currentTime, clamp(900 / Math.pow(Math.max(1, size), 0.25), 190, 520), 0.25, 1.8, panX); } catch (e) {}
+    },
+    // A bond let go: a short rising chirp (the old mitosis pop, one voice).
+    pop(panX) {
+      const ac = ensure(); if (!ac) return;
+      try {
+        const t0 = ac.currentTime, osc = ac.createOscillator(), g = ac.createGain(); osc.type = "sine";
+        osc.frequency.setValueAtTime(185, t0); osc.frequency.exponentialRampToValueAtTime(590, t0 + 0.048);
+        g.gain.setValueAtTime(0.032, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.062);
+        osc.connect(g); routeOut(g, panX, true); osc.start(t0); osc.stop(t0 + 0.068);
+      } catch (e) {}
+    },
+    // Parts that lost their support fall back to the pile.
+    rattle(n, panX) {
+      const ac = ensure(); if (!ac) return;
+      try { for (let i = 0; i < Math.min(n * 2, 9); i++) tick(ac, ac.currentTime + 0.12 + i * 0.045 + (i % 3) * 0.011, 300 + ((i * 131) % 260), 0.35, 1.3, panX + (i % 2 ? 0.2 : -0.2)); } catch (e) {}
+    },
+    saccade(toHome, panX) {
+      const ac = ensure(); if (!ac) return;
+      try {
+        const t0 = ac.currentTime, osc = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain(); osc.type = "triangle";
+        osc.frequency.setValueAtTime(toHome ? 370 : 247, t0); osc.frequency.exponentialRampToValueAtTime(toHome ? 247 : 370, t0 + 0.11);
+        lp.type = "lowpass"; lp.frequency.setValueAtTime(920, t0);
+        g.gain.setValueAtTime(0.001, t0); g.gain.linearRampToValueAtTime(0.025, t0 + 0.018); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+        osc.connect(lp); lp.connect(g); routeOut(g, panX, true); osc.start(t0); osc.stop(t0 + 0.17);
+      } catch (e) {}
+    }
+  };
+})();
+
+// =========================================================================
+// 3. RADIAL PROFILE OF THE RIM (FOVEA MORPH, VERBATIM) AND THE LENS BUILT FROM IT
+// =========================================================================
+function computeRadialProfile(px, py, lay, centerPx) {
+  const cx = centerPx ? centerPx.x : lay.W * 0.5, cy = centerPx ? centerPx.y : lay.H * 0.5;
+  const dx = px - cx, dy = py - cy, dist = Math.hypot(dx, dy), pad = 18;
+  let tEdge = 1e6;
+  if (dx > 1e-4) tEdge = Math.min(tEdge, Math.max(20, lay.W - pad - cx) / dx);
+  else if (dx < -1e-4) tEdge = Math.min(tEdge, Math.max(20, cx - pad) / (-dx));
+  if (dy > 1e-4) tEdge = Math.min(tEdge, Math.max(20, lay.H - pad - cy) / dy);
+  else if (dy < -1e-4) tEdge = Math.min(tEdge, Math.max(20, cy - pad) / (-dy));
+  const maxDist = dist > 1e-4 ? dist * tEdge : Math.min(lay.W, lay.H) * 0.5;
+  const rho = clamp(dist / Math.max(40, maxDist), 0, 1.04);
+  const scale = clamp(1.0 / (1.0 + 1.72 * Math.pow(Math.max(0, rho - 0.26), 1.30)), 0.35, 1.0);
+  const phase = rho < RHO_FOVEA ? 3 : (rho < RHO_COMPACT ? 2 : (rho < RHO_ICONIC ? 1 : 0));
+  const tier = ["rim", "outer-ring", "inner-ring", "fovea"][phase];   // was: bezel-seed, rim-ribbon, morph-pad-2d, foveal-3d
+  return { cx, cy, dx, dy, dist, maxDist, rho, scale, phase, tier };
+}
+// Fovea Morph shrank a stashed piece by scale(rho) = 1 / (1 + 1.72 (rho - 0.26)^1.3).
+// Here that law is the local magnification of the view. Integrate 1/scale to get the undistorted radius:
+//   G(rho) = rho + (1.72 / 2.3) (rho - 0.26)^2.3      (lensed radius -> true radius)
+// and invert it by Newton steps for the forward map (true radius -> lensed radius).
+const LENS_K = 1.72 / 2.3;
+const Lens = { on: Q.get("lens") !== "0" };
+const lensG = (rho) => rho + LENS_K * Math.pow(Math.max(0, rho - 0.26), 2.3);
+function lensF(s) {
+  if (s <= 0.26) return s;
+  let rho = Math.min(s, 0.26 + Math.pow((s - 0.26) / LENS_K, 1 / 2.3));
+  for (let i = 0; i < 8; i++) { const e = Math.max(rho - 0.26, 0); rho -= (rho + LENS_K * Math.pow(e, 2.3) - s) / (1 + 1.72 * Math.pow(e, 1.3)); }
+  return rho;
+}
+function lensPx(px, py, lay, inverse) {
+  if (!Lens.on) return { x: px, y: py };
+  const cx = lay.W * 0.5, cy = lay.H * 0.5, dx = px - cx, dy = py - cy, dist = Math.hypot(dx, dy), pad = 18;
+  if (dist < 1e-3) return { x: px, y: py };
+  let tEdge = 1e6;
+  if (dx > 1e-4) tEdge = Math.min(tEdge, Math.max(20, lay.W - pad - cx) / dx); else if (dx < -1e-4) tEdge = Math.min(tEdge, Math.max(20, cx - pad) / (-dx));
+  if (dy > 1e-4) tEdge = Math.min(tEdge, Math.max(20, lay.H - pad - cy) / dy); else if (dy < -1e-4) tEdge = Math.min(tEdge, Math.max(20, cy - pad) / (-dy));
+  const a = dist / Math.max(40, dist * tEdge), b = inverse ? lensG(a) : lensF(a);
+  return { x: cx + dx * (b / a), y: cy + dy * (b / a) };
+}
+const LENS_GLSL = `
+uniform vec2 uView; uniform float uLens;
+float lensF(float s) {
+  if (s <= 0.26) return s;
+  float rho = min(s, 0.26 + pow((s - 0.26) / ${LENS_K.toFixed(6)}, 1.0 / 2.3));
+  for (int i = 0; i < 6; i++) { float e = max(rho - 0.26, 0.0); rho -= (rho + ${LENS_K.toFixed(6)} * pow(e, 2.3) - s) / (1.0 + 1.72 * pow(e, 1.3)); }
+  return rho;
+}
+vec4 foveaLens(vec4 clip) {
+  float w = abs(clip.w);
+  if (uLens < 0.5 || w < 1e-6) return clip;
+  vec2 c = uView * 0.5, d = (clip.xy / w) * c;
+  float dist = length(d), pad = 18.0, tE = 1e6;
+  if (dist < 1e-3) return clip;
+  if (abs(d.x) > 1e-4) tE = min(tE, max(20.0, c.x - pad) / abs(d.x));
+  if (abs(d.y) > 1e-4) tE = min(tE, max(20.0, c.y - pad) / abs(d.y));
+  float s = dist / max(40.0, dist * tE);
+  clip.xy = (d * (lensF(s) / s) / c) * w;
+  return clip;
+}`;
+const lensUniforms = { uView: { value: new THREE.Vector2(1, 1) }, uLens: { value: Lens.on ? 1 : 0 } };
+function withLens(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uView = lensUniforms.uView; sh.uniforms.uLens = lensUniforms.uLens;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + LENS_GLSL)
+      .replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position = foveaLens(gl_Position);");
+  };
+  mat.customProgramCacheKey = () => "fovea-lens";
+  return mat;
+}
+
+// =========================================================================
+// 4. STATE: ONE KERNEL, ONE TURNTABLE. NO MODES.
+// =========================================================================
+const data = await (await fetch("./parts-subset.json")).json();
+let rules = data.rules, rulesFrom = "parts-subset.json (copy)";
+try { const r = await fetch("../../../ldraw-affordance/library/compatibility.json"); if (r.ok) { rules = await r.json(); rulesFrom = "ldraw-affordance/library/compatibility.json"; } } catch (e) {}
+const kernelSource = await (await fetch("./kernel.js")).text();
+const seed = Number.isFinite(parseInt(Q.get("seed"), 10)) ? parseInt(Q.get("seed"), 10) : 1;
+const K = createKernel(data, { seed, rules, source: kernelSource, lineage: "01-fovea-transplant" });
+const LAY = data.material.layout, UP = data.material.up;
+
+const State = {
+  camTarget: [0, 0, 0], camTargetGoal: null, camYaw: 0.62, camPitch: 0.74, camDist: 700, camDistGoal: null,
+  camTargetYaw: null, yawVel: 0, pitchVel: 0, isDragging: false, curtainH: 0, lastEvent: "",
+};
+const stageLayout = () => ({ W: Math.max(280, stage.clientWidth || window.innerWidth), H: Math.max(280, stage.clientHeight || window.innerHeight) });
+const fitDist = (lay) => { const R = LAY.r1 + 60; return Math.max(R * FOCAL / ((lay.W / lay.H) * 1.30), R * 1.42); };
+
+// =========================================================================
+// 9. RENDERER (three.js). PARTS ARE DRAWN FROM THEIR DATA ROW: BODY BOX PLUS ONE CYLINDER PER PROTRUDING PORT.
+// =========================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b111b);
+scene.fog = new THREE.Fog(0x0b111b, 1000, 3000);
+const camera = new THREE.PerspectiveCamera(2 * Math.atan(1 / FOCAL) * RAD2DEG, 1, 8, 9000);
+scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x1c2433, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+sun.position.set(380, 900, 520); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -720, right: 720, top: 720, bottom: -720, near: 100, far: 2400 }); sun.shadow.bias = -0.0006;
+scene.add(sun);
+
+const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000, 160, 160).rotateX(-Math.PI / 2), withLens(new THREE.MeshStandardMaterial({ color: 0x172131, roughness: 0.95 })));
+floorMesh.receiveShadow = true; floorMesh.frustumCulled = false; scene.add(floorMesh);
+
+// 6. THE TURNTABLE: a platter and a cyan ring on the floor under the focus, four cardinal grips on the ring.
+const turntable = new THREE.Group(); scene.add(turntable);
+const platter = new THREE.Mesh(new THREE.RingGeometry(0, LAY.stage, 96, 12).rotateX(-Math.PI / 2), withLens(new THREE.MeshStandardMaterial({ color: 0x1f2c40, roughness: 0.9 })));
+platter.position.y = 0.25; platter.receiveShadow = true; platter.frustumCulled = false; turntable.add(platter);
+const ring = new THREE.Mesh(new THREE.RingGeometry(LAY.stage - 1.6, LAY.stage + 2.2, 144, 1).rotateX(-Math.PI / 2), withLens(new THREE.MeshBasicMaterial({ color: 0x68b5ff })));
+ring.position.y = 0.5; ring.frustumCulled = false; turntable.add(ring);
+const cardinals = [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((yaw) => {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(6.5, 24).rotateX(-Math.PI / 2), withLens(new THREE.MeshBasicMaterial({ color: 0x0e1726 })));
+  m.position.set(Math.sin(yaw) * LAY.stage, 0.8, Math.cos(yaw) * LAY.stage); m.userData.yaw = yaw; m.frustumCulled = false; turntable.add(m);
+  const rim = new THREE.Mesh(new THREE.RingGeometry(5.2, 7.4, 24, 1).rotateX(-Math.PI / 2), withLens(new THREE.MeshBasicMaterial({ color: 0x68b5ff })));
+  rim.position.copy(m.position); rim.position.y = 0.9; rim.frustumCulled = false; turntable.add(rim);
+  return m;
+});
+
+// LDraw frame: Y down. A half turn about X puts it in the Y-up frame of the renderer.
+const ldr = new THREE.Group(); ldr.rotation.x = Math.PI; scene.add(ldr);
+const L2W = (l) => new THREE.Vector3(l[0], -l[1], -l[2]);
+const W2L = (v) => [v.x, -v.y, -v.z];
+const quatOf = (r) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1));
+const mid = (b) => [(b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2, (b.lo[2] + b.hi[2]) / 2];
+const ext = (b) => [b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]];
+
+const geoCache = new Map();
+function rowGeometry(key) {
+  if (geoCache.has(key)) return geoCache.get(key);
+  const T = K.rowForm(key), pos = [], nor = [];
+  const push = (g) => { const n = g.index ? g.toNonIndexed() : g; for (const v of n.attributes.position.array) pos.push(v); for (const v of n.attributes.normal.array) nor.push(v); };
+  const c = mid(T.body), e = ext(T.body);
+  const box = new THREE.BoxGeometry(e[0], e[1], e[2]).translate(c[0], c[1], c[2]);
+  push(box);
+  for (const n of T.nubs) {
+    const q = T.ports[n.port], cc = mid(n);
+    const g = new THREE.CylinderGeometry(q.radius, q.radius, q.protrude, 20);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(q.n[0], q.n[1], q.n[2])));
+    g.translate(cc[0], cc[1], cc[2]); push(g);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  geo.computeBoundingSphere();
+  const out = { geo, edges: new THREE.EdgesGeometry(box), size: e[0] * e[1] * e[2], centre: c };
+  geoCache.set(key, out);
+  return out;
+}
+
+const vis = new Map();      // part id -> { mesh, pos, quat, tpos, tquat, where, shake }
+for (const p of K.getState().parts) {
+  const G = rowGeometry(p.part), col = data.colours[p.color] || { value: "#888888", edge: "#333333" };
+  const mesh = new THREE.Mesh(G.geo, withLens(new THREE.MeshStandardMaterial({ color: col.value, roughness: 0.38, metalness: 0.0 })));
+  mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData.id = p.id;
+  const lines = new THREE.LineSegments(G.edges, withLens(new THREE.LineBasicMaterial({ color: col.edge, transparent: true, opacity: 0.55 })));
+  lines.frustumCulled = false; lines.raycast = () => {}; mesh.add(lines);
+  ldr.add(mesh);
+  vis.set(p.id, { id: p.id, part: p.part, mesh, size: G.size, pos: new THREE.Vector3(...p.t), quat: quatOf(p.r), tpos: new THREE.Vector3(...p.t), tquat: quatOf(p.r), where: p.where, shake: 0, carried: false });
+}
+const seatBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), withLens(new THREE.LineBasicMaterial({ color: 0x68b5ff, depthTest: false, transparent: true })));
+seatBox.visible = false; seatBox.frustumCulled = false; seatBox.renderOrder = 5; ldr.add(seatBox);
+const sparkGeo = new THREE.BufferGeometry(); sparkGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(64 * 3), 3)); sparkGeo.setDrawRange(0, 0);
+const sparks = new THREE.Points(sparkGeo, withLens(new THREE.PointsMaterial({ color: 0x9fd6ff, size: 9, sizeAttenuation: false, transparent: true, depthTest: false })));
+sparks.frustumCulled = false; sparks.renderOrder = 6; ldr.add(sparks);
+let sparkLife = 0;
+
+function getCameraBasis() {       // Fovea Morph: the camera orbits the focus
+  const cp = Math.cos(State.camPitch), sp = Math.sin(State.camPitch), cy = Math.cos(State.camYaw), sy = Math.sin(State.camYaw);
+  return [State.camTarget[0] + State.camDist * cp * sy, State.camTarget[1] + State.camDist * sp, State.camTarget[2] + State.camDist * cp * cy];
+}
+function placeCamera() {
+  const lay = stageLayout(), p = getCameraBasis();
+  camera.position.set(p[0], p[1], p[2]); camera.lookAt(State.camTarget[0], State.camTarget[1], State.camTarget[2]);
+  camera.aspect = lay.W / lay.H; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  turntable.position.set(State.camTarget[0], 0, State.camTarget[2]);
+  lensUniforms.uView.value.set(lay.W, lay.H);
+  return lay;
+}
+function worldToScreen(v, lay) {          // renderer-frame point -> lensed CSS pixel
+  const p = v.clone().project(camera);
+  const q = lensPx((p.x * 0.5 + 0.5) * lay.W, (0.5 - p.y * 0.5) * lay.H, lay, false);
+  return { x: q.x, y: q.y, behind: p.z > 1 };
+}
+const raycaster = new THREE.Raycaster();
+function screenRay(px, py, lay, cam) {     // lensed CSS pixel -> ray: undo the lens, then unproject
+  const q = lensPx(px, py, lay, true);
+  raycaster.setFromCamera(new THREE.Vector2((q.x / lay.W) * 2 - 1, 1 - (q.y / lay.H) * 2), cam || camera);
+  return raycaster.ray;
+}
+function floorPoint(ray) { if (ray.direction.y > -1e-5) return null; const t = -ray.origin.y / ray.direction.y; return ray.origin.clone().addScaledVector(ray.direction, t); }
+function hitPart(px, py, lay, skipId) {
+  screenRay(px, py, lay);
+  const meshes = []; for (const v of vis.values()) if (v.id !== skipId && !v.carried) meshes.push(v.mesh);
+  const hits = raycaster.intersectObjects(meshes, false);
+  return hits.length ? { id: hits[0].object.userData.id, point: hits[0].point } : null;
+}
+
+// =========================================================================
+// 7. THE RIM CONTINUUM IS THE PILE
+// =========================================================================
+// Fovea Morph kept a stashed piece as a 2D applet card with a shrunken copy of the piece in it.
+// Here nothing is stashed. A part in the pile lies on the floor around the turntable. The lens draws
+// it small because it is far from the fovea. computeRadialProfile still names where each part is seen.
+function rimOf(id, lay) {
+  const v = vis.get(id), s = worldToScreen(v.mesh.getWorldPosition(new THREE.Vector3()), lay), prof = computeRadialProfile(s.x, s.y, lay);
+  return { x: s.x, y: s.y, rho: prof.rho, tier: prof.tier, lensScale: Lens.on ? prof.scale : 1 };
+}
+function syncVis() {
+  const st = K.getState(), hand = st.parts.filter((p) => p.where === "hand");
+  for (const p of st.parts) {
+    const v = vis.get(p.id);
+    v.where = p.where;
+    if (p.where !== "hand") { v.carried = false; v.tpos.set(p.t[0], p.t[1], p.t[2]); v.tquat.copy(quatOf(p.r)); }
+    else if (!v.carried) {            // held by a program hand: carried to the fovea, above the focus
+      const k = hand.indexOf(p), f = W2L(new THREE.Vector3(State.camTarget[0], 0, State.camTarget[2]));
+      v.tpos.set(f[0] + UP[0] * 150 + (k - (hand.length - 1) / 2) * 90, f[1] + UP[1] * 150, f[2] + UP[2] * 150); v.tquat.copy(quatOf(p.r));
+    }
+    v.mesh.material.emissive.setHex(p.where === "hand" ? 0x16324e : 0x000000);
+  }
+  return st;
+}
+
+// =========================================================================
+// 5. LIVE TEXT CURTAIN (LDRAW LINES) & HUMAN+AGENT SUBSTRATE
+// =========================================================================
+// Fovea Morph's curtain compiled a DSL straight into the scene. Text cannot write this world:
+// an edited pose is compiled to pick/pull and press, and the kernel may refuse it. A line added or
+// removed is a part created or destroyed, which P8 refuses.
+function syncCurtain() { if (document.activeElement !== ldrEl) ldrEl.value = K.exportLDraw(); gripEl.textContent = "LDRAW · rev " + K.getState().rev; }
+function compileCurtain() {
+  const want = K.importLDraw(ldrEl.value), have = K.getState();
+  if (want.errors.length || want.parts.length !== have.parts.length) { applyOp({ op: want.parts.length > have.parts.length ? "spawn" : "delete", id: null }); return syncCurtain(); }
+  for (const w of want.parts) {
+    const h = have.parts.find((p) => p.id === w.id);
+    if (!h || h.part !== w.part || h.color !== w.color) { applyOp({ op: "spawn", id: w.id }); break; }
+    const moved = Math.hypot(w.t[0] - h.t[0], w.t[1] - h.t[1], w.t[2] - h.t[2]) > 1e-4 || w.r.some((x, i) => Math.abs(x - h.r[i]) > 1e-4);
+    if (!moved || h.where === "hand") continue;
+    const dry = K.probe({ op: h.where === "build" ? "pull" : "pick", id: h.id });
+    if (!applyOp({ op: h.where === "build" ? "pull" : "pick", id: h.id }).ok) break;
+    if (!applyOp({ op: "press", id: h.id, t: w.t, r: w.r }).ok) { if (!applyOp({ op: "press", id: h.id, t: h.t, r: h.r }).ok) applyOp({ op: "drop", id: h.id }); break; }
+    if (dry.fell && dry.fell.length) break;          // the world changed under the text; stop and show it
+  }
+  syncCurtain();
+}
+ldrEl.addEventListener("change", compileCurtain);
+function setCurtain(h) { State.curtainH = clamp(h, 0, stageLayout().H * 0.8); curtainEl.style.height = State.curtainH + "px"; gripEl.style.top = State.curtainH + "px"; if (State.curtainH > 4) syncCurtain(); }
+{
+  let g = null;
+  gripEl.addEventListener("pointerdown", (e) => { g = { y0: e.clientY, h0: State.curtainH, moved: false }; gripEl.setPointerCapture(e.pointerId); e.preventDefault(); });
+  gripEl.addEventListener("pointermove", (e) => { if (!g) return; if (Math.abs(e.clientY - g.y0) > 5) g.moved = true; if (g.moved) setCurtain(g.h0 + e.clientY - g.y0); });
+  const end = () => { if (!g) return; if (!g.moved) setCurtain(State.curtainH > 30 ? 0 : stageLayout().H * 0.42); else if (State.curtainH < 30) setCurtain(0); if (State.curtainH === 0) ldrEl.blur(); g = null; };
+  gripEl.addEventListener("pointerup", end); gripEl.addEventListener("pointercancel", end);
+}
+function syncSubstrate() {
+  const lay = stageLayout(), st = K.getState();
+  document.getElementById("legomorph-substrate").textContent = JSON.stringify({
+    protocol: "legomorph-fovea-transplant/v1", lineage: st.lineage, rev: st.rev, seed: st.seed, floor: st.floor, rules: rulesFrom,
+    audio: Acoustic.getDiagnostics(), lens: { on: Lens.on, law: "scale(rho) = 1/(1 + 1.72 (rho - 0.26)^1.3), applied to the view, never to a part" },
+    turntable: { focus: W2L(new THREE.Vector3(...State.camTarget)).map((v) => Number(v.toFixed(1))), yawDeg: Number(((State.camYaw * RAD2DEG) % 360).toFixed(1)), pitchDeg: Number((State.camPitch * RAD2DEG).toFixed(1)), dist: Number(State.camDist.toFixed(0)) },
+    lastEvent: State.lastEvent, bonds: st.bonds.length,
+    parts: st.parts.map((p) => { const r = rimOf(p.id, lay); return { id: p.id, part: p.part, where: p.where, t: p.t, rho: Number(r.rho.toFixed(3)), zone: r.tier, lensScale: Number(r.lensScale.toFixed(3)) }; })
+  });
+}
+
+function badge(text, no) { State.lastEvent = text; badgeEl.textContent = text; badgeEl.className = no ? "no" : ""; }
+let tagUntil = 0, tagAnchor = null;
+function tag(text, no, anchorId, ms) { tagEl.textContent = text; tagEl.className = no ? "no" : ""; tagAnchor = anchorId; tagUntil = performance.now() + (ms || 2200); tagEl.style.opacity = text ? 1 : 0; invalidate(); }
+function burst(points) {
+  const a = sparkGeo.attributes.position; let n = 0;
+  for (const p of points.slice(0, 64)) { a.setXYZ(n++, p[0], p[1], p[2]); }
+  a.needsUpdate = true; sparkGeo.setDrawRange(0, n); sparkLife = 1; sparks.visible = true;
+}
+const panOf = (id) => { const v = vis.get(id); if (!v) return 0; const lay = stageLayout(); return clamp((rimOf(id, lay).x / lay.W) * 2 - 1, -0.9, 0.9); };
+
+// Every operation, from a finger or from a program, goes through here. Sound, light and motion report what the kernel answered.
+function applyOp(op) {
+  const res = K.apply(op), id = op && op.id, v = vis.get(id), pan = v ? panOf(id) : 0;
+  syncVis();
+  if (!res.ok) {
+    badge("REFUSED · " + res.reason, true);
+    if (v) { tag(res.reason, true, id, 2600); v.shake = 1; }
+    Acoustic.knock(pan);
+  } else if (op.op === "pick" || op.op === "pull") {
+    const fell = res.fell.length ? " · " + res.fell.join(" ") + " lost support and fell to the pile (P6)" : "";
+    badge((op.op === "pull" ? "pull " + id + " · " + res.broke + " ports let go (P7)" : "pick " + id) + fell);
+    if (op.op === "pull" || res.broke) Acoustic.pop(pan); else Acoustic.scrub(30, pan);
+    if (res.fell.length) Acoustic.rattle(res.fell.length, pan);
+  } else if (op.op === "turn") { badge("turn " + id); Acoustic.detent(620, 0.7, pan); }
+  else if (op.op === "press") {
+    if (res.bonds.length) {
+      const onto = [...new Set(res.bonds.map((b) => (b.a === id ? b.b : b.a)))];
+      badge("CLICK · " + id + " on " + onto.join(" + ") + " · " + res.bonds.length + " port" + (res.bonds.length > 1 ? "s" : "") + " coincide (P4)");
+      burst(res.bonds.map((b) => b.at)); Acoustic.click(res.bonds.length, v.size, pan);
+    } else { badge(id + " rests on the floor (P6) · no bond"); Acoustic.thud(v.size, pan); }
+  } else if (op.op === "drop") { badge(id + " back to the pile"); Acoustic.thud(v.size, pan); }
+  syncCurtain(); syncSubstrate(); invalidate();
+  return res;
+}
+
+// =========================================================================
+// 8. FOVEAL TURNTABLE, MODELESS KINEMATICS & GESTURES (POINTER EVENTS: TOUCH, PEN, MOUSE)
+// =========================================================================
+// Drag a part: pick and carry. Let go over ports: press. Let go at the rim: drop. Hold, then drag a bonded part: pull.
+// Second finger tap (or R, or the wheel) while carrying: turn a quarter about the vertical. Second finger slide (or T): tumble.
+// Drag the cyan ring: spin the turntable. Drag anything else: orbit. Double tap a part: the fovea goes to it. Pinch or wheel: distance.
+const pointers = new Map();
+let G = null, lastTap = { t: 0, id: null };
+const YAW90 = [0, 0, 1, 0, 1, 0, -1, 0, 0];
+const mmul = (a, b) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return o; };
+const partOf = (id) => K.getState().parts.find((p) => p.id === id);
+
+function saccadeFocusTo(target, isHome) {
+  State.camTargetGoal = [clamp(target[0], -900, 900), clamp(target[1], 0, 300), clamp(target[2], -900, 900)];
+  Acoustic.saccade(isHome, 0); badge(isHome ? "fovea · home" : "fovea · on the part"); invalidate();
+}
+function turnHeld(id, how) {
+  const p = partOf(id); if (!p || p.where !== "hand") return;
+  let rot = YAW90;
+  if (how === "tumble") {             // a quarter turn about the horizontal lattice axis nearest to screen-right
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), l = W2L(right);
+    rot = Math.abs(l[0]) >= Math.abs(l[2]) ? [1, 0, 0, 0, 0, -1, 0, 1, 0] : [0, -1, 0, 1, 0, 0, 0, 0, 1];
+  }
+  applyOp({ op: "turn", id, r: mmul(rot, nearestOrientation(p.r)) });
+  if (G && G.kind === "carry") updateCarry(G.x, G.y);
+}
+
+// While a part is carried, the kernel is asked which poses bring its ports onto ports under the pointer.
+function updateCarry(px, py) {
+  const lay = stageLayout(), id = G.part, v = vis.get(id), p = partOf(id), held = nearestOrientation(p.r);
+  G.x = px; G.y = py;
+  const ray = screenRay(px, py, lay).clone(), surf = hitPart(px, py, lay, id), fl = floorPoint(ray);
+  const hitW = surf ? surf.point : fl, prof = computeRadialProfile(px, py, lay);
+  G.seat = null; G.refused = null; G.rim = prof.rho >= RHO_STASH_OUT;
+  if (hitW) {
+    const hitL = W2L(hitW), centre = new THREE.Vector3();
+    const score = (c) => { const F = K.formAt(p.part, c.t, c.r); centre.copy(L2W(mid(F.body))); let tr = 0; for (let i = 0; i < 9; i++) tr += c.r[i] * held[i]; return (3 - tr) * 1000 + ray.distanceToPoint(centre); };
+    const cands = K.snapPoses(id, hitL, 38).map((c) => ({ ...c, score: score(c) })).sort((a, b) => a.score - b.score);
+    G.seat = cands.find((c) => c.ok) || null;
+    G.refused = cands.find((c) => !c.ok) || null;
+    if (!G.seat && !surf) {           // nothing to clutch here: the floor may still hold it (P6)
+      const g = LAY.grid, t = K.restOnFloor(p.part, Math.round(hitL[0] / g) * g, Math.round(hitL[2] / g) * g, held), res = K.probe({ op: "press", id, t, r: held });
+      if (res.ok) G.seat = { t, r: held, ok: true, bonds: res.bonds.length, floor: true }; else G.refused = { t, r: held, reason: res.reason, refusedBy: res.refusedBy };
+    }
+  }
+  const show = G.rim ? null : (G.seat || G.refused);
+  v.carried = true;
+  if (show) {
+    const F = K.formAt(p.part, show.t, show.r), c = mid(F.body), e = ext(F.body);
+    seatBox.visible = true; seatBox.position.set(c[0], c[1], c[2]); seatBox.scale.set(e[0] + 0.6, e[1] + 0.6, e[2] + 0.6);
+    seatBox.material.color.setHex(show.ok ? 0x68b5ff : 0xff7a6b);
+    const lift = show.ok ? 20 : 34;
+    v.tpos.set(show.t[0] + UP[0] * lift, show.t[1] + UP[1] * lift, show.t[2] + UP[2] * lift); v.tquat.copy(quatOf(show.r));
+  } else {
+    seatBox.visible = false;
+    const at = hitW ? W2L(hitW) : W2L(ray.origin.clone().addScaledVector(ray.direction, State.camDist));
+    v.tpos.set(at[0] + UP[0] * 60, at[1] + UP[1] * 60, at[2] + UP[2] * 60); v.tquat.copy(quatOf(held));
+  }
+  if (G.rim) tag("let go: back to the pile", false, id, 1e9);
+  else if (G.seat) tag(G.seat.floor && !G.seat.bonds ? "rests on the floor (P6)" : "press · " + G.seat.bonds + " port" + (G.seat.bonds > 1 ? "s" : "") + " coincide", false, id, 1e9);
+  else if (G.refused) tag(G.refused.reason, true, id, 1e9);
+  else tag("", false, id, 1);
+  invalidate();
+}
+function releaseCarry() {
+  const id = G.part, v = vis.get(id);
+  v.carried = false; seatBox.visible = false; tag("", false, id, 1);
+  if (G.rim) applyOp({ op: "drop", id });
+  else if (G.seat) applyOp({ op: "press", id, t: G.seat.t, r: G.seat.r });
+  else {
+    if (G.refused) applyOp({ op: "press", id, t: G.refused.t, r: G.refused.r });       // the kernel says no and says why
+    const why = K.refusals().slice(-1)[0];
+    K.apply({ op: "drop", id }); syncVis(); syncCurtain(); syncSubstrate();              // unheld weight returns to the pile (P6)
+    if (why && G.refused) { badge("REFUSED · " + why.reason + " · " + id + " fell back to the pile (P6)", true); tag(why.reason, true, id, 2800); }
+    else badge(id + " back to the pile");
+  }
+}
+
+const local = (e) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+stage.addEventListener("pointerdown", (e) => {
+  Acoustic.arm();
+  const m = local(e), lay = stageLayout();
+  pointers.set(e.pointerId, m);
+  try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  if (G && G.kind === "carry") { if (e.pointerId !== G.pid) G.aux = { pid: e.pointerId, y0: m.y, done: false }; return; }
+  if (G && pointers.size === 2) {     // two fingers: distance and a gentle twist of the turntable
+    if (G.hold) clearTimeout(G.hold);
+    const [a, b] = [...pointers.values()];
+    G = { kind: "pinch", d0: Math.hypot(a.x - b.x, a.y - b.y), dist0: State.camDist, a0: Math.atan2(b.y - a.y, b.x - a.x), yaw0: State.camYaw };
+    return;
+  }
+  if (G) return;
+  State.yawVel = 0; State.pitchVel = 0; State.camTargetYaw = null;
+  const hit = hitPart(m.x, m.y, lay);
+  if (hit) {
+    G = { kind: "pend", pid: e.pointerId, part: hit.id, x0: m.x, y0: m.y, held: false };
+    G.hold = setTimeout(() => { if (G && G.kind === "pend" && partOf(G.part).where === "build") { G.held = true; tag("pull: its bonds will let go (P7)", false, G.part, 1e9); Acoustic.detent(300, 0.3, 0); } }, 420);
+    return;
+  }
+  const fp = floorPoint(screenRay(m.x, m.y, lay));
+  if (fp) {
+    const dx = fp.x - State.camTarget[0], dz = fp.z - State.camTarget[2], rad = Math.hypot(dx, dz);
+    const card = cardinals.find((c) => Math.hypot(dx - c.position.x, dz - c.position.z) < 16);
+    if (card || Math.abs(rad - LAY.stage) < 16) {
+      const cam = camera.clone();
+      G = { kind: "spin", pid: e.pointerId, cam, a0: Math.atan2(dx, dz), yaw0: State.camYaw, x0: m.x, y0: m.y, moved: false, card };
+      stage.style.cursor = "grabbing"; return;
+    }
+  }
+  G = { kind: "orbit", pid: e.pointerId, x0: m.x, y0: m.y, lx: m.x, ly: m.y, moved: false };
+  stage.style.cursor = "grabbing";
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!pointers.has(e.pointerId) || !G) return;
+  const m = local(e), lay = stageLayout();
+  pointers.set(e.pointerId, m);
+  if (G.kind === "pend" && e.pointerId === G.pid && Math.hypot(m.x - G.x0, m.y - G.y0) > 6) {
+    clearTimeout(G.hold);
+    const id = G.part, verb = G.held ? "pull" : "pick";
+    tag("", false, id, 1);
+    if (applyOp({ op: verb, id }).ok) { G = { kind: "carry", pid: e.pointerId, part: id, x: m.x, y: m.y }; updateCarry(m.x, m.y); }
+    else G = { kind: "dead", pid: e.pointerId };
+  } else if (G.kind === "carry") {
+    if (e.pointerId === G.pid) { Acoustic.scrub(Math.hypot(m.x - G.x, m.y - G.y) * 2.2, (m.x / lay.W) * 2 - 1); updateCarry(m.x, m.y); }
+    else if (G.aux && e.pointerId === G.aux.pid && !G.aux.done && Math.abs(m.y - G.aux.y0) > 34) { G.aux.done = true; turnHeld(G.part, "tumble"); }
+  } else if (G.kind === "orbit" && e.pointerId === G.pid) {
+    if (Math.hypot(m.x - G.x0, m.y - G.y0) > 5) G.moved = true;
+    const dYaw = -(m.x - G.lx) * 0.0062, dPitch = (m.y - G.ly) * 0.0062;
+    State.camYaw += dYaw; State.camPitch = clamp(State.camPitch + dPitch, 0.14, 1.45);
+    State.yawVel = lerp(State.yawVel, dYaw, 0.45); State.pitchVel = lerp(State.pitchVel, dPitch, 0.45);
+    G.lx = m.x; G.ly = m.y; State.isDragging = true; invalidate();
+  } else if (G.kind === "spin" && e.pointerId === G.pid) {
+    if (Math.hypot(m.x - G.x0, m.y - G.y0) > 5) G.moved = true;
+    const fp = floorPoint(screenRay(m.x, m.y, lay, G.cam));
+    if (fp && G.moved) {            // the finger stays glued to the floor angle it grabbed (frozen camera)
+      const a = Math.atan2(fp.x - State.camTarget[0], fp.z - State.camTarget[2]), next = G.yaw0 - wrapAngleRad(a - G.a0), dYaw = wrapAngleRad(next - State.camYaw);
+      State.yawVel = lerp(State.yawVel, dYaw, 0.55); State.camYaw = next; State.isDragging = true;
+      Acoustic.wheelBearing(dYaw, 0); invalidate();
+    }
+  } else if (G.kind === "pinch" && pointers.size >= 2) {
+    const [a, b] = [...pointers.values()];
+    State.camDist = clamp(G.dist0 * G.d0 / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 160, 3200);
+    State.camYaw = G.yaw0 - wrapAngleRad(Math.atan2(b.y - a.y, b.x - a.x) - G.a0) * 0.85; invalidate();
+  }
+});
+function pointerEnd(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (!G) return;
+  const now = performance.now();
+  if (G.kind === "carry") {
+    if (G.aux && e.pointerId === G.aux.pid) { if (!G.aux.done) turnHeld(G.part, "yaw"); G.aux = null; return; }
+    if (e.pointerId !== G.pid) return;
+    releaseCarry(); G = null;
+  } else if (G.kind === "pend") {
+    clearTimeout(G.hold); tag("", false, G.part, 1);
+    if (now - lastTap.t < 340 && lastTap.id === G.part) { const w = vis.get(G.part).mesh.getWorldPosition(new THREE.Vector3()); saccadeFocusTo([w.x, 0, w.z], false); lastTap = { t: 0, id: null }; }
+    else { lastTap = { t: now, id: G.part }; Acoustic.detent(900, 0.9, panOf(G.part)); }
+    G = null;
+  } else if (G.kind === "pinch") { if (pointers.size < 2) G = pointers.size ? { kind: "dead" } : null; }
+  else {
+    if (G.kind === "spin" && !G.moved && G.card) { State.camTargetYaw = G.card.userData.yaw; Acoustic.detent(520, 0.6, 0); }
+    if (G.kind === "orbit" && !G.moved) { if (now - lastTap.t < 340 && lastTap.id === "sky") { saccadeFocusTo([0, 0, 0], true); lastTap = { t: 0, id: null }; } else lastTap = { t: now, id: "sky" }; }
+    if (!pointers.size) G = null;
+  }
+  if (!G) { State.isDragging = false; stage.style.cursor = "grab"; }
+  syncSubstrate(); invalidate();
+}
+stage.addEventListener("pointerup", pointerEnd);
+stage.addEventListener("pointercancel", pointerEnd);
+stage.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  if (G && G.kind === "carry") { if (!G.wheelAt || performance.now() - G.wheelAt > 220) { G.wheelAt = performance.now(); turnHeld(G.part, "yaw"); } return; }
+  State.camDist = clamp(State.camDist * Math.exp(e.deltaY * 0.0012), 160, 3200); invalidate();
+}, { passive: false });
+stage.addEventListener("contextmenu", (e) => e.preventDefault());
+window.addEventListener("keydown", (e) => {
+  if (document.activeElement === ldrEl) return;
+  if (!G || G.kind !== "carry") return;
+  if (e.key === "r" || e.key === "R") turnHeld(G.part, "yaw");
+  if (e.key === "t" || e.key === "T") turnHeld(G.part, "tumble");
+});
+window.addEventListener("resize", () => { renderer.setSize(stageLayout().W, stageLayout().H, false); invalidate(); });
+
+// ---- inertia springs and the frame loop (Fovea Morph: draw only while something moves)
+let raf = 0, dirty = true;
+const waiters = [];
+function invalidate() { dirty = true; if (!raf) raf = requestAnimationFrame(loop); }
+function stepSprings() {
+  let active = false;
+  if (State.camTargetGoal) {
+    const d = [0, 1, 2].map((i) => State.camTargetGoal[i] - State.camTarget[i]);
+    if (Math.hypot(d[0], d[1], d[2]) > 0.4) { for (let i = 0; i < 3; i++) State.camTarget[i] += d[i] * 0.2; } else { State.camTarget = State.camTargetGoal.slice(); State.camTargetGoal = null; syncSubstrate(); }
+    active = true;
+  }
+  if (State.camDistGoal !== null) { const dd = State.camDistGoal - State.camDist; if (Math.abs(dd) > 1) State.camDist += dd * 0.18; else { State.camDist = State.camDistGoal; State.camDistGoal = null; } active = true; }
+  if (State.camTargetYaw !== null) {
+    const dyaw = wrapAngleRad(State.camTargetYaw - State.camYaw);
+    if (Math.abs(dyaw) > 0.004) State.camYaw += dyaw * 0.2; else { State.camYaw = State.camTargetYaw; State.camTargetYaw = null; syncSubstrate(); }
+    active = true;
+  }
+  if (!State.isDragging && State.camTargetYaw === null && (Math.abs(State.yawVel) > 0.0004 || Math.abs(State.pitchVel) > 0.0004)) {
+    State.camYaw += State.yawVel; State.camPitch = clamp(State.camPitch + State.pitchVel, 0.14, 1.45);    // flywheel coasting
+    State.yawVel *= 0.89; State.pitchVel *= 0.84;
+    if (Math.abs(State.yawVel) <= 0.0004) State.yawVel = 0;
+    if (Math.abs(State.pitchVel) <= 0.0004) State.pitchVel = 0;
+    Acoustic.wheelBearing(State.yawVel * 0.6, 0); active = true;
+  }
+  for (const v of vis.values()) {
+    const dp = v.pos.distanceTo(v.tpos), dq = 1 - Math.abs(v.quat.dot(v.tquat));
+    if (dp > 0.05 || dq > 1e-5) { v.pos.lerp(v.tpos, 0.26); v.quat.slerp(v.tquat, 0.26); active = true; } else { v.pos.copy(v.tpos); v.quat.copy(v.tquat); }
+    v.mesh.position.copy(v.pos); v.mesh.quaternion.copy(v.quat);
+    if (v.shake > 0.02) { v.mesh.position.x += Math.sin(v.shake * 40) * 3.2 * v.shake; v.shake *= 0.86; active = true; } else v.shake = 0;
+  }
+  if (sparkLife > 0) { sparkLife -= 0.035; sparks.material.opacity = clamp(sparkLife, 0, 1); sparks.material.size = 6 + 10 * (1 - sparkLife); if (sparkLife <= 0) sparks.visible = false; active = true; }
+  return active;
+}
+function loop() {
+  raf = 0; dirty = false;
+  const active = stepSprings(), lay = placeCamera();
+  ldr.updateMatrixWorld(true);
+  if (tagEl.style.opacity !== "0") {
+    if (performance.now() > tagUntil) tagEl.style.opacity = 0;
+    else if (tagAnchor && vis.has(tagAnchor)) { const s = rimOf(tagAnchor, lay); tagEl.style.transform = "translate(" + Math.round(clamp(s.x + 18, 6, lay.W - 190)) + "px," + Math.round(clamp(s.y - 44, 6, lay.H - 30)) + "px)"; }
+  }
+  renderer.render(scene, camera);
+  if (active || dirty || (tagEl.style.opacity !== "0" && tagUntil < 1e12)) raf = requestAnimationFrame(loop);
+  else waiters.splice(0).forEach((f) => f());
+}
+
+// =========================================================================
+// 10. DETERMINISTIC AGENT + HUMAN INTERFACE (window.LegoMorph)
+// =========================================================================
+// window.FoveaSDF had 30 verbs for clay. This has five for the material, and the clay verbs are refused by property.
+Object.assign(window.LegoMorph, {
+  getState: () => K.getState(),
+  apply: (op) => applyOp(op),
+  log: () => K.log(),
+  invariants: () => K.invariants(),
+  exportLDraw: () => K.exportLDraw(),
+  // extras, all read-only except view()
+  probe: (op) => K.probe(op),                       // what apply(op) would answer, without a commit
+  importLDraw: (text) => K.importLDraw(text),       // pure: parts and the bonds their poses imply
+  portsOf: (id) => K.portsOf(id),                   // ports of a part instance, local and world
+  snapPoses: (id, point, radius) => K.snapPoses(id, point, radius),
+  refusals: () => K.refusals(),
+  verifyReplay: () => K.verifyReplay(),
+  audit: () => data.audit,
+  screenOf: (id) => { placeCamera(); ldr.updateMatrixWorld(true); return vis.has(id) ? rimOf(id, stageLayout()) : null; },
+  screenOfPoint: (l) => { const lay = placeCamera(); return worldToScreen(L2W(l), lay); },
+  substrate: () => { syncSubstrate(); return JSON.parse(document.getElementById("legomorph-substrate").textContent); },
+  view: (o) => { o = o || {}; if (typeof o.yawDeg === "number") State.camYaw = o.yawDeg * DEG2RAD; if (typeof o.pitchDeg === "number") State.camPitch = clamp(o.pitchDeg * DEG2RAD, 0.14, 1.45); if (typeof o.dist === "number") State.camDist = clamp(o.dist, 160, 3200); if (Array.isArray(o.focus)) { const w = L2W(o.focus); State.camTarget = [w.x, w.y, w.z]; } State.yawVel = 0; State.pitchVel = 0; syncVis(); invalidate(); return { yawDeg: State.camYaw * RAD2DEG, pitchDeg: State.camPitch * RAD2DEG, dist: State.camDist }; },
+  curtain: (open) => { setCurtain(open ? stageLayout().H * 0.42 : 0); return State.curtainH; },
+  settled: () => new Promise((r) => { waiters.push(r); invalidate(); }),
+});
+
+{
+  const lay = stageLayout();
+  renderer.setSize(lay.W, lay.H, false);
+  State.camDist = fitDist(lay);
+  syncVis(); placeCamera(); ldr.updateMatrixWorld(true);
+  const st = K.getState();
+  badge(st.parts.length + " parts lie around the turntable · " + st.bonds.length + " bonds · rev " + st.rev);
+  syncCurtain(); syncSubstrate(); invalidate();
+  window.LegoMorph._ok(window.LegoMorph);
+}
+</script>
+</body>
+</html>

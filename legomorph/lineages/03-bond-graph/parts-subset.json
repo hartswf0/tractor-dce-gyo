@@ -1,0 +1,1093 @@
+{
+ "generated": "2026-12-12",
+ "note": "Subset of nabugo-parts.json and nabugo-ports.json for lineage 03-bond-graph. ports rows are [type,x,y,z,axis] exactly as in the registry. The rule table is a verbatim copy of ldraw-affordance/library/compatibility.json. portTypes, derive and floor are the only modelling choices and they are data, not code.",
+ "units": "LDU",
+ "axes": [
+  [
+   1,
+   0,
+   0
+  ],
+  [
+   -1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   0
+  ],
+  [
+   0,
+   -1,
+   0
+  ],
+  [
+   0,
+   0,
+   1
+  ],
+  [
+   0,
+   0,
+   -1
+  ]
+ ],
+ "rules": {
+  "version": "0.4.0",
+  "principle": "Attention leaks at seams. Standard, exact, repeated interfaces should approach zero situated attention; uncertain interfaces should stay expensive until calibrated.",
+  "rules": [
+   {
+    "a": {
+     "type": "stud",
+     "gender": "male"
+    },
+    "b": {
+     "type": "stud",
+     "gender": "female"
+    },
+    "baseTax": 0.02,
+    "joint": "clutch",
+    "normalRelation": "opposed",
+    "motion": "seat",
+    "approach": 10
+   },
+   {
+    "a": {
+     "type": "pin",
+     "gender": "male"
+    },
+    "b": {
+     "type": "pin",
+     "gender": "female"
+    },
+    "baseTax": 0.03,
+    "joint": "technic-pin",
+    "normalRelation": "insert",
+    "motion": "insert",
+    "approach": 28
+   },
+   {
+    "a": {
+     "type": "axle",
+     "gender": "male"
+    },
+    "b": {
+     "type": "axle",
+     "gender": "female"
+    },
+    "baseTax": 0.03,
+    "joint": "technic-axle",
+    "normalRelation": "insert",
+    "motion": "insert",
+    "approach": 28
+   }
+  ],
+  "confidenceTax": {
+   "exact": 0,
+   "semantic": 0.12,
+   "approx": 0.4
+  },
+  "repeatFloor": 0.15,
+  "noveltyTax": 0.2,
+  "manualTax": 0.35,
+  "positionTolerance": 0.01,
+  "normalTolerance": 0.999
+ },
+ "portTypes": {
+  "0": {
+   "type": "stud",
+   "gender": "male",
+   "prefix": "s",
+   "protrude": 4,
+   "half": 6
+  },
+  "1": {
+   "type": "tube",
+   "gender": "female",
+   "prefix": "t",
+   "protrude": 0,
+   "half": 0
+  }
+ },
+ "derive": [
+  {
+   "why": "Registry tubes are not sockets. One receptor per pitch cell of the box face that looks along `axis`, centred in the cell, on the face plane.",
+   "type": "stud",
+   "gender": "female",
+   "prefix": "r",
+   "axis": 2,
+   "pitch": 20
+  }
+ ],
+ "floor": {
+  "y": 0,
+  "studded": true,
+  "pitch": 20,
+  "phase": [
+   10,
+   10
+  ],
+  "extent": [
+   -320,
+   -320,
+   320,
+   320
+  ],
+  "portType": 0,
+  "up": 3
+ },
+ "colors": {
+  "0": "1b2a34",
+  "1": "0055bf",
+  "2": "237841",
+  "4": "c91a09",
+  "14": "f2cd37",
+  "15": "f4f4f4",
+  "19": "e4cd9e",
+  "25": "fe8a18",
+  "27": "bbe90b",
+  "71": "a0a5a9",
+  "72": "6c6e68",
+  "321": "36aebf"
+ },
+ "starter": {
+  "3001": 4,
+  "3003": 4,
+  "3004": 4,
+  "3005": 4,
+  "3010": 2,
+  "3020": 4,
+  "3022": 4,
+  "3023": 2,
+  "3024": 2,
+  "3039": 2,
+  "3068b": 2,
+  "3069b": 2
+ },
+ "parts": [
+  {
+   "id": "3001",
+   "d": "Brick 2 x 4",
+   "c": "Brick",
+   "source": "3001",
+   "b": [
+    -40,
+    -4,
+    -20,
+    40,
+    24,
+    20
+   ],
+   "s": [
+    4,
+    2
+   ],
+   "ports": [
+    [
+     1,
+     20,
+     4,
+     0,
+     2
+    ],
+    [
+     1,
+     0,
+     4,
+     0,
+     2
+    ],
+    [
+     1,
+     -20,
+     4,
+     0,
+     2
+    ],
+    [
+     0,
+     30,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     -30,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     30,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     -30,
+     0,
+     -10,
+     3
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3003",
+   "d": "Brick 2 x 2",
+   "c": "Brick",
+   "source": "3003",
+   "b": [
+    -20,
+    -4,
+    -20,
+    20,
+    24,
+    20
+   ],
+   "s": [
+    2,
+    2
+   ],
+   "ports": [
+    [
+     1,
+     0,
+     4,
+     0,
+     2
+    ],
+    [
+     0,
+     -10,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     10,
+     3
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3004",
+   "d": "Brick 1 x 2",
+   "c": "Brick",
+   "source": "3004",
+   "b": [
+    -20,
+    -4,
+    -10,
+    20,
+    24,
+    10
+   ],
+   "s": [
+    2,
+    1
+   ],
+   "ports": [
+    [
+     1,
+     0,
+     4,
+     0,
+     2
+    ],
+    [
+     0,
+     10,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     0,
+     3
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3005",
+   "d": "Brick 1 x 1",
+   "c": "Brick",
+   "source": "3005",
+   "b": [
+    -10,
+    -4,
+    -10,
+    10,
+    24,
+    10
+   ],
+   "s": [
+    1,
+    1
+   ],
+   "ports": [
+    [
+     0,
+     0,
+     0,
+     0,
+     3
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3020",
+   "d": "Plate 2 x 4",
+   "c": "Plate",
+   "source": "3020",
+   "b": [
+    -40,
+    -4,
+    -20,
+    40,
+    8,
+    20
+   ],
+   "s": [
+    4,
+    2
+   ],
+   "ports": [
+    [
+     1,
+     20,
+     4,
+     0,
+     2
+    ],
+    [
+     1,
+     0,
+     4,
+     0,
+     2
+    ],
+    [
+     1,
+     -20,
+     4,
+     0,
+     2
+    ],
+    [
+     0,
+     30,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     -30,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     30,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     -30,
+     0,
+     -10,
+     3
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3022",
+   "d": "Plate 2 x 2",
+   "c": "Plate",
+   "source": "3022",
+   "b": [
+    -20,
+    -4,
+    -20,
+    20,
+    8,
+    20
+   ],
+   "s": [
+    2,
+    2
+   ],
+   "ports": [
+    [
+     1,
+     0,
+     4,
+     0,
+     2
+    ],
+    [
+     0,
+     10,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     10,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     -10,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     -10,
+     3
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3023",
+   "d": "Plate 1 x 2",
+   "c": "Plate",
+   "source": "3023b",
+   "b": [
+    -20,
+    -4,
+    -10,
+    20,
+    8,
+    10
+   ],
+   "s": [
+    2,
+    1
+   ],
+   "ports": [
+    [
+     1,
+     0,
+     4,
+     0,
+     2
+    ],
+    [
+     0,
+     -10,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     0,
+     3
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3024",
+   "d": "Plate 1 x 1",
+   "c": "Plate",
+   "source": "3024",
+   "b": [
+    -10,
+    -4,
+    -10,
+    10,
+    8,
+    10
+   ],
+   "s": [
+    1,
+    1
+   ],
+   "ports": [
+    [
+     0,
+     0,
+     0,
+     0,
+     3
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3039",
+   "d": "Slope Brick 45 2 x 2",
+   "c": "Slope",
+   "source": "3039",
+   "b": [
+    -20,
+    -4,
+    -30,
+    20,
+    24,
+    10
+   ],
+   "s": [
+    2,
+    2
+   ],
+   "ports": [
+    [
+     0,
+     -10,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     0,
+     3
+    ],
+    [
+     1,
+     0,
+     12,
+     -10,
+     2
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3068b",
+   "d": "Tile 2 x 2 with Groove",
+   "c": "Tile",
+   "source": "3068b",
+   "b": [
+    -20,
+    0,
+    -20,
+    20,
+    8,
+    20
+   ],
+   "s": [
+    2,
+    2
+   ],
+   "ports": [
+    [
+     1,
+     0,
+     4,
+     0,
+     2
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3010",
+   "d": "Brick 1 x 4",
+   "c": "Brick",
+   "source": "3010",
+   "b": [
+    -40,
+    -4,
+    -10,
+    40,
+    24,
+    10
+   ],
+   "s": [
+    4,
+    1
+   ],
+   "ports": [
+    [
+     0,
+     -30,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     -10,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     10,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     30,
+     0,
+     0,
+     3
+    ],
+    [
+     1,
+     -20,
+     4,
+     0,
+     2
+    ],
+    [
+     1,
+     0,
+     4,
+     0,
+     2
+    ],
+    [
+     1,
+     20,
+     4,
+     0,
+     2
+    ]
+   ],
+   "portsInRegistry": true
+  },
+  {
+   "id": "3069b",
+   "d": "Tile 1 x 2 with Groove",
+   "c": "Tile",
+   "source": "3069b",
+   "b": [
+    -20,
+    0,
+    -10,
+    20,
+    8,
+    10
+   ],
+   "s": [
+    2,
+    1
+   ],
+   "ports": [],
+   "portsInRegistry": false
+  }
+ ],
+ "audit": [
+  {
+   "id": "3001",
+   "source": "3001",
+   "alias": null,
+   "registryStuds": 8,
+   "datStuds": 8,
+   "studsAgree": true,
+   "registryBox": [
+    -40,
+    -4,
+    -20,
+    40,
+    24,
+    20
+   ],
+   "datBox": [
+    -40,
+    -4,
+    -20,
+    40,
+    24,
+    20
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3003",
+   "source": "3003",
+   "alias": null,
+   "registryStuds": 4,
+   "datStuds": 4,
+   "studsAgree": true,
+   "registryBox": [
+    -20,
+    -4,
+    -20,
+    20,
+    24,
+    20
+   ],
+   "datBox": [
+    -20,
+    -4,
+    -20,
+    20,
+    24,
+    20
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3004",
+   "source": "3004",
+   "alias": null,
+   "registryStuds": 2,
+   "datStuds": 2,
+   "studsAgree": true,
+   "registryBox": [
+    -20,
+    -4,
+    -10,
+    20,
+    24,
+    10
+   ],
+   "datBox": [
+    -20,
+    -4,
+    -10,
+    20,
+    24,
+    10
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3005",
+   "source": "3005",
+   "alias": null,
+   "registryStuds": 1,
+   "datStuds": 1,
+   "studsAgree": true,
+   "registryBox": [
+    -10,
+    -4,
+    -10,
+    10,
+    24,
+    10
+   ],
+   "datBox": [
+    -10,
+    -4,
+    -10,
+    10,
+    24,
+    10
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3020",
+   "source": "3020",
+   "alias": null,
+   "registryStuds": 8,
+   "datStuds": 8,
+   "studsAgree": true,
+   "registryBox": [
+    -40,
+    -4,
+    -20,
+    40,
+    8,
+    20
+   ],
+   "datBox": [
+    -40,
+    -4,
+    -20,
+    40,
+    8,
+    20
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3022",
+   "source": "3022",
+   "alias": null,
+   "registryStuds": 4,
+   "datStuds": 4,
+   "studsAgree": true,
+   "registryBox": [
+    -20,
+    -4,
+    -20,
+    20,
+    8,
+    20
+   ],
+   "datBox": [
+    -20,
+    -4,
+    -20,
+    20,
+    8,
+    20
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3023",
+   "source": "3023b",
+   "alias": "3023b",
+   "registryStuds": 2,
+   "datStuds": 2,
+   "studsAgree": true,
+   "registryBox": [
+    -20,
+    -4,
+    -10,
+    20,
+    8,
+    10
+   ],
+   "datBox": [
+    -20,
+    -4,
+    -10,
+    20,
+    8,
+    10
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3024",
+   "source": "3024",
+   "alias": null,
+   "registryStuds": 1,
+   "datStuds": 1,
+   "studsAgree": true,
+   "registryBox": [
+    -10,
+    -4,
+    -10,
+    10,
+    8,
+    10
+   ],
+   "datBox": [
+    -10,
+    -4,
+    -10,
+    10,
+    8,
+    10
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3039",
+   "source": "3039",
+   "alias": null,
+   "registryStuds": 2,
+   "datStuds": 2,
+   "studsAgree": true,
+   "registryBox": [
+    -20,
+    -4,
+    -30,
+    20,
+    24,
+    10
+   ],
+   "datBox": [
+    -20,
+    -4,
+    -30,
+    20,
+    24,
+    10
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3068b",
+   "source": "3068b",
+   "alias": null,
+   "registryStuds": 0,
+   "datStuds": 0,
+   "studsAgree": true,
+   "registryBox": [
+    -20,
+    0,
+    -20,
+    20,
+    8,
+    20
+   ],
+   "datBox": [
+    -20,
+    0,
+    -20,
+    20,
+    8,
+    20
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3010",
+   "source": "3010",
+   "alias": null,
+   "registryStuds": 4,
+   "datStuds": 4,
+   "studsAgree": true,
+   "registryBox": [
+    -40,
+    -4,
+    -10,
+    40,
+    24,
+    10
+   ],
+   "datBox": [
+    -40,
+    -4,
+    -10,
+    40,
+    24,
+    10
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  },
+  {
+   "id": "3069b",
+   "source": "3069b",
+   "alias": null,
+   "registryStuds": 0,
+   "datStuds": 0,
+   "studsAgree": true,
+   "registryBox": [
+    -20,
+    0,
+    -10,
+    20,
+    8,
+    10
+   ],
+   "datBox": [
+    -20,
+    0,
+    -10,
+    20,
+    8,
+    10
+   ],
+   "boxAgree": true,
+   "missingFiles": 0
+  }
+ ]
+}

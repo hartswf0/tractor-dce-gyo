@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>verify fixture: other lineage shapes</title>
+<p>Fixture for legomorph/verify/verify.mjs: pages that are not a plain brick builder.
+<code>?shape=analysis</code> (no operations, a state to read), <code>?shape=clay</code> (bricks appear through <code>legalize()</code>, 600 of them),
+<code>?shape=sand</code> (a second material: the state has a <code>sand</code> field).</p>
+<pre id="out"></pre>
+<script src="kernel.js"></script>
+<script>
+  const shape = new URLSearchParams(location.search).get("shape") || "analysis";
+  const I = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  let resolveReady;
+  window.LegoMorph = { lineage: "fixture-" + shape, ready: new Promise((r) => (resolveReady = r)) };
+  fetch("parts.json").then((r) => r.json()).then((geo) => {
+    const starter = { "3001": 4, "3003": 4, "3004": 4, "3005": 4, "3020": 4, "3022": 4, "3023": 2, "3024": 2, "3039": 2, "3068b": 2 };
+    const k = makeKernel(geo, shape === "clay" ? { "3001": 600 } : starter, {});
+    const press = (partId, t) => {
+      const p = k.getState().parts.find((q) => q.where === "pile" && q.part === partId);
+      k.apply({ op: "pick", id: p.id });
+      return k.apply({ op: "press", id: p.id, t, r: I });
+    };
+    let api;
+    if (shape === "analysis") { // a prebuilt state, read only
+      press("3001", [0, -24, 0]); press("3001", [40, -48, 0]); press("3039", [20, -72, 10]); press("3068b", [60, -56, 0]);
+      api = { getState: k.getState, invariants: k.invariants, exportLDraw: k.exportLDraw };
+    } else if (shape === "clay") { // a wall in running bond, 20 wide and 30 high
+      api = { getState: k.getState, invariants: k.invariants, exportLDraw: k.exportLDraw,
+        legalize() { let n = 0; for (let row = 0; row < 30; row++) for (let i = 0; i < 20; i++) { if (press("3001", [i * 80 + (row % 2) * 40, -24 - 24 * row, 0]).ok) n++; } return { ok: true, bricks: n }; } };
+    } else { // sand: the brick kernel plus a second material in the state
+      api = Object.assign({}, k, { getState: () => Object.assign(k.getState(), { sand: { cell: 4, heights: [[0, 1], [1, 2]] } }) });
+    }
+    Object.assign(window.LegoMorph, api, { lineage: "fixture-" + shape, ready: window.LegoMorph.ready });
+    document.getElementById("out").textContent = "ready: " + shape;
+    resolveReady();
+  });
+</script>
