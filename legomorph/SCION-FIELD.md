@@ -15,6 +15,7 @@ The standard is the truth of the material. A claim about a hold is true only if 
 → [Maintains] → ◻ ONE FIELD WITH NO MENU
 → [Opens On] → ◻ A WORLD THAT A PERSON WANTS TO CHANGE
 → [Counts] → ◻ WHAT EACH LIMIT LEAVES
+→ [Holds On The Rim] → ◻ WORLDS, PEOPLE AND VEHICLES, AND THE PARTS THAT COME NEXT
 → [Admits] → ◻ MATERIALS AND TOOLS ONLY THROUGH THE RULES
 → [Exchanges With] → ◻ THE OTHER BUILDERS AND THE STUDIOS
 → [Tests Against] → ◻ REAL SETS AND A CRITIC WHO DID NOT BUILD
@@ -103,6 +104,44 @@ The count of bags of 300 parts is near 10 to the power 658. That number has no u
 - Check a count against arithmetic that is known. Two 2 x 4 bricks, one on the other: 46 places. If the law gives a different number, the law or the count is wrong.
 - Give each measured number its sample, its range, and what was left out.
 
+3B. WORLDS, PEOPLE, AND THE NEXT PART
+
+◻ RIM
+→ [Holds] → ◻ WORLDS, EACH DRAWN SMALL
+→ [Holds] → ◻ PEOPLE, ANIMALS AND VEHICLES, EACH DRAWN FROM ITS OWN PARTS
+→ [Holds] → ◻ THE PARTS THAT REAL SETS PUT NEXT
+
+A field with one island of 305 parts has no people, no vehicles and no scale. A builder comes for these. They are things on the rim, like every other thing.
+
+- A world on the rim comes to the centre by a tap. The world that was there goes back to the rim as the builder left it: its text is written and kept. Nothing is lost by a change of world.
+- A part that a text turns off the square, or mirrors, is made solid as it is turned, from its own triangles. Do not leave it out. A real set has about 28 such parts in 100.
+- A build is read in its own frame. If most of its parts share one turn off the square, turn the whole text back first.
+- A part too large to make solid is drawn where the text puts it, a little transparent. It is scenery: nothing rests on it and the hand passes through it. The card counts such parts. Do not let scenery look like a solid.
+- A line that draws a rope from small cylinders is not a part. Leave it out and count it.
+- Parts that came pressed together are one body. A person is made by a press: the arm is in the torso and the leg is on the pin of the hips, and the part files say so, for these parts share volume. The rules read a pressed body as one solid and do not ask about its inside. This is a statement about how a thing was made. It is not a new kind of hold, and a hand cannot make it.
+- Which parts are pressed: a thing that comes whole from the rim; and, in a world, the parts of the library's classes "Minifig" and "Animal" that touch each other in the text. This is the one use of a name in the field. Do not add a second use.
+- A pressed body that would pass through a part outside it gives way as one body: first straight up, until it is free, then to a near place that holds, then beside the build.
+- A pressed body never comes apart. If one part of it would pass through a part that is there, all of it gives way. A thing that comes with no place given stands at the nearest bare place; look for that place past the edge of the world in the centre.
+- A count is not a picture. A test with drawing off said that a person lifts whole, and the person lay in pieces on the table. For each thing that arrives, measure its size after it arrives, and look at one picture.
+- A world is put with its middle at the centre of the ring, its large drawn parts counted. For a world wider than the ring, the ring grows and the camera goes back. A world never lies over the piles of the rim.
+- The text that the field writes names each pressed body with a line of its own (`0 !PRESSED`), so a world that goes to the rim comes back with its people whole.
+- The pile "comes next" holds the parts that real sets most often put next, for what is in the centre. It says on the table how many sets it counted. It brings parts forward and places nothing. Contact decides where a part holds. The model, its data and its test are in `SCION-NEXT.md`.
+- A name that the library marks as not a part by itself (one link of a hose) is counted in the tables and is not offered in the pile.
+- Report for each world: parts read, held, builds, pressed bodies, parts turned, scenery, seconds, memory. A world that does not fit is named with the reason.
+
+3C. THE HAND ON A SMALL SCREEN
+
+- A part in the hand rides above the finger, so that the finger does not hide it. Measure the distance in the test.
+- While a finger holds a part, the card is short and at the top of the screen.
+- A touch that lands on nothing takes the thing whose middle is nearest, within 20 px. A pointer of a mouse is exact.
+- A thing of the rim must be on the screen and in front. A pile shows only the places that lie on the screen; a tap on
+  its name turns up the rest. On a wide screen the piles lie at the left and the right: the build hides the far side
+  of the ring and the lower edge cuts the near side. Count the things that lie off the screen and the things that a
+  pointer cannot take. The count that is wanted is 0.
+- The count of the places that hold a part must not depend on where the hand first came down. Ask all four sets of
+  places on the half pitch (10 LDU).
+- Test in a window of the size of a phone with touch events, and say that it is not a phone.
+
 4. MATERIALS AND TOOLS
 
 ◻ MATERIAL
@@ -165,10 +204,11 @@ Deliver:
 
 - The field as one file (`legomorph/solid/legomorph-bench.html`) and as a page served from the repository (`legomorph/solid/index.html`).
 - The census records, the families, and the marks.
+- The worlds and the cast (`worlds.json`, `build-worlds.mjs`), and what each returned under the rules (`results/worlds.json`, `results/cast.json`, `results/phone.json`).
 - The checks: `test-sand.mjs`, `test-drop.mjs`, `compare-ports.mjs`, `check-builds.mjs` (on the real sets, the other builders' builds, and the Beacon Island), `ladder.mjs` (random parts of the library lowered onto the island: the share that has a place, and how many places).
 - The limits that remain.
 
-Known limits, to work on next: the hand lowers a part from above only, so a hold on a side cannot be made by dragging; the island is not solid until some seconds after it is drawn; only one world is tuned; parts turn only in the 24 square orientations; plastic has no give, so clips read as not held; sand is a height for each column, so it has no arch; the shake of the hammer and the wheel is not physics; clay and the press mould are in the studios only.
+Known limits, to work on next: the hand lowers a part from above only, so a hold on a side cannot be made by dragging; the island is not solid until some seconds after it is drawn; only one of the ten worlds is tuned; a world of more than about a thousand parts does not fit in memory; a hull, a sail and a baseplate are scenery; a pressed body cannot be opened; in the hand, parts turn only in the 24 square orientations; plastic has no give, so clips read as not held; sand is a height for each column, so it has no arch; the shake of the hammer and the wheel is not physics; clay and the press mould are in the studios only.
 
 START NOW
 

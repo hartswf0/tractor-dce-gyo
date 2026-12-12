@@ -10,6 +10,7 @@
   /* one card, as on the desk: it says what the touched thing is and what it was measured to do */
   #say { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box; width: min(600px, calc(100% - 20px)); padding: 9px 13px; border-radius: 10px; background: #f8f5ecf2; box-shadow: 0 1px 2px #0000002e, 0 6px 18px #00000014; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #26231d; pointer-events: none; }
   @media (min-width: 900px) and (min-aspect-ratio: 5/4) { #say { left: 14px; transform: none; bottom: 14px; width: min(330px, 26vw); } } /* a wide screen has free corners; the bottom of the ring stays clear for the tools */
+  #say.top { bottom: auto; top: calc(10px + env(safe-area-inset-top)); } /* a finger holds a part: the card goes to the top, clear of the hand */
   #say:empty { display: none; }
   #say b { font-weight: 650; }
   #say i { font-style: normal; }
