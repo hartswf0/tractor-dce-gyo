@@ -64,7 +64,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
     L.apply({ op: 'pick', id: 'b2' });
     out.refusals.overlap = L.apply({ op: 'press', id: 'b2', t: [0, -72, -80], r: I });
     out.refusals.floating = L.apply({ op: 'press', id: 'b2', t: [0, -220, -80], r: I });
-    out.refusals.halfPitch = L.apply({ op: 'press', id: 'b2', t: [70, -48, -80], r: I });
+    out.refusals.halfPitch = L.apply({ op: 'press', id: 'b2', t: [60, -48, -70], r: Q });
     out.refusals.notHeld = L.apply({ op: 'press', id: 'b3', t: [0, -24, 0], r: I });
     out.refusals.pickUnder = L.apply({ op: 'pick', id: 'b11' });
     L.apply({ op: 'drop', id: 'b2' });
