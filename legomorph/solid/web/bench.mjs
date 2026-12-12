@@ -10,13 +10,15 @@ import { makeLibrary } from './ldraw-web.mjs';
 
 const H = 0.5;            // cell size, LDU
 const STEP = 4;           // cells: "blocked" means it cannot move 2 LDU that way
-const SNAP_R = 8;         // LDU: a held pose this near the hand pulls the part in
+const SNAP_R = 10;        // LDU: a held pose this near the hand pulls the part in
 const LATERAL = 0b110011; // +x -x +z -z
 const MAX_CELLS = 9e6;    // a part larger than this many cells is not made solid in the browser yet
 const DIRV = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const DIR_WORD = ['east', 'west', 'down', 'up', 'south', 'north'];
 const COLORS = [0xc91a09, 0x0055bf, 0xf2cd37, 0x237841, 0xf4f4f4, 0xa0a5a9, 0x6c6e68, 0xfe8a18, 0xe4cd9e, 0x1b2a34, 0x36aebf, 0xbbe90b];
-const DEFAULT_PARTS = '3001,3001,3001,3003,3003,3004,3004,3005,3005,3020,3020,3022,3023b,3023b,3024,3024,3024,3068b,3069b,3039,3040b,3062b,3062b,6141,6141,3700,3700,3794b,4070,4085c,30374,2780,3705,32064a,3660,3665,2420,3010,3622,4286';
+// The pile a builder starts with: mostly plain bricks and plates, so there is something to build with.
+const DEFAULT_PARTS = '3001,3001,3001,3001,3001,3001,3003,3003,3003,3003,3003,3004,3004,3004,3004,3004,3010,3010,3010,3005,3005,3005,3005,3622,3622,3020,3020,3020,3022,3022,3022,3023b,3023b,3023b,3023b,3024,3024,3024,3710,3710,3021,3021,3068b,3068b,3069b,3069b,3039,3039,3040b,3040b,3040b,3660,3665,3062b,3062b,6141,6141,3700,3700,2780,2780,3794b,4070,2420,4286,3705,32064a,4085c,30374';
+const BASICS = [...new Set(DEFAULT_PARTS.split(','))];
 
 const qs = new URLSearchParams(location.search);
 // The single-file build sets LEGOMORPH_PACK (file name -> LDraw text); the served page reads the repository's library.
@@ -46,9 +48,17 @@ function gridFor(kind, rot) {
   if (!kind.grids.has(rot)) {
     const g = prep(rot === IDENTITY ? kind.base : rotate(kind.base, ROTATIONS[rot]));
     const [nx, ny, nz] = g.n; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    let sx = 0, sy = 0, sz = 0, cnt = 0;
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (g.depth[i + nx * (j + ny * k)]) {
       if (i < lo[0]) lo[0] = i; if (i > hi[0]) hi[0] = i; if (j < lo[1]) lo[1] = j; if (j > hi[1]) hi[1] = j; if (k < lo[2]) lo[2] = k; if (k > hi[2]) hi[2] = k;
+      sx += i; sy += j; sz += k; cnt++;
     }
+    const foot = [1e9, -1e9, 1e9, -1e9]; // the part of the solid that touches a flat table
+    for (let k = 0; k < nz; k++) for (let j = hi[1] - 1; j <= hi[1]; j++) for (let i = 0; i < nx; i++) if (g.depth[i + nx * (j + ny * k)]) {
+      if (i < foot[0]) foot[0] = i; if (i > foot[1]) foot[1] = i; if (k < foot[2]) foot[2] = k; if (k > foot[3]) foot[3] = k;
+    }
+    g.c = [sx / cnt + g.o[0], sy / cnt + g.o[1], sz / cnt + g.o[2]]; // centre of mass, cells
+    g.foot = [foot[0] + g.o[0], foot[1] + g.o[0], foot[2] + g.o[2], foot[3] + g.o[2]];
     g.lo = lo.map((v, a) => v + g.o[a]); g.hi = hi.map((v, a) => v + g.o[a]);
     kind.grids.set(rot, g);
   }
@@ -129,6 +139,7 @@ function settle(skip = new Set()) {
     bodies.push(body);
   }
   let moved = false;
+  const fallen = new Set();
   for (let pass = 0; pass < 40; pass++) {
     let any = false;
     bodies.sort((a, b) => Math.max(...b.map(centreY)) - Math.max(...a.map(centreY)));
@@ -138,12 +149,95 @@ function settle(skip = new Set()) {
       const sk = new Set([...skip, ...body.map((q) => q.uid)]);
       let fell = 0;
       while (fell < 4000 && !hitsAny(members, [lead.t[0], lead.t[1] + fell + 1, lead.t[2]], sk)) fell++;
-      if (fell) { for (const q of body) q.t[1] += fell; any = moved = true; }
+      if (fell) { for (const q of body) q.t[1] += fell; any = moved = true; if (body.length === 1) fallen.add(lead); }
     }
     if (!any) break;
   }
+  for (const p of fallen) balance(p);
   for (const p of parts) place(p);
   return moved;
+}
+
+// Balance. A part that nothing grips stays put only while its centre of mass is over what holds it up.
+// Otherwise it tips over the nearest edge and comes to rest again. The support is taken as the box around
+// the touching cells below the centre of mass, so it is a little generous.
+function support(p) {
+  const g = p.grid; let b = null;
+  const grow = (x0, x1, z0, z1) => { b = b ? [Math.min(b[0], x0), Math.max(b[1], x1), Math.min(b[2], z0), Math.max(b[3], z1)] : [x0, x1, z0, z1]; };
+  if (p.t[1] >= floorRest(g)) grow(g.foot[0] + p.t[0], g.foot[1] + p.t[0], g.foot[2] + p.t[2], g.foot[3] + p.t[2]);
+  const cy = g.c[1] + p.t[1];
+  for (const o of parts) {
+    if (o === p || !xzNear(g, p.t, o.grid, o.t)) continue;
+    const c = contactCells(o.grid, g, [p.t[0] - o.t[0], p.t[1] - o.t[1], p.t[2] - o.t[2]], 30000);
+    for (let i = 0; i < c.length; i += 3) { if (c[i + 1] + o.t[1] < cy) continue; const x = c[i] + o.t[0], z = c[i + 2] + o.t[2]; grow(x, x, z, z); }
+  }
+  return b;
+}
+const TUMBLE = DIRV.map((d, e) => (d[1] ? -1 : ROTATIONS.findIndex((R) => apply(R, [0, -1, 0]).join() === d.join() && apply(R, e < 2 ? [0, 0, 1] : [1, 0, 0]).join() === (e < 2 ? '0,0,1' : '1,0,0'))));
+function balance(p, tries = 5) {
+  let tumbled = 0;
+  while (tumbled < tries) {
+    if ((blockedMask(solo(p), p.t, only(p)) & LATERAL) === LATERAL) break; // gripped: the grip holds it
+    const b = support(p);
+    if (!b) break;
+    const g = p.grid, cx = g.c[0] + p.t[0], cz = g.c[2] + p.t[2];
+    const past = [cx - b[1] - 1, b[0] - 1 - cx, 0, 0, cz - b[3] - 1, b[2] - 1 - cz]; // how far the centre is past the support, east west . . south north
+    let d = -1, far = 0;
+    for (const e of [0, 1, 4, 5]) if (past[e] > far) { far = past[e]; d = e; }
+    if (d < 0) break;
+    const reach = Math.max(4, g.hi[1] - g.c[1]); // the centre swings out by about its own height
+    const ex = d === 0 ? b[1] : d === 1 ? b[0] : cx, ez = d === 4 ? b[3] : d === 5 ? b[2] : cz;
+    p.rot = composeRot(p.rot, TUMBLE[d]); p.grid = gridFor(p.kind, p.rot);
+    const ti = 2 * Math.round((ex + DIRV[d][0] * reach - p.grid.c[0]) / 2), tk = 2 * Math.round((ez + DIRV[d][2] * reach - p.grid.c[2]) / 2);
+    p.t = [ti, dropGroup(solo(p), ti, tk, only(p)), tk];
+    tumbled++;
+  }
+  if (tumbled) place(p);
+  return tumbled;
+}
+// For each of the six faces a part can lie on: how far it would have to tip before it falls (margin / height).
+function restScores(kind) {
+  if (kind.rests) return kind.rests;
+  const g = kind.base, [nx, ny, nz] = g.n, D = g.depth, c = [0, 0, 0], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  let n = 0;
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (D[i + nx * (j + ny * k)]) {
+    c[0] += i; c[1] += j; c[2] += k; n++;
+    if (i < lo[0]) lo[0] = i; if (i > hi[0]) hi[0] = i; if (j < lo[1]) lo[1] = j; if (j > hi[1]) hi[1] = j; if (k < lo[2]) lo[2] = k; if (k > hi[2]) hi[2] = k;
+  }
+  for (let a = 0; a < 3; a++) c[a] /= n;
+  const box = Array.from({ length: 6 }, () => [1e9, -1e9, 1e9, -1e9]), q = [0, 0, 0];
+  for (q[2] = 0; q[2] < nz; q[2]++) for (q[1] = 0; q[1] < ny; q[1]++) for (q[0] = 0; q[0] < nx; q[0]++) {
+    if (!D[q[0] + nx * (q[1] + ny * q[2])]) continue;
+    for (let f = 0; f < 6; f++) {
+      const a = f >> 1;
+      if (f % 2 === 0 ? hi[a] - q[a] > 1 : q[a] - lo[a] > 1) continue;
+      const u = a === 0 ? 1 : 0, v = a === 2 ? 1 : 2, bx = box[f];
+      if (q[u] < bx[0]) bx[0] = q[u]; if (q[u] > bx[1]) bx[1] = q[u]; if (q[v] < bx[2]) bx[2] = q[v]; if (q[v] > bx[3]) bx[3] = q[v];
+    }
+  }
+  kind.rests = box.map((bx, f) => {
+    const a = f >> 1, u = a === 0 ? 1 : 0, v = a === 2 ? 1 : 2;
+    return Math.max(0, Math.min(c[u] - bx[0], bx[1] - c[u], c[v] - bx[2], bx[3] - c[v])) / Math.max(1, f % 2 === 0 ? hi[a] - c[a] : c[a] - lo[a]);
+  });
+  return kind.rests;
+}
+// An orientation the part can lie in without falling over. Steadier faces are more likely.
+function restRot(kind, rand) {
+  const s = restScores(kind), best = Math.max(...s), w = s.map((v) => (v >= Math.min(0.45, best) ? v * v : 0));
+  let pick = rand() * w.reduce((p, v) => p + v, 0), f = 0;
+  for (; f < 5; f++) { pick -= w[f]; if (pick <= 0) break; }
+  const options = ROTATIONS.map((R, i) => i).filter((i) => apply(ROTATIONS[i], DIRV[f]).join() === '0,1,0');
+  return options[Math.floor(rand() * options.length)];
+}
+// A bare place on the table near (x, z) LDU, where the part touches nothing.
+function freeSpot(g, x, z, rand, r0 = 60) {
+  for (let tries = 0, r = r0; tries < 120; tries++, r *= 1.035) {
+    const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r;
+    const t = [2 * Math.round(x + Math.cos(a) * d), 0, 2 * Math.round(z + Math.sin(a) * d)];
+    if (Math.hypot(t[0], t[2]) * H > 820) continue; // stay on the table
+    if (!parts.some((o) => xzNear(g, t, o.grid, o.t, 5))) return t;
+  }
+  return [2 * Math.round(x), 0, 2 * Math.round(z)];
 }
 
 // ---------- drawing ----------
@@ -152,10 +246,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xd9d4c7);
-const camera = new THREE.PerspectiveCamera(38, 1, 10, 6000);
-camera.position.set(260, 300, 420);
+const camera = new THREE.PerspectiveCamera(38, 1, 10, 9000);
+camera.position.set(240, 360, 400);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 10, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 60; controls.maxDistance = 1800;
+controls.target.set(0, 10, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 60; controls.maxDistance = 3000;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8375, 1.15));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(180, 420, 260); scene.add(sun);
 const table = new THREE.Mesh(new THREE.CircleGeometry(900, 96), new THREE.MeshStandardMaterial({ color: 0xcfc9ba, roughness: 1 }));
@@ -165,12 +259,13 @@ const fx = new THREE.Group(); world.add(fx);
 
 // Until the builder moves the camera, it stands far enough back for the whole pile to fit the screen's width.
 let framed = true;
-const PILE_R = qs.has('parts') ? 150 : 235;
+let pileR = 120;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   if (framed) {
-    const need = PILE_R / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect) * 0.9;
-    camera.position.sub(controls.target).setLength(Math.max(578, need)).add(controls.target);
+    const half = Math.tan(camera.fov * Math.PI / 360);
+    const need = pileR * Math.max(0.95 / (half * camera.aspect), 0.76 / half); // wide enough and deep enough for the pile
+    camera.position.sub(controls.target).setLength(Math.max(420, need)).add(controls.target);
   }
 }
 controls.addEventListener('start', () => { framed = false; });
@@ -267,12 +362,14 @@ async function add(id, opt = {}) {
   const kind = await kindOf(String(id).toLowerCase());
   if (!kind) return { ok: false, reason: `No part "${id}" in the library.` };
   if (kind.tooBig) return { ok: false, reason: `<b>${kind.id}</b> ${kind.desc} is too large for the bench to make solid yet.` };
-  const rot = opt.rot ?? IDENTITY;
+  // opt.rest: lie in a steady orientation. opt.spread: look for a bare place within that many LDU.
+  const rand = opt.rand ?? Math.random;
+  const rot = opt.rot ?? (opt.rest ? (rand() < 0.7 && restScores(kind)[2] >= 0.45 ? [IDENTITY, YAW][Math.floor(rand() * 2)] : restRot(kind, rand)) : IDENTITY);
   const p = { uid: 'p' + nextUid++, id: kind.id, desc: kind.desc, kind, color: opt.color ?? COLORS[(nextUid * 7) % COLORS.length], rot, grid: gridFor(kind, rot), t: [0, 0, 0] };
   p.mesh = makeMesh(kind, p.color); p.mesh.userData.part = p; world.add(p.mesh);
-  const ti = 2 * Math.round(opt.x ?? 0), tk = 2 * Math.round(opt.z ?? 0);
-  p.t = [ti, dropGroup(solo(p), ti, tk, only(p)), tk];
-  parts.push(p); place(p); changed('add', p);
+  const at = opt.spread ? freeSpot(p.grid, opt.x ?? 0, opt.z ?? 0, rand, opt.spread) : [2 * Math.round(opt.x ?? 0), 0, 2 * Math.round(opt.z ?? 0)];
+  p.t = [at[0], dropGroup(solo(p), at[0], at[2], only(p)), at[2]];
+  parts.push(p); balance(p); place(p); changed('add', p);
   return { ok: true, uid: p.uid, ...seatOf(p) };
 }
 
@@ -297,6 +394,24 @@ function planePoint(ev, y) {
   const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), y); // world plane at LDraw height y  (three y = -LDraw y)
   const v = new THREE.Vector3();
   return ray.ray.intersectPlane(pl, v) ? world.worldToLocal(v) : null;
+}
+// Where the hand points. The ray stops at the first thing it meets, another part or the table, and the part's
+// underside goes there: point at the top of a stack and the part lands on the stack. When a part is picked up,
+// the ray starts where the part's underside is on the screen and moves to the pointer over the first 60 px of
+// travel, so the part does not jump.
+function aim(ev) {
+  const k = Math.max(0, 1 - Math.hypot(ev.clientX - hand.down[0], ev.clientY - hand.down[1]) / 60);
+  ndc.set(((ev.clientX + hand.sOff[0] * k) / innerWidth) * 2 - 1, -((ev.clientY + hand.sOff[1] * k) / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(parts.filter((p) => !hand.skip.has(p.uid)).map((p) => p.mesh.children[0]), false)[0];
+  if (hit) return world.worldToLocal(hit.point.clone());
+  const v = new THREE.Vector3();
+  return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v) ? world.worldToLocal(v) : null;
+}
+function buildOf(p) { // how many parts hang together with this one
+  const edges = grips(), seen = new Set([p.uid]), stack = [p.uid];
+  while (stack.length) for (const u of edges.get(stack.pop())) if (!seen.has(u)) { seen.add(u); stack.push(u); }
+  return seen.size;
 }
 function carryBody(lead) { // the part, and everything gripped to it from above
   const edges = grips(), body = [lead], seen = new Set([lead.uid]), stack = [lead];
@@ -324,7 +439,7 @@ function searchStep(budgetMs) { // look outward from the hand for the nearest po
   const t0 = performance.now();
   while (hand.idx < hand.cands.length && performance.now() - t0 < budgetMs) {
     const c = hand.cands[hand.idx++], q = poseAt(c[1], c[2]);
-    if (q.held) { hand.pose = q; hand.snapped = true; showHand(); return; }
+    if (q.held) { hand.pose = q; hand.snapped = true; showHand(); try { navigator.vibrate && navigator.vibrate(8); } catch { /* no buzz */ } return; }
   }
 }
 function showHand() {
@@ -342,9 +457,9 @@ async function pour(x, z, count = 6) {
     say.textContent = 'pouring a handful from the library…';
     const got = [];
     for (let tries = 0; got.length < count && tries < count * 3; tries++) {
-      const [id] = pourList[Math.floor(Math.random() * pourList.length)];
-      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 70;
-      const res = await add(id, { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, rot: Math.floor(Math.random() * 24) });
+      // two of every three are plain bricks and plates; the third is anything the library holds
+      const id = tries % 3 === 2 ? pourList[Math.floor(Math.random() * pourList.length)][0] : BASICS[Math.floor(Math.random() * BASICS.length)];
+      const res = await add(id, { x, z, spread: 50, rest: true });
       if (res.ok) got.push(id);
       await new Promise((f) => setTimeout(f, 0));
     }
@@ -370,7 +485,9 @@ canvas.addEventListener('pointerdown', (ev) => {
   controls.enabled = false; canvas.setPointerCapture(ev.pointerId);
   const lead = hit.part, body = carryBody(lead);
   hand = { lead, body, members: body.map((q) => ({ g: q.grid, d: [q.t[0] - lead.t[0], q.t[1] - lead.t[1], q.t[2] - lead.t[2]] })), skip: new Set(body.map((q) => q.uid)),
-    planeY: hit.point.y, off: [lead.t[0] * H - hit.point.x, lead.t[2] * H - hit.point.z], cache: new Map(), cands: [], idx: 0, moved: false, down: [ev.clientX, ev.clientY, performance.now()], from: lead.t.slice() };
+    off: [lead.t[0] * H - hit.point.x, lead.t[2] * H - hit.point.z], cache: new Map(), cands: [], idx: 0, moved: false, down: [ev.clientX, ev.clientY, performance.now()], from: lead.t.slice() };
+  const under = world.localToWorld(new THREE.Vector3(hit.point.x, (lead.grid.hi[1] + lead.t[1]) * H, hit.point.z)).project(camera);
+  hand.sOff = [(under.x + 1) / 2 * innerWidth - ev.clientX, (1 - under.y) / 2 * innerHeight - ev.clientY];
 }, { capture: true });
 canvas.addEventListener('pointermove', (ev) => {
   if (!hand || !ev.isPrimary) return;
@@ -379,7 +496,7 @@ canvas.addEventListener('pointermove', (ev) => {
     hand.moved = true;
     settle(hand.skip); // what the lifted body was holding up comes down
   }
-  const pt = planePoint(ev, hand.planeY);
+  const pt = aim(ev);
   if (!pt) return;
   const ti = 2 * Math.round(pt.x + hand.off[0]), tk = 2 * Math.round(pt.z + hand.off[1]);
   if (!hand.target || hand.target[0] !== ti || hand.target[1] !== tk) retarget(ti, tk);
@@ -393,8 +510,10 @@ function release(ev) {
     return;
   }
   settle();
-  const s = seatOf(h.lead);
-  say.innerHTML = s.text + (h.body.length > 1 ? ` · carried with ${h.body.length - 1} more` : '');
+  const fell = h.body.length === 1 ? balance(h.lead) : 0;
+  if (fell) settle();
+  const s = seatOf(h.lead), build = buildOf(h.lead);
+  say.innerHTML = s.text + (fell ? ' · it tipped over' : '') + (h.body.length > 1 ? ` · carried with ${h.body.length - 1} more` : '') + (build > 1 ? ` · a build of ${build} parts` : '');
   showRub(solo(h.lead), h.lead.t, only(h.lead)); showFree(h.lead, s.mask);
   if (s.held) click(s.rubLDU2);
   changed('place', h.lead, { t: h.lead.t.map((v) => v * H), state: s.state, free: s.free, rubLDU2: s.rubLDU2 });
@@ -408,6 +527,7 @@ function turn(p, by) {
   const ti = 2 * Math.round((c0[0] - (p.grid.lo[0] + p.grid.hi[0]) / 2) / 2), tk = 2 * Math.round((c0[2] - (p.grid.lo[2] + p.grid.hi[2]) / 2) / 2);
   p.t = [ti, dropGroup(solo(p), ti, tk, only(p)), tk];
   settle();
+  if (balance(p)) settle();
   const s = seatOf(p); say.innerHTML = s.text; showFree(p, s.mask);
   changed('turn', p, { state: s.state });
 }
@@ -461,6 +581,8 @@ const api = {
   rotations: { IDENTITY, YAW, PITCH, compose: composeRot },
 };
 window.LegoMorph = api;
+addEventListener('error', (ev) => { say.textContent = 'Something broke: ' + (ev.message || 'unknown error'); });
+addEventListener('unhandledrejection', (ev) => { say.textContent = 'Something broke: ' + (ev.reason && ev.reason.message || ev.reason); });
 
 // ---------- start ----------
 function frame() {
@@ -477,20 +599,19 @@ function frame() {
 frame();
 
 api.ready = (async () => {
-  const ids = (qs.get('parts') ?? DEFAULT_PARTS).split(',').map((s) => s.trim()).filter(Boolean);
+  let ids = (qs.get('parts') ?? DEFAULT_PARTS).split(',').map((s) => s.trim()).filter(Boolean);
+  if (!qs.has('parts') && Math.min(innerWidth, innerHeight) < 600) ids = ids.filter((_, i) => i % 3 !== 2); // a smaller pile on a small screen
   const rand = rng(+(qs.get('seed') ?? 1));
-  const yaws = [IDENTITY, YAW, composeRot(YAW, YAW), composeRot(composeRot(YAW, YAW), YAW)];
   say.textContent = 'reading parts from the LDraw library…';
   let n = 0;
   for (const id of ids) {
-    const a = rand() * Math.PI * 2, r = 40 + Math.sqrt(rand()) * (qs.has('parts') ? 90 : 170);
-    let rot = yaws[Math.floor(rand() * 4)];
-    if (rand() < 0.3) rot = Math.floor(rand() * 24);
-    const res = await add(id, { x: Math.cos(a) * r, z: Math.sin(a) * r, rot, color: COLORS[n % COLORS.length] });
+    const res = await add(id, { x: 0, z: 0, spread: 70, rest: true, rand, color: COLORS[Math.floor(rand() * COLORS.length)] });
     if (res.ok) n++;
+    pileR = Math.max(pileR, ...parts.slice(-1).map((p) => Math.hypot(p.t[0], p.t[2]) * H + 40)); resize();
+    say.textContent = `${n} of ${ids.length} parts on the table…`;
     await new Promise((f) => setTimeout(f, 0));
   }
   settle();
-  say.innerHTML = `${n} parts on the table, read from the LDraw library. Drag one onto another. Tap to turn, long-press to tumble. Tap the bare table twice to pour more. Type a part number and Enter to bring ${PACK ? `another (this file carries ${PACK.list.length} of them)` : 'any other part'}.`;
+  say.innerHTML = `Drag a part onto another. Tap a part to turn it; hold it to tip it over. Drag the table to look around. Tap the bare table twice for more parts${PACK ? '' : ', or type a part number'}.`;
   return true;
 })();

@@ -1,6 +1,7 @@
 // Builds one self-contained HTML file of the bench: the page, the renderer, the kernel, and a pack of real
 // LDraw part files (text, gzip). Nothing is fetched when it runs.
-// Usage: node build-single.mjs <path-to-esbuild-module> [maxParts=400]  -> legomorph-bench.html
+// Usage: node build-single.mjs <path-to-esbuild-module> [maxParts=400] [hostedDir]  -> legomorph-bench.html
+// With hostedDir it also writes index.html + pack.json for a host that serves the page's own files.
 // The pack holds the default pile plus plain, unpatterned parts of the basic families, lowest part numbers first.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,29 +45,41 @@ const packJson = JSON.stringify({ list, files });
 const packB64 = zlib.gzipSync(packJson, { level: 9 }).toString('base64');
 
 const vendor = path.resolve(here, '../vendor/three');
-const out = await esbuild.build({
-  entryPoints: [path.join(here, 'web/bench.mjs')], bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', legalComments: 'none',
+const bundle = async (entry) => (await esbuild.build({
+  entryPoints: [path.join(here, entry)], bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', legalComments: 'none',
   plugins: [{ name: 'three', setup(b) {
     b.onResolve({ filter: /^three$/ }, () => ({ path: path.join(vendor, 'three.module.min.js') }));
     b.onResolve({ filter: /^three\/addons\// }, (a) => ({ path: path.join(vendor, a.path.slice('three/'.length)) }));
   } }],
-});
-const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+})).outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const js = await bundle('web/bench.mjs'), unpack = await bundle('web/pack-inline.mjs');
 
-const page = fs.readFileSync(path.join(here, 'index.html'), 'utf8');
+const page = fs.readFileSync(path.join(here, 'index.html'), 'utf8').replace(/<script type="importmap">[\s\S]*?<\/script>\n?/, '');
+const note = `${list.length} real LDraw part files (${Object.keys(files).length} files with their sub-files). three.js r180 (MIT), fflate (MIT) and the kernel follow.`;
+
+// 1. one file: the pack travels inside the page
 const html = page
-  .replace(/<script type="importmap">[\s\S]*?<\/script>\n?/, '')
   .replace('<title>Lego Morph · solid bench</title>', '<title>Lego Morph · solid bench (single file)</title>')
   .replace('<script type="module" src="./web/bench.mjs"></script>', () => `<script id="legomorph-pack" type="application/octet-stream">${packB64}</script>
-<script>
-// ${list.length} real LDraw part files (${Object.keys(files).length} files with their sub-files), gzip. three.js r180 (MIT) and the kernel follow.
-globalThis.LEGOMORPH_PACK = (async () => {
-  const bin = Uint8Array.from(atob(document.getElementById('legomorph-pack').textContent), (c) => c.charCodeAt(0));
-  const text = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  const pack = JSON.parse(text);
-  return { list: pack.list, files: new Map(Object.entries(pack.files)) };
-})();
-</script>
+<!-- ${note} -->
+<script type="module">${unpack}</script>
 <script type="module">${js}</script>`);
 fs.writeFileSync(path.join(here, 'legomorph-bench.html'), html);
 console.log(`legomorph-bench.html: ${(html.length / 1e6).toFixed(2)} MB, ${list.length} parts, ${Object.keys(files).length} files, pack ${(packJson.length / 1e6).toFixed(1)} MB raw -> ${(packB64.length / 1e6).toFixed(2)} MB`);
+
+// 2. hosted page: index.html plus pack.json beside it (one record per line), for a host that serves the page's own files
+const outDir = process.argv[4];
+if (outDir) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const lines = [JSON.stringify(['', list]), ...Object.entries(files).map((e) => JSON.stringify(e))];
+  fs.writeFileSync(path.join(outDir, 'pack.json'), '[\n' + lines.join(',\n') + '\n]\n');
+  const hosted = page
+    .replace('<title>Lego Morph · solid bench</title>', `<title>Lego Morph bench</title>\n<meta name="claude:search" content="A building bench with a pile of toy bricks and plates on a blank table, drawn in 3D from real LDraw part files. Drag one part onto another and it clicks into place wherever the shapes hold each other; tap a part to turn it and tap the table twice to pour more parts. It is a brick-building sandbox, like a virtual pile of construction bricks.">`)
+    .replace('<script type="module" src="./web/bench.mjs"></script>', () => `<!-- ${note} -->
+<script>
+globalThis.LEGOMORPH_PACK = fetch('./pack.json').then((r) => r.json()).then((rows) => ({ list: rows[0][1], files: new Map(rows.slice(1)) }));
+</script>
+<script type="module">${js}</script>`);
+  fs.writeFileSync(path.join(outDir, 'index.html'), hosted);
+  console.log(`${outDir}: index.html ${(hosted.length / 1e6).toFixed(2)} MB, pack.json ${(fs.statSync(path.join(outDir, 'pack.json')).size / 1e6).toFixed(2)} MB`);
+}
