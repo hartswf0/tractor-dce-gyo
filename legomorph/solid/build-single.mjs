@@ -8,6 +8,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseText } from './ldraw-core.mjs';
+import { familiesAndMarks } from './build-families.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const LDRAW = path.resolve(here, '../../ldraw');
@@ -42,6 +43,10 @@ for (const k of Object.keys(files)) if (files[k] === null) delete files[k];
 const desc = new Map(library);
 const list = [...chosen].filter((id) => files[id + '.dat']).map((id) => [id, desc.get(id) || '']);
 const packJson = JSON.stringify({ list, files });
+// the families of the rim and the marks of each packed part, from the census
+const fam = await familiesAndMarks(list.map(([id]) => id));
+const famScript = `<script>globalThis.LEGOMORPH_FAMILIES = ${JSON.stringify(fam).replace(/</g, '\\u003c')};</script>`;
+console.log(`families from ${fam.measured} measured parts: ${fam.families.map((f) => `${f.key} ${f.count}`).join(' · ')}`);
 const packB64 = zlib.gzipSync(packJson, { level: 9 }).toString('base64');
 
 const vendor = path.resolve(here, '../vendor/three');
@@ -59,9 +64,10 @@ const note = `${list.length} real LDraw part files (${Object.keys(files).length}
 
 // 1. one file: the pack travels inside the page
 const html = page
-  .replace('<title>Lego Morph · solid bench</title>', '<title>Lego Morph · solid bench (single file)</title>')
+  .replace('<title>Lego Morph · solid bench</title>', '<title>Lego Morph · the field (single file)</title>')
   .replace('<script type="module" src="./web/bench.mjs"></script>', () => `<script id="legomorph-pack" type="application/octet-stream">${packB64}</script>
 <!-- ${note} -->
+${famScript}
 <script type="module">${unpack}</script>
 <script type="module">${js}</script>`);
 fs.writeFileSync(path.join(here, 'legomorph-bench.html'), html);
@@ -74,8 +80,9 @@ if (outDir) {
   const lines = [JSON.stringify(['', list]), ...Object.entries(files).map((e) => JSON.stringify(e))];
   fs.writeFileSync(path.join(outDir, 'pack.json'), '[\n' + lines.join(',\n') + '\n]\n');
   const hosted = page
-    .replace('<title>Lego Morph · solid bench</title>', `<title>Lego Morph bench</title>\n<meta name="claude:search" content="A building bench with a pile of toy bricks and plates on a blank table, drawn in 3D from real LDraw part files. Drag one part onto another and it clicks into place wherever the shapes hold each other; tap a part to turn it and tap the table twice to pour more parts. It is a brick-building sandbox, like a virtual pile of construction bricks.">`)
+    .replace('<title>Lego Morph · solid bench</title>', `<title>Lego Morph bench</title>\n<meta name="claude:search" content="A building field with a pile of toy bricks and plates in the centre and the part library lying on the rim as small parts, drawn in 3D from real LDraw part files. The rim piles are families sorted by what each part was measured to do. Drag a part in from the rim and onto another part; it clicks into place wherever the shapes hold each other. A touched part shows marks at its measured holds. It is a brick-building sandbox with no menus.">`)
     .replace('<script type="module" src="./web/bench.mjs"></script>', () => `<!-- ${note} -->
+${famScript}
 <script>
 globalThis.LEGOMORPH_PACK = fetch('./pack.json').then((r) => r.json()).then((rows) => ({ list: rows[0][1], files: new Map(rows.slice(1)) }));
 </script>

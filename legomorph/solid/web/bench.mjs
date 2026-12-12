@@ -1,7 +1,10 @@
-// Lego Morph, solid bench.
+// Lego Morph, the field.
 // Every part is read from the LDraw library as raw triangles and turned into a solid. The only rules are:
 // solids never share volume, touching skins rub, and a part is held when touching skins block its way.
-// There is no stud table, no port list, and no grid. The table is blank.
+// There is no stud table, no port list, and no grid.
+// The page is one field with no menu. The centre shows parts at true size. Past the ring a part is drawn smaller
+// the farther it lies, so the library lies on the rim as small parts, in families sorted by what the census measured.
+// A family member that is pulled to the centre is a solid part. A touched part shows its marks: the measured holds.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { voxelize, rotate, ROTATIONS } from '../voxel.mjs';
@@ -24,6 +27,28 @@ const qs = new URLSearchParams(location.search);
 // The single-file build sets LEGOMORPH_PACK (file name -> LDraw text); the served page reads the repository's library.
 const PACK = await (globalThis.LEGOMORPH_PACK ?? null);
 const lib = PACK ? makeLibrary('', PACK.files) : makeLibrary(new URL('../../../ldraw/', import.meta.url).href);
+// Families and marks come from the census (build-families.mjs). Without them the field has no rim piles.
+const FAM = await (globalThis.LEGOMORPH_FAMILIES ?? fetch(new URL('./families.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+
+// ---------- the fovea ----------
+const SMALL = Math.min(innerWidth, innerHeight) < 600;
+const RF = SMALL ? 150 : 240;      // LDU: radius of the centre, where a part is drawn at true size
+let LX = 240, LZ = 240;            // LDU: how deep the rim is drawn to the sides, and to the front and back
+const F = [0, 0], Fgoal = [0, 0];  // the place on the table that the centre shows, LDU
+let layRim = null;                 // set when the rim exists: lays the families out again for the screen's shape
+function rimDepth(dx, dz) { const r = Math.hypot(dx, dz) || 1; return ((dx / r / LX) ** 4 + (dz / r / LZ) ** 4) ** -0.25; } // the rim is a rounded box, like the screen
+function fovea(x, z) {             // a place on the table -> where it is drawn, and how large
+  const dx = x - F[0], dz = z - F[1], r = Math.hypot(dx, dz);
+  if (r <= RF) return [dx, dz, 1];
+  const L = rimDepth(dx, dz), s = Math.exp(-(r - RF) / L), g = RF + L * (1 - s);
+  return [dx / r * g, dz / r * g, s];
+}
+function unfovea(dx, dz) {         // a drawn place -> the place on the table
+  const g = Math.hypot(dx, dz);
+  if (g <= RF) return [F[0] + dx, F[1] + dz];
+  const L = rimDepth(dx, dz), r = RF - L * Math.log(Math.max(1e-4, 1 - (g - RF) / L));
+  return [F[0] + dx / g * r, F[1] + dz / g * r];
+}
 
 // ---------- rotations ----------
 const apply = (R, v) => [0, 1, 2].map((a) => R.sign[a] * v[R.perm[a]]);
@@ -234,7 +259,7 @@ function freeSpot(g, x, z, rand, r0 = 60) {
   for (let tries = 0, r = r0; tries < 120; tries++, r *= 1.035) {
     const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r;
     const t = [2 * Math.round(x + Math.cos(a) * d), 0, 2 * Math.round(z + Math.sin(a) * d)];
-    if (Math.hypot(t[0], t[2]) * H > 820) continue; // stay on the table
+    if (Math.hypot(t[0] * H - F[0], t[2] * H - F[1]) > RF - 26) continue; // stay in the centre
     if (!parts.some((o) => xzNear(g, t, o.grid, o.t, 5))) return t;
   }
   return [2 * Math.round(x), 0, 2 * Math.round(z)];
@@ -247,34 +272,61 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xd9d4c7);
 const camera = new THREE.PerspectiveCamera(38, 1, 10, 9000);
-camera.position.set(240, 360, 400);
+camera.position.set(0, 800, 600);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 10, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 60; controls.maxDistance = 3000;
+controls.target.set(0, 0, RF * (SMALL ? 0.3 : 0.08)); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 60; controls.maxDistance = 3000;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8375, 1.15));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(180, 420, 260); scene.add(sun);
-const table = new THREE.Mesh(new THREE.CircleGeometry(900, 96), new THREE.MeshStandardMaterial({ color: 0xcfc9ba, roughness: 1 }));
+const table = new THREE.Mesh(new THREE.CircleGeometry(2600, 96), new THREE.MeshBasicMaterial({ color: 0xd9d4c7 }));
 table.rotation.x = -Math.PI / 2; table.position.y = -0.3; scene.add(table);
+const centre = new THREE.Mesh(new THREE.CircleGeometry(RF, 128), new THREE.MeshBasicMaterial({ color: 0xe8e4d9 }));
+centre.rotation.x = -Math.PI / 2; centre.position.y = -0.2; scene.add(centre);
+const ring = new THREE.Mesh(new THREE.RingGeometry(RF - 0.5, RF + 0.5, 160), new THREE.MeshBasicMaterial({ color: 0x26231d, transparent: true, opacity: 0.28 }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = -0.1; scene.add(ring);
 const world = new THREE.Group(); world.rotation.x = Math.PI; scene.add(world); // LDraw: y down
 const fx = new THREE.Group(); world.add(fx);
 
 // Until the builder moves the camera, it stands far enough back for the whole pile to fit the screen's width.
-let framed = true;
-let pileR = 120;
+// Until the builder moves the camera, the centre fills most of the short side of the screen and the rim takes the rest.
+let framed = true, dirty = true;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   if (framed) {
-    const half = Math.tan(camera.fov * Math.PI / 360);
-    const need = pileR * Math.max(0.95 / (half * camera.aspect), 0.76 / half); // wide enough and deep enough for the pile
-    camera.position.sub(controls.target).setLength(Math.max(420, need)).add(controls.target);
+    const half = Math.tan(camera.fov * Math.PI / 360), tilt = 0.8; // sine of the camera's height angle
+    const d = Math.max(RF / ((camera.aspect < 0.8 ? 0.82 : 0.5) * half * camera.aspect), RF * tilt / (0.56 * half));
+    camera.position.sub(controls.target).setLength(d).add(controls.target);
+    LX = Math.min(440, Math.max(60, d * half * camera.aspect * 0.97 - RF));
+    LZ = Math.min(440, Math.max(60, d * half * 0.92 / tilt - RF));
+    layRim?.();
+    dirty = true;
   }
 }
 controls.addEventListener('start', () => { framed = false; });
 addEventListener('resize', resize); resize();
 
+const centreOf = (p) => [((p.grid.lo[0] + p.grid.hi[0]) / 2 + p.t[0]) * H, ((p.grid.lo[2] + p.grid.hi[2]) / 2 + p.t[2]) * H];
+// A part is drawn through the fovea: at its place and size on the field. Parts that hold each other share one
+// anchor (p.a), so a build keeps its shape when it lies on the rim.
 function place(p) {
-  const m = ROTATIONS[p.rot].m;
-  p.mesh.matrix.set(m[0][0], m[0][1], m[0][2], p.t[0] * H, m[1][0], m[1][1], m[1][2], p.t[1] * H, m[2][0], m[2][1], m[2][2], p.t[2] * H, 0, 0, 0, 1);
+  const m = ROTATIONS[p.rot].m, a = p.a ?? centreOf(p), [gx, gz, s] = fovea(a[0], a[1]);
+  p.at = a; p.g = [gx, gz]; p.s = s;
+  p.mesh.matrix.set(s * m[0][0], s * m[0][1], s * m[0][2], gx + s * (p.t[0] * H - a[0]), s * m[1][0], s * m[1][1], s * m[1][2], s * p.t[1] * H, s * m[2][0], s * m[2][1], s * m[2][2], gz + s * (p.t[2] * H - a[1]), 0, 0, 0, 1);
+  p.mesh.visible = s > 0.02;
   p.mesh.matrixWorldNeedsUpdate = true;
+}
+const drawnOf = (p, x, y, z) => new THREE.Vector3(p.g[0] + p.s * (x - p.at[0]), p.s * y, p.g[1] + p.s * (z - p.at[1])); // table point -> drawn point, through p
+const tableOf = (p, v) => new THREE.Vector3(p.at[0] + (v.x - p.g[0]) / p.s, v.y / p.s, p.at[1] + (v.z - p.g[1]) / p.s);   // and back
+function regroup() { // parts that hold each other get one anchor: the middle of the build
+  const edges = grips(), seen = new Set();
+  for (const p of parts) {
+    if (seen.has(p.uid)) continue;
+    const comp = [p], stack = [p]; seen.add(p.uid);
+    while (stack.length) for (const u of edges.get(stack.pop().uid)) if (!seen.has(u)) { seen.add(u); const q = parts.find((r) => r.uid === u); comp.push(q); stack.push(q); }
+    if (comp.length === 1) { p.a = null; continue; }
+    const c = comp.map(centreOf), a = [c.reduce((n, v) => n + v[0], 0) / c.length, c.reduce((n, v) => n + v[1], 0) / c.length];
+    for (const q of comp) q.a = a;
+  }
+  dirty = true;
 }
 
 async function kindOf(id) {
@@ -290,7 +342,8 @@ async function kindOf(id) {
     geometry.computeVertexNormals();
     const edges = new THREE.BufferGeometry();
     edges.setAttribute('position', new THREE.BufferAttribute(part.lines, 3));
-    return { id: part.id, desc: part.desc, base: voxelize(part.tris, H), grids: new Map(), geometry, edges };
+    // the solid is made when the part first comes off the rim; on the rim a part is only drawn
+    return { id: part.id, desc: part.desc, lo, hi, tris: part.tris, solid: null, get base() { return (this.solid ||= voxelize(this.tris, H)); }, grids: new Map(), geometry, edges };
   })();
   kinds.set(id, promise);
   return promise;
@@ -332,7 +385,11 @@ function click(strength) {
 }
 
 const fading = [];
-function showRub(members, t, skip) {
+function fxAdd(owner, obj, life, extra) { // a short-lived sign that stays with its part on the field
+  const holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.add(obj); fx.add(holder);
+  fading.push({ obj, holder, owner, born: performance.now(), life, ...extra });
+}
+function showRub(owner, members, t, skip) {
   const pos = [];
   for (const m of members) for (const o of parts) {
     const mt = [t[0] + m.d[0], t[1] + m.d[1], t[2] + m.d[2]];
@@ -343,7 +400,7 @@ function showRub(members, t, skip) {
   if (!pos.length) return;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff3b0, size: 1.3, transparent: true, opacity: 0.95, depthTest: false }));
-  pts.renderOrder = 5; fx.add(pts); fading.push({ obj: pts, born: performance.now(), life: 1500 });
+  pts.renderOrder = 5; fxAdd(owner, pts, 1500);
 }
 function showFree(p, mask) {
   const c = [(p.grid.lo[0] + p.grid.hi[0]) / 2 + p.t[0], (p.grid.lo[1] + p.grid.hi[1]) / 2 + p.t[1], (p.grid.lo[2] + p.grid.hi[2]) / 2 + p.t[2]].map((v) => v * H);
@@ -352,7 +409,7 @@ function showFree(p, mask) {
     const half = Math.abs(DIRV[d][0]) * (p.grid.hi[0] - p.grid.lo[0]) + Math.abs(DIRV[d][1]) * (p.grid.hi[1] - p.grid.lo[1]) + Math.abs(DIRV[d][2]) * (p.grid.hi[2] - p.grid.lo[2]);
     const a = new THREE.ArrowHelper(new THREE.Vector3(...DIRV[d]), new THREE.Vector3(...c).addScaledVector(new THREE.Vector3(...DIRV[d]), half * H / 2 + 2), 16, 0x1d1b17, 6, 4);
     a.line.material.transparent = a.cone.material.transparent = true; a.line.material.depthTest = a.cone.material.depthTest = false; a.renderOrder = 6;
-    fx.add(a); fading.push({ obj: a, born: performance.now(), life: 1800, arrow: true });
+    fxAdd(p, a, 1800, { arrow: true });
   }
 }
 
@@ -373,27 +430,203 @@ async function add(id, opt = {}) {
   return { ok: true, uid: p.uid, ...seatOf(p) };
 }
 
-function changed(op, p, extra) { rev++; events.push({ rev, op, uid: p && p.uid, part: p && p.id, ...extra }); if (events.length > 400) events.shift(); syncSubstrate(); }
+let bulk = false; // while many parts are added at once, builds are not looked for after each one
+function changed(op, p, extra) { if (!bulk) regroup(); dirty = true; rev++; events.push({ rev, op, uid: p && p.uid, part: p && p.id, ...extra }); if (events.length > 400) events.shift(); syncSubstrate(); }
 function stateOf(p) { return { uid: p.uid, part: p.id, desc: p.desc, rot: ROTATIONS[p.rot].m.flat(), t: p.t.map((v) => v * H) }; }
 function syncSubstrate() {
   document.getElementById('legomorph-substrate').textContent = JSON.stringify({ protocol: 'legomorph-solid/0', units: 'LDU', up: '-y', cell: H, rev, parts: parts.map(stateOf) });
 }
 
+// ---------- the rim: the library in families ----------
+// A family is a pile of real parts on the rim. Its members are the parts that the census measured to do the same
+// thing. The nearest places in the pile are the largest. A tap on the family's name turns the pile: the front
+// members go to the back and the next ones come forward.
+const CELL = SMALL ? 64 : 80, SHOWN = SMALL ? 18 : 30, TURN = SMALL ? 4 : 6;
+const fams = [];   // {key, name, count, ids, turn, angle, width, icons: Map(id -> icon), label}
+const icons = [];  // {id, fam, kind, color, mesh, pos, goal, fit, s}
+if (FAM) {
+  const here = PACK ? PACK.list.map(([id]) => id) : Object.keys(FAM.family);
+  const first = new Map(BASICS.map((id, i) => [id, i]));
+  for (const f of FAM.families) {
+    const ids = here.filter((id) => FAM.family[id] === f.key).sort((a, b) => (first.get(a) ?? 1e3) - (first.get(b) ?? 1e3));
+    if (ids.length) fams.push({ ...f, ids, turn: 0, angle: 0, width: 0.8, icons: new Map(), label: null });
+  }
+}
+function slot(f, i) { // the i-th place of a family: rows go outward, and each row is a little wider
+  for (let row = 0, start = 0; ; row++) {
+    const r = RF + (SMALL ? 62 : 78) + row * CELL, n = Math.max(1, Math.floor(f.width * r / CELL));
+    if (i < start + n) { const a = f.angle + (i - start - (n - 1) / 2) * CELL / r; return [Math.cos(a) * r, Math.sin(a) * r]; }
+    start += n;
+  }
+}
+function layFamilies() { // around the centre on a wide screen; above and below it on a tall one
+  const n = fams.length, tall = camera.aspect < 0.8, top = Math.ceil(n / 2);
+  fams.forEach((f, i) => {
+    if (tall) { const up = i < top, m = up ? top : n - top, j = up ? i : i - top; f.width = 0.4; f.angle = (up ? 1 : -1) * (Math.PI / 2 + (j - (m - 1) / 2) * 0.46); }
+    else { f.width = Math.min(0.8, 5 / n); f.angle = i * 2 * Math.PI / n; }
+    for (const ic of f.icons.values()) ic.goal = slot(f, ic.place);
+  });
+}
+function placeIcon(ic) {
+  const [gx, gz, s0] = fovea(ic.pos[0], ic.pos[1]), k = ic.kind, s = s0 * ic.fit;
+  ic.s = s;
+  ic.mesh.matrix.set(s, 0, 0, gx - s * (k.lo[0] + k.hi[0]) / 2, 0, s, 0, -s * k.hi[1], 0, 0, s, gz - s * (k.lo[2] + k.hi[2]) / 2, 0, 0, 0, 1);
+  ic.mesh.visible = s0 > 0.03; ic.mesh.matrixWorldNeedsUpdate = true;
+}
+function makeLabel(f) {
+  // the name of the family and how many parts of the library were measured to be of it; narrow on a small screen
+  const W = SMALL ? 300 : 620, big = '600 46px system-ui, -apple-system, "Segoe UI", sans-serif', small = '400 34px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const wrap = (text, font) => { x.font = font; const out = []; let line = ''; for (const w of text.split(' ')) { if (line && x.measureText(line + ' ' + w).width > W - 16) { out.push(line); line = w; } else line = line ? line + ' ' + w : w; } out.push(line); return out; };
+  const rows = [...wrap(f.name, big).map((t) => [t, big, 1, 54]), ...wrap(SMALL ? `${f.count.toLocaleString('en')} parts` : `${f.count.toLocaleString('en')} parts · ${f.ids.length} in this file`, small).map((t) => [t, small, 0.72, 42])];
+  c.width = W; c.height = rows.reduce((h, r) => h + r[3], 14);
+  x.textAlign = 'center'; x.fillStyle = '#26231d';
+  let y = 0; for (const [t, font, alpha, h] of rows) { y += h; x.font = font; x.globalAlpha = alpha; x.fillText(t, W / 2, y - 8); }
+  f.labelSize = SMALL ? [88, 88 * c.height / W] : [205, 205 * c.height / W];
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.renderOrder = 8; sp.userData.fam = f; world.add(sp); f.label = sp;
+}
+function placeLabel(f) {
+  if (!f.label) return;
+  const r = RF + 30, [gx, gz, s] = fovea(Math.cos(f.angle) * r, Math.sin(f.angle) * r);
+  f.label.position.set(gx, -9 * s, gz); f.label.scale.set(f.labelSize[0] * s, f.labelSize[1] * s, 1); f.label.visible = s > 0.12;
+}
+async function iconFor(f, id, place) {
+  let ic = f.icons.get(id);
+  if (ic) { ic.place = place; ic.goal = slot(f, place); return ic; }
+  const kind = await kindOf(id);
+  if (!kind || kind.tooBig) { f.ids = f.ids.filter((v) => v !== id); return null; }
+  if (f.icons.has(id)) return f.icons.get(id);
+  const color = COLORS[(parseInt(id, 10) || id.length) % COLORS.length];
+  ic = { id, fam: f, kind, color, mesh: makeMesh(kind, color), place, goal: slot(f, place), fit: Math.min(1, CELL * 0.86 / Math.max(kind.hi[0] - kind.lo[0], kind.hi[2] - kind.lo[2], 1)) };
+  ic.pos = slot(f, place + SHOWN).slice(); // it comes forward from the back of the pile
+  ic.mesh.userData.icon = ic; world.add(ic.mesh); icons.push(ic); f.icons.set(id, ic); placeIcon(ic);
+  return ic;
+}
+async function arrange(f) { // which members are in front now
+  const n = f.ids.length, show = new Map();
+  for (let k = 0; k < Math.min(SHOWN, n); k++) show.set(f.ids[(f.turn + k) % n], k);
+  for (const [id, ic] of f.icons) if (!show.has(id)) { world.remove(ic.mesh); icons.splice(icons.indexOf(ic), 1); f.icons.delete(id); }
+  for (const [id, k] of show) { if (f.icons.has(id)) await iconFor(f, id, k); }
+  for (const [id, k] of show) { if (!f.icons.has(id)) { await iconFor(f, id, k); await new Promise((r) => setTimeout(r, 0)); } }
+}
+function stir(f) {
+  if (f.ids.length <= TURN) return;
+  f.turn = (f.turn + TURN) % f.ids.length;
+  say.innerHTML = `<b>${f.name}</b> · ${f.count.toLocaleString('en')} parts of the library measured this way · ${f.ids.length} of them are in this file · showing from number ${f.turn + 1}`;
+  arrange(f);
+}
+async function fillRim() { // the piles fill one row at a time, all families together
+  layFamilies();
+  for (const f of fams) { makeLabel(f); placeLabel(f); }
+  for (let k = 0; k < SHOWN; k++) for (const f of fams) {
+    if (k >= f.ids.length) continue;
+    await iconFor(f, f.ids[(f.turn + k) % f.ids.length], k);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  return true;
+}
+layRim = layFamilies;
+function focus(x, z) { Fgoal[0] = x; Fgoal[1] = z; }
+
+// A part of a family comes away as a solid part, at the place where it lay.
+function spawn(ic) {
+  const kind = ic.kind, p = { uid: 'p' + nextUid++, id: kind.id, desc: kind.desc, kind, color: ic.color, rot: IDENTITY, grid: gridFor(kind, IDENTITY), t: [0, 0, 0] };
+  p.mesh = makeMesh(kind, p.color); p.mesh.userData.part = p; world.add(p.mesh);
+  const g = p.grid, ti = 2 * Math.round((ic.pos[0] / H - (g.lo[0] + g.hi[0]) / 2) / 2), tk = 2 * Math.round((ic.pos[1] / H - (g.lo[2] + g.hi[2]) / 2) / 2);
+  p.t = [ti, dropGroup(solo(p), ti, tk, only(p)), tk];
+  parts.push(p); place(p);
+  return p;
+}
+function bring(p) { // to a bare place in the centre
+  const at = freeSpot(p.grid, F[0], F[1], Math.random, 70);
+  p.t = [at[0], dropGroup(solo(p), at[0], at[2], only(p)), at[2]];
+  balance(p); settle();
+  const s = seatOf(p); say.innerHTML = marksText(p);
+  changed('add', p, { state: s.state });
+}
+function remove(p) { world.remove(p.mesh); parts.splice(parts.indexOf(p), 1); changed('remove', p); }
+function putAway(p) { // a single part let go on the rim, inside its own family, goes back into the pile
+  const f = fams.find((g) => g.key === FAM?.family[p.id]);
+  if (!f) return false;
+  const c = centreOf(p), r = Math.hypot(c[0], c[1]);
+  let da = Math.atan2(c[1], c[0]) - f.angle; da = Math.atan2(Math.sin(da), Math.cos(da));
+  if (r < RF + 40 || Math.abs(da) > f.width / 2 + 0.08) return false;
+  remove(p);
+  say.innerHTML = `<b>${p.id}</b> ${p.desc} · put back with its family, <b>${f.name}</b>`;
+  return true;
+}
+
+// ---------- marks: the measured holds of a part, drawn on the part ----------
+// S: a plate holds here, on this part.  T: this part holds here, on a stud.  P: a pin holds here.
+// A firm hold is drawn full; a loose one is drawn faint.
+const MARK = { S: ['#1f6f54', 'dot'], T: ['#1c4f9c', 'ring'], P: ['#a8421f', 'square'] };
+const markTex = {};
+function markTexture(kind) {
+  if (markTex[kind]) return markTex[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), [col, shape] = MARK[kind];
+  x.fillStyle = '#fffdf6'; x.strokeStyle = col; x.lineWidth = 9;
+  if (shape === 'square') { x.fillRect(10, 10, 44, 44); x.fillStyle = col; x.fillRect(19, 19, 26, 26); }
+  else { x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(32, 32, shape === 'dot' ? 16 : 19, 0, 7); if (shape === 'dot') x.fill(); else x.stroke(); }
+  return (markTex[kind] = new THREE.CanvasTexture(c));
+}
+function showMarks(p, keep = null) { // the marks of p; the marks of `keep` stay, all others go
+  const m = FAM?.marks[p.id];
+  for (let i = fading.length - 1; i >= 0; i--) if (fading[i].mark && fading[i].owner !== keep) { fading[i].obj.parent?.remove(fading[i].obj); fading.splice(i, 1); }
+  if (!m) return;
+  // each mark is a small flat sign on the face where the hold is: on top of the stud for a plate, at the mouth for a stud or a pin.
+  // It is on the part, so a mark on the underside is seen when the part is tipped over.
+  for (const k of ['S', 'T', 'P']) for (const firm of [1, 0]) {
+    const pos = [], uv = [], half = firm ? 4.6 : 2.8;
+    for (const v of m[k]) {
+      if (v[3] !== firm) continue;
+      const d = DIRV[v[4]], out = k === 'S' ? 4.6 : 0.7, c = [v[0] - out * d[0], v[1] - out * d[1], v[2] - out * d[2]];
+      const a = d[1] ? [1, 0, 0] : [0, 1, 0], b = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]];
+      const q = (su, sv) => [c[0] + half * (su * a[0] + sv * b[0]), c[1] + half * (su * a[1] + sv * b[1]), c[2] + half * (su * a[2] + sv * b[2])];
+      pos.push(...q(-1, -1), ...q(1, -1), ...q(1, 1), ...q(-1, -1), ...q(1, 1), ...q(-1, 1)); uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+    }
+    if (!pos.length) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const signs = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: markTexture(k), transparent: true, opacity: 1, alphaTest: 0.05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+    signs.renderOrder = 7; p.mesh.add(signs);
+    fading.push({ obj: signs, owner: p, born: performance.now(), life: 7000, mark: true, gain: firm ? 3 : 1.2 });
+  }
+}
+function marksText(p) {
+  const m = FAM?.marks[p.id];
+  if (!m) return `<b>${p.id}</b> ${p.desc}`;
+  const n = (k, firm) => m[k].filter((v) => v[3] === firm).length, places = (c) => `${c} place${c === 1 ? '' : 's'}`;
+  const bits = [];
+  if (n('S', 1)) bits.push(`<i style="color:${MARK.S[0]}">●</i> a plate holds on it in ${places(n('S', 1))}`);
+  if (n('T', 1)) bits.push(`<i style="color:${MARK.T[0]}">○</i> it holds on a stud in ${places(n('T', 1))}`);
+  if (n('P', 1)) bits.push(`<i style="color:${MARK.P[0]}">■</i> a pin holds in it in ${places(n('P', 1))}`);
+  const loose = n('S', 0) + n('T', 0) + n('P', 0);
+  return `<b>${p.id}</b> ${p.desc} · ${bits.length ? bits.join(' · ') : 'no firm hold was measured'}${loose ? ` · ${loose} loose` : ''}`;
+}
+
 // ---------- the hand ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let hand = null; // {lead, body, members, skip, plane, off, cache, cands, idx, target, pose, moved, down}
-function pick(ev) {
+function pick(ev) { // a solid part, a part of a family on the rim, or a family's name
   ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(parts.map((p) => p.mesh.children[0]), false)[0];
-  return hit ? { part: hit.object.parent.userData.part, point: world.worldToLocal(hit.point.clone()) } : null;
+  const hit = ray.intersectObjects([...parts.map((p) => p.mesh.children[0]), ...icons.map((ic) => ic.mesh.children[0]), ...fams.map((f) => f.label).filter(Boolean)], false)[0];
+  if (!hit) return null;
+  if (hit.object.userData.fam) return { label: hit.object.userData.fam };
+  const ud = hit.object.parent.userData;
+  if (ud.icon) return { icon: ud.icon };
+  return { part: ud.part, point: tableOf(ud.part, world.worldToLocal(hit.point.clone())) };
 }
 function planePoint(ev, y) {
   ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), y); // world plane at LDraw height y  (three y = -LDraw y)
   const v = new THREE.Vector3();
-  return ray.ray.intersectPlane(pl, v) ? world.worldToLocal(v) : null;
+  if (!ray.ray.intersectPlane(pl, v)) return null;
+  world.worldToLocal(v); const [x, z] = unfovea(v.x, v.z);
+  return new THREE.Vector3(x, 0, z);
 }
 // Where the hand points. The ray stops at the first thing it meets, another part or the table, and the part's
 // underside goes there: point at the top of a stack and the part lands on the stack. When a part is picked up,
@@ -404,9 +637,12 @@ function aim(ev) {
   ndc.set(((ev.clientX + hand.sOff[0] * k) / innerWidth) * 2 - 1, -((ev.clientY + hand.sOff[1] * k) / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects(parts.filter((p) => !hand.skip.has(p.uid)).map((p) => p.mesh.children[0]), false)[0];
-  if (hit) return world.worldToLocal(hit.point.clone());
+  hand.over = hit ? hit.object.parent.userData.part : null;
+  if (hit) return tableOf(hand.over, world.worldToLocal(hit.point.clone()));
   const v = new THREE.Vector3();
-  return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v) ? world.worldToLocal(v) : null;
+  if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v)) return null;
+  world.worldToLocal(v); const [x, z] = unfovea(v.x, v.z);
+  return new THREE.Vector3(x, 0, z);
 }
 function buildOf(p) { // how many parts hang together with this one
   const edges = grips(), seen = new Set([p.uid]), stack = [p.uid];
@@ -444,7 +680,9 @@ function searchStep(budgetMs) { // look outward from the hand for the nearest po
 }
 function showHand() {
   const t = hand.pose.t;
-  for (let i = 0; i < hand.body.length; i++) { const q = hand.body[i], d = hand.members[i].d; q.t = [t[0] + d[0], t[1] + d[1], t[2] + d[2]]; place(q); }
+  for (let i = 0; i < hand.body.length; i++) { const q = hand.body[i], d = hand.members[i].d; q.t = [t[0] + d[0], t[1] + d[1], t[2] + d[2]]; }
+  const a = centreOf(hand.lead); // what is in the hand moves through the fovea as one thing
+  for (const q of hand.body) { q.a = a; place(q); }
 }
 
 // Two quick taps on the bare table pour a handful more parts from the library at that place.
@@ -472,21 +710,28 @@ async function pour(x, z, count = 6) {
 canvas.addEventListener('pointerdown', (ev) => {
   if (!ev.isPrimary) return;
   const hit = pick(ev);
-  if (!hit) {
+  if (!hit) { // two quick taps on the bare table bring the centre to that place
     const now = performance.now();
     if (lastBare && now - lastBare[2] < 380 && Math.hypot(ev.clientX - lastBare[0], ev.clientY - lastBare[1]) < 28) {
       lastBare = null;
       const pt = planePoint(ev, 0);
-      if (pt) { ev.stopImmediatePropagation(); pour(pt.x, pt.z); }
+      if (pt) { ev.stopImmediatePropagation(); focus(pt.x, pt.z); }
     } else lastBare = [ev.clientX, ev.clientY, now];
     return;
   }
   ev.stopImmediatePropagation(); // the camera does not turn while a part is in the hand
+  if (hit.label) { stir(hit.label); return; }
   controls.enabled = false; canvas.setPointerCapture(ev.pointerId);
+  let fromIcon = null;
+  if (hit.icon) { // a part of a family: the thing on the rim is the part, and it comes away solid
+    fromIcon = hit.icon; hit.part = spawn(hit.icon);
+    const c = centreOf(hit.part); hit.point = new THREE.Vector3(c[0], (hit.part.grid.lo[1] + hit.part.t[1]) * H, c[1]);
+  }
   const lead = hit.part, body = carryBody(lead);
-  hand = { lead, body, members: body.map((q) => ({ g: q.grid, d: [q.t[0] - lead.t[0], q.t[1] - lead.t[1], q.t[2] - lead.t[2]] })), skip: new Set(body.map((q) => q.uid)),
+  showMarks(lead); say.innerHTML = marksText(lead);
+  hand = { fromIcon, lead, body, members: body.map((q) => ({ g: q.grid, d: [q.t[0] - lead.t[0], q.t[1] - lead.t[1], q.t[2] - lead.t[2]] })), skip: new Set(body.map((q) => q.uid)),
     off: [lead.t[0] * H - hit.point.x, lead.t[2] * H - hit.point.z], cache: new Map(), cands: [], idx: 0, moved: false, down: [ev.clientX, ev.clientY, performance.now()], from: lead.t.slice() };
-  const under = world.localToWorld(new THREE.Vector3(hit.point.x, (lead.grid.hi[1] + lead.t[1]) * H, hit.point.z)).project(camera);
+  const under = world.localToWorld(drawnOf(lead, hit.point.x, (lead.grid.hi[1] + lead.t[1]) * H, hit.point.z)).project(camera);
   hand.sOff = [(under.x + 1) / 2 * innerWidth - ev.clientX, (1 - under.y) / 2 * innerHeight - ev.clientY];
 }, { capture: true });
 canvas.addEventListener('pointermove', (ev) => {
@@ -498,6 +743,7 @@ canvas.addEventListener('pointermove', (ev) => {
   }
   const pt = aim(ev);
   if (!pt) return;
+  if (hand.over && hand.over !== hand.shown) { hand.shown = hand.over; showMarks(hand.over, hand.lead); } // the part under the hand shows where it holds
   const ti = 2 * Math.round(pt.x + hand.off[0]), tk = 2 * Math.round(pt.z + hand.off[1]);
   if (!hand.target || hand.target[0] !== ti || hand.target[1] !== tk) retarget(ti, tk);
 });
@@ -505,16 +751,19 @@ function release(ev) {
   if (!hand || !ev.isPrimary) return;
   controls.enabled = true;
   const h = hand; hand = null;
-  if (!h.moved) { // a tap turns a single part; a long press tumbles it
-    if (h.body.length === 1) turn(h.lead, performance.now() - h.down[2] > 450 ? PITCH : YAW);
+  if (!h.moved) {
+    if (h.fromIcon) bring(h.lead);                       // a tap on a part of a family brings it to the centre
+    else if (h.lead.s < 0.5) focus(h.lead.at[0], h.lead.at[1]); // a tap on a small thing brings the centre to it
+    else if (h.body.length === 1) turn(h.lead, performance.now() - h.down[2] > 450 ? PITCH : YAW); // a tap turns a part; a long press tips it
     return;
   }
   settle();
+  if (h.body.length === 1 && putAway(h.lead)) return;
   const fell = h.body.length === 1 ? balance(h.lead) : 0;
   if (fell) settle();
   const s = seatOf(h.lead), build = buildOf(h.lead);
   say.innerHTML = s.text + (fell ? ' · it tipped over' : '') + (h.body.length > 1 ? ` · carried with ${h.body.length - 1} more` : '') + (build > 1 ? ` · a build of ${build} parts` : '');
-  showRub(solo(h.lead), h.lead.t, only(h.lead)); showFree(h.lead, s.mask);
+  showRub(h.lead, solo(h.lead), h.lead.t, only(h.lead)); showFree(h.lead, s.mask);
   if (s.held) click(s.rubLDU2);
   changed('place', h.lead, { t: h.lead.t.map((v) => v * H), state: s.state, free: s.free, rubLDU2: s.rubLDU2 });
 }
@@ -530,6 +779,7 @@ function turn(p, by) {
   if (balance(p)) settle();
   const s = seatOf(p); say.innerHTML = s.text; showFree(p, s.mask);
   changed('turn', p, { state: s.state });
+  showMarks(p);
 }
 
 // Typing a part number and Enter brings that part from the library. Any of the 23,511 files works
@@ -576,7 +826,13 @@ const api = {
   // Inspection only: see through a part.
   ghost(uid, opacity = 0.35) { const p = byUid(uid); if (!p) return; const m = p.mesh.children[0].material; m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity >= 1; },
   // screen position (CSS px) of a point given in LDU, for driving the page with a real pointer
-  project(t) { const v = world.localToWorld(new THREE.Vector3(...t)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
+  project(t) { const [gx, gz, k] = fovea(t[0], t[2]); const v = world.localToWorld(new THREE.Vector3(gx, k * t[1], gz)).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
+  // the field: where the centre is, the families on the rim, and the gestures as calls
+  field: () => ({ centre: F.slice(), radius: RF, rim: [LX, LZ], families: fams.map((f) => ({ key: f.key, name: f.name, measured: f.count, here: f.ids.length, shown: [...f.icons.keys()] })) }),
+  focus: (x, z) => focus(x, z),
+  stir: (key) => { const f = fams.find((g) => g.key === key); if (f) stir(f); return !!f; },
+  icon: (id) => { const ic = icons.find((i) => i.id === id); return ic ? { id, family: ic.fam.key, at: ic.pos.slice(), screen: api.project([ic.pos[0], -4, ic.pos[1]]) } : null; },
+  marks: (id) => FAM?.marks[id] ?? null,
   view(pos, target) { framed = false; camera.position.set(...pos); controls.target.set(...target); controls.update(); },
   rotations: { IDENTITY, YAW, PITCH, compose: composeRot },
 };
@@ -590,9 +846,16 @@ function frame() {
   const now = performance.now();
   for (let i = fading.length - 1; i >= 0; i--) {
     const f = fading[i], k = 1 - (now - f.born) / f.life;
-    if (k <= 0) { fx.remove(f.obj); fading.splice(i, 1); continue; }
-    if (f.arrow) { f.obj.line.material.opacity = f.obj.cone.material.opacity = Math.min(1, k * 2); } else f.obj.material.opacity = k;
+    if (k <= 0) { (f.holder ? fx : f.obj.parent)?.remove(f.holder ?? f.obj); fading.splice(i, 1); continue; }
+    if (f.holder) { const o = f.owner, q = o.s ?? 1, g = o.g ?? [0, 0], a = o.at ?? [0, 0]; f.holder.matrix.set(q, 0, 0, g[0] - q * a[0], 0, q, 0, 0, 0, 0, q, g[1] - q * a[1], 0, 0, 0, 1); f.holder.matrixWorldNeedsUpdate = true; }
+    if (f.arrow) { f.obj.line.material.opacity = f.obj.cone.material.opacity = Math.min(1, k * 2); } else f.obj.material.opacity = Math.min(1, k * (f.gain ?? 1));
   }
+  if (Math.hypot(Fgoal[0] - F[0], Fgoal[1] - F[1]) > 0.4) { F[0] += (Fgoal[0] - F[0]) * 0.16; F[1] += (Fgoal[1] - F[1]) * 0.16; dirty = true; }
+  for (const ic of icons) {
+    const far = Math.hypot(ic.goal[0] - ic.pos[0], ic.goal[1] - ic.pos[1]);
+    if (far > 0.4) { ic.pos[0] += (ic.goal[0] - ic.pos[0]) * 0.2; ic.pos[1] += (ic.goal[1] - ic.pos[1]) * 0.2; placeIcon(ic); } else if (dirty) placeIcon(ic);
+  }
+  if (dirty) { for (const p of parts) place(p); for (const f of fams) placeLabel(f); dirty = false; }
   controls.update(); renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -600,18 +863,21 @@ frame();
 
 api.ready = (async () => {
   let ids = (qs.get('parts') ?? DEFAULT_PARTS).split(',').map((s) => s.trim()).filter(Boolean);
-  if (!qs.has('parts') && Math.min(innerWidth, innerHeight) < 600) ids = ids.filter((_, i) => i % 3 !== 2); // a smaller pile on a small screen
+  if (!qs.has('parts')) ids = ids.filter((_, i) => i % (SMALL ? 5 : 2) === 0); // a small pile in the centre: the rest of the library is on the rim
+  bulk = true;
   const rand = rng(+(qs.get('seed') ?? 1));
   say.textContent = 'reading parts from the LDraw library…';
   let n = 0;
   for (const id of ids) {
     const res = await add(id, { x: 0, z: 0, spread: 70, rest: true, rand, color: COLORS[Math.floor(rand() * COLORS.length)] });
     if (res.ok) n++;
-    pileR = Math.max(pileR, ...parts.slice(-1).map((p) => Math.hypot(p.t[0], p.t[2]) * H + 40)); resize();
     say.textContent = `${n} of ${ids.length} parts on the table…`;
     await new Promise((f) => setTimeout(f, 0));
   }
-  settle();
-  say.innerHTML = `Drag a part onto another. Tap a part to turn it; hold it to tip it over. Drag the table to look around. Tap the bare table twice for more parts${PACK ? '' : ', or type a part number'}.`;
+  settle(); bulk = false; regroup();
+  say.innerHTML = fams.length
+    ? 'The centre is the bench. The rim is the library, in families by what each part was measured to do. Drag a part in, or tap it. Tap a family’s name for more of it.'
+    : 'Drag a part onto another. Tap a part to turn it; hold it to tip it over. Drag the table to look around.';
+  api.rim = fillRim();
   return true;
 })();
