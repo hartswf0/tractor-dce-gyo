@@ -5,388 +5,897 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DCE-GYO Project Manifest</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta name="theme-color" content="#16364d">
+    <meta name="description" content="A shared index of the DCE-GYO projects. Search LegoMorph worlds, films, LDraw kits, editors and research notes.">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root{
+            --ink:#142d3e; --navy:#16364d; --paper:#f7f6ed; --sun:#ffdb60;
+            --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+            --text:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+            --rail:clamp(134px,10vw,170px); --gap:clamp(6px,.6vw,10px)
         }
+        *{box-sizing:border-box}
+        body,h1,h2{margin:0}
+        body{
+            color:var(--ink); font:14px/1.4 var(--mono); background-color:#a2b2bf;
+            background-image:linear-gradient(#1f40530b 1px,transparent 1px),linear-gradient(90deg,#1f40530b 1px,transparent 1px);
+            background-size:10px 10px
+        }
+        button,input,select{color:inherit;font:inherit}
+        a,button,select{cursor:pointer;touch-action:manipulation}
+        button{border:0;padding:0}
+        a{color:inherit;text-decoration:none}
+        a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{
+            outline:3px solid #102c41;outline-offset:3px;z-index:4;box-shadow:0 0 0 3px white
+        }
+        [hidden]{display:none!important}
+        .board{padding:clamp(12px,1.8vw,40px);max-width:2180px;margin:auto}
+        .header-strip,.top-links,.brand,.finder,.lm-heading,.families,footer{display:flex;align-items:center}
+        .header-strip,footer{justify-content:space-between;gap:14px;flex-wrap:wrap}
+        .brand{gap:12px;letter-spacing:-.04em;font-size:clamp(22px,2.2vw,34px);line-height:1.1}
+        .brand img{width:43px;height:43px;border-radius:5px}
+        .brand small{font:700 11px/1.4 var(--mono);letter-spacing:.09em;border-left:1px solid #23475b66;padding-left:14px}
+        .top-links{flex-wrap:wrap;gap:5px}
+        .label-brick,.brick{
+            --base:#426178;
+            color:var(--letter,white);
+            background:linear-gradient(155deg,#ffffff12 0%,transparent 80%),var(--base);
+            box-shadow:inset 0 2px #ffffff49,inset 0 -3px #112a3b32,0 2px 3px #1e334333;
+            border-radius:3px;position:relative;
+            display:flex;align-items:center;justify-content:center;
+            font-weight:700;font-size:12px;text-align:center;line-height:1.23;
+            padding:9px 11px;overflow-wrap:anywhere;min-width:0;max-width:100%;
+            transition:transform .14s,filter .14s
+        }
+        .label-brick{--base:#244f6c;font-size:11px;min-height:36px}
+        .finder{
+            background:var(--navy);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+            color:white;gap:14px;padding:9px 12px;border-radius:4px;margin:18px 0 22px
+        }
+        .finder label{font-size:11px;font-weight:700;letter-spacing:.11em}
+        .finder input,.finder select{outline-offset:1px;border:0;border-radius:2px;min-width:0;height:37px}
+        .finder input{width:100%;padding:0 12px;color:var(--ink);background:#f9fcfd;font:15px var(--text)}
+        .finder select{max-width:min(275px,26vw);font-size:13px;background:#2a506b;padding:0 8px;color:white}
+        .finder input:focus-visible,.finder select:focus-visible{outline:2px solid var(--sun);box-shadow:none}
+        .finder button{background:transparent;color:var(--sun);min-height:35px;font-size:13px}
+        #searchInfo{font-size:12px;color:#dbe8f0}
+        #searchInfo:empty{display:none}
+        .finder .result{display:flex;align-items:center;gap:12px}
+        .finder kbd{background:#ffffff1e;border:1px solid #ffffff4d;padding:2px 7px;border-radius:3px}
+        #nothing{font:600 16px var(--text);padding:22px;background:var(--paper)}
+        .project{scroll-margin-top:15px;margin:0 0 26px;min-width:0}
+        .section-title{
+            width:fit-content;max-width:100%;padding:8px 13px;background:#1d3445;color:#fff;
+            margin:0 0 10px;font:700 14px/1.35 var(--mono);letter-spacing:.055em;
+            text-transform:uppercase;overflow-wrap:anywhere;border-radius:2px
+        }
+        .planning-grid,.row-strip{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);gap:var(--gap);margin:0 0 var(--gap)}
+        .planning-grid>*,.row-strip>*,.brick-row>*{min-width:0}
+        .row-label{
+            background:#f5f7f8f5;border-left:4px solid #295577;box-shadow:0 2px 4px #1b354624;
+            padding:10px 9px;display:flex;align-items:center;font:bold 12px/1.35 var(--mono);
+            overflow-wrap:anywhere;letter-spacing:.015em;border-radius:2px
+        }
+        .brick-row{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;align-content:start}
+        .brick-row+.brick-row{margin-top:6px}
+        .brick{min-height:44px}
+        .brick-1x1{width:44px}
+        .brick-1x2,.brick-2x2{width:93px}
+        .brick-1x3{width:130px}
+        .brick-1x4,.brick-2x4{width:162px}
+        .brick-3x4{width:221px;font-size:13px}
+        .brick-2x2,.brick-2x4,.brick-3x4{min-height:65px}
+        .brick-doc,.editor-link{font-size:11.5px}
+        .brick-1x2.editor-link{width:66px}
+        .color-red   {--base:#ac3442}
+        .color-blue  {--base:#28688f}
+        .color-yellow{--base:#f7cf48;--letter:#312612}
+        .color-green {--base:#a7cc68;--letter:#203a22}
+        .color-orange{--base:#f49a48;--letter:#361f12}
+        .color-pink  {--base:#efa7b8;--letter:#401e2b}
+        .color-tan   {--base:#d7b997;--letter:#372518}
+        .color-gray  {--base:#515f6b}
+        .color-brown {--base:#5e4738}
+        .color-black {--base:#222831}
+        .color-teal  {--base:#186b69}
+        .color-purple{--base:#794b84}
+        .color-lime  {--base:#c4e075;--letter:#2b391b}
+        .color-cyan  {--base:#68c4de;--letter:#13303f}
 
-        body {
-            font-family: 'Courier New', monospace;
-            background: #6b7c8c;
-            overflow-x: hidden;
+        /* Explanatory text uses normal inline flow, even around code, emphasis and line breaks. */
+        .notes{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+        .brick.note{
+            display:block;background:var(--paper);border-top:5px solid var(--base);width:auto;
+            font:400 clamp(14px,1vw,17px)/1.55 var(--text);text-align:left;color:#1c3342;padding:16px 20px;
+            box-shadow:0 2px 5px #0d283823;overflow-wrap:anywhere
         }
+        .note>strong:first-child{display:block;font:700 1em/1.32 var(--mono);margin-bottom:9px}
+        .note>strong:first-child+br{display:none}
+        .note code{font: .92em/1.4 var(--mono);color:#2b4152;background:#20384a0c;padding:1px 2px;border-radius:2px}
+        a.note>strong:first-child{text-decoration:underline;text-underline-offset:3px}
+        .instruction-label{margin-top:10px;font:700 12px/1.45 var(--mono)}
+        .mpd-brick:after{content:"Copy path";position:absolute;inset:0;background:#123349f2;
+            display:grid;place-items:center;border-radius:inherit;color:#fff;opacity:0;transition:opacity .15s}
+        .copy-success{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;
+            background:var(--navy);color:white;padding:12px 16px;border-radius:4px;
+            max-width:min(90%,640px);overflow-wrap:anywhere;z-index:8;box-shadow:0 5px 24px #0004}
 
-        .board {
-            position: relative;
-            background: 
-                repeating-linear-gradient(0deg, transparent, transparent 8px, rgba(0,0,0,0.03) 8px, rgba(0,0,0,0.03) 9px),
-                repeating-linear-gradient(90deg, transparent, transparent 8px, rgba(0,0,0,0.03) 8px, rgba(0,0,0,0.03) 9px),
-                #7a8a9a;
-            min-height: 100vh;
-            padding: 20px;
-            box-shadow: inset 0 0 50px rgba(0,0,0,0.2);
+        /* The filmstrip uses the same stills and silent tours as the full world index. */
+        .lm-heading{gap:15px;flex-wrap:wrap;margin-bottom:11px}
+        .lm-heading h2{margin:0}
+        .families{gap:5px;flex-wrap:wrap}
+        .families button,.visit{font:700 13px var(--mono);min-height:35px;padding:0 11px;border-radius:3px}
+        .families button{background:#ffffff59}
+        .families button span{font-size:11px;opacity:.8}
+        .families button[aria-pressed=true]{background:var(--sun);color:#2c2b20;box-shadow:inset 0 -3px #b884284d}
+        .visit{display:inline-flex;align-items:center;margin-left:auto;background:#e4edf2}
+        .worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,207px),1fr));gap:9px}
+        .worlds.featured{grid-template-columns:repeat(6,minmax(0,1fr))}
+        .world{
+            min-width:0;position:relative;background:#152f40;color:#fff;
+            border-radius:4px;box-shadow:0 2px 4px #12394a44;
+            --stripe:#64d7d2
         }
-
-        .header-strip {
-            display: flex;
-            gap: 2px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
+        .world[data-family="Build"]{--stripe:#ffce52}
+        .world[data-family="Odyssey"]{--stripe:#ff8c77}
+        .world[data-family="Film"]{--stripe:#c4a8ed}
+        .world[data-family="Studies"]{--stripe:#b4da76}
+        .launch{display:block;position:relative;border-radius:inherit;height:100%}
+        .launch img,.world video{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:contain;border-radius:4px 4px 0 0;background:#0e4250}
+        .world video{position:absolute;top:0;left:0;pointer-events:none}
+        .launch span{display:flex;flex-direction:column;justify-content:center;gap:2px;border-left:4px solid var(--stripe);padding:8px 41px 8px 10px;overflow-wrap:anywhere}
+        .launch strong{font:650 14px/1.22 var(--text)}
+        .launch small{font:11px/1.25 var(--mono);color:#c7dbe3}
+        .watch{position:absolute;right:2px;bottom:3px;width:39px;height:43px;color:var(--stripe);display:grid;place-items:center}
+        .watch svg{width:26px;height:26px;padding:4px;border:1px solid currentColor;border-radius:50%;fill:currentColor}
+        footer{border-top:1px solid #14334a70;padding:18px 0 4px;font-weight:700;font-size:13px}
+        footer a{text-decoration:underline;text-underline-offset:4px;min-height:40px;display:flex;align-items:center}
+        @media(hover:hover){
+            a.brick:hover,.label-brick:hover{transform:translateY(-2px);filter:brightness(1.09);z-index:1}
+            .mpd-brick:hover:after{opacity:1}
+            .launch:hover strong,.watch:hover{color:var(--sun)}
+            .visit:hover,.families button:not([aria-pressed=true]):hover{background:#fff}
         }
-
-        .label-brick {
-            background: linear-gradient(135deg, #2b5a7f 0%, #1e4a68 100%);
-            color: white;
-            padding: 8px 16px;
-            font-weight: 900;
-            font-size: 11px;
-            letter-spacing: 1px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.3), inset 0 -2px 4px rgba(0,0,0,0.2);
-            position: relative;
-            cursor: pointer;
-            transition: all 0.2s;
+        @media(max-width:1050px){
+            .worlds.featured{grid-template-columns:repeat(3,minmax(0,1fr))}
+            .families{order:3;flex:0 0 100%}
+            .lm-heading{gap:8px}
         }
-
-        .label-brick:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        @media(max-width:760px){
+            .finder{grid-template-columns:minmax(0,1fr) auto auto;padding:7px;gap:7px;margin:13px 0 18px}
+            .finder input{font-size:16px}
+            .finder label,.finder kbd{display:none}
+            .finder .result{gap:6px}.finder select{max-width:28vw}
+            .planning-grid,.row-strip{grid-template-columns:minmax(0,1fr)}
+            .row-label{padding:7px 10px;margin-top:4px}
+            .brick-row{gap:5px}
+            .brick{flex:1 1 120px;padding:9px 8px;min-height:46px}
+            .brick-1x1,.brick-1x2,.brick-2x2{flex-basis:83px}
+            .brick.editor-link{flex:0 0 55px;font-size:11px}
+            .brick-3x4,.brick-2x4{flex-basis:142px;min-height:56px;font-size:12px}
+            .section-title{font-size:13px;letter-spacing:.03em}
+            .brick.note{padding:14px}
+            .top-links{display:grid;grid-template-columns:1fr 1fr;width:100%}
+            .label-brick{min-height:40px}
+            .families{gap:4px}
+            .families button{font-size:12px;min-height:38px;padding:0 7px;flex:auto}
+            .families button span{font-size:10px}
+            .worlds,.worlds.featured{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
         }
-
-        .label-brick::before {
-            content: '';
-            position: absolute;
-            top: 2px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 70%;
-            height: 3px;
-            background: rgba(255,255,255,0.3);
-            border-radius: 1px;
+        @media(max-width:560px){
+            .worlds,.worlds.featured{grid-template-columns:repeat(2,minmax(0,1fr))}
+            .finder .result{grid-row:2;grid-column:1/-1;justify-content:space-between}
+            .finder:has(#searchInfo:empty) .result{display:none}
+            .finder{grid-template-columns:minmax(0,1fr) auto}
+            .finder select{font-size:12px}
+            .brand{gap:8px}
+            .brand small{padding-left:8px;font-size:10px}
+            .brand img{width:36px;height:36px}
+            .launch span{padding:7px 35px 7px 7px;min-height:53px}
+            .launch strong{font-size:13px}
+            .launch small{font-size:10px}
+            .watch{right:0;width:35px}
+            .families button{flex:1 1 21%}
+            .visit{font-size:12px}
         }
-
-        .planning-grid {
-            display: grid;
-            grid-template-columns: 120px 1fr;
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-
-        .row-label {
-            background: rgba(255,255,255,0.9);
-            padding: 10px;
-            font-size: 10px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-            border-left: 3px solid #2b5a7f;
-        }
-
-        /* For standalone rows outside grid (TOOLS / VEHICLES) */
-        .row-strip {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-
-        .row-strip .row-label {
-            width: 120px;
-            flex: 0 0 120px;
-        }
-
-        .row-strip .brick-row {
-            flex: 1;
-        }
-
-        .brick-row {
-            display: flex;
-            gap: 4px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .brick {
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 9px;
-            font-weight: 900;
-            color: white;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-            text-decoration: none;
-            overflow: hidden;
-        }
-        
-        a.brick {
-            text-decoration: none;
-        }
-        
-        .brick[title]:hover::after {
-            content: attr(title);
-            position: absolute;
-            bottom: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0,0,0,0.9);
-            color: white;
-            padding: 6px 10px;
-            border-radius: 4px;
-            font-size: 10px;
-            white-space: nowrap;
-            z-index: 100;
-            margin-bottom: 5px;
-            font-weight: 400;
-            text-shadow: none;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-        }
-        
-        .brick-3x4 { width: 205px; height: 65px; font-size: 11px; }
-        .brick-doc { font-size: 7px; }
-        
-        .mpd-brick {
-            position: relative;
-        }
-        
-        .mpd-brick::after {
-            content: 'COPY';
-            position: absolute;
-            top: 4px;
-            right: 6px;
-            font-size: 7px;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            opacity: 0;
-            transition: opacity 0.2s;
-            background: rgba(0,0,0,0.3);
-            padding: 2px 4px;
-            border-radius: 2px;
-        }
-        
-        .mpd-brick:hover::after {
-            opacity: 1;
-        }
-        
-        .instruction-label {
-            background: rgba(255,255,255,0.05);
-            padding: 6px 10px;
-            margin: 10px 0;
-            font-size: 9px;
-            color: rgba(255, 255, 255, 0.6);
-            letter-spacing: 0.5px;
-            display: inline-block;
-        }
-        
-        .editor-link {
-            width: 65px;
-            height: 30px;
-            font-size: 7px;
-            margin-left: 4px;
-        }
-        
-        .copy-success {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: rgba(42, 193, 255, 0.95);
-            color: #000;
-            padding: 10px 16px;
-            font-size: 10px;
-            font-weight: 900;
-            letter-spacing: 1px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-            z-index: 10000;
-            opacity: 0;
-            transition: opacity 0.3s;
-            pointer-events: none;
-        }
-        
-        .copy-success.show {
-            opacity: 1;
-        }
-        
-
-        .brick:hover {
-            transform: translateY(-3px) scale(1.05);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
-            z-index: 10;
-        }
-
-        .brick::before {
-            content: '';
-            position: absolute;
-            top: 1px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 80%;
-            height: 2px;
-            background: rgba(255,255,255,0.4);
-        }
-
-        .brick-1x1 { width: 30px; height: 30px; }
-        .brick-1x2 { width: 65px; height: 30px; }
-        .brick-1x3 { width: 100px; height: 30px; }
-        .brick-1x4 { width: 135px; height: 30px; }
-        .brick-2x2 { width: 65px; height: 65px; }
-        .brick-2x4 { width: 135px; height: 65px; }
-
-        .color-palette {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-            gap: 8px;
-            margin: 20px 0;
-            padding: 15px;
-            background: rgba(0,0,0,0.1);
-        }
-
-        .swatch {
-            aspect-ratio: 1;
-            cursor: grab;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
-            transition: all 0.2s;
-            position: relative;
-        }
-
-        .swatch:hover {
-            transform: translateY(-5px) scale(1.1);
-            box-shadow: 0 8px 16px rgba(0,0,0,0.5);
-        }
-
-        .swatch::before {
-            content: '';
-            position: absolute;
-            top: 3px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 70%;
-            height: 4px;
-            background: rgba(255,255,255,0.4);
-        }
-
-        .color-red { background: linear-gradient(135deg, #d64550 0%, #b83642 100%); }
-        .color-blue { background: linear-gradient(135deg, #5ba8cc 0%, #4a90b0 100%); }
-        .color-yellow { background: linear-gradient(135deg, #f4d03f 0%, #d4b530 100%); }
-        .color-green { background: linear-gradient(135deg, #a3c95a 0%, #8ab04a 100%); }
-        .color-orange { background: linear-gradient(135deg, #e67e22 0%, #c96a1a 100%); }
-        .color-pink { background: linear-gradient(135deg, #f5b7c8 0%, #e09db0 100%); }
-        .color-tan { background: linear-gradient(135deg, #c9b8a0 0%, #b5a68f 100%); }
-        .color-gray { background: linear-gradient(135deg, #8a8a8a 0%, #707070 100%); }
-        .color-brown { background: linear-gradient(135deg, #6a5a4d 0%, #554940 100%); }
-        .color-white { background: linear-gradient(135deg, #f8f8f8 0%, #e0e0e0 100%); }
-        .color-black { background: linear-gradient(135deg, #2c2c2c 0%, #1a1a1a 100%); }
-        .color-teal { background: linear-gradient(135deg, #4a9d9c 0%, #3a8584 100%); }
-        .color-purple { background: linear-gradient(135deg, #9b6b9e 0%, #825687 100%); }
-        .color-lime { background: linear-gradient(135deg, #c8e66d 0%, #b0cc5a 100%); }
-
-        .section-title {
-            background: rgba(0,0,0,0.6);
-            color: white;
-            padding: 6px 12px;
-            font-size: 12px;
-            font-weight: 900;
-            letter-spacing: 2px;
-            margin: 30px 0 15px 0;
-            display: inline-block;
-        }
-
-        .search-strip {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 10px 0 12px;
-            padding: 6px 10px;
-            background: rgba(0,0,0,0.45);
-            color: #f9fafb;
-            font-size: 9px;
-        }
-
-        .search-label {
-            font-weight: 900;
-            letter-spacing: 2px;
-        }
-
-        .search-input {
-            flex: 1;
-            min-width: 120px;
-            border-radius: 3px;
-            border: 1px solid rgba(0,0,0,0.5);
-            padding: 4px 6px;
-            font-family: 'Courier New', monospace;
-            font-size: 9px;
-        }
-
-        .search-hint {
-            color: rgba(255,255,255,0.7);
-            font-size: 8px;
-            white-space: nowrap;
-        }
-
-        .search-results {
-            margin: 0 0 18px;
-            padding: 8px 10px;
-            background: rgba(0,0,0,0.35);
-            border: 1px dashed rgba(0,0,0,0.5);
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-        }
-
-        .search-results[data-has-results="false"] {
-            display: none;
-        }
-
-        .search-result-brick {
-            transform: none !important;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-        }
-
-        .brick.search-hit {
-            box-shadow: 0 0 0 2px rgba(255,255,255,0.8), 0 6px 10px rgba(0,0,0,0.6);
-        }
-
-        .search-empty {
-            font-size: 9px;
-            color: rgba(255,255,255,0.75);
-        }
-
-        @media (max-width: 768px) {
-            .planning-grid {
-                grid-template-columns: 80px 1fr;
-                gap: 10px;
-            }
-            .brick-row { gap: 3px; }
-            .color-palette { grid-template-columns: repeat(auto-fill, minmax(45px, 1fr)); }
-        }
+        @media(max-width:418px){.families button{flex-basis:22%;padding:0 4px}}
+        @media(prefers-reduced-motion:reduce){*{transition:none!important}}
     </style>
 </head>
 <body>
-    <div class="board">
-        <div class="header-strip">
-            <div class="label-brick">DCE-GYO</div>
-            <div class="label-brick">LEGOS</div>
-            <div class="label-brick">MANIFEST</div>
-            <div class="label-brick">2025</div>
+    <div class="board" id="top">
+        <header class="header-strip">
+            <h1 class="brand"><img src="favicon.svg" width="44" height="44" alt="">DCE-GYO <small>LEGOS<br>PROJECT MANIFEST</small></h1>
+            <nav class="top-links" aria-label="Project shortcuts">
             <a href="sitemap-manifold-index.html" class="label-brick" title="Open the SITEMAP manifold index (terrain/topology views).">MANIFOLDS</a>
-            <a href="shield-experiments.html" class="label-brick" title="Open the Shield of Achilles Experimental Architecture Log &amp; How It Was Built showcase.">🛡️ SHIELD LOG</a>
-            <a href="shield-films.html" class="label-brick" title="Open the 9 Shield of Achilles 3D WebGL LEGO Films (1080p MP4 Cinema Suite).">🎬 9 SHIELD FILMS</a>
-            <a href="shield-cubism.html" class="label-brick" title="Open the 3D Spatiotemporal Cinema Worm V(u,v,τ) &amp; Multiplane Agent Office Studio.">🌀 3D WORM &amp; OFFICE</a>
+            <a href="shield-experiments.html" class="label-brick" title="Open the Shield of Achilles Experimental Architecture Log &amp; How It Was Built showcase.">SHIELD LOG</a>
+            <a href="shield-films.html" class="label-brick" title="Open the 9 Shield of Achilles 3D WebGL LEGO Films (1080p MP4 Cinema Suite).">9 SHIELD FILMS</a>
+            <a href="shield-cubism.html" class="label-brick" title="Open the 3D Spatiotemporal Cinema Worm V(u,v,τ) &amp; Multiplane Agent Office Studio.">3D WORM &amp; OFFICE</a>
+            </nav>
+        </header>
+        <div class="finder" role="search">
+            <label for="manifestSearch">SEARCH</label>
+            <input type="search" id="manifestSearch" placeholder="Find a world, film, tool or document" aria-label="Search the project manifest" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+            <div class="result">
+                <kbd id="key" title="Search shortcut">/</kbd>
+                <span id="searchInfo" role="status"></span>
+                <button id="reset" hidden>Clear</button>
+            </div>
+            <select id="jump" aria-label="Jump to a section"><option value="">Sections</option></select>
         </div>
+        <noscript><style>.finder,.families{display:none}</style></noscript>
+        <p id="nothing" hidden>No matches. Try a shorter name or an action like “fly” or “build”.</p>
+        <main>
+        <!-- LegoMorph:begin -->
+        <section class="project" id="legomorph" aria-labelledby="lmTitle">
+            <div class="lm-heading">
+                <h2 class="section-title" id="lmTitle">LegoMorph</h2>
+                <div class="families" role="group" aria-label="LegoMorph collections">
+                    <button type="button" data-show="picks" aria-pressed="true">Featured</button> <button type="button" data-show="Play" aria-pressed="false">Play <span>17</span></button> <button type="button" data-show="Build" aria-pressed="false">Build <span>20</span></button> <button type="button" data-show="Odyssey" aria-pressed="false">Odyssey <span>29</span></button> <button type="button" data-show="Film" aria-pressed="false">Film <span>17</span></button> <button type="button" data-show="Studies" aria-pressed="false">Studies <span>9</span></button> <button type="button" data-show="All" aria-pressed="false">All <span>92</span></button>
+                </div>
+                <a class="visit" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/">World index ↗</a>
+            </div>
+            <div class="worlds">
+            <article class="world" data-world="harbour" data-family="Play" data-clip="harbour" data-terms="harbor up back helicopter floatplane people minifigs tractor drive jobs ferry fly flying driving vehicle vehicles crash damage boat planes farm airfield drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e" data-pick>
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/harbour.html?world=airstrip" title="Fly from Up Back to Beacon Island. Repair the plane after a rough landing.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/harbour.webp" alt="">
+                    <span><strong>Harbour</strong><small>Harbour</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#harbour" aria-label="Preview Harbour" title="Preview Harbour"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="beacon" data-family="Play" data-clip="beacon" data-terms="lighthouse garden spread original house parts desk night boat play pull drag build rotate parts paint 2026-12-12 d5e3925 ../beacon/?v=d5e3925" data-pick>
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/" title="Light the tower, lift the cottage roof and pull new bricks out of the water.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/beacon.webp" alt="">
+                    <span><strong>Beacon Island</strong><small>Beacon</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#beacon" aria-label="Preview Beacon Island" title="Preview Beacon Island"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="post" data-family="Play" data-clip="post" data-terms="typing typewriter message keyboard share video mail letter postcard write type write letters 2026-12-12 8ceb592" data-pick>
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/typewriter/" title="Let Jo and Alba tap out a letter. Send it as a link or a little film.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/post.webp" alt="">
+                    <span><strong>Beacon Post</strong><small>Typewriter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#post" aria-label="Preview Beacon Post" title="Preview Beacon Post"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="up-back" data-family="Play" data-clip="up-back" data-terms="vehicles driving fly flying flight helicopter crash farm upback airfield plane yard drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/up-back.html?world=airstrip" title="Take a tractor through the orchard or line up a floatplane on the runway.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/up-back.webp" alt="">
+                    <span><strong>Up Back</strong><small>Up Back</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#up-back" aria-label="Preview Up Back" title="Preview Up Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="breakwater" data-family="Play" data-clip="breakwater" data-terms="vehicle vehicles car driving fly truck digger crash plane race road yard drive drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/breakwater.html" title="Take the tractor through the brick wall. Build a harder course for the next run.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/breakwater.webp" alt="">
+                    <span><strong>Breakwater</strong><small>Breakwater</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#breakwater" aria-label="Preview Breakwater" title="Preview Breakwater"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="landing" data-family="Play" data-clip="landing" data-terms="people vehicles minifigs minifigures house lighthouse build helicopter car boat 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/" title="Dress a visitor, give them a ride and add a few bricks to the quay.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/landing.webp" alt="">
+                    <span><strong>The Landing</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#landing" aria-label="Preview The Landing" title="Preview The Landing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="town" data-family="Play" data-clip="town" data-terms="town 300 bricks post layout courier routes courier mail 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?town=1" title="Rearrange nine districts and see where the mail can go.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/town.webp" alt="">
+                    <span><strong>Post Island</strong><small>Post Island</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#town" aria-label="Preview Post Island" title="Preview Post Island"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="routes" data-family="Play" data-clip="routes" data-terms="post island 300 paths stamp addresses courier mail 2026-12-12 f01a750">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/routes.html" title="Pin a district in place and follow a courier along the yellow road.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/routes.webp" alt="">
+                    <span><strong>Mail Routes</strong><small>Post Island</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#routes" aria-label="Preview Mail Routes" title="Preview Mail Routes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="classic" data-family="Play" data-clip="classic" data-terms="original classic lighthouse island boat cottage legacy play pull drag build rotate parts paint 2026-12-12 ccf4143">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/classic.html" title="Revisit the first lighthouse island and rearrange its shore.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/classic.webp" alt="">
+                    <span><strong>Beacon Classic</strong><small>Beacon</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#classic" aria-label="Preview Beacon Classic" title="Preview Beacon Classic"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="typewriter" data-family="Play" data-clip="typewriter" data-terms="typing writer first keyboard letter print message type write letters 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/typewriter.html" title="Try the original machine. Pull it apart to see how the keys work.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/typewriter.webp" alt="">
+                    <span><strong>Typewriter</strong><small>Typewriter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#typewriter" aria-label="Preview Typewriter" title="Preview Typewriter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="port-islands" data-family="Play" data-clip="port-islands" data-terms="overview map plane fly sailing drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/harbour.html?world=islands" title="See the whole island chain. Touch a coast to bring it closer.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/port-islands.webp" alt="">
+                    <span><strong>Harbour Chart</strong><small>Harbour</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#port-islands" aria-label="Preview Harbour Chart" title="Preview Harbour Chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="port-cottage-cove" data-family="Play" data-clip="port-cottage-cove" data-terms="house cottage beach boat coast fly drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/harbour.html?world=cottage-cove" title="Bring a boat into the cove or drag a visitor ashore.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/port-cottage-cove.webp" alt="">
+                    <span><strong>Cottage Cove</strong><small>Harbour</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#port-cottage-cove" aria-label="Preview Cottage Cove" title="Preview Cottage Cove"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="port-beacon-island" data-family="Play" data-clip="port-beacon-island" data-terms="beacon island lighthouse shore fly plane drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/harbour.html?world=beacon-island" title="Fly around the lighthouse in the Harbour edition of Beacon Island.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/port-beacon-island.webp" alt="">
+                    <span><strong>Beacon Anchorage</strong><small>Harbour</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#port-beacon-island" aria-label="Preview Beacon Anchorage" title="Preview Beacon Anchorage"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="port-twin-pines" data-family="Play" data-clip="port-twin-pines" data-terms="fly garden trees drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/harbour.html?world=twin-pines" title="Drop a visitor between the pines and the water.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/port-twin-pines.webp" alt="">
+                    <span><strong>Twin Pines</strong><small>Harbour</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#port-twin-pines" aria-label="Preview Twin Pines" title="Preview Twin Pines"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="port-north-buoy" data-family="Play" data-clip="port-north-buoy" data-terms="fly pilot channel boat marker drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/harbour.html?world=north-buoy" title="Start at the outer marker and steer back toward the runway.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/port-north-buoy.webp" alt="">
+                    <span><strong>North Buoy</strong><small>Harbour</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#port-north-buoy" aria-label="Preview North Buoy" title="Preview North Buoy"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="port-west-light" data-family="Play" data-clip="port-west-light" data-terms="fly pilot plane lighthouse upback drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/up-back.html?world=west-light" title="Visit the original lighthouse off the Up Back airstrip.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/port-west-light.webp" alt="">
+                    <span><strong>West Light</strong><small>Up Back</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#port-west-light" aria-label="Preview West Light" title="Preview West Light"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="port-yard" data-family="Play" data-clip="port-yard" data-terms="crash wreck damage drive car wall breakwater drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/harbour.html?world=yard" title="Line up a vehicle and drive it into the wall. Pick up the pieces.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/port-yard.webp" alt="">
+                    <span><strong>Harbour Yard</strong><small>Harbour</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#port-yard" aria-label="Preview Harbour Yard" title="Preview Harbour Yard"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="pad" data-family="Build" data-clip="pad" data-terms="assembly next brick prediction empty parts base plate 300 free 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?build=1" title="Start with a bare plate. Touch a stud to see which pieces fit.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/pad.webp" alt="">
+                    <span><strong>Build Pad</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#pad" aria-label="Preview Build Pad" title="Preview Build Pad"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="desk" data-family="Build" data-clip="desk" data-terms="town 300 loose parts building brick studs parts desk courier mail 2026-12-12 cec3f89">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/desk.html" title="Spread out the parts and pull a piece into Post Island.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/desk.webp" alt="">
+                    <span><strong>The Parts Desk</strong><small>Post Island</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#desk" aria-label="Preview The Parts Desk" title="Preview The Parts Desk"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="crossing" data-family="Build" data-clip="crossing" data-terms="fovea taxonomizer taxonomy size fit gap family bridge assembly hand butter 2026-12-12 648ff4f">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/fovea.html" title="Point to a gap and find a piece long enough to bridge it.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/crossing.webp" alt="">
+                    <span><strong>The Crossing</strong><small>Fovea</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#crossing" aria-label="Preview The Crossing" title="Preview The Crossing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="slipway" data-family="Build" data-clip="slip-cross" data-terms="boat depth build fovea hand butter slide lift drag assembly split build depth rotate 2026-12-12 b437e0c">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/slipway.html?world=cross" title="Lift an assembly off the water and slide it into place.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/slip-cross.webp" alt="">
+                    <span><strong>Slipway Crossing</strong><small>Slipway</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#slipway" aria-label="Preview Slipway Crossing" title="Preview Slipway Crossing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="slip-yard" data-family="Build" data-clip="slip-yard" data-terms="excavator construction tractor yellow hand butter slide lift drag assembly split build depth rotate 2026-12-12 b437e0c" data-pick>
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/slipway.html?world=yard" title="Pull the digger into the yard. Lift it to see how the parts join.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/slip-yard.webp" alt="">
+                    <span><strong>Earthworks</strong><small>Slipway</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#slip-yard" aria-label="Preview Earthworks" title="Preview Earthworks"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="slip-farm" data-family="Build" data-clip="slip-farm" data-terms="drive vehicle garden farm hand butter slide lift drag assembly split build depth rotate 2026-12-12 b437e0c">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/slipway.html?world=farm" title="Put the tractor and the cow between the trees.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/slip-farm.webp" alt="">
+                    <span><strong>Orchard</strong><small>Slipway</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#slip-farm" aria-label="Preview Orchard" title="Preview Orchard"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="slip-dock" data-family="Build" data-clip="slip-dock" data-terms="water harbour boat hand butter slide lift drag assembly split build depth rotate 2026-12-12 b437e0c">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/slipway.html?world=dock" title="Bring the boat alongside the lighthouse and try moving the dock.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/slip-dock.webp" alt="">
+                    <span><strong>The Narrows</strong><small>Slipway</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#slip-dock" aria-label="Preview The Narrows" title="Preview The Narrows"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="slip-flight" data-family="Build" data-clip="slip-flight" data-terms="airplane chopper yard hand butter slide lift drag assembly split build depth rotate 2026-12-12 b437e0c">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/slipway.html?world=flight" title="Lift the helicopter from the strip and move it by its body.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/slip-flight.webp" alt="">
+                    <span><strong>Airfield</strong><small>Slipway</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#slip-flight" aria-label="Preview Airfield" title="Preview Airfield"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="slip-clear" data-family="Build" data-clip="slip-clear" data-terms="empty blank build pad hand butter slide lift drag assembly split build depth rotate 2026-12-12 b437e0c">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/slipway.html?world=clear" title="Pull the first piece onto a clean plate and start a stack.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/slip-clear.webp" alt="">
+                    <span><strong>Open Plate</strong><small>Slipway</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#slip-clear" aria-label="Preview Open Plate" title="Preview Open Plate"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="table" data-family="Build" data-clip="table" data-terms="flock morph original table studio scion scion drag morph 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/working-table.html#flock" title="Follow the same 84 bricks as they change shape, then build your own form.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/table.webp" alt="">
+                    <span><strong>The Working Table</strong><small>Working Table</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#table" aria-label="Preview The Working Table" title="Preview The Working Table"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="table-build" data-family="Build" data-clip="table-build" data-terms="build copy rotate assembly scion drag morph 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/working-table.html#build" title="Lift a stack by its bottom brick. Switch to Whole to move every joined piece.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/table-build.webp" alt="">
+                    <span><strong>Free Build</strong><small>Working Table</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#table-build" aria-label="Preview Free Build" title="Preview Free Build"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="table-linkage" data-family="Build" data-clip="table-linkage" data-terms="grab garden mechanism linkage scion drag morph 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/working-table.html#linkage" title="Move the dragon’s eyes to a berry. Release to bite and carry it home.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/table-linkage.webp" alt="">
+                    <span><strong>Snapdragon</strong><small>Working Table</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#table-linkage" aria-label="Preview Snapdragon" title="Preview Snapdragon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="table-marbles" data-family="Build" data-clip="table-marbles" data-terms="pinball physics ball collision roll scion drag morph 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/working-table.html#marbles" title="Launch a marble, move the bars and tap a flipper to turn it back.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/table-marbles.webp" alt="">
+                    <span><strong>Marble Rally</strong><small>Working Table</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#table-marbles" aria-label="Preview Marble Rally" title="Preview Marble Rally"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="table-seek" data-family="Build" data-clip="table-seek" data-terms="bot seek robot garden animals scion drag morph 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/working-table.html#seek" title="Let the rabbits dig. Set the robot to restore the garden or accept the changes.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/table-seek.webp" alt="">
+                    <span><strong>Rabbit Patch</strong><small>Working Table</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#table-seek" aria-label="Preview Rabbit Patch" title="Preview Rabbit Patch"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="table-score" data-family="Build" data-clip="table-score" data-terms="music audio sound play score listen song scion drag morph 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/working-table.html#score" title="Tap the duck to play. Raise a tower to change its pitch.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/table-score.webp" alt="">
+                    <span><strong>Chime Duck</strong><small>Working Table</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#table-score" aria-label="Preview Chime Duck" title="Preview Chime Duck"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="table-sand" data-family="Build" data-clip="table-sand" data-terms="beach pack dig brick sand arch scion drag morph 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/working-table.html#sand" title="Pack the sand, dig a tunnel and watch a ferry pass through.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/table-sand.webp" alt="">
+                    <span><strong>Sandcastle</strong><small>Working Table</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#table-sand" aria-label="Preview Sandcastle" title="Preview Sandcastle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="port-build-pad" data-family="Build" data-clip="port-build-pad" data-terms="build pad predictive bricks people cars drive fly crash walk minifigures people helicopter vehicle physics move rotate paint copy plane 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/harbour.html?world=build-pad" title="Open the Harbour parts tray on an empty plate. Try a vehicle for scale.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/port-build-pad.webp" alt="">
+                    <span><strong>Harbour Pad</strong><small>Harbour</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#port-build-pad" aria-label="Preview Harbour Pad" title="Preview Harbour Pad"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="taxonomizer" data-family="Build" data-clip="taxonomizer" data-terms="taxonomy parts field desk island archive original scion 2026-12-12 c0d2152">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/field-island.html" title="Sort the island’s pieces by family. Pull a part out of the first Field Desk.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/taxonomizer.webp" alt="">
+                    <span><strong>Taxonomizer</strong><small>Field Desk</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#taxonomizer" aria-label="Preview Taxonomizer" title="Preview Taxonomizer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="studio" data-family="Build" data-clip="studio" data-terms="scion composite flagship studio legomorph index workshop ldraw scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/" title="Experiment with sand, clay and hard plastic on the same table.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/studio.webp" alt="">
+                    <span><strong>Material Studio</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#studio" aria-label="Preview Material Studio" title="Preview Material Studio"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="ldraw" data-family="Build" data-clip="ldraw" data-terms="dat CAD real ldraw model pieces scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/ldraw-real.html" title="Inspect the studs and undersides of individual parts in 3D.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/ldraw.webp" alt="">
+                    <span><strong>LDraw Studio</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#ldraw" aria-label="Preview LDraw Studio" title="Preview LDraw Studio"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="archipelago" data-family="Odyssey" data-clip="archipelago" data-terms="galley boat island kits butter history minifigs odysseus horse shield of achilles bed wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html" title="Sail between islands and take apart the sets from the Odyssey.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/archipelago.webp" alt="">
+                    <span><strong>The Archipelago</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#archipelago" aria-label="Preview The Archipelago" title="Preview The Archipelago"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-beacon-homestead" data-family="Odyssey" data-clip="isle-beacon-homestead" data-terms="lighthouse house forest garden beacon island wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=beacon-homestead" title="Open the cottage and lighthouse with the Archipelago’s parts spread.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-beacon-homestead.webp" alt="">
+                    <span><strong>Beacon Homestead</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-beacon-homestead" aria-label="Preview Beacon Homestead" title="Preview Beacon Homestead"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-the-bed" data-family="Odyssey" data-clip="isle-the-bed" data-terms="the bed rooted olive tree bed penelope odysseus wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=the-bed" title="Look through the walls to see the olive tree growing through the room.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-the-bed.webp" alt="">
+                    <span><strong>The Rooted Bed</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-the-bed" aria-label="Preview The Rooted Bed" title="Preview The Rooted Bed"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-scaean-gate" data-family="Odyssey" data-clip="isle-scaean-gate" data-terms="scaean gate trojan horse troy wall wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594" data-pick>
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=scaean-gate" title="Inspect the horse outside Troy. Open the sections that make up the gate.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-scaean-gate.webp" alt="">
+                    <span><strong>Gate &amp; Wooden Horse</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-scaean-gate" aria-label="Preview Gate &amp; Wooden Horse" title="Preview Gate &amp; Wooden Horse"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-cyclops-cave" data-family="Odyssey" data-clip="isle-cyclops-cave" data-terms="cyclops cave sheep odysseus wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=cyclops-cave" title="Orbit the rocky roof and inspect the crew’s way out.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-cyclops-cave.webp" alt="">
+                    <span><strong>Polyphemus’ Cave</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-cyclops-cave" aria-label="Preview Polyphemus’ Cave" title="Preview Polyphemus’ Cave"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-bow-and-hall" data-family="Odyssey" data-clip="isle-bow-and-hall" data-terms="bow and hall great hall ithaca wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=bow-and-hall" title="Look down the line of axes through the open hall.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-bow-and-hall.webp" alt="">
+                    <span><strong>The Twelve Axes</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-bow-and-hall" aria-label="Preview The Twelve Axes" title="Preview The Twelve Axes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-shield-choros" data-family="Odyssey" data-clip="isle-shield-choros" data-terms="shield choros dance wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=shield-choros" title="Turn the shield and follow the circle of dancers around its edge.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-shield-choros.webp" alt="">
+                    <span><strong>The Shield of Achilles</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-shield-choros" aria-label="Preview The Shield of Achilles" title="Preview The Shield of Achilles"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-circes-house" data-family="Odyssey" data-clip="isle-circes-house" data-terms="circes house aeaea temple wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=circes-house" title="Pull the forest apart to see how the hall sits among the trees.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-circes-house.webp" alt="">
+                    <span><strong>Circe’s Forest Hall</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-circes-house" aria-label="Preview Circe’s Forest Hall" title="Preview Circe’s Forest Hall"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-calypso-raft" data-family="Odyssey" data-clip="isle-calypso-raft" data-terms="calypso raft ogygia boat ship wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=calypso-raft" title="Find the raft at the edge of the island. Lift the scene in sections.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-calypso-raft.webp" alt="">
+                    <span><strong>Calypso’s Isle</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-calypso-raft" aria-label="Preview Calypso’s Isle" title="Preview Calypso’s Isle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-recognition-argos" data-family="Odyssey" data-clip="isle-recognition-argos" data-terms="recognition ithaca palace wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=recognition-argos" title="Find the dog by the gate and frame the arrival from the road.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-recognition-argos.webp" alt="">
+                    <span><strong>Argos at the Gate</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-recognition-argos" aria-label="Preview Argos at the Gate" title="Preview Argos at the Gate"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="isle-build-pad" data-family="Odyssey" data-clip="isle-build-pad" data-terms="build pad empty blanket assembly plate wave 3 spread build butter desk layers loose pieces orbit 2026-12-12 3fa4594">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html?world=build-pad" title="Spread loose pieces beside the Archipelago’s empty build pad.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/isle-build-pad.webp" alt="">
+                    <span><strong>Aegean Build Shoal</strong><small>The Archipelago</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#isle-build-pad" aria-label="Preview Aegean Build Shoal" title="Preview Aegean Build Shoal"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="sirens" data-family="Odyssey" data-clip="sirens" data-terms="homer ithaca ship ocean rowers 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=sirens" title="Set a lookout on the deck of a ship passing the Sirens.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/sirens.webp" alt="">
+                    <span><strong>The Sirens</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#sirens" aria-label="Preview The Sirens" title="Preview The Sirens"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="cyclops-cave" data-family="Odyssey" data-clip="cyclops-cave" data-terms="polyphemus island sheep odysseus 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=cyclops-cave" title="Put a crew ashore in the shadow of the cave.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/cyclops-cave.webp" alt="">
+                    <span><strong>Cyclops Cave</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#cyclops-cave" aria-label="Preview Cyclops Cave" title="Preview Cyclops Cave"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="calypso-raft" data-family="Odyssey" data-clip="calypso-raft" data-terms="island boat ship sea 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=calypso-raft" title="Add a passenger to the raft below Calypso’s grove.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/calypso-raft.webp" alt="">
+                    <span><strong>Calypso’s Raft</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#calypso-raft" aria-label="Preview Calypso’s Raft" title="Preview Calypso’s Raft"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="circes-house" data-family="Odyssey" data-clip="circes-house" data-terms="palace temple garden 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=circes-house" title="Find a path from the trees to Circe’s front steps.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/circes-house.webp" alt="">
+                    <span><strong>Circe’s House</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#circes-house" aria-label="Preview Circe’s House" title="Preview Circe’s House"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="scylla-charybdis" data-family="Odyssey" data-clip="scylla-charybdis" data-terms="monsters ship sea boat 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=scylla-charybdis" title="Stage a passage between the cliffs and the whirlpool.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/scylla-charybdis.webp" alt="">
+                    <span><strong>Scylla &amp; Charybdis</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#scylla-charybdis" aria-label="Preview Scylla &amp; Charybdis" title="Preview Scylla &amp; Charybdis"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="bag-of-winds" data-family="Odyssey" data-clip="bag-of-winds" data-terms="aeolus boat ship 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=bag-of-winds" title="Place a sailor beside the mast before the winds escape.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/bag-of-winds.webp" alt="">
+                    <span><strong>Bag of Winds</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#bag-of-winds" aria-label="Preview Bag of Winds" title="Preview Bag of Winds"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="landscape-ithaca-road" data-family="Odyssey" data-clip="landscape-ithaca-road" data-terms="landscape forest odysseus 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=landscape-ithaca-road" title="Line the long road home with trees and travelers.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/landscape-ithaca-road.webp" alt="">
+                    <span><strong>Ithaca Road</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#landscape-ithaca-road" aria-label="Preview Ithaca Road" title="Preview Ithaca Road"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="landscape-grove" data-family="Odyssey" data-clip="landscape-grove" data-terms="trees landscape garden 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=landscape-grove" title="Find a clearing and build among the trees.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/landscape-grove.webp" alt="">
+                    <span><strong>Olive Grove</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#landscape-grove" aria-label="Preview Olive Grove" title="Preview Olive Grove"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="penelopes-loom" data-family="Odyssey" data-clip="penelopes-loom" data-terms="weave cloth weaving 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=penelopes-loom" title="Lift the view over the walls and set a scene by the loom.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/penelopes-loom.webp" alt="">
+                    <span><strong>Penelope’s Loom</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#penelopes-loom" aria-label="Preview Penelope’s Loom" title="Preview Penelope’s Loom"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="great-hall" data-family="Odyssey" data-clip="great-hall" data-terms="palace room 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=great-hall" title="Bring the people of Ithaca into the hall.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/great-hall.webp" alt="">
+                    <span><strong>Great Hall</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#great-hall" aria-label="Preview Great Hall" title="Preview Great Hall"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="palace-of-odysseus" data-family="Odyssey" data-clip="palace-of-odysseus" data-terms="ithaca home 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=palace-of-odysseus" title="Look down through the open roof and fill the courtyard.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/palace-of-odysseus.webp" alt="">
+                    <span><strong>Palace of Odysseus</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#palace-of-odysseus" aria-label="Preview Palace of Odysseus" title="Preview Palace of Odysseus"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="scaean-gate" data-family="Odyssey" data-clip="scaean-gate" data-terms="trojan horse walls 300 desk minifigures minifigs people walk ride dress build parts vehicle copy turn paint 2026-12-12 d170db2 ../beacon/300/?v=d170db2&amp;world=scaean-gate">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/?world=scaean-gate" title="Build on either side of the gates of Troy.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/scaean-gate.webp" alt="">
+                    <span><strong>Scaean Gate</strong><small>The Landing</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#scaean-gate" aria-label="Preview Scaean Gate" title="Preview Scaean Gate"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="old-archipelago" data-family="Odyssey" data-clip="old-archipelago" data-terms="map overview archipelago sail first archived archipelago focus taxonomizer 2026-12-12 fe9dccf">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/odyssey-desk.html?focus=archipelago" title="Pull back to see how the first Odyssey islands share one stretch of water.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/old-archipelago.webp" alt="">
+                    <span><strong>Four Islands</strong><small>Odyssey Desk</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#old-archipelago" aria-label="Preview Four Islands" title="Preview Four Islands"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="old-homestead" data-family="Odyssey" data-clip="old-homestead" data-terms="island beacon home garden scion people first archived archipelago focus taxonomizer 2026-12-12 fe9dccf">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/odyssey-desk.html?focus=homestead" title="Start at the earlier homestead and browse its minifigure families.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/old-homestead.webp" alt="">
+                    <span><strong>M88 Homestead</strong><small>Odyssey Desk</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#old-homestead" aria-label="Preview M88 Homestead" title="Preview M88 Homestead"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="old-boat" data-family="Odyssey" data-clip="old-boat" data-terms="sea boat ship archipelago first archived archipelago focus taxonomizer 2026-12-12 fe9dccf">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/odyssey-desk.html?focus=boat" title="Follow the boat between the four islands of the earlier map.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/old-boat.webp" alt="">
+                    <span><strong>Odyssey Boat</strong><small>Odyssey Desk</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#old-boat" aria-label="Preview Odyssey Boat" title="Preview Odyssey Boat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="old-voidokilia" data-family="Odyssey" data-clip="old-voidokilia" data-terms="polyphemus cyclops cave ship first archived archipelago focus taxonomizer 2026-12-12 fe9dccf">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/odyssey-desk.html?focus=voidokilia" title="See the first Cyclops cave beside the Odyssey boat.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/old-voidokilia.webp" alt="">
+                    <span><strong>Voidokilia</strong><small>Odyssey Desk</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#old-voidokilia" aria-label="Preview Voidokilia" title="Preview Voidokilia"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="old-ithaca" data-family="Odyssey" data-clip="old-ithaca" data-terms="argos ithaca bed palace hall first archived archipelago focus taxonomizer 2026-12-12 fe9dccf">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/odyssey-desk.html?focus=ithaca" title="See Argos, the twelve axes and the rooted bed on one island.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/old-ithaca.webp" alt="">
+                    <span><strong>Ithaca</strong><small>Odyssey Desk</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#old-ithaca" aria-label="Preview Ithaca" title="Preview Ithaca"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="old-aeaea" data-family="Odyssey" data-clip="old-aeaea" data-terms="circes house island temple first archived archipelago focus taxonomizer 2026-12-12 fe9dccf">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/odyssey-desk.html?focus=aeaea" title="Visit Circe’s forest before it became a standalone set.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/old-aeaea.webp" alt="">
+                    <span><strong>Aeaea</strong><small>Odyssey Desk</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#old-aeaea" aria-label="Preview Aeaea" title="Preview Aeaea"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-butter" data-family="Film" data-clip="film-butter" data-terms="film butter readymades original butter studio camera movie edit film butter readymades camera frame scene shot movie  2026-09-23 4847664" data-pick>
+                <a class="launch" href="https://hartswf0.github.io/tractor-dce-gyo/film-readymades/production/Film-Butter-Readymades.html" title="Open the original Film Butter player to choose a set, stage a shot and watch it back.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-butter.webp" alt="">
+                    <span><strong>Film Butter</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-butter" aria-label="Preview Film Butter" title="Preview Film Butter"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="grocer-location" data-family="Film" data-clip="grocer-location" data-terms="shopping trip shop market street store film butter readymades camera frame scene shot movie Shopping trip · Green Grocer 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=grocer-location&amp;build=1" title="Inspect the shopfront, step inside and find the checkout.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/grocer-location.webp" alt="">
+                    <span><strong>Green Grocer</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#grocer-location" aria-label="Preview Green Grocer" title="Preview Green Grocer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-0" data-family="Film" data-clip="film-0" data-terms="shopping store market film butter readymades camera frame scene shot movie Grocery — Unidentified Item 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-0&amp;build=1" title="Frame the grocery checkout and play the sequence from the counter.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-0.webp" alt="">
+                    <span><strong>Unidentified Item</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-0" aria-label="Preview Unidentified Item" title="Preview Unidentified Item"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-1" data-family="Film" data-clip="film-1" data-terms="class instruments music film butter readymades camera frame scene shot movie Band Class — The Unwritten Rest 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-1&amp;build=1" title="Watch the band fall silent. Try a different camera on the conductor.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-1.webp" alt="">
+                    <span><strong>The Unwritten Rest</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-1" aria-label="Preview The Unwritten Rest" title="Preview The Unwritten Rest"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-2" data-family="Film" data-clip="film-2" data-terms="forest patrol machines film butter readymades camera frame scene shot movie Ewoks vs Robots — The Wrong Target 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-2&amp;build=1" title="Move the camera from the forest floor to the approaching convoy.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-2.webp" alt="">
+                    <span><strong>The Wrong Target</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-2" aria-label="Preview The Wrong Target" title="Preview The Wrong Target"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-3" data-family="Film" data-clip="film-3" data-terms="plato cave shadows film butter readymades camera frame scene shot movie Plato’s Cave — The Missing Shadow 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-3&amp;build=1" title="Walk the camera behind the screen in Plato’s cave.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-3.webp" alt="">
+                    <span><strong>The Missing Shadow</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-3" aria-label="Preview The Missing Shadow" title="Preview The Missing Shadow"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-4" data-family="Film" data-clip="film-4" data-terms="western searchers door film butter readymades camera frame scene shot movie Searchers — Someone at the Door 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-4&amp;build=1" title="Frame the rider from inside the house, then reverse the shot.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-4.webp" alt="">
+                    <span><strong>Someone at the Door</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-4" aria-label="Preview Someone at the Door" title="Preview Someone at the Door"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-5" data-family="Film" data-clip="film-5" data-terms="odyssey home shore boat odysseus film butter readymades camera frame scene shot movie Ithaca Cove — Home, Unrecognized 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-5&amp;build=1" title="Compare the returning traveler’s view with the view from shore.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-5.webp" alt="">
+                    <span><strong>Ithaca Cove</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-5" aria-label="Preview Ithaca Cove" title="Preview Ithaca Cove"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-6" data-family="Film" data-clip="film-6" data-terms="odyssey calypso raft sea film butter readymades camera frame scene shot movie Ogygia Grove — Permission to Leave 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-6&amp;build=1" title="Find the raft and stage the moment Calypso lets the traveler leave.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-6.webp" alt="">
+                    <span><strong>Ogygia Grove</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-6" aria-label="Preview Ogygia Grove" title="Preview Ogygia Grove"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-7" data-family="Film" data-clip="film-7" data-terms="rocket launch space film butter readymades camera frame scene shot movie Rocket Launch — Small Departure 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-7&amp;build=1" title="Follow the countdown from the launch pad to the tiny payload.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-7.webp" alt="">
+                    <span><strong>Small Departure</strong><small>Film Butter</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-7" aria-label="Preview Small Departure" title="Preview Small Departure"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-8" data-family="Film" data-clip="film-8" data-terms="map prologue title film butter readymades camera frame scene shot movie Undaunted · 0 Title Card 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-8&amp;build=1" title="Start the expedition with a line drawn across a map.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-8.webp" alt="">
+                    <span><strong>Title Card</strong><small>Undaunted 0</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-8" aria-label="Preview Title Card" title="Preview Title Card"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-9" data-family="Film" data-clip="film-9" data-terms="scene 1 film butter readymades camera frame scene shot movie Undaunted · 1 Jefferson Crucible 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-9&amp;build=1" title="Look around the room where the expedition takes shape.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-9.webp" alt="">
+                    <span><strong>Jefferson Crucible</strong><small>Undaunted 1</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-9" aria-label="Preview Jefferson Crucible" title="Preview Jefferson Crucible"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-10" data-family="Film" data-clip="film-10" data-terms="scene 2 river film butter readymades camera frame scene shot movie Undaunted · 2 Ohio Fort Mandan 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-10&amp;build=1" title="Follow the river to the winter fort. Compare the two camera positions.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-10.webp" alt="">
+                    <span><strong>Ohio to Fort Mandan</strong><small>Undaunted 2</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-10" aria-label="Preview Ohio to Fort Mandan" title="Preview Ohio to Fort Mandan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-11" data-family="Film" data-clip="film-11" data-terms="scene 3 river film butter readymades camera frame scene shot movie Undaunted · 3 Great Falls Marias 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-11&amp;build=1" title="Look down over the falls, then return to river level.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-11.webp" alt="">
+                    <span><strong>Great Falls &amp; Marias</strong><small>Undaunted 3</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-11" aria-label="Preview Great Falls &amp; Marias" title="Preview Great Falls &amp; Marias"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-12" data-family="Film" data-clip="film-12" data-terms="scene 4 mountain film butter readymades camera frame scene shot movie Undaunted · 4 Shoshone Bitterroot 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-12&amp;build=1" title="Turn the view across the mountain crossing.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-12.webp" alt="">
+                    <span><strong>Shoshone &amp; Bitterroot</strong><small>Undaunted 4</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-12" aria-label="Preview Shoshone &amp; Bitterroot" title="Preview Shoshone &amp; Bitterroot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-13" data-family="Film" data-clip="film-13" data-terms="scene 5 ocean film butter readymades camera frame scene shot movie Undaunted · 5 Pacific Decline 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-13&amp;build=1" title="Follow the expedition to the Pacific and replay the arrival.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-13.webp" alt="">
+                    <span><strong>Pacific Decline</strong><small>Undaunted 5</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-13" aria-label="Preview Pacific Decline" title="Preview Pacific Decline"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="film-14" data-family="Film" data-clip="film-14" data-terms="scene 6 ending film butter readymades camera frame scene shot movie Undaunted · 6 Credits 2026-09-23 4847664">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/film.html?set=film-14&amp;build=1" title="See how the expedition closes. Inspect the final arrangement from behind.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/film-14.webp" alt="">
+                    <span><strong>Credits</strong><small>Undaunted 6</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#film-14" aria-label="Preview Credits" title="Preview Credits"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="guide" data-family="Studies" data-clip="guide" data-terms="manual seven studies guide rules 2026-12-14 728d00e">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/field-guide.html" title="Try seven short studies in assembly, starting with a doorway.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/guide.webp" alt="">
+                    <span><strong>Field Guide</strong><small>Field Guide</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#guide" aria-label="Preview Field Guide" title="Preview Field Guide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="taxonomy" data-family="Studies" data-clip="taxonomy" data-terms="L1 catalog scion families classification scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/L1-taxonomy.html" title="Explore how thousands of parts fall into seven material groups.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/taxonomy.webp" alt="">
+                    <span><strong>Material Taxonomy</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#taxonomy" aria-label="Preview Material Taxonomy" title="Preview Material Taxonomy"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="sand" data-family="Studies" data-clip="sand" data-terms="L2 granular beach sand compaction scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/L2-granular.html" title="Pack the sand, then dig out the space beneath an arch.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/sand.webp" alt="">
+                    <span><strong>Beach Sand</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#sand" aria-label="Preview Beach Sand" title="Preview Beach Sand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="clutch" data-family="Studies" data-clip="clutch" data-terms="L3 rigid plastic abs clutch fit scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/L3-clutch.html" title="Test what holds two bricks together and when they pull apart.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/clutch.webp" alt="">
+                    <span><strong>Brick Clutch</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#clutch" aria-label="Preview Brick Clutch" title="Preview Brick Clutch"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="pile" data-family="Studies" data-clip="pile" data-terms="L4 pile poincare tabletop scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/L4-pile.html" title="Rummage through a heap of loose pieces at the edge of the table.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/pile.webp" alt="">
+                    <span><strong>The Rim Pile</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#pile" aria-label="Preview The Rim Pile" title="Preview The Rim Pile"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="rings" data-family="Studies" data-clip="rings" data-terms="L5 m88 hybrid kiln dry fire clay scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/L5-m88.html" title="Change the material and test what can support a bridge.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/rings.webp" alt="">
+                    <span><strong>Phase Rings</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#rings" aria-label="Preview Phase Rings" title="Preview Phase Rings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="press" data-family="Studies" data-clip="press" data-terms="L6 jigs press mould die tools scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/L6-jigs.html" title="Build a mold and press a new brick with it.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/press.webp" alt="">
+                    <span><strong>The Brick Press</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#press" aria-label="Preview The Brick Press" title="Preview The Brick Press"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="wheel" data-family="Studies" data-clip="wheel" data-terms="L7 seek pottery tomography scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/L7-seek-turntable.html" title="Spin the turntable and see which pieces stay together.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/wheel.webp" alt="">
+                    <span><strong>Potter’s Wheel</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#wheel" aria-label="Preview Potter’s Wheel" title="Preview Potter’s Wheel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            <article class="world" data-world="acoustic" data-family="Studies" data-clip="acoustic" data-terms="L8 acoustic ear audio sound scion laboratory rotate 2026-12-11 a872456">
+                <a class="launch" href="https://hartswf0.github.io/in-other-worlds/legomorph/L8-acoustic.html" title="Listen to the pieces settle and see if you can tell them apart.">
+                    <img loading="lazy" decoding="async" width="704" height="440" src="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/stills/acoustic.webp" alt="">
+                    <span><strong>Material Sounds</strong><small>Material Studies</small></span>
+                </a>
+                <a class="watch" href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/?preview=use#acoustic" aria-label="Preview Material Sounds" title="Preview Material Sounds"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></a>
+            </article>
+            </div>
+        </section>
+        <!-- LegoMorph:end -->
 
-        <div class="section-title">EXPERIMENT · FILM BUTTER — SHOPPER &amp; DETECTIVE</div>
-        <div class="brick-row" style="margin-bottom:20px" aria-label="Film Butter experiment">
+        <section class="project" id="film-butter">
+        <h2 class="section-title">EXPERIMENT · FILM BUTTER — SHOPPER &amp; DETECTIVE</h2>
+        <div class="brick-row" aria-label="Film Butter experiment">
             <a href="film-readymades/production/Film-Butter-Readymades.html" class="brick brick-3x4 color-green">PLAY FILM BUTTER</a>
             <a href="film-readymades/production/Film-Butter-Final.mp4" class="brick brick-3x4 color-yellow">WATCH THE PLAYTHROUGH</a>
             <a href="film-readymades/index.html" class="brick brick-2x4 color-blue">EXPERIMENT &amp; EVIDENCE</a>
         </div>
+        </section>
 
-        <div class="section-title">THE ODYSSEY · WATCH, PLAY &amp; BUILD</div>
-        <div class="brick-row" style="margin-bottom:20px" aria-label="The Odyssey: films, game and kits">
+        <section class="project" id="odyssey">
+        <h2 class="section-title">THE ODYSSEY · WATCH, PLAY &amp; BUILD</h2>
+        <div class="brick-row" aria-label="The Odyssey: films, game and kits">
             <a href="odyssey/watch/index.html" class="brick brick-3x4 color-red" title="Every performed scene of the Odyssey in story order, Book 1 to Book 24, in one player; the scenes not yet filmed are listed as gaps">WATCH THE ODYSSEY IN ORDER</a>
             <a href="odyssey/kits/index.html" class="brick brick-3x4 color-red" title="Every Odyssey kit, the films, the trailers, the game and the workshop, on one page.">THE ODYSSEY LINE · ALL THE WORK</a>
             <a href="play/odyssey-mobile.html" class="brick brick-3x4 color-green" title="Nobody's Hands: the whole Odyssey to play by touch on a phone, one file.">PLAY ON A PHONE</a>
@@ -461,9 +970,11 @@
             <a href="odyssey/kits/cut.html" class="brick brick-2x4 color-gray" title="The Regulars' Cut: the film from 164.6 minutes to 83.9, scene by scene.">THE REGULARS' CUT</a>
             <a href="odyssey/kits/cineosis.html" class="brick brick-2x4 color-gray" title="Every scene of the cut read by Deleuze's cinematic signs.">CINEOSIS · THE SIGN SCORE</a>
         </div>
+        </section>
 
-        <div class="section-title">THE ODYSSEY IN LDRAW · FORAGE, KIT &amp; KEYFRAMES</div>
-        <div class="brick-row" style="margin-bottom:20px" aria-label="The Odyssey in LDraw">
+        <section class="project" id="odyssey-ldraw">
+        <h2 class="section-title">THE ODYSSEY IN LDRAW · FORAGE, KIT &amp; KEYFRAMES</h2>
+        <div class="brick-row" aria-label="The Odyssey in LDraw">
             <a href="odyssey-forage.html" class="brick brick-3x4 color-green" title="All 582 asset and scene cards of the Odyssey atlas, built in real LDraw parts, in a 3D viewer.">THE FORAGE</a>
             <a href="odyssey-kit.html" class="brick brick-3x4 color-yellow" title="Every set piece, prop and LDraw part found for the Odyssey, with part lists and where each is used.">THE LDRAW KIT</a>
             <a href="film-readymades/production/Film-Butter-Odyssey.html" class="brick brick-2x4 color-blue" title="The Odyssey scenes staged in Film Butter: cameras, blocking and actors.">ODYSSEY FILM BUTTER</a>
@@ -496,35 +1007,33 @@
             <a href="odyssey/keyframes/OD-B14-S01/sheet.jpg" class="brick brick-2x4 color-red" title="Four keyframe stills of the beggar at the swineherd's yard, the dogs and Eumaeus, staged from Homer XIV.">KEYFRAMES · EUMAEUS</a>
             <a href="odyssey/keyframes/OD-B16-S03/sheet.jpg" class="brick brick-2x4 color-blue" title="Five keyframe stills of Odysseus restored and known to Telemachus, staged from Homer XVI.">KEYFRAMES · FATHER AND SON</a>
         </div>
+        </section>
 
-        <div class="section-title">MONKEY BUSINESS &amp; ODYSSEY PRODUCTION</div>
-        <div class="brick-row" style="margin-bottom:20px" aria-label="Production films and scenes">
+        <section class="project" id="production">
+        <h2 class="section-title">MONKEY BUSINESS &amp; ODYSSEY PRODUCTION</h2>
+        <div class="brick-row" aria-label="Production films and scenes">
             <a href="odyssey-production/films/NIGHT-SHIFT.mp4" class="brick brick-3x4 color-green">WATCH MONKEY BUSINESS</a>
-            <a href="odyssey-production/monkey-butter.html" class="brick brick-3x4 color-green" title="Scrub all 13 shots, edit a moment, and keep named scene states.">MONKEY HAND BUTTER</a> <a href="odyssey-production/monkey-butter-builder.html">MONKEY STORY BUILDER</a>
+            <a href="odyssey-production/monkey-butter.html" class="brick brick-3x4 color-green" title="Scrub all 13 shots, edit a moment, and keep named scene states.">MONKEY HAND BUTTER</a>
+            <a class="brick brick-2x4 color-orange" href="odyssey-production/monkey-butter-builder.html">MONKEY STORY BUILDER</a>
             <a href="odyssey-production/monkey-film.html" class="brick brick-2x4 color-yellow">REHEARSE THE FILM</a>
             <a href="odyssey-production/scene-library.html" class="brick brick-2x4 color-blue">SCENE LIBRARY</a>
             <a href="odyssey-production/native/hand-butter-scenes.html" class="brick brick-2x4 color-green">SCENE WORKSHOP</a>
         </div>
-        <div class="section-title">HAND BUTTER — BUILD &amp; STAGE</div>
-        <div class="brick-row" style="margin-bottom:20px" aria-label="Hand Butter launchers">
+        </section>
+
+        <section class="project" id="hand-butter">
+        <h2 class="section-title">HAND BUTTER — BUILD &amp; STAGE</h2>
+        <div class="brick-row" aria-label="Hand Butter launchers">
             <a href="WAG-HAND-BUTTER-26.HTML" class="brick brick-3x4 color-green" title="Describe a build. Butter 26 retrieves references, builds sections and saves progress automatically.">OPEN BUTTER 26</a>
             <a href="butter-versions.html" class="brick brick-2x4 color-orange" title="Browse Butter 12–26 and download their development packages.">ALL BUTTER VERSIONS</a>
             <a href="WAG-HAND-BUTTER-11.HTML" class="brick brick-2x4 color-gray" title="Original Hand Butter 11: pieces, characters and scenes.">CLASSIC BUTTER 11</a>
             <a href="WAG-HAND-BUTTER-11.HTML?scene=movieator-simpsons" class="brick brick-2x4 color-yellow" title="Load the Simpsons cast; move and turn each character.">SIMPSONS CAST</a>
             <a href="WAG-HAND-BUTTER-11.HTML?scene=movieator-star-wars" class="brick brick-2x4 color-blue" title="Load the Star Wars cast; move and turn each character.">STAR WARS CAST</a>
         </div>
+        </section>
 
-        <div class="search-strip">
-            <span class="search-label">SEARCH</span>
-            <input id="manifestSearch" class="search-input" type="text" placeholder="type to find tools, scenes, docs…" />
-            <span class="search-hint">results assemble below ↴</span>
-        </div>
-
-        <div id="searchResults" class="search-results" data-has-results="false">
-            <span class="search-empty">Start typing to gather matching bricks into this box.</span>
-        </div>
-
-        <div class="section-title">NABUGO — EVOLUTIONARY ECOLOGY OF CONSTRUCTION</div>
+        <section class="project" id="nabugo">
+        <h2 class="section-title">NABUGO — EVOLUTIONARY ECOLOGY OF CONSTRUCTION</h2>
 
         <div class="planning-grid">
             <div class="row-label">GALLERY</div>
@@ -570,7 +1079,12 @@
                 <a href="NABUGO.md" class="brick brick-1x2 color-gray" title="Nabugo engine architecture">NABUGO.md</a>
                 <a href="NABUGO-EVOLUTION.md" class="brick brick-1x2 color-gray" title="The evolutionary layer: ecologies, genomes, compiler, judges, archives">EVO.md</a>
                 <a href="ATORSCRIPT.md" class="brick brick-1x2 color-gray" title="The script is the genome: language, compiler, mutation">ATOR.md</a>
-        <div class="section-title">SHIELD OF ACHILLES — EXPERIMENTAL ARCHITECTURE LOG &amp; MONUMENTAL KITS (24,631 PCS)</div>
+            </div>
+        </div>
+        </section>
+
+        <section class="project" id="shield">
+        <h2 class="section-title">SHIELD OF ACHILLES — EXPERIMENTAL ARCHITECTURE LOG &amp; MONUMENTAL KITS (24,631 PCS)</h2>
 
         <div class="planning-grid">
             <div class="row-label">HOW BUILT</div>
@@ -582,14 +1096,14 @@
             </div>
 
             <div class="row-label">EXPERIMENTS</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 brick-doc color-red" style="height:auto; min-height:95px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Experiment I: Post-Mortem of the October 2026 Shield renders and the 8 Craft Rules">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 brick-doc color-red" title="Experiment I: Post-Mortem of the October 2026 Shield renders and the 8 Craft Rules">
                     <strong>Exp I — Oct 2026 Post-Mortem.</strong> Diagnosed why one-pass LDraw generation fails: tall navy/white maze walls, sky placed at top edge instead of central boss, random 1×1 checkerboards, heaps of 1×1 round plates, static minifigure blocks, and unverified coordinates. Replaced by <code>kitlib.py</code> + <code>clicks.py</code>.
                 </div>
-                <div class="brick brick-3x4 brick-doc color-teal" style="height:auto; min-height:95px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Experiment II &amp; III: 80×80 Grand Rotunda &amp; 96×96 Circular Shield with 10 Lift-Out Kits (M0–M9)">
+                <div class="brick note brick-3x4 brick-doc color-teal" title="Experiment II &amp; III: 80×80 Grand Rotunda &amp; 96×96 Circular Shield with 10 Lift-Out Kits (M0–M9)">
                     <strong>Exp II &amp; III — 96×96 Circular Shield (7,522 pcs).</strong> <code>shield_frame.py</code> defines a stepped 5-ring relief dome (+64 LDU on Boss M0 down to +16 LDU on Oceanus M9) with 1-plate+tile dividers. Ten independent builders (<code>shield_m0..m9.py</code>) build on cross-bonded 2-layer lift-out plate bases (<code>0 loose · 0 clashes</code>).
                 </div>
-                <div class="brick brick-3x4 brick-doc color-yellow" style="height:auto; min-height:95px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Experiment IV: Eight Monumental 48×32 Collector's Diorama Stage Sets (17,109 pcs)">
+                <div class="brick note brick-3x4 brick-doc color-yellow" title="Experiment IV: Eight Monumental 48×32 Collector's Diorama Stage Sets (17,109 pcs)">
                     <strong>Exp IV — Eight 48×32 Dioramas (17,109 pcs).</strong> Scaled all 8 Homeric scenes to <code>48×32</code> Dark Blue + Pearl Gold museum plinths (<code>shield_diorama_lib.py</code>): continuous <code>54200</code> barrel-tile roofs over masonry gables, <code>Tan/Dark Tan</code> ashlar with <code>LBG</code> corner quoins, curbed tree planters, Doric Stoa, Knossian Palace, and 1.6× Golden Gods.
                 </div>
             </div>
@@ -659,8 +1173,10 @@
                 <a href="tools/forage/product/kits/shield_frame.py" class="brick brick-1x4 brick-doc color-gray" title="Shared 96×96 circular shield frame, ring seats, dividers, and lift-out section bases">SHIELD FRAME (.PY)</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">SWISS / FRANK / GRACE STUDIO</div>
+        <section class="project" id="swiss">
+        <h2 class="section-title">SWISS / FRANK / GRACE STUDIO</h2>
 
         <div class="planning-grid">
             <div class="row-label">STUDIO</div>
@@ -702,8 +1218,10 @@
                 <a href="wag-skeleton-digital-twin.html" class="brick brick-1x3 brick-doc color-yellow" title="Digital twin between MPD lines and skeleton nodes across Courage, WERE, and Master.">SKELETON TWIN</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">STUDIO TUTORIALS</div>
+        <section class="project" id="tutorials">
+        <h2 class="section-title">STUDIO TUTORIALS</h2>
 
         <div class="planning-grid">
             <div class="row-label">GUIDES</div>
@@ -721,8 +1239,10 @@
                 <a href="20q-tutorial.html" class="brick brick-3x4 color-blue" title="LEGOS 20Q walkthrough: full Ewok forest chat log with thinking, buckets, grids, MPD snippets, and a live Courage viewer per round.">20Q WALKTHROUGH</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">PLATO'S CAVE / GRECIAN URN</div>
+        <section class="project" id="plato">
+        <h2 class="section-title">PLATO'S CAVE / GRECIAN URN</h2>
 
         <div class="planning-grid">
             <div class="row-label">STUDIO</div>
@@ -738,8 +1258,10 @@
                 <a href="PLATOS-CAVE-OLOG.md" class="brick brick-1x3 color-gray" title="Plato's Cave olog: research notes and system map for the Shield-of-Achilles reconstruction loop.">PLATO'S CAVE OLOG</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">HOMER STUDIO / HOMER ENGINE</div>
+        <section class="project" id="homer">
+        <h2 class="section-title">HOMER STUDIO / HOMER ENGINE</h2>
 
         <div class="planning-grid">
             <div class="row-label">DOCS</div>
@@ -754,8 +1276,10 @@
                 <div class="brick brick-3x4 color-pink" title="Example \"night rooftop chase\" scene threaded through HOMER docs: hero, rival, and getaway car built in Swiss, parked on Frank's 9×9 grid, rendered in Courage, sampled into GOLD/StudMap in Weaver/Master, and recorded as shots in Mento.">NIGHT ROOFTOP CHASE</div>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">FLAGSHIP EDITORS — GOLD / COURAGE</div>
+        <section class="project" id="editors">
+        <h2 class="section-title">FLAGSHIP EDITORS — GOLD / COURAGE</h2>
 
         <div class="planning-grid">
             <div class="row-label">GOLD</div>
@@ -785,10 +1309,12 @@
         </div>
         
         <div class="instruction-label">
-            COPY MPD FILE CONTENTS. PASTE INTO GOLD EDITOR. HIT RESET BUTTON.
+            Select an MPD or LDR model to copy its path. Paste it into the Gold editor and press Reset.
         </div>
+        </section>
 
-        <div class="section-title">WAG MASTER BUILDER — SKELETON ADAPTORS</div>
+        <section class="project" id="wag-master">
+        <h2 class="section-title">WAG MASTER BUILDER — SKELETON ADAPTORS</h2>
 
         <div class="planning-grid">
             <div class="row-label">TOOLS</div>
@@ -836,8 +1362,10 @@
                 <div class="brick brick-3x4 color-orange" title="Open calibration problem: some Courage GOLD stud_skeleton snapshots emit studs without a lineNum, so labs like WAG MASTER/WERE cannot yet bind those points back to specific MPD lines. Use WAG MASTER LAB + calibration compass scenes to study orphan studs and design a robust line attribution scheme.">GOLD STUD LINE ATTRIBUTION — OPEN</div>
             </div>
         </div>
-        
-        <div class="section-title">TIMBER STUDIO — GOLD + BUS</div>
+        </section>
+
+        <section class="project" id="timber">
+        <h2 class="section-title">TIMBER STUDIO — GOLD + BUS</h2>
 
         <div class="planning-grid">
             <div class="row-label">SHELL</div>
@@ -863,8 +1391,10 @@
                 <div class="brick brick-3x4 color-teal" title="Core TIMBER loops: (1) GOLD loop — Courage emits a GOLD snapshot (mpd_content + stud_skeleton); TIMBER forwards it to WERE, Master, and Symbiogene. (2) Selection loop — clicks in WERE become shared selection that highlights the same parts in Courage, Master, and Symbiogene. (3) Skeleton debug loop — Symbiogene inspects the same stud cloud and violations for calibration and debugging.">GOLD + SELECTION LOOPS</div>
             </div>
         </div>
-        
-        <div class="section-title">BULL ASSEMBLY STUDIO — MPD · GOLD · STUDS</div>
+        </section>
+
+        <section class="project" id="bull">
+        <h2 class="section-title">BULL ASSEMBLY STUDIO — MPD · GOLD · STUDS</h2>
 
         <div class="planning-grid">
             <div class="row-label">STUDIO</div>
@@ -900,8 +1430,10 @@
                 </div>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">HOMER STUDIO — TRUBADOR CHAIN</div>
+        <section class="project" id="trubador">
+        <h2 class="section-title">HOMER STUDIO — TRUBADOR CHAIN</h2>
 
         <div class="planning-grid">
             <div class="row-label">STUDIO</div>
@@ -927,11 +1459,14 @@
                 </div>
             </div>
             <div class="row-label">DOCS</div>
+            <div class="brick-row">
                 <a href="HOMER-STUDIO-OLOG.md" class="brick brick-1x3 color-gray" title="Homer Studio research olog: multi-panel shell, Homer-tuned wag-frank bus, and MPD/GOLD round-trips between Courage, Weaver, WERE, MASTER, and MENTO.">HOMER OLOG</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">BRICK GRID FAMILY — 9×9 CODE TERRAIN</div>
+        <section class="project" id="brick-grid">
+        <h2 class="section-title">BRICK GRID FAMILY — 9×9 CODE TERRAIN</h2>
 
         <div class="planning-grid">
             <div class="row-label">HUB</div>
@@ -946,14 +1481,14 @@
                 <a href="brick-branch.html" class="brick brick-1x3 color-blue" title="Multimodal core: 9×9 code grid, wires, playback, and branch instances for exploring flows.">BRICK BRANCH</a>
                 <a href="brick-arch.html" class="brick brick-1x3 color-purple" title="Architect HUD with multi-hop UP / DOWN dependency layers over a 9×9 grid.">BRICK ARCH</a>
                 <a href="brick-apex.html" class="brick brick-1x3 color-orange" title="Apex editor: 9×9 grid + live code editor + PREVIEW toggle.">BRICK APEX</a>
-                <a href="brick-arch.html" class="brick brick-1x3 color-purple" title="Architect HUD with multi-hop UP / DOWN dependency layers over a 9×9 grid.">BRICKa0ARCH</a>
-                <a href="brick-apex.html" class="brick brick-1x3 color-orange" title="Apex editor: 9×9 grid + live code editor + PREVIEW toggle.">BRICKa0APEX</a>
+                <a href="brick-arch.html" class="brick brick-1x3 color-purple" title="Architect HUD with multi-hop UP / DOWN dependency layers over a 9×9 grid.">BRIC RCH</a>
+                <a href="brick-apex.html" class="brick brick-1x3 color-orange" title="Apex editor: 9×9 grid + live code editor + PREVIEW toggle.">BRIC PEX</a>
                 <a href="brick-sovereign.html" class="brick brick-1x3 color-green" title="Sovereign scope explorer: branch bar, autoplay, and coupled DOM preview with bounding boxes.">SOVEREIGN</a>
-                <a href="brick-inc.html" class="brick brick-1x3 color-yellow" title="FORKING_PATH: incremental branch walker with scope crumbs and preview highlighting.">FORKINGa0PATH</a>
-                <a href="build-bus.html" class="brick brick-1x3 color-teal" title="Build bus: 9×9 grid wired to a live iframe, for debugging complex UI flows.">BUILDa0BUS</a>
-                <a href="brick-utility.html" class="brick brick-1x3 color-gray" title="AETHER: lightweight 9×9 semantic map with audio ticks and HUD stats.">BRICKa0UTILITY</a>
-                <a href="brick-create.html" class="brick brick-1x3 color-pink" title="FULL_STACK: 9×9 HTML/CSS/JS grid for seeing layout, logic, and style in one surface.">BRICKa0CREATE</a>
-                <a href="brickadu.html" class="brick brick-1x3 color-blue" title="XANADU Grid: hypertext-flavored 9×9 with branch manager and multimodal links.">XANADUa0GRID</a>
+                <a href="brick-inc.html" class="brick brick-1x3 color-yellow" title="FORKING_PATH: incremental branch walker with scope crumbs and preview highlighting.">FORKIN ATH</a>
+                <a href="build-bus.html" class="brick brick-1x3 color-teal" title="Build bus: 9×9 grid wired to a live iframe, for debugging complex UI flows.">BUIL US</a>
+                <a href="brick-utility.html" class="brick brick-1x3 color-gray" title="AETHER: lightweight 9×9 semantic map with audio ticks and HUD stats.">BRIC TILITY</a>
+                <a href="brick-create.html" class="brick brick-1x3 color-pink" title="FULL_STACK: 9×9 HTML/CSS/JS grid for seeing layout, logic, and style in one surface.">BRIC REATE</a>
+                <a href="brickadu.html" class="brick brick-1x3 color-blue" title="XANADU Grid: hypertext-flavored 9×9 with branch manager and multimodal links.">XANAD RID</a>
             </div>
 
             <div class="row-label">DOCS</div>
@@ -963,8 +1498,10 @@
                 <a href="TAXONOMIZER-OLOG.md" class="brick brick-1x3 color-purple" title="Research olog for the Taxonomizer parts taxonomy, downstream of these grids.">TAXONOMIZER OLOG</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">FEATURED MODELS</div>
+        <section class="project" id="models">
+        <h2 class="section-title">FEATURED MODELS</h2>
         
         <div class="planning-grid">
             <div class="row-label">HELLO WORLD</div>
@@ -994,7 +1531,7 @@
             </div>
             
             <div class="row-label">GRACE DOCS</div>
-            <div>
+            <div class="stack">
                 <div class="brick-row">
                     <a href="GRACE-EDITOR-PHILOSOPHY.md" class="brick brick-2x2 color-lime" title="Why Grace exists">PHILOSOPHY</a>
                     <a href="GRACE-FEATURES.md" class="brick brick-2x2 color-green" title="Complete feature list">FEATURES</a>
@@ -1028,8 +1565,10 @@
                 <a href="wag-viewer-prime-integration-20251112-055341 copy/wag-gold-editor.html" class="brick brick-1x2 editor-link color-gray" title="Open in Gold Editor">GOLD</a>
             </div>
         </div>
-        
-        <div class="section-title">EXPERIMENTAL</div>
+        </section>
+
+        <section class="project" id="experimental">
+        <h2 class="section-title">EXPERIMENTAL</h2>
         
         <div class="planning-grid">
             <div class="row-label">POETRY</div>
@@ -1066,8 +1605,10 @@
                 <a href="mobile-blue-loom.html" class="brick brick-1x3 color-cyan" title="BLUE-LOOM: mobile matrix loom that ingests GOLD / MPD and exports GOLD + StudMap MPD with per-part transform views.">BLUE-LOOM</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">HYPER_GRID — SEMANTIC CODE VIGNETTES</div>
+        <section class="project" id="hyper-grid">
+        <h2 class="section-title">HYPER_GRID — SEMANTIC CODE VIGNETTES</h2>
 
         <div class="planning-grid">
             <div class="row-label">OLOG</div>
@@ -1119,8 +1660,10 @@
                 </div>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">WORDS BECOME WORLDS — WAG PRESENTATIONS</div>
+        <section class="project" id="presentations">
+        <h2 class="section-title">WORDS BECOME WORLDS — WAG PRESENTATIONS</h2>
         
         <div class="planning-grid">
             <div class="row-label">PRESENTATIONS</div>
@@ -1134,8 +1677,10 @@
                 <a href="wag00.html" class="brick brick-2x4 color-gray" title="External-URL master index that loads the WAG constellation into one iframe viewport.">WAG INDEX</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">CORE PROJECTS — Playable Theory</div>
+        <section class="project" id="playable-theory">
+        <h2 class="section-title">CORE PROJECTS — Playable Theory</h2>
         
         <div class="planning-grid">
             <div class="row-label">TETRAD BASE</div>
@@ -1158,8 +1703,10 @@
                 <a href="mac-01.html" class="brick brick-3x4 color-lime" title="Generative interface experiments. Similar architecture to above projects but without 3D viewer.">MAC 01</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">DCE-GYO / ONYX — Guardian Debates</div>
+        <section class="project" id="guardians">
+        <h2 class="section-title">DCE-GYO / ONYX — Guardian Debates</h2>
 
         <div class="planning-grid">
             <div class="row-label">INDEX</div>
@@ -1195,8 +1742,10 @@
                 <a href="media/MANIFEST.md" class="brick brick-1x3 brick-doc color-gray" title="Media folder structure and manifest.json documentation.">MEDIA MANIFEST</a>
             </div>
         </div>
-        
-        <div class="section-title">WAG VARIANTS — Silver, Bronze, Primitive</div>
+        </section>
+
+        <section class="project" id="wag-variants">
+        <h2 class="section-title">WAG VARIANTS — Silver, Bronze, Primitive</h2>
 
         <div class="planning-grid">
             <div class="row-label">TIERS</div>
@@ -1219,8 +1768,10 @@
                 <a href="wag-fork-mpd-editor.html" class="brick brick-1x3 color-teal">MPD FORK</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">DOCUMENTATION — Theory & Fixes</div>
+        <section class="project" id="documentation">
+        <h2 class="section-title">DOCUMENTATION — Theory & Fixes</h2>
 
         <div class="planning-grid">
             <div class="row-label">META</div>
@@ -1299,33 +1850,35 @@
                 <a href="wag-viewer-prime-integration-20251112-055341 copy/generate-root-models-manifest.js" class="brick brick-2x4 brick-doc color-gray">GEN MANIFEST</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">TAXONOMY / MINIFIG OLOG</div>
+        <section class="project" id="taxonomy">
+        <h2 class="section-title">TAXONOMY / MINIFIG OLOG</h2>
 
         <div class="planning-grid">
             <div class="row-label">OBJECTS</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 brick-doc color-teal" style="height:auto; min-height:90px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Taxonomizer: parts as a LEGO kingdom/phyla/classes/orders/families tree">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 brick-doc color-teal" title="Taxonomizer: parts as a LEGO kingdom/phyla/classes/orders/families tree">
                     <strong>Taxonomizer.</strong> An object is <em>a taxonomy node</em> (kingdom / phylum / class / order / family) with a name, depth, and an optional bag of <code>_parts[]</code>. Morphisms are parent→child arrows in the tree; the whole structure comes from <code>parts-taxonomy.json</code> compiled into <code>window.TAXONOMY_DATA</code>.
                 </div>
-                <div class="brick brick-3x4 brick-doc color-blue" style="height:auto; min-height:90px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Selection playlist: chosen branches for export">
+                <div class="brick note brick-3x4 brick-doc color-blue" title="Selection playlist: chosen branches for export">
                     <strong>Selection playlist.</strong> An object is <em>a finite set of taxonomy nodes</em> (a playlist of branches). A morphism is <em>include / remove</em> under branch selection: right-click, Selection Mode taps, or the <em>Select Entire Branch</em> / <em>Deselect Branch</em> buttons in the info panel, which operate on entire subtrees.
                 </div>
-                <div class="brick brick-3x4 brick-doc color-purple" style="height:auto; min-height:90px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Exports: MPD catalog + JSON manifest">
+                <div class="brick note brick-3x4 brick-doc color-purple" title="Exports: MPD catalog + JSON manifest">
                     <strong>Exports.</strong> An object is either (a) a <em>catalog MPD</em> (header box + 6-column grid of parts, <code>taxonomy_catalog_*.mpd</code>), or (b) a <em>taxonomy-batch JSON</em> manifest (<code>nodes[]</code> with <code>parts[]</code> carrying <code>taxonomyPath</code>). Morphisms are the export functions from a playlist of branches into these serialised worlds.
                 </div>
             </div>
 
             <div class="row-label">FUNCTORS</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 brick-doc color-yellow" style="height:auto; min-height:110px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="F: Taxonomy → Playlist → MPD">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 brick-doc color-yellow" title="F: Taxonomy → Playlist → MPD">
                     <strong>F — Branch selection → MPD catalog.</strong><br>
                     Domain: the Taxonomizer tree with user-marked selection on nodes.<br>
                     Codomain: a single MPD file that lays out each unique part from the selected branches in a numbered catalog grid.<br>
-                    Action on objects: a set of branches ↦ an ordered list of distinct parts (deduped by <code>path|filename</code>).<br>
-                    Action on morphisms: adding/removing a branch in the playlist ↦ adding/removing the corresponding per-part blocks in the MPD. The COPY and DOWNLOAD buttons are two realizations of the same functor (clipboard vs. file).
+                    Action on objects: a set of branches maps to an ordered list of distinct parts (deduped by <code>path|filename</code>).<br>
+                    Action on morphisms: adding/removing a branch in the playlist maps to adding/removing the corresponding per-part blocks in the MPD. The COPY and DOWNLOAD buttons are two realizations of the same functor (clipboard vs. file).
                 </div>
-                <div class="brick brick-3x4 brick-doc color-orange" style="height:auto; min-height:110px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="G: Taxonomy → JSON manifest">
+                <div class="brick note brick-3x4 brick-doc color-orange" title="G: Taxonomy → JSON manifest">
                     <strong>G — Branch selection → JSON manifest.</strong><br>
                     Domain: same Taxonomizer + selection playlist.<br>
                     Codomain: <code>taxonomy-batch</code> JSON with <code>nodes[]</code>; each node carries its <code>path</code>, <code>depth</code>, and enriched <code>parts[]</code> with <code>taxonomyPath</code> and any original fields (e.g. <code>headRole</code>, <code>upperComplete</code>).<br>
@@ -1334,13 +1887,13 @@
             </div>
 
             <div class="row-label">MINIFIG CHANNEL</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 brick-doc color-purple" style="height:auto; min-height:110px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Taxonomy slice → Minifigurator buckets">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 brick-doc color-purple" title="Taxonomy slice → Minifigurator buckets">
                     <strong>H — Taxonomy slice → Minifig buckets.</strong><br>
                     H takes a <code>taxonomy-batch</code> JSON and constructs a local <em>minifig library</em>: a JSON with <code>parts.heads</code>, <code>parts.torsos</code>, <code>parts.hips</code>, <code>parts.legs</code>, and so on, using the same fields Minifigurator already understands (<code>headRole</code>, <code>upperComplete</code>, <code>lowerComplete</code>, <code>includesArms</code>, etc.).<br>
                     Under H, a taxonomy branch that happens to be "MINIFIG HEADS" becomes a bucket of dial entries in Minifigurator, so the minifig family generator is grounded in the same ontology that Taxonomizer visualizes.
                 </div>
-                <div class="brick brick-3x4 brick-doc color-green" style="height:auto; min-height:110px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Playlist semantics for parts and characters">
+                <div class="brick note brick-3x4 brick-doc color-green" title="Playlist semantics for parts and characters">
                     <strong>Playlist semantics.</strong><br>
                     Viewed together, Taxonomizer + exports + Minifigurator form a chain:<br>
                     <code>(taxonomy branches, inclusion) → (selection playlist) → (MPD catalog / JSON slice) → (minifig buckets / scenes)</code>.<br>
@@ -1351,8 +1904,10 @@
                 </div>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">PROMPTS &amp; SYSTEMS</div>
+        <section class="project" id="prompts">
+        <h2 class="section-title">PROMPTS &amp; SYSTEMS</h2>
 
         <div class="planning-grid">
             <div class="row-label">PROMPT LIBRARY</div>
@@ -1379,8 +1934,10 @@
                 <a href="MODULAR-BUILD-GUIDE.md" class="brick brick-2x4 brick-doc color-teal" title="4X modular Monkey Data Center build guide">MODULAR GUIDE</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">OTHER TOOLS</div>
+        <section class="project" id="tools">
+        <h2 class="section-title">OTHER TOOLS</h2>
         
         <div class="planning-grid">
             <div class="row-label">EXPERIMENTS</div>
@@ -1427,9 +1984,10 @@
                 <a href="taxonomy_data.js" class="brick brick-1x3 brick-doc color-gray" title="Compiled taxonomy_data.js payload used by Taxonomizer.">TAXONOMY DATA JS</a>
             </div>
         </div>
+        </section>
 
-
-        <div class="section-title">MORE DOCS — Status & Process</div>
+        <section class="project" id="status">
+        <h2 class="section-title">MORE DOCS — Status & Process</h2>
 
         <div class="planning-grid">
             <div class="row-label">STATUS</div>
@@ -1481,25 +2039,27 @@
                 <a href="wag-viewer-prime-integration-20251112-055341 copy/LAYOUT-FIX-FINAL.md" class="brick brick-1x3 brick-doc color-yellow">LAYOUT FINAL</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">MENTO CAMERA OLOG — 702 / DESERT / 368</div>
+        <section class="project" id="mento">
+        <h2 class="section-title">MENTO CAMERA OLOG — 702 / DESERT / 368</h2>
 
         <div class="planning-grid">
             <div class="row-label">OVERVIEW</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 color-blue" title="Olog for the failed 702 ↔ DESERT camera integration and the pivot to MENTO-368" style="height:auto; min-height:90px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 color-blue" title="Olog for the failed 702 ↔ DESERT camera integration and the pivot to MENTO-368">
                     <strong>Aim.</strong> Port the robust MENTO camera pipeline from <code>mento-glb-desert.html</code> into the sleeker <code>ai_studio_code-702</code> surface without losing 702&apos;s clarity.<br>
                     <strong>Result.</strong> We reached feature parity on paper (MENTO shots, flips, bind-to-center, offsets, linear playback, capture), but the combined system became fragile and hard to reason about. This olog formally retires the 702 integration and designates <code>mento-368.html</code> as the new baseline.
                 </div>
-                <div class="brick brick-3x4 color-teal" style="height:auto; min-height:90px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;">
+                <div class="brick note brick-3x4 color-teal">
                     <strong>MENTO-369: Scene presets + Grace lab.</strong><br>
                     <code>mento-369.html</code> mirrors 368&apos;s camera surface but boots straight into the GRACE sample GLB and exposes a SCENE PRESET switcher (GRACE / DESERT / BLANK). The CAMERA tab also has a <em>LOAD GRACE SAMPLE</em> button that drops the <code>Searchers_Rider_Grounded_SpinFix.mpd</code> manifest into the editor so shots + lights can be imported in one click.
                 </div>
             </div>
 
             <div class="row-label">DILEMMA</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 color-orange" style="height:auto; min-height:110px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 color-orange">
                     <strong>Too many coordinate authorities.</strong><br>
                     • GLB transform (scale / flip / zero-to-origin).<br>
                     • Path anchor gizmo baked into keyframes.<br>
@@ -1511,8 +2071,8 @@
             </div>
 
             <div class="row-label">RESEARCH NOTES</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 color-gray" style="height:auto; min-height:120px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 color-gray">
                     <strong>What we successfully ported into 702:</strong><br>
                     • Structured <code>!MENTO SHOT</code> parsing → <code>mentoShots</code> model (label, POS, TGT, LENS).<br>
                     • MENTO SHOTS list UI with click-to-jump POVs.<br>
@@ -1521,7 +2081,7 @@
                     • Linear keyframe playback (no Catmull for the actual camera), FOV + target interpolation, frustum helpers synced to the active segment.<br>
                     • Recording pipeline using <code>MediaRecorder</code> with path-driven motion and separate REC length.
                 </div>
-                <div class="brick brick-3x4 color-brown" style="height:auto; min-height:120px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;">
+                <div class="brick note brick-3x4 color-brown">
                     <strong>Where it still failed as a tool:</strong><br>
                     • Binding the path under Slot 1 while also re-centering to Slot-1 bounds caused subtle double transforms.<br>
                     • Small UI changes (toggling Bind Ctr, rebinding path, TARE) could radically move the path in ways that were hard to predict from the surface.<br>
@@ -1531,8 +2091,8 @@
             </div>
 
             <div class="row-label">PIVOT TO 368</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 color-teal" style="height:auto; min-height:110px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 color-teal">
                     <strong>MENTO-368 as the new sensor surface.</strong><br>
                     Instead of forcing DESERT&apos;s full calibration stack into 702, we treat <code>mento-368.html</code> as a fresh control surface:<br>
                     • Keeps the STUDIO palette (MODEL / PATH / REC colors) and panel layout.<br>
@@ -1543,8 +2103,8 @@
             </div>
 
             <div class="row-label">368 MOBILE / ROTATION UX</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 color-purple" style="height:auto; min-height:110px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 color-purple">
                     <strong>From fussy gizmos to sculptural control.</strong><br>
                     • On mobile, <code>mento-368.html</code> and <code>mento-369.html</code> now stack viewport and panel with a fat, thumb-friendly splitter bar; you can drag it to let the panel temporarily cover most of the grid when you need to read or edit data.<br>
                     • PATH editing separates selection, rotation, and POV: spline nodes and storyboard rows select a key; a dedicated <em>POV</em> button is the only way to jump the live camera into a shot.<br>
@@ -1555,8 +2115,8 @@
             </div>
 
             <div class="row-label">368 CAPTURE / TIMING</div>
-            <div class="brick-row">
-                <div class="brick brick-3x4 color-gray" style="height:auto; min-height:120px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;">
+            <div class="brick-row notes">
+                <div class="brick note brick-3x4 color-gray">
                     <strong>Timing as an explicit tradeoff.</strong><br>
                     <em>MENTO-368</em> treats camera motion as a virtual path and capture as a separate, heavier process.<br><br>
                     • Preview uses real elapsed time: <code>DURATION (S)</code> in the CAMERA tab controls how long the camera takes to run from first to last key, driven by the app clock so scrubbing feels live.<br>
@@ -1570,8 +2130,8 @@
             </div>
 
             <div class="row-label">MENTO × HOMER</div>
-            <div class="brick-row">
-                <a href="MENTO-HOMER-OLOG.md" class="brick brick-3x4 brick-doc color-purple" style="height:auto; min-height:110px; align-items:flex-start; padding:8px; text-align:left; white-space:normal;" title="Research olog on how MENTO-368/369 camera surfaces mount next to HOMER Studio.">
+            <div class="brick-row notes">
+                <a href="MENTO-HOMER-OLOG.md" class="brick note brick-3x4 brick-doc color-purple" title="Research olog on how MENTO-368/369 camera surfaces mount next to HOMER Studio.">
                     <strong>Mounting MENTO with HOMER.</strong><br>
                     Maps HOMER's COURAGE/WEAVER/WERE/MASTER loop and the new MENTO-368/369 camera surfaces. Outlines side-by-side use, docking MENTO as a Homer panel, and a future MomentoInterface-based bridge where MENTO rides Courage's live scene.
                 </a>
@@ -1599,8 +2159,10 @@
                 <a href="wag-viewer-prime-integration-20251112-055341 copy/FRUSTRATION-LOG.md" class="brick brick-1x4 brick-doc color-red" title="Historical frustration log for adjacent systems; pairs with this olog.">FRUSTRATION LOG</a>
             </div>
         </div>
+        </section>
 
-        <div class="section-title">ONYX ARCHIVE — DARK MATTER GUARDIAN</div>
+        <section class="project" id="onyx">
+        <h2 class="section-title">ONYX ARCHIVE — DARK MATTER GUARDIAN</h2>
 
         <div class="planning-grid">
             <div class="row-label">TOOLS</div>
@@ -1687,144 +2249,152 @@
                 <a href="chapter-final-decisions.json" class="brick brick-1x4 brick-doc color-gray" title="Lightweight index of chapters with final verdicts">FINAL DECISIONS</a>
             </div>
         </div>
+        </section>
+        </main>
+        <footer>
+            <a href="odyssey-production/monkey-iron.html">MONKEY-IRON / UNDAUNTED COURAGE · WATCH, STAGE, REFILM ↗</a>
+            <a href="#top">Back to top ↑</a>
+        </footer>
     </div>
-
-    <div class="copy-success" id="copySuccess">COPIED</div>
-
+    <div class="copy-success" id="copySuccess" role="status" hidden></div>
     <script>
-        // Smart search over bricks
-        (function setupManifestSearch() {
-            const input = document.getElementById('manifestSearch');
-            const resultsBox = document.getElementById('searchResults');
-            if (!input || !resultsBox) return;
+    (() => {
+        'use strict';
+        const one = id => document.getElementById(id);
+        const all = (s, parent=document) => [...parent.querySelectorAll(s)];
+        const query = one('manifestSearch'), jump = one('jump');
+        const shelf = document.querySelector('.worlds'), families = document.querySelector('.families');
+        const worlds = all('.world'), choices = all('[data-show]');
+        const clean = text => text.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f’']/g,'')
+                                  .replace(/[^a-z0-9]+/g,' ').trim();
+        const index = new Map();
+        const projects = all('.project');
+        const sections = projects.filter(s => s.id !== 'legomorph');
+        const rows = all('.brick-row');
+        const grids = all('.planning-grid,.row-strip');
+        let group = 'picks', noticeTimer;
 
-            const allBricks = Array.from(document.querySelectorAll('.brick'));
-
-            function applySearch(term) {
-                const q = term.trim().toLowerCase();
-
-                // Clear previous state
-                resultsBox.innerHTML = '';
-                resultsBox.dataset.hasResults = 'false';
-                allBricks.forEach(b => b.classList.remove('search-hit'));
-
-                if (!q) {
-                    const span = document.createElement('span');
-                    span.className = 'search-empty';
-                    span.textContent = 'Start typing to gather matching bricks into this box.';
-                    resultsBox.appendChild(span);
-                    return;
-                }
-
-                const matches = allBricks.filter(b => {
-                    const text = b.textContent || '';
-                    const title = b.getAttribute('title') || '';
-                    const href = b.getAttribute('href') || '';
-                    return text.toLowerCase().includes(q) ||
-                           title.toLowerCase().includes(q) ||
-                           href.toLowerCase().includes(q);
-                });
-
-                if (!matches.length) {
-                    const span = document.createElement('span');
-                    span.className = 'search-empty';
-                    span.textContent = 'No bricks matched. Try a different word (e.g. "frank", "simpsons", "world").';
-                    resultsBox.appendChild(span);
-                    return;
-                }
-
-                resultsBox.dataset.hasResults = 'true';
-                matches.forEach(b => {
-                    b.classList.add('search-hit');
-                    const clone = b.cloneNode(true);
-                    clone.classList.add('search-result-brick');
-                    resultsBox.appendChild(clone);
-                });
+        for (const section of projects) {
+            const name = section.querySelector('h2').textContent;
+            jump.add(new Option(name,section.id));
+            for (const entry of all('.brick,.world',section)) {
+                const row = entry.closest('.brick-row');
+                const label = row?.closest('.stack')?.previousElementSibling || row?.previousElementSibling;
+                const link = entry.querySelector('.launch') || entry;
+                const details = entry.dataset;
+                index.set(entry,clean([name, label?.classList.contains('row-label') ? label.textContent : '',
+                    entry.textContent, link.title, link.getAttribute('href'),details.world,details.terms,details.family].join(' ')));
             }
-
-            input.addEventListener('input', (e) => {
-                applySearch(e.target.value || '');
-            });
-        })();
-
-        // Count files by type
-        const htmlCount = document.querySelectorAll('a[href$=".html"]').length;
-        const mpdCount = document.querySelectorAll('a[href$=".mpd"]').length;
-        const ldrCount = document.querySelectorAll('a[href$=".ldr"]').length;
-        const mdCount = document.querySelectorAll('a[href$=".md"]').length;
-        const jsCount = document.querySelectorAll('a[href$=".js"]').length;
-        const jsonCount = document.querySelectorAll('a[href$=".json"]').length;
-        const totalBricks = document.querySelectorAll('.brick').length;
-        
-        console.log('LEGOS MANIFEST - DCE-GYO PROJECT');
-        console.log('================================');
-        console.log(`HTML Files:     ${htmlCount}`);
-        console.log(`MPD Models:     ${mpdCount}`);
-        console.log(`LDR Models:     ${ldrCount}`);
-        console.log(`Docs (MD):      ${mdCount}`);
-        console.log(`Scripts (JS):   ${jsCount}`);
-        console.log(`Data (JSON):    ${jsonCount}`);
-        console.log('================================');
-        console.log(`Total Bricks:   ${totalBricks}`);
-        console.log('');
-        console.log('Core architecture: LEGOS');
-        console.log('Location, Entity, Goal, Obstacle, Solution');
-        console.log('');
-        console.log('Theory as Infrastructure:');
-        console.log('• Thousand Tetrad — McLuhan\'s tetrad as executable constraint');
-        console.log('• The Fork — Trolley problem as grid world navigation');
-        console.log('• Holo Project — 3D entity simulation with TTS voices');
-        console.log('');
-        console.log('WAG Gold — LDraw MPD editor with:');
-        console.log('• Multi-scene management');
-        console.log('• Click-to-highlight bidirectional sync');
-        console.log('• 2D grid minimap');
-        console.log('• Screenshot capture (4:3 native)');
-        console.log('');
-        
-        // MPD/LDR copy-to-clipboard functionality
-        document.querySelectorAll('.mpd-brick').forEach(el => {
-            el.addEventListener('click', function(e) {
-                e.preventDefault();
-                const path = this.getAttribute('data-mpd-path');
-                
-                // Copy to clipboard
-                navigator.clipboard.writeText(path).then(() => {
-                    // Show success notification
-                    const notification = document.getElementById('copySuccess');
-                    notification.textContent = `COPIED: ${path}`;
-                    notification.classList.add('show');
-                    
-                    // Hide after 2 seconds
-                    setTimeout(() => {
-                        notification.classList.remove('show');
-                    }, 2000);
-                    
-                    console.log(`COPIED MPD PATH: ${path}`);
-                    console.log('PASTE INTO WAG GOLD EDITOR TO LOAD');
-                }).catch(err => {
-                    console.error('Failed to copy:', err);
-                });
-            });
-        });
-        
-        // Add click feedback for non-MPD bricks
-        document.querySelectorAll('.brick:not(.mpd-brick)').forEach(el => {
-            el.addEventListener('click', function(e) {
-                const ext = this.href.split('.').pop().split('?')[0];
-                const name = this.textContent.trim();
-                console.log(`[${ext.toUpperCase()}] ${name}`);
-            });
-        });
-        
-        // Add keyboard navigation
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'h' && !e.metaKey && !e.ctrlKey) {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function apply() {
+            stopPreview();
+            const words = clean(query.value).split(' ').filter(Boolean);
+            const searching = words.length>0;
+            let hits = 0, shown = 0;
+            for (const [entry,text] of index) {
+                const world = entry.hasAttribute('data-world');
+                const visible = searching ? words.every(word => text.includes(word)) :
+                    !world || group==='All' || (group==='picks' ? entry.hasAttribute('data-pick') : entry.dataset.family===group);
+                entry.hidden = !visible;
+                if (visible) { hits++; if (world) shown++ }
             }
+            for (const row of rows) row.hidden = !row.querySelector('.brick:not([hidden])');
+            for (const grid of grids) {
+                for (const label of all('.row-label',grid)) {
+                    const next=label.nextElementSibling;
+                    next.hidden = label.hidden = !next.querySelector('.brick:not([hidden])');
+                }
+                grid.hidden = !grid.querySelector('.brick:not([hidden])');
+            }
+            for (const s of sections) s.hidden = !s.querySelector('.brick:not([hidden])');
+            for (const btn of choices) btn.setAttribute('aria-pressed',btn.dataset.show===group);
+            one('legomorph').hidden = shown===0;
+            families.hidden = searching;
+            shelf.classList.toggle('featured', !searching && group==='picks');
+            one('searchInfo').textContent = searching ? hits+(hits===1?' match':' matches') : '';
+            one('reset').hidden = !query.value;
+            one('key').hidden = !!query.value;
+            one('nothing').hidden = hits!==0;
+        }
+        function record() {
+            const url=new URL(location.href);
+            for (const [k,v] of Object.entries({q:query.value.trim(),worlds:group==='picks'?'':group})) {
+                if (v) url.searchParams.set(k,v); else url.searchParams.delete(k);
+            }
+            if(query.value) url.hash='';
+            try {history.replaceState(null,'',url)} catch {}
+        }
+        function restore(){
+            const p=new URL(location.href).searchParams;
+            query.value=p.get('q')||'';
+            group=choices.find(b=>b.dataset.show===p.get('worlds'))?.dataset.show||'picks';
+            apply()
+        }
+        query.addEventListener('input',()=>{apply();record()});
+        one('reset').onclick=()=>{query.value='';apply();record();query.focus()};
+        families.addEventListener('click',e=>{
+            const btn=e.target.closest('[data-show]');
+            if(!btn)return;
+            group=btn.dataset.show;apply();record()
         });
-        
-        console.log('Press "h" to scroll to top');
+        jump.addEventListener('change',()=>{
+            if(!jump.value)return;
+            const id=jump.value;
+            query.value='';apply();record();jump.value='';
+            location.hash=id;one(id).scrollIntoView({block:'start'})
+        });
+        document.addEventListener('keydown',e=>{
+            if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||
+                e.target.isContentEditable||e.target.closest('input,select,textarea'))return;
+            if(e.key==='/'){e.preventDefault();query.focus();query.select()}
+            if(e.key==='h')window.scrollTo({top:0})
+        });
+        document.addEventListener('click',async e=>{
+            const entry=e.target.closest('.mpd-brick[data-mpd-path]');
+            if(!entry||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+            e.preventDefault();
+            const path=entry.dataset.mpdPath;
+            try{
+                await navigator.clipboard.writeText(path);
+                const notice=one('copySuccess');
+                notice.textContent='Copied '+path;notice.hidden=false;
+                clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,2500)
+            }catch{window.prompt('Copy the model path',path)}
+        });
+
+        // One muted player serves the whole shelf. Touch users can open each full preview.
+        const film=document.createElement('video');
+        film.muted=true;film.playsInline=true;film.loop=true;film.preload='none';
+        film.setAttribute('aria-hidden','true');
+        let target,playTimer;
+        function stopPreview(){
+            clearTimeout(playTimer);target=null;
+            if(!film.parentNode)return;
+            film.pause();film.remove();film.removeAttribute('src');film.load()
+        }
+        function preview(card) {
+            if (target===card || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            stopPreview(); target=card;
+            playTimer=setTimeout(()=>{
+                const a=card.querySelector('.launch');
+                film.hidden=true;
+                film.src=new URL('reels/'+card.dataset.clip+'.mp4',document.querySelector('.visit').href).href;
+                a.append(film);
+                film.onplaying=()=>{if(target===card)film.hidden=false};
+                film.play().catch(()=>{if(target===card)stopPreview()})
+            },270)
+        }
+        for(const card of worlds){
+            card.onpointerenter=e=>{if(e.pointerType==='mouse')preview(card)};
+            card.onpointerleave=()=>{if(target===card)stopPreview()};
+            card.onfocusin=e=>{if(e.target.matches(':focus-visible'))preview(card)};
+            card.onfocusout=e=>{if(!card.contains(e.relatedTarget)&&target===card)stopPreview()}
+        }
+        window.addEventListener('pagehide',stopPreview);
+        window.addEventListener('pageshow',e=>{if(e.persisted)restore()});
+        window.addEventListener('popstate',restore);
+        restore()
+    })();
     </script>
-<section style="padding:16px;background:#142327;color:#ead69d"><a style="color:inherit" href="odyssey-production/monkey-iron.html">MONKEY-IRON / UNDAUNTED COURAGE: WATCH, STAGE, REFILM</a></section></body>
+</body>
 </html>
