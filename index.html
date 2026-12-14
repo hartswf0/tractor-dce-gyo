@@ -5,331 +5,68 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tractor DC · DCE-GYO Project Manifest</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="theme-color" content="#0f38a4">
+    <meta name="theme-color" content="#f6f4ed">
     <meta name="description" content="A shared index of the DCE-GYO projects. Search LegoMorph worlds, films, LDraw kits, editors and research notes.">
+    <link rel="stylesheet" href="modulex.css?v=2">
     <style>
-        :root{
-            --ink:#142d3e; --navy:#16364d; --paper:#f7f6ed; --sun:#ffdb60;
-            --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
-            --text:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-            --rail:clamp(134px,10vw,170px); --gap:clamp(6px,.6vw,10px)
-        }
-        *{box-sizing:border-box}
-        body,h1,h2{margin:0}
-        body{
-            color:var(--ink); font:14px/1.4 var(--mono); background-color:#a2b2bf;
-            background-image:linear-gradient(#1f40530b 1px,transparent 1px),linear-gradient(90deg,#1f40530b 1px,transparent 1px);
-            background-size:10px 10px
-        }
-        button,input,select{color:inherit;font:inherit}
-        a,button,select{cursor:pointer;touch-action:manipulation}
-        button{border:0;padding:0}
-        a{color:inherit;text-decoration:none}
-        a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{
-            outline:3px solid #102c41;outline-offset:3px;z-index:4;box-shadow:0 0 0 3px white
-        }
         [hidden]{display:none!important}
-        .board{padding:clamp(12px,1.8vw,40px);max-width:2180px;margin:auto}
-        .header-strip,.top-links,.brand,.finder,.lm-heading,.families,footer{display:flex;align-items:center}
-        .header-strip,footer{justify-content:space-between;gap:14px;flex-wrap:wrap}
-        .brand{gap:12px;letter-spacing:-.04em;font-size:clamp(22px,2.2vw,34px);line-height:1.1}
-        .brand img{width:43px;height:43px;border-radius:5px}
-        .brand small{font:700 11px/1.4 var(--mono);letter-spacing:.09em;border-left:1px solid #23475b66;padding-left:14px}
-        .top-links{flex-wrap:wrap;gap:5px}
-        .label-brick,.brick{
-            --base:#426178;
-            color:var(--letter,white);
-            background:linear-gradient(155deg,#ffffff12 0%,transparent 80%),var(--base);
-            box-shadow:inset 0 2px #ffffff49,inset 0 -3px #112a3b32,0 2px 3px #1e334333;
-            border-radius:3px;position:relative;
-            display:flex;align-items:center;justify-content:center;
-            font-weight:700;font-size:12px;text-align:center;line-height:1.23;
-            padding:9px 11px;overflow-wrap:anywhere;min-width:0;max-width:100%;
-            transition:transform .14s,filter .14s
-        }
-        .label-brick{--base:#244f6c;font-size:11px;min-height:36px}
-        .finder{
-            background:var(--navy);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
-            color:white;gap:14px;padding:9px 12px;border-radius:4px;margin:18px 0 22px
-        }
-        .finder label{font-size:11px;font-weight:700;letter-spacing:.11em}
-        .finder input,.finder select{outline-offset:1px;border:0;border-radius:2px;min-width:0;height:37px}
-        .finder input{width:100%;padding:0 12px;color:var(--ink);background:#f9fcfd;font:15px var(--text)}
-        .finder select{max-width:min(275px,26vw);font-size:13px;background:#2a506b;padding:0 8px;color:white}
-        .finder input:focus-visible,.finder select:focus-visible{outline:2px solid var(--sun);box-shadow:none}
-        .finder button{background:transparent;color:var(--sun);min-height:35px;font-size:13px}
-        #searchInfo{font-size:12px;color:#dbe8f0}
-        #searchInfo:empty{display:none}
-        .finder .result{display:flex;align-items:center;gap:12px}
-        .finder kbd{background:#ffffff1e;border:1px solid #ffffff4d;padding:2px 7px;border-radius:3px}
-        #nothing{font:600 16px var(--text);padding:22px;background:var(--paper)}
-        .project{scroll-margin-top:15px;margin:0 0 26px;min-width:0}
-        .section-title{
-            width:fit-content;max-width:100%;padding:8px 13px;background:#1d3445;color:#fff;
-            margin:0 0 10px;font:700 14px/1.35 var(--mono);letter-spacing:.055em;
-            text-transform:uppercase;overflow-wrap:anywhere;border-radius:2px
-        }
-        .planning-grid,.row-strip{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);gap:var(--gap);margin:0 0 var(--gap)}
-        .planning-grid>*,.row-strip>*,.brick-row>*{min-width:0}
-        .row-label{
-            background:#f5f7f8f5;border-left:4px solid #295577;box-shadow:0 2px 4px #1b354624;
-            padding:10px 9px;display:flex;align-items:center;font:bold 12px/1.35 var(--mono);
-            overflow-wrap:anywhere;letter-spacing:.015em;border-radius:2px
-        }
-        .brick-row{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;align-content:start}
-        .brick-row+.brick-row{margin-top:6px}
-        .brick{min-height:44px}
-        .brick-1x1{width:44px}
-        .brick-1x2,.brick-2x2{width:93px}
-        .brick-1x3{width:130px}
-        .brick-1x4,.brick-2x4{width:162px}
-        .brick-3x4{width:221px;font-size:13px}
-        .brick-2x2,.brick-2x4,.brick-3x4{min-height:65px}
-        .brick-doc,.editor-link{font-size:11.5px}
-        .brick-1x2.editor-link{width:66px}
-        .color-red   {--base:#ac3442}
-        .color-blue  {--base:#28688f}
-        .color-yellow{--base:#f7cf48;--letter:#312612}
-        .color-green {--base:#a7cc68;--letter:#203a22}
-        .color-orange{--base:#f49a48;--letter:#361f12}
-        .color-pink  {--base:#efa7b8;--letter:#401e2b}
-        .color-tan   {--base:#d7b997;--letter:#372518}
-        .color-gray  {--base:#515f6b}
-        .color-brown {--base:#5e4738}
-        .color-black {--base:#222831}
-        .color-teal  {--base:#186b69}
-        .color-purple{--base:#794b84}
-        .color-lime  {--base:#c4e075;--letter:#2b391b}
-        .color-cyan  {--base:#68c4de;--letter:#13303f}
-
-        /* Explanatory text uses normal inline flow, even around code, emphasis and line breaks. */
-        .notes{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
-        .brick.note{
-            display:block;background:var(--paper);border-top:5px solid var(--base);width:auto;
-            font:400 clamp(14px,1vw,17px)/1.55 var(--text);text-align:left;color:#1c3342;padding:16px 20px;
-            box-shadow:0 2px 5px #0d283823;overflow-wrap:anywhere
-        }
-        .note>strong:first-child{display:block;font:700 1em/1.32 var(--mono);margin-bottom:9px}
-        .note>strong:first-child+br{display:none}
-        .note code{font: .92em/1.4 var(--mono);color:#2b4152;background:#20384a0c;padding:1px 2px;border-radius:2px}
-        a.note>strong:first-child{text-decoration:underline;text-underline-offset:3px}
-        .instruction-label{margin-top:10px;font:700 12px/1.45 var(--mono)}
-        .mpd-brick:after{content:"Copy path";position:absolute;inset:0;background:#123349f2;
-            display:grid;place-items:center;border-radius:inherit;color:#fff;opacity:0;transition:opacity .15s}
-        .copy-success{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;
-            background:var(--navy);color:white;padding:12px 16px;border-radius:4px;
-            max-width:min(90%,640px);overflow-wrap:anywhere;z-index:8;box-shadow:0 5px 24px #0004}
-
-        /* The filmstrip uses the same stills and silent tours as the full world index. */
-        .lm-heading{gap:15px;flex-wrap:wrap;margin-bottom:11px}
-        .lm-heading h2{margin:0}
-        .families{gap:5px;flex-wrap:wrap}
-        .families button,.visit{font:700 13px var(--mono);min-height:35px;padding:0 11px;border-radius:3px}
-        .families button{background:#ffffff59}
-        .families button span{font-size:11px;opacity:.8}
-        .families button[aria-pressed=true]{background:var(--sun);color:#2c2b20;box-shadow:inset 0 -3px #b884284d}
-        .visit{display:inline-flex;align-items:center;margin-left:auto;background:#e4edf2}
-        .worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,207px),1fr));gap:9px}
-        .worlds.featured{grid-template-columns:repeat(6,minmax(0,1fr))}
-        .world{
-            min-width:0;position:relative;background:#152f40;color:#fff;
-            border-radius:4px;box-shadow:0 2px 4px #12394a44;
-            --stripe:#64d7d2
-        }
-        .world[data-family="Build"]{--stripe:#ffce52}
-        .world[data-family="Odyssey"]{--stripe:#ff8c77}
-        .world[data-family="Film"]{--stripe:#c4a8ed}
-        .world[data-family="Studies"]{--stripe:#b4da76}
-        .launch{display:block;position:relative;border-radius:inherit;height:100%}
-        .launch img,.world video{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:contain;border-radius:4px 4px 0 0;background:#0e4250}
-        .world video{position:absolute;top:0;left:0;pointer-events:none}
-        .launch span{display:flex;flex-direction:column;justify-content:center;gap:2px;border-left:4px solid var(--stripe);padding:8px 41px 8px 10px;overflow-wrap:anywhere}
-        .launch strong{font:650 14px/1.22 var(--text)}
-        .launch small{font:11px/1.25 var(--mono);color:#c7dbe3}
-        .watch{position:absolute;right:2px;bottom:3px;width:39px;height:43px;color:var(--stripe);display:grid;place-items:center}
-        .watch svg{width:26px;height:26px;padding:4px;border:1px solid currentColor;border-radius:50%;fill:currentColor}
-        footer{border-top:1px solid #14334a70;padding:18px 0 4px;font-weight:700;font-size:13px}
-        footer a{text-decoration:underline;text-underline-offset:4px;min-height:40px;display:flex;align-items:center}
-        @media(hover:hover){
-            a.brick:hover,.label-brick:hover{transform:translateY(-2px);filter:brightness(1.09);z-index:1}
-            .mpd-brick:hover:after{opacity:1}
-            .launch:hover strong,.watch:hover{color:var(--sun)}
-            .visit:hover,.families button:not([aria-pressed=true]):hover{background:#fff}
-        }
-        @media(max-width:1050px){
-            .worlds.featured{grid-template-columns:repeat(3,minmax(0,1fr))}
-            .families{order:3;flex:0 0 100%}
-            .lm-heading{gap:8px}
-        }
-        @media(max-width:760px){
-            .finder{grid-template-columns:minmax(0,1fr) auto auto;padding:7px;gap:7px;margin:13px 0 18px}
-            .finder input{font-size:16px}
-            .finder label,.finder kbd{display:none}
-            .finder .result{gap:6px}.finder select{max-width:28vw}
-            .planning-grid,.row-strip{grid-template-columns:minmax(0,1fr)}
-            .row-label{padding:7px 10px;margin-top:4px}
-            .brick-row{gap:5px}
-            .brick{flex:1 1 120px;padding:9px 8px;min-height:46px}
-            .brick-1x1,.brick-1x2,.brick-2x2{flex-basis:83px}
-            .brick.editor-link{flex:0 0 55px;font-size:11px}
-            .brick-3x4,.brick-2x4{flex-basis:142px;min-height:56px;font-size:12px}
-            .section-title{font-size:13px;letter-spacing:.03em}
-            .brick.note{padding:14px}
-            .top-links{display:grid;grid-template-columns:1fr 1fr;width:100%}
-            .label-brick{min-height:40px}
-            .families{gap:4px}
-            .families button{font-size:12px;min-height:38px;padding:0 7px;flex:auto}
-            .families button span{font-size:10px}
-            .worlds,.worlds.featured{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-        }
-        @media(max-width:560px){
-            .worlds,.worlds.featured{grid-template-columns:repeat(2,minmax(0,1fr))}
-            .finder .result{grid-row:2;grid-column:1/-1;justify-content:space-between}
-            .finder:has(#searchInfo:empty) .result{display:none}
-            .finder{grid-template-columns:minmax(0,1fr) auto}
-            .finder select{font-size:12px}
-            .brand{gap:8px}
-            .brand small{padding-left:8px;font-size:10px}
-            .brand img{width:36px;height:36px}
-            .launch span{padding:7px 35px 7px 7px;min-height:53px}
-            .launch strong{font-size:13px}
-            .launch small{font-size:10px}
-            .watch{right:0;width:35px}
-            .families button{flex:1 1 21%}
-            .visit{font-size:12px}
-        }
-        @media(max-width:418px){.families button{flex-basis:22%;padding:0 4px}}
-        @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+        #source{font:1rem/1.5 system-ui,sans-serif;margin:auto;padding:2rem;max-width:86rem}
+        #source a{color:#123d96;text-decoration:underline;padding:.35rem;display:inline-block}
+        #source .world,#source .brick-row{margin:1rem 0}
+        #source .row-label,#source .section-title{font-weight:bold}
+        #source .world{display:inline-block;max-width:15rem;vertical-align:top}
+        #source img{width:100%;height:auto;display:block}
+        #source .watch svg{width:1.25rem;height:1.25rem}
+        #source .families{display:none}
+        #source small{margin-left:.5rem}
+        #source .row-label{padding:.25rem;background:#edece5}
     </style>
-    <link rel="stylesheet" href="modulex.css?v=1">
 </head>
-<body>
-    <div class="board" id="top">
-        <header class="mx-head" id="mast">
-            <div class="imprint">
-                <a class="wordmark" href="#top" aria-label="Tractor DC home">
-                    <svg width="41" height="33" viewBox="0 0 41 33" aria-hidden="true"><g fill="currentColor"><path d="M1 1h39v8H1zm0 11h17v8H1zm20 0h8v8h-8zM1 23h8v9H1zm11 0h28v9H12z"/></g><circle cx="36" cy="16" r="4.5" fill="#ffcd32"/></svg>TRACTOR<span>DC</span>
-                </a>
-                <p>DCE–GYO <i></i> LEGOS</p>
+<body id="top">
+    <main id="app" hidden>
+        <header id="mast">
+            <button type="button" class="brand" id="brand" aria-label="Tractor DC index">
+                <svg viewBox="0 0 40 32" width="40" height="32" aria-hidden="true"><path fill="currentColor" d="M0 0h40v8H0zm0 12h17v8H0zm21 0h8v8h-8zM0 24h8v8H0zm12 0h28v8H12z"/><circle cx="36" cy="16" r="4" fill="#dd481f"/></svg>
+                <span>Tractor <b>DC</b></span>
+            </button>
+            <div id="finder" role="search">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <input type="text" id="manifestSearch" aria-label="Search the project index" aria-keyshortcuts="/" placeholder="Find a world, film or tool" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go">
+                <kbd id="slash">/</kbd>
+                <button id="clearSearch" type="button" hidden aria-label="Clear search">Clear</button>
             </div>
-            <nav aria-label="Manifest">
-                <a href="#catalogue" id="seeCat">Catalogue <span aria-hidden="true">↓</span></a>
-                <a href="#legomorph" id="seeLm">LegoMorph</a>
-                <a href="#manual" id="seeManual">Manual</a>
-            </nav>
+            <h1 id="title" tabindex="-1" hidden></h1>
+            <nav id="actions" aria-label="Project board"></nav>
         </header>
-        <section id="wall" aria-label="Modulex project board" hidden>
-            <div class="titles">
-                <div><h1 id="wallTitle">Project manifest</h1>
-                    <p id="totals"></p>
-                </div>
-                <div class="switch" role="group" aria-label="Board view">
-                    <button id="stockView" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M1 2h11v4H1zm13 0h5v4h-5zM1 8h4v4H1zm6 0h12v4H7zm-6 6h14v4H1z"/></svg>Index</button>
-                    <button id="planView" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M1 2h8v4H1zm5 6h9v4H6zm6 6h7v4h-7zM3 7h1v11H3z"/></svg>Work plan</button>
-                </div>
-            </div>
-            <div id="keyrail">
-                <div id="uses" role="group" aria-label="Filter by activity"></div>
-                <span id="units"></span>
-                <label class="colour"><span>Colour</span>
-                    <select aria-label="Board colour range" id="palette">
-                        <option value="plan">Planning</option>
-                        <option value="m20">M20</option>
-                        <option value="ink">Black &amp; white</option>
-                    </select>
-                </label>
-            </div>
-            <div id="calendar" hidden>
-                <button id="prior" aria-label="Previous week">←</button><button id="now">Today</button><button id="after" aria-label="Next week">→</button>
-                <label class="dateline">Date <input id="datePick" type="date" min="1900-01-01" max="2199-12-31" aria-label="Move the red cord to a date"></label>
-                <div class="utilities">
-                    <button id="addJob" class="primary">+ Add</button>
-                    <button id="undoJob" disabled>Undo</button>
-                    <button id="sheets" aria-expanded="false" aria-controls="filing">Sheets</button>
-                    <button id="printPlan">Print copy</button>
-                </div>
-            </div>
-            <div id="filing" hidden>
-                <button id="savePlan">Save plan file ↓</button>
-                <button id="readPlan">Load plan file ↑</button>
-                <input type="file" id="planFile" accept=".json,application/json" hidden>
-                <button id="blankPlan">Start blank</button>
-                <button id="demoPlan">Load example</button>
-                <span id="storage"></span>
-            </div>
-            <div id="instrument">
-                <div class="steel">
-                    <div id="surface">
-                        <div id="heads" class="band"></div>
-                        <div id="lanes"></div>
-                        <div id="cordRail" hidden><span id="cord"><b>↓</b></span></div>
-                    </div>
-                </div>
-                <div id="readout"><span id="lineInfo"></span><span id="lineHint"></span></div>
-            </div>
-            <div id="desk" hidden>
-                <div id="attention" role="status"></div>
-                <div id="pocket"></div>
-            </div>
-        </section>
-        <noscript><h1>Tractor DC · Project manifest</h1></noscript>
-        <div class="catalogue" id="catalogue">
-            <div class="cat-title">
-                <h2 id="cat-name">Catalogue</h2>
-                <span id="scope"></span><button id="clearScope" hidden>Show all ×</button>
-                <button id="pinToggle" hidden aria-pressed="false">+ Plan from catalogue</button>
-                <a href="#top">Board ↑</a>
-            </div>
-            <div class="finder" role="search">
-            <label for="manifestSearch">SEARCH</label>
-            <input type="search" id="manifestSearch" placeholder="Find a world, film, tool or document" aria-label="Search the project manifest" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
-            <div class="result">
-                <kbd id="key" title="Search shortcut">/</kbd>
-                <span id="searchInfo" role="status"></span>
-                <button id="reset" hidden>Clear</button>
-            </div>
-            <select id="jump" aria-label="Jump to a section"><option value="">Sections</option></select>
-        </div>
-        </div>
-        <details id="manual" class="mx-book">
-            <summary>Operating manual <span>Modulex &amp; Tractor DC</span></summary>
-            <div class="paper">
-                <div class="plates">
-                    <div><span class="plate">01</span><h3>Read the stock</h3>
-                        <p>Each name strip holds a group of projects. Each stud column counts one catalogue entry, including notes and repeated links in their original contexts. The number beside the name gives the total. Select a strip for its whole row, a coloured bar for one activity or a key for that activity across the archive.</p>
-                        <p>On a narrow screen the board shows the exact counts in six fixed columns. Search checks names, descriptions, paths and world tags. Press <kbd>/</kbd> to find something or <kbd>H</kbd> to return to the board.</p></div>
-                    <div><span class="plate">02</span><h3>Make a booking</h3>
-                        <p>Choose <b>Plan from catalogue</b>, then the + on any entry. Or tap a free spot on the work plan. You can also write your own slip. Each division is now one day. Each row can carry one booking at a time. Drag a bar, pull its right edge, or select it to set exact dates.</p>
-                        <p>Drag the arrow or press a day to see all its jobs. With a bar focused, use arrows to move it and Shift + left or right to change its length. Escape closes a slip. A colour key highlights all jobs of that kind. The example is a suggested route through the work.</p></div>
-                    <div><span class="plate">03</span><h3>Compare and copy</h3>
-                        <p>Record when you actually worked on a booking. A white line below the coloured piece keeps the two intervals visible. Red ends mark work that fell outside the planned dates. The work slip gives the difference in days.</p>
-                        <p>Changes stay in this browser. Use <b>Sheets</b> to save or load an editable plan. <b>Print copy</b> sets out the visible dates and a full job list with activity names, dates, notes and links, readable in black and white.</p></div>
-                </div>
-                <div class="worked-example">
-                    <div><h3>One day over</h3>
-                        <p>Suppose a Beacon Island shoot starts Tuesday. You book four days, then keep working on Saturday. The orange piece still ends on Friday. A striped tip shows the extra day. Slide the date cord to Saturday to see what else was booked.</p>
-                    </div>
-                    <figure aria-label="Example. Four days of planned work and a fifth day worked beyond the plan.">
-                        <div class="example-days"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b></div>
-                        <div class="example-track"><i class="sample"></i><b>Beacon Island</b><span></span><em></em></div>
-                        <figcaption>Plan &nbsp; Tue–Fri &nbsp;&nbsp; / &nbsp;&nbsp; Worked &nbsp; Tue–Sat &nbsp;&nbsp; / &nbsp;&nbsp; +1 day</figcaption>
-                    </figure>
-                </div>
+        <section id="wall" aria-label="Project board"></section>
+        <div id="line"></div>
+        <div id="message" aria-live="polite" aria-atomic="true"></div>
+        <div id="speak" class="visually" role="status"></div>
+    </main>
+    <div id="copySheet"></div>
+    <input id="planFile" aria-label="Choose a Tractor DC plan" type="file" accept=".json,application/json" hidden>
+    <dialog id="confirm" aria-labelledby="askTitle">
+        <form method="dialog"><h2 id="askTitle"></h2><p id="askText"></p><div class="actions"><button value="cancel" autofocus>Cancel</button><button class="go" value="ok" id="askOk"></button></div></form>
+    </dialog>
+
+    <div id="source">
+        <h1>Tractor DC</h1>
+        <details id="manual"><summary>Modulex references</summary><div id="plates">
                 <h3>Colour samples</h3>
-                <p class="intro">The architectural range helped a model look like its materials. On a planning board a small piece had to stand out across a room. Select either row to use those six colours on the same work. Black &amp; white uses printed patterns.</p>
+                <p class="intro">The architectural range helped a model look like its materials. On a planning board a small piece had to stand out across a room. Choose a row to change the inks. Black &amp; white uses printed patterns.</p>
                 <div id="swatches"></div>
-                <p class="swatchcredit">Numbers refer to the <a href="https://library.ldraw.org/documentation/quick-reference-guides/colour-definition-reference" target="_blank" rel="noopener">LDraw colour reference</a>. These are digital samples. The six assignments are specific to Tractor DC. <a href="https://brickarchive.org/2020/11/modulex-2x4-colors/" target="_blank" rel="noopener">See surviving bricks →</a></p>
+                <p class="swatchcredit">Numbers refer to the <a href="https://library.ldraw.org/documentation/quick-reference-guides/colour-definition-reference" target="_blank" rel="noopener">LDraw colour reference</a>. These are digital samples. The six assignments are specific to Tractor DC. <a href="https://brickarchive.org/2020/11/modulex-2x4-colors/" target="_blank" rel="noopener">See surviving bricks</a></p>
                 <h3>Parts of the original system</h3>
                 <p class="intro">Modulex used the same 5 mm grid for very different questions. An engineer could give a machine its footprint at scale. A planner could give a job its duration. In Tractor DC the same project can be counted, opened and booked.</p>
                 <div class="parts">
-                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/3-Dimensional-Layout-Planning.pdf#page=3"><small>1522 · Grid</small><strong>Layout planning →</strong>Page 3 translates a 50 cm board into a 25 m floor at 1∶50. Set the unit first.</a>
-                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_De_Planning.pdf#page=1"><small>1660 · Dividing tape</small><strong>Planning parts, 1986 →</strong>Pages 1–2 list the slate panel, coloured sheets and tape, stackable bars and smooth writing pieces.</a>
-                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_De_Planning.pdf#page=3"><small>1619/S · Date indicator</small><strong>Sliding cord →</strong>Page 3 pairs it with name holders 1617 and day strips 1877. Read one date down the entire board.</a>
-                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_a_boutons.pdf#page=5"><small>Plate 04 · Time</small><strong>Tableaux à boutons →</strong>Pages 4–5 switch from a shift to a longer project. Stack a second marker to compare the plan with the work.</a>
-                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/PlanningSystemsBrochure.pdf"><small>Plate 05 · Distribution</small><strong>Plancopy and T-cards →</strong>Keep the short heading visible, pull the details out when needed and circulate a flat copy of the plan.</a>
-                    <a target="_blank" rel="noopener" href="https://www.newelementary.com/2017/11/old-bricks-what-are-modulex-lego.html"><small>Plate 06 · Colour</small><strong>From model to signal →</strong>The planning range expanded the architectural palette. Tractor DC assigns the activities. The catalogue supplies the colours.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/3-Dimensional-Layout-Planning.pdf#page=3"><small>1522 · Grid</small><strong>Layout planning</strong>Page 3 translates a 50 cm board into a 25 m floor at 1∶50. Set the unit first.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_De_Planning.pdf#page=1"><small>1660 · Dividing tape</small><strong>Planning parts, 1986</strong>Pages 1–2 list the slate panel, coloured sheets and tape, stackable bars and smooth writing pieces.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_De_Planning.pdf#page=3"><small>1619/S · Date indicator</small><strong>Sliding cord</strong>Page 3 pairs it with name holders 1617 and day strips 1877. Read one date down the entire board.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_a_boutons.pdf#page=5"><small>Plate 04 · Time</small><strong>Tableaux à boutons</strong>Pages 4–5 switch from a shift to a longer project. Stack a second marker to compare the plan with the work.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/PlanningSystemsBrochure.pdf"><small>Plate 05 · Distribution</small><strong>Plancopy and T-cards</strong>Keep the short heading visible, pull the details out when needed and circulate a flat copy of the plan.</a>
+                    <a target="_blank" rel="noopener" href="https://www.newelementary.com/2017/11/old-bricks-what-are-modulex-lego.html"><small>Plate 06 · Colour</small><strong>From model to signal</strong>The planning range expanded the architectural palette. The activity key belongs to Tractor DC.</a>
                 </div>
-                <div class="credit"><a target="_blank" rel="noopener" href="https://ryliehowerter.net/mxlib">Scans from Rylie Howerter’s Modulex Library →</a> <a href="sitemap-modulex.html">Original Modulex sitemap →</a> <a target="_blank" rel="noopener" href="https://www.flickr.com/photos/timjohnsonlego/7002322716">Yorkshire Building Society’s two-year board →</a> <a href="#top">Back to board ↑</a></div>
+                <div class="credit"><a target="_blank" rel="noopener" href="https://ryliehowerter.net/mxlib">Scans from Rylie Howerter’s Modulex Library</a> <a href="sitemap-modulex.html">Original Modulex sitemap</a> <a target="_blank" rel="noopener" href="https://www.flickr.com/photos/timjohnsonlego/7002322716">Yorkshire Building Society’s two-year board</a> <a href="#top">Back to board</a></div>
             </div>
         </details>
         <nav class="top-links" aria-label="Project shortcuts">
@@ -340,7 +77,7 @@
             </nav>
         <noscript><style>.finder,.families{display:none}</style></noscript>
         <p id="nothing" hidden>No matches. Try a shorter name or an action like “fly” or “build”.</p>
-        <main>
+        <div>
         <!-- LegoMorph:begin -->
         <section class="project" id="legomorph" aria-labelledby="lmTitle">
             <div class="lm-heading">
@@ -1388,7 +1125,7 @@
 
             <div class="row-label">SCENE</div>
             <div class="brick-row">
-                <div class="brick brick-3x4 color-pink" title="Example \"night rooftop chase\" scene threaded through HOMER docs: hero, rival, and getaway car built in Swiss, parked on Frank's 9×9 grid, rendered in Courage, sampled into GOLD/StudMap in Weaver/Master, and recorded as shots in Mento.">NIGHT ROOFTOP CHASE</div>
+                <div class="brick brick-3x4 color-pink" title="Example &quot;night rooftop chase&quot; scene threaded through HOMER docs: hero, rival, and getaway car built in Swiss, parked on Frank's 9×9 grid, rendered in Courage, sampled into GOLD/StudMap in Weaver/Master, and recorded as shots in Mento.">NIGHT ROOFTOP CHASE</div>
             </div>
         </div>
         </section>
@@ -2365,159 +2102,12 @@
             </div>
         </div>
         </section>
-        </main>
+        </div>
         <footer>
             <a href="odyssey-production/monkey-iron.html">MONKEY-IRON / UNDAUNTED COURAGE · WATCH, STAGE, REFILM ↗</a>
             <a href="#top">Back to top ↑</a>
         </footer>
     </div>
-    <div class="copy-success" id="copySuccess" role="status" hidden></div>
-    <div id="copySheet"></div>
-    <script src="modulex.js?v=1"></script>
-    <script>
-    (() => {
-        'use strict';
-        const one = id => document.getElementById(id);
-        const all = (s, parent=document) => [...parent.querySelectorAll(s)];
-        const query = one('manifestSearch'), jump = one('jump');
-        const shelf = document.querySelector('.worlds'), families = document.querySelector('.families');
-        const worlds = all('.world'), choices = all('[data-show]');
-        const clean = text => text.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f’']/g,'')
-                                  .replace(/[^a-z0-9]+/g,' ').trim();
-        const index = new Map();
-        const projects = all('.project');
-        const sections = projects.filter(s => s.id !== 'legomorph');
-        const rows = all('.brick-row');
-        const grids = all('.planning-grid,.row-strip');
-        let group = 'picks', noticeTimer, mx;
-
-        for (const section of projects) {
-            const name = section.querySelector('h2').textContent;
-            jump.add(new Option(name,section.id));
-            for (const entry of all('.brick,.world',section)) {
-                const row = entry.closest('.brick-row');
-                const label = row?.closest('.stack')?.previousElementSibling || row?.previousElementSibling;
-                const link = entry.querySelector('.launch') || entry;
-                const details = entry.dataset;
-                index.set(entry,clean([name, label?.classList.contains('row-label') ? label.textContent : '',
-                    entry.textContent, link.title, link.getAttribute('href'),details.world,details.terms,details.family].join(' ')));
-            }
-        }
-        function apply() {
-            stopPreview();
-            const words = clean(query.value).split(' ').filter(Boolean);
-            const searching = words.length>0 || !!mx?.scope();
-            let hits = 0, shown = 0;
-            for (const [entry,text] of index) {
-                const world = entry.hasAttribute('data-world');
-                const visible = searching ? (!mx || mx.matches(entry)) && words.every(word => text.includes(word)) :
-                    !world || group==='All' || (group==='picks' ? entry.hasAttribute('data-pick') : entry.dataset.family===group);
-                entry.hidden = !visible;
-                if (visible) { hits++; if (world) shown++ }
-            }
-            for (const row of rows) row.hidden = !row.querySelector('.brick:not([hidden])');
-            for (const grid of grids) {
-                for (const label of all('.row-label',grid)) {
-                    const next=label.nextElementSibling;
-                    next.hidden = label.hidden = !next.querySelector('.brick:not([hidden])');
-                }
-                grid.hidden = !grid.querySelector('.brick:not([hidden])');
-            }
-            for (const s of sections) s.hidden = !s.querySelector('.brick:not([hidden])');
-            for (const btn of choices) btn.setAttribute('aria-pressed',btn.dataset.show===group);
-            one('legomorph').hidden = shown===0;
-            families.hidden = searching;
-            shelf.classList.toggle('featured', !searching && group==='picks');
-            one('searchInfo').textContent = searching ? hits+(hits===1?' match':' matches') : '';
-            one('reset').hidden = !query.value;
-            one('key').hidden = !!query.value;
-            one('nothing').hidden = hits!==0;
-            mx?.afterFilter();
-        }
-        function record() {
-            const url=new URL(location.href);
-            for (const [k,v] of Object.entries({...mx?.params(),q:query.value.trim(),worlds:group==='picks'?'':group})) {
-                if (v) url.searchParams.set(k,v); else url.searchParams.delete(k);
-            }
-            if(query.value) url.hash='';
-            try {history.replaceState(null,'',url)} catch {}
-        }
-        function restore(){
-            const p=new URL(location.href).searchParams;
-            mx?.restore(p);
-            query.value=p.get('q')||'';
-            group=choices.find(b=>b.dataset.show===p.get('worlds'))?.dataset.show||'picks';
-            apply()
-        }
-        query.addEventListener('input',()=>{apply();record()});
-        one('reset').onclick=()=>{query.value='';apply();record();query.focus()};
-        families.addEventListener('click',e=>{
-            const btn=e.target.closest('[data-show]');
-            if(!btn)return;
-            group=btn.dataset.show;apply();record()
-        });
-        jump.addEventListener('change',()=>{
-            if(!jump.value)return;
-            const id=jump.value;mx?.clear();
-            query.value='';apply();record();jump.value='';
-            location.hash=id;one(id).scrollIntoView({block:'start'})
-        });
-        document.addEventListener('keydown',e=>{
-            if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||
-                e.target.isContentEditable||e.target.closest('input,select,textarea'))return;
-            if(e.key==='/'){e.preventDefault();query.focus();query.select();query.scrollIntoView({block:'center'})}
-            if(e.key==='h')window.scrollTo({top:0})
-        });
-        document.addEventListener('click',async e=>{
-            const entry=e.target.closest('.mpd-brick[data-mpd-path]');
-            if(!entry||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-            e.preventDefault();
-            const path=entry.dataset.mpdPath;
-            try{
-                await navigator.clipboard.writeText(path);
-                const notice=one('copySuccess');
-                notice.textContent='Copied '+path;notice.hidden=false;
-                clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,2500)
-            }catch{window.prompt('Copy the model path',path)}
-        });
-
-        // One muted player serves the whole shelf. Touch users can open each full preview.
-        const film=document.createElement('video');
-        film.muted=true;film.playsInline=true;film.loop=true;film.preload='none';
-        film.setAttribute('aria-hidden','true');
-        let target,playTimer;
-        function stopPreview(){
-            clearTimeout(playTimer);target=null;
-            if(!film.parentNode)return;
-            film.pause();film.remove();film.removeAttribute('src');film.load()
-        }
-        function preview(card) {
-            if (target===card || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            stopPreview(); target=card;
-            playTimer=setTimeout(()=>{
-                const a=card.querySelector('.launch');
-                film.hidden=true;
-                film.src=new URL('reels/'+card.dataset.clip+'.mp4',document.querySelector('.visit').href).href;
-                a.append(film);
-                film.onplaying=()=>{if(target===card)film.hidden=false};
-                film.play().catch(()=>{if(target===card)stopPreview()})
-            },270)
-        }
-        for(const card of worlds){
-            card.onpointerenter=e=>{if(e.pointerType==='mouse')preview(card)};
-            card.onpointerleave=()=>{if(target===card)stopPreview()};
-            card.onfocusin=e=>{if(e.target.matches(':focus-visible'))preview(card)};
-            card.onfocusout=e=>{if(!card.contains(e.relatedTarget)&&target===card)stopPreview()}
-        }
-        window.addEventListener('pagehide',stopPreview);
-        window.addEventListener('pageshow',e=>{if(e.persisted)restore()});
-        window.addEventListener('popstate',restore);
-        if(typeof connectModulex==='function'){
-            mx=connectModulex({index,query,apply,record,clean,one,all,showAll:()=>{group='picks'}});
-        }
-        restore();
-        if(!location.hash && (query.value || mx?.scope()))one('catalogue').scrollIntoView({block:'start'});
-    })();
-    </script>
+    <script src="modulex.js?v=2"></script>
 </body>
 </html>
