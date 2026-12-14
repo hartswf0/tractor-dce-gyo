@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DCE-GYO Project Manifest</title>
+    <title>Tractor DC · DCE-GYO Project Manifest</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="theme-color" content="#16364d">
+    <meta name="theme-color" content="#0f38a4">
     <meta name="description" content="A shared index of the DCE-GYO projects. Search LegoMorph worlds, films, LDraw kits, editors and research notes.">
     <style>
         :root{
@@ -201,19 +201,86 @@
         @media(max-width:418px){.families button{flex-basis:22%;padding:0 4px}}
         @media(prefers-reduced-motion:reduce){*{transition:none!important}}
     </style>
+    <link rel="stylesheet" href="modulex.css?v=1">
 </head>
 <body>
     <div class="board" id="top">
-        <header class="header-strip">
-            <h1 class="brand"><img src="favicon.svg" width="44" height="44" alt="">DCE-GYO <small>LEGOS<br>PROJECT MANIFEST</small></h1>
-            <nav class="top-links" aria-label="Project shortcuts">
-            <a href="sitemap-manifold-index.html" class="label-brick" title="Open the SITEMAP manifold index (terrain/topology views).">MANIFOLDS</a>
-            <a href="shield-experiments.html" class="label-brick" title="Open the Shield of Achilles Experimental Architecture Log &amp; How It Was Built showcase.">SHIELD LOG</a>
-            <a href="shield-films.html" class="label-brick" title="Open the 9 Shield of Achilles 3D WebGL LEGO Films (1080p MP4 Cinema Suite).">9 SHIELD FILMS</a>
-            <a href="shield-cubism.html" class="label-brick" title="Open the 3D Spatiotemporal Cinema Worm V(u,v,τ) &amp; Multiplane Agent Office Studio.">3D WORM &amp; OFFICE</a>
+        <header class="mx-head" id="mast">
+            <div class="imprint">
+                <a class="wordmark" href="#top" aria-label="Tractor DC home">
+                    <svg width="41" height="33" viewBox="0 0 41 33" aria-hidden="true"><g fill="currentColor"><path d="M1 1h39v8H1zm0 11h17v8H1zm20 0h8v8h-8zM1 23h8v9H1zm11 0h28v9H12z"/></g><circle cx="36" cy="16" r="4.5" fill="#ffcd32"/></svg>TRACTOR<span>DC</span>
+                </a>
+                <p>DCE–GYO <i></i> LEGOS</p>
+            </div>
+            <nav aria-label="Manifest">
+                <a href="#catalogue" id="seeCat">Catalogue <span aria-hidden="true">↓</span></a>
+                <a href="#legomorph" id="seeLm">LegoMorph</a>
+                <a href="#manual" id="seeManual">Manual</a>
             </nav>
         </header>
-        <div class="finder" role="search">
+        <section id="wall" aria-label="Modulex project board" hidden>
+            <div class="titles">
+                <div><h1 id="wallTitle">Project manifest</h1>
+                    <p id="totals"></p>
+                </div>
+                <div class="switch" role="group" aria-label="Board view">
+                    <button id="stockView" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M1 2h11v4H1zm13 0h5v4h-5zM1 8h4v4H1zm6 0h12v4H7zm-6 6h14v4H1z"/></svg>Index</button>
+                    <button id="planView" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M1 2h8v4H1zm5 6h9v4H6zm6 6h7v4h-7zM3 7h1v11H3z"/></svg>Work plan</button>
+                </div>
+            </div>
+            <div id="keyrail">
+                <div id="uses" role="group" aria-label="Filter by activity"></div>
+                <span id="units"></span>
+                <label class="colour"><span>Colour</span>
+                    <select aria-label="Board colour range" id="palette">
+                        <option value="plan">Planning</option>
+                        <option value="m20">M20</option>
+                        <option value="ink">Black &amp; white</option>
+                    </select>
+                </label>
+            </div>
+            <div id="calendar" hidden>
+                <button id="prior" aria-label="Previous week">←</button><button id="now">Today</button><button id="after" aria-label="Next week">→</button>
+                <label class="dateline">Date <input id="datePick" type="date" min="1900-01-01" max="2199-12-31" aria-label="Move the red cord to a date"></label>
+                <div class="utilities">
+                    <button id="addJob" class="primary">+ Add</button>
+                    <button id="undoJob" disabled>Undo</button>
+                    <button id="sheets" aria-expanded="false" aria-controls="filing">Sheets</button>
+                    <button id="printPlan">Print copy</button>
+                </div>
+            </div>
+            <div id="filing" hidden>
+                <button id="savePlan">Save plan file ↓</button>
+                <button id="readPlan">Load plan file ↑</button>
+                <input type="file" id="planFile" accept=".json,application/json" hidden>
+                <button id="blankPlan">Start blank</button>
+                <button id="demoPlan">Load example</button>
+                <span id="storage"></span>
+            </div>
+            <div id="instrument">
+                <div class="steel">
+                    <div id="surface">
+                        <div id="heads" class="band"></div>
+                        <div id="lanes"></div>
+                        <div id="cordRail" hidden><span id="cord"><b>↓</b></span></div>
+                    </div>
+                </div>
+                <div id="readout"><span id="lineInfo"></span><span id="lineHint"></span></div>
+            </div>
+            <div id="desk" hidden>
+                <div id="attention" role="status"></div>
+                <div id="pocket"></div>
+            </div>
+        </section>
+        <noscript><h1>Tractor DC · Project manifest</h1></noscript>
+        <div class="catalogue" id="catalogue">
+            <div class="cat-title">
+                <h2 id="cat-name">Catalogue</h2>
+                <span id="scope"></span><button id="clearScope" hidden>Show all ×</button>
+                <button id="pinToggle" hidden aria-pressed="false">+ Plan from catalogue</button>
+                <a href="#top">Board ↑</a>
+            </div>
+            <div class="finder" role="search">
             <label for="manifestSearch">SEARCH</label>
             <input type="search" id="manifestSearch" placeholder="Find a world, film, tool or document" aria-label="Search the project manifest" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
             <div class="result">
@@ -223,6 +290,54 @@
             </div>
             <select id="jump" aria-label="Jump to a section"><option value="">Sections</option></select>
         </div>
+        </div>
+        <details id="manual" class="mx-book">
+            <summary>Operating manual <span>Modulex &amp; Tractor DC</span></summary>
+            <div class="paper">
+                <div class="plates">
+                    <div><span class="plate">01</span><h3>Read the stock</h3>
+                        <p>Each name strip holds a group of projects. Each stud column counts one catalogue entry, including notes and repeated links in their original contexts. The number beside the name gives the total. Select a strip for its whole row, a coloured bar for one activity or a key for that activity across the archive.</p>
+                        <p>On a narrow screen the board shows the exact counts in six fixed columns. Search checks names, descriptions, paths and world tags. Press <kbd>/</kbd> to find something or <kbd>H</kbd> to return to the board.</p></div>
+                    <div><span class="plate">02</span><h3>Make a booking</h3>
+                        <p>Choose <b>Plan from catalogue</b>, then the + on any entry. Or tap a free spot on the work plan. You can also write your own slip. Each division is now one day. Each row can carry one booking at a time. Drag a bar, pull its right edge, or select it to set exact dates.</p>
+                        <p>Drag the arrow or press a day to see all its jobs. With a bar focused, use arrows to move it and Shift + left or right to change its length. Escape closes a slip. A colour key highlights all jobs of that kind. The example is a suggested route through the work.</p></div>
+                    <div><span class="plate">03</span><h3>Compare and copy</h3>
+                        <p>Record when you actually worked on a booking. A white line below the coloured piece keeps the two intervals visible. Red ends mark work that fell outside the planned dates. The work slip gives the difference in days.</p>
+                        <p>Changes stay in this browser. Use <b>Sheets</b> to save or load an editable plan. <b>Print copy</b> sets out the visible dates and a full job list with activity names, dates, notes and links, readable in black and white.</p></div>
+                </div>
+                <div class="worked-example">
+                    <div><h3>One day over</h3>
+                        <p>Suppose a Beacon Island shoot starts Tuesday. You book four days, then keep working on Saturday. The orange piece still ends on Friday. A striped tip shows the extra day. Slide the date cord to Saturday to see what else was booked.</p>
+                    </div>
+                    <figure aria-label="Example. Four days of planned work and a fifth day worked beyond the plan.">
+                        <div class="example-days"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b></div>
+                        <div class="example-track"><i class="sample"></i><b>Beacon Island</b><span></span><em></em></div>
+                        <figcaption>Plan &nbsp; Tue–Fri &nbsp;&nbsp; / &nbsp;&nbsp; Worked &nbsp; Tue–Sat &nbsp;&nbsp; / &nbsp;&nbsp; +1 day</figcaption>
+                    </figure>
+                </div>
+                <h3>Colour samples</h3>
+                <p class="intro">The architectural range helped a model look like its materials. On a planning board a small piece had to stand out across a room. Select either row to use those six colours on the same work. Black &amp; white uses printed patterns.</p>
+                <div id="swatches"></div>
+                <p class="swatchcredit">Numbers refer to the <a href="https://library.ldraw.org/documentation/quick-reference-guides/colour-definition-reference" target="_blank" rel="noopener">LDraw colour reference</a>. These are digital samples. The six assignments are specific to Tractor DC. <a href="https://brickarchive.org/2020/11/modulex-2x4-colors/" target="_blank" rel="noopener">See surviving bricks →</a></p>
+                <h3>Parts of the original system</h3>
+                <p class="intro">Modulex used the same 5 mm grid for very different questions. An engineer could give a machine its footprint at scale. A planner could give a job its duration. In Tractor DC the same project can be counted, opened and booked.</p>
+                <div class="parts">
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/3-Dimensional-Layout-Planning.pdf#page=3"><small>1522 · Grid</small><strong>Layout planning →</strong>Page 3 translates a 50 cm board into a 25 m floor at 1∶50. Set the unit first.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_De_Planning.pdf#page=1"><small>1660 · Dividing tape</small><strong>Planning parts, 1986 →</strong>Pages 1–2 list the slate panel, coloured sheets and tape, stackable bars and smooth writing pieces.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_De_Planning.pdf#page=3"><small>1619/S · Date indicator</small><strong>Sliding cord →</strong>Page 3 pairs it with name holders 1617 and day strips 1877. Read one date down the entire board.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/Tableaux_a_boutons.pdf#page=5"><small>Plate 04 · Time</small><strong>Tableaux à boutons →</strong>Pages 4–5 switch from a shift to a longer project. Stack a second marker to compare the plan with the work.</a>
+                    <a target="_blank" rel="noopener" href="https://ryliehowerter.net/mx/PlanningSystemsBrochure.pdf"><small>Plate 05 · Distribution</small><strong>Plancopy and T-cards →</strong>Keep the short heading visible, pull the details out when needed and circulate a flat copy of the plan.</a>
+                    <a target="_blank" rel="noopener" href="https://www.newelementary.com/2017/11/old-bricks-what-are-modulex-lego.html"><small>Plate 06 · Colour</small><strong>From model to signal →</strong>The planning range expanded the architectural palette. Tractor DC assigns the activities. The catalogue supplies the colours.</a>
+                </div>
+                <div class="credit"><a target="_blank" rel="noopener" href="https://ryliehowerter.net/mxlib">Scans from Rylie Howerter’s Modulex Library →</a> <a href="sitemap-modulex.html">Original Modulex sitemap →</a> <a target="_blank" rel="noopener" href="https://www.flickr.com/photos/timjohnsonlego/7002322716">Yorkshire Building Society’s two-year board →</a> <a href="#top">Back to board ↑</a></div>
+            </div>
+        </details>
+        <nav class="top-links" aria-label="Project shortcuts">
+            <a href="sitemap-manifold-index.html" class="label-brick" title="Open the SITEMAP manifold index (terrain/topology views).">MANIFOLDS</a>
+            <a href="shield-experiments.html" class="label-brick" title="Open the Shield of Achilles Experimental Architecture Log &amp; How It Was Built showcase.">SHIELD LOG</a>
+            <a href="shield-films.html" class="label-brick" title="Open the 9 Shield of Achilles 3D WebGL LEGO Films (1080p MP4 Cinema Suite).">9 SHIELD FILMS</a>
+            <a href="shield-cubism.html" class="label-brick" title="Open the 3D Spatiotemporal Cinema Worm V(u,v,τ) &amp; Multiplane Agent Office Studio.">3D WORM &amp; OFFICE</a>
+            </nav>
         <noscript><style>.finder,.families{display:none}</style></noscript>
         <p id="nothing" hidden>No matches. Try a shorter name or an action like “fly” or “build”.</p>
         <main>
@@ -1481,14 +1596,14 @@
                 <a href="brick-branch.html" class="brick brick-1x3 color-blue" title="Multimodal core: 9×9 code grid, wires, playback, and branch instances for exploring flows.">BRICK BRANCH</a>
                 <a href="brick-arch.html" class="brick brick-1x3 color-purple" title="Architect HUD with multi-hop UP / DOWN dependency layers over a 9×9 grid.">BRICK ARCH</a>
                 <a href="brick-apex.html" class="brick brick-1x3 color-orange" title="Apex editor: 9×9 grid + live code editor + PREVIEW toggle.">BRICK APEX</a>
-                <a href="brick-arch.html" class="brick brick-1x3 color-purple" title="Architect HUD with multi-hop UP / DOWN dependency layers over a 9×9 grid.">BRIC RCH</a>
-                <a href="brick-apex.html" class="brick brick-1x3 color-orange" title="Apex editor: 9×9 grid + live code editor + PREVIEW toggle.">BRIC PEX</a>
+                <a href="brick-arch.html" class="brick brick-1x3 color-purple" title="Architect HUD with multi-hop UP / DOWN dependency layers over a 9×9 grid.">BRICK ARCH</a>
+                <a href="brick-apex.html" class="brick brick-1x3 color-orange" title="Apex editor: 9×9 grid + live code editor + PREVIEW toggle.">BRICK APEX</a>
                 <a href="brick-sovereign.html" class="brick brick-1x3 color-green" title="Sovereign scope explorer: branch bar, autoplay, and coupled DOM preview with bounding boxes.">SOVEREIGN</a>
-                <a href="brick-inc.html" class="brick brick-1x3 color-yellow" title="FORKING_PATH: incremental branch walker with scope crumbs and preview highlighting.">FORKIN ATH</a>
-                <a href="build-bus.html" class="brick brick-1x3 color-teal" title="Build bus: 9×9 grid wired to a live iframe, for debugging complex UI flows.">BUIL US</a>
-                <a href="brick-utility.html" class="brick brick-1x3 color-gray" title="AETHER: lightweight 9×9 semantic map with audio ticks and HUD stats.">BRIC TILITY</a>
-                <a href="brick-create.html" class="brick brick-1x3 color-pink" title="FULL_STACK: 9×9 HTML/CSS/JS grid for seeing layout, logic, and style in one surface.">BRIC REATE</a>
-                <a href="brickadu.html" class="brick brick-1x3 color-blue" title="XANADU Grid: hypertext-flavored 9×9 with branch manager and multimodal links.">XANAD RID</a>
+                <a href="brick-inc.html" class="brick brick-1x3 color-yellow" title="FORKING_PATH: incremental branch walker with scope crumbs and preview highlighting.">FORKING PATH</a>
+                <a href="build-bus.html" class="brick brick-1x3 color-teal" title="Build bus: 9×9 grid wired to a live iframe, for debugging complex UI flows.">BUILD BUS</a>
+                <a href="brick-utility.html" class="brick brick-1x3 color-gray" title="AETHER: lightweight 9×9 semantic map with audio ticks and HUD stats.">BRICK UTILITY</a>
+                <a href="brick-create.html" class="brick brick-1x3 color-pink" title="FULL_STACK: 9×9 HTML/CSS/JS grid for seeing layout, logic, and style in one surface.">BRICK CREATE</a>
+                <a href="brickadu.html" class="brick brick-1x3 color-blue" title="XANADU Grid: hypertext-flavored 9×9 with branch manager and multimodal links.">XANADU GRID</a>
             </div>
 
             <div class="row-label">DOCS</div>
@@ -2257,6 +2372,8 @@
         </footer>
     </div>
     <div class="copy-success" id="copySuccess" role="status" hidden></div>
+    <div id="copySheet"></div>
+    <script src="modulex.js?v=1"></script>
     <script>
     (() => {
         'use strict';
@@ -2272,7 +2389,7 @@
         const sections = projects.filter(s => s.id !== 'legomorph');
         const rows = all('.brick-row');
         const grids = all('.planning-grid,.row-strip');
-        let group = 'picks', noticeTimer;
+        let group = 'picks', noticeTimer, mx;
 
         for (const section of projects) {
             const name = section.querySelector('h2').textContent;
@@ -2289,11 +2406,11 @@
         function apply() {
             stopPreview();
             const words = clean(query.value).split(' ').filter(Boolean);
-            const searching = words.length>0;
+            const searching = words.length>0 || !!mx?.scope();
             let hits = 0, shown = 0;
             for (const [entry,text] of index) {
                 const world = entry.hasAttribute('data-world');
-                const visible = searching ? words.every(word => text.includes(word)) :
+                const visible = searching ? (!mx || mx.matches(entry)) && words.every(word => text.includes(word)) :
                     !world || group==='All' || (group==='picks' ? entry.hasAttribute('data-pick') : entry.dataset.family===group);
                 entry.hidden = !visible;
                 if (visible) { hits++; if (world) shown++ }
@@ -2315,10 +2432,11 @@
             one('reset').hidden = !query.value;
             one('key').hidden = !!query.value;
             one('nothing').hidden = hits!==0;
+            mx?.afterFilter();
         }
         function record() {
             const url=new URL(location.href);
-            for (const [k,v] of Object.entries({q:query.value.trim(),worlds:group==='picks'?'':group})) {
+            for (const [k,v] of Object.entries({...mx?.params(),q:query.value.trim(),worlds:group==='picks'?'':group})) {
                 if (v) url.searchParams.set(k,v); else url.searchParams.delete(k);
             }
             if(query.value) url.hash='';
@@ -2326,6 +2444,7 @@
         }
         function restore(){
             const p=new URL(location.href).searchParams;
+            mx?.restore(p);
             query.value=p.get('q')||'';
             group=choices.find(b=>b.dataset.show===p.get('worlds'))?.dataset.show||'picks';
             apply()
@@ -2339,14 +2458,14 @@
         });
         jump.addEventListener('change',()=>{
             if(!jump.value)return;
-            const id=jump.value;
+            const id=jump.value;mx?.clear();
             query.value='';apply();record();jump.value='';
             location.hash=id;one(id).scrollIntoView({block:'start'})
         });
         document.addEventListener('keydown',e=>{
             if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||
                 e.target.isContentEditable||e.target.closest('input,select,textarea'))return;
-            if(e.key==='/'){e.preventDefault();query.focus();query.select()}
+            if(e.key==='/'){e.preventDefault();query.focus();query.select();query.scrollIntoView({block:'center'})}
             if(e.key==='h')window.scrollTo({top:0})
         });
         document.addEventListener('click',async e=>{
@@ -2393,7 +2512,11 @@
         window.addEventListener('pagehide',stopPreview);
         window.addEventListener('pageshow',e=>{if(e.persisted)restore()});
         window.addEventListener('popstate',restore);
-        restore()
+        if(typeof connectModulex==='function'){
+            mx=connectModulex({index,query,apply,record,clean,one,all,showAll:()=>{group='picks'}});
+        }
+        restore();
+        if(!location.hash && (query.value || mx?.scope()))one('catalogue').scrollIntoView({block:'start'});
     })();
     </script>
 </body>
