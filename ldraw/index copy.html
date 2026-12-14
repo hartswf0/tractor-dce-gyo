@@ -393,6 +393,7 @@
                 exec: (args) => {
                     if (args.length === 0) return 'Error: specify on|off';
                     
+                    if (STATE.renderer.software) return 'Environment maps require WebGL.';
                     const enabled = args[0].toLowerCase() === 'on';
                     STATE.guiData.envMap = enabled;
                     applyEnvMap(enabled);
@@ -539,6 +540,7 @@
                         part.userData.originalVisible = part.visible;
                         part.userData.assemblyIndex = i;
                         part.visible = false;
+                        STATE.renderer.invalidate?.();
                     });
                     
                     // Reveal parts one by one
@@ -546,6 +548,7 @@
                     const interval = setInterval(() => {
                         if (currentPart < parts.length) {
                             parts[currentPart].visible = true;
+                            STATE.renderer.invalidate?.();
                             chatLog(`  Part ${currentPart + 1}/${parts.length} assembled`, 'scene');
                             currentPart++;
                         } else {
@@ -646,6 +649,7 @@
             // Hide all parts
             STATE.parts.forEach(part => {
                 part.visible = false;
+                STATE.renderer.invalidate?.();
             });
             
             chatLog('🎬 Assembly animation started', 'system');
@@ -664,6 +668,7 @@
             
             const part = STATE.parts[state.currentPart];
             part.visible = true;
+            STATE.renderer.invalidate?.();
             
             if (state.currentPart % 10 === 0 || state.currentPart === STATE.parts.length - 1) {
                 chatLog(`  Part ${state.currentPart + 1}/${STATE.parts.length}`, 'scene');
@@ -710,9 +715,112 @@
         // SCENE OPERATIONS (baseplate functions)
         // ============================================
         
+        // Use the same Three scene, camera, LDraw geometry and orbit controls if WebGL
+        // is unavailable. Only redraw on a camera, model or layout change.
+        function softwareRenderer() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d', {alpha:false});
+            const view = new THREE.Matrix4();
+            let w, h, image, depth, background = 0, dirty = true, previous = null;
+            const P = new Float64Array(18);
+
+            function draw(mesh, camera) {
+                if (!mesh.isMesh) return;
+                const geo = mesh.geometry, pos = geo.attributes.position.array, index = geo.index?.array;
+                const m = view.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld).elements;
+                const focal = camera.projectionMatrix.elements[5] * h / 2;
+                const count = index ? index.length : pos.length / 3;
+                const pixels = image.data;
+                let group = 0, next = 0, color;
+                for (let i = 0; i < count; i += 3) {
+                    if (i >= next) {
+                        const part = geo.groups[group++];
+                        const material = Array.isArray(mesh.material) ? mesh.material[part?.materialIndex || 0] : mesh.material;
+                        color = material?.color?.getHex() ?? 0x999999;
+                        next = part ? part.start + part.count : count;
+                    }
+                    let clipped = false;
+                    for (let v = 0; v < 3; v++) {
+                        const k = 3 * (index ? index[i+v] : i+v), j = 6*v;
+                        const x = pos[k], y = pos[k+1], z = pos[k+2];
+                        const Z = m[2]*x + m[6]*y + m[10]*z + m[14];
+                        if (-Z < camera.near || -Z > camera.far) { clipped = true; break; }
+                        const X = m[0]*x + m[4]*y + m[8]*z + m[12];
+                        const Y = m[1]*x + m[5]*y + m[9]*z + m[13];
+                        P[j] = w/2 - focal*X/Z; P[j+1] = h/2 + focal*Y/Z; P[j+2] = -1/Z;
+                        P[j+3] = X; P[j+4] = Y; P[j+5] = Z;
+                    }
+                    if (clipped) continue;
+                    const ax=P[0], ay=P[1], bx=P[6], by=P[7], cx=P[12], cy=P[13];
+                    const area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+                    if (Math.abs(area) < .005) continue;
+                    const l=Math.max(0, Math.ceil(Math.min(ax,bx,cx))), r=Math.min(w-1, Math.floor(Math.max(ax,bx,cx)));
+                    const top=Math.max(0, Math.ceil(Math.min(ay,by,cy))), bottom=Math.min(h-1, Math.floor(Math.max(ay,by,cy)));
+                    if (l > r || top > bottom) continue;
+                    // Two-sided flat lighting in camera space.
+                    const ux=P[9]-P[3], uy=P[10]-P[4], uz=P[11]-P[5];
+                    const vx=P[15]-P[3], vy=P[16]-P[4], vz=P[17]-P[5];
+                    const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+                    const inv=(area < 0 ? 1 : -1)/Math.sqrt(nx*nx+ny*ny+nz*nz);
+                    const shade=.54+.63*Math.max(0,(-.49*nx+.78*ny+.39*nz)*inv);
+                    const shine=7+60*Math.pow(Math.max(0,(-.25*nx+.51*ny+.82*nz)*inv),14);
+                    const red=(color>>16)*shade+shine, green=((color>>8)&255)*shade+shine, blue=(color&255)*shade+shine;
+                    // Interpolate reciprocal depth so intersecting parts occlude correctly.
+                    const dx=(by-cy)/area, dy=(cx-bx)/area, ex=(cy-ay)/area, ey=(ax-cx)/area;
+                    for (let y=top; y<=bottom; y++) {
+                        let a=(l-cx)*dx+(y-cy)*dy, b=(l-cx)*ex+(y-cy)*ey;
+                        let p=y*w+l;
+                        for (let x=l; x<=r; x++,p++,a+=dx,b+=ex) {
+                            const c=1-a-b;
+                            if (a < -1e-6 || b < -1e-6 || c < -1e-6) continue;
+                            const d=a*P[2]+b*P[8]+c*P[14];
+                            if (d <= depth[p]) continue;
+                            depth[p]=d;
+                            pixels[4*p]=red; pixels[4*p+1]=green; pixels[4*p+2]=blue;
+                        }
+                    }
+                }
+            }
+            return {
+                software:true, domElement:canvas,
+                invalidate() { dirty=true; },
+                setPixelRatio() {},
+                setSize(width,height) {
+                    const ratio=Math.min(window.devicePixelRatio||1, Math.sqrt(1200000/(width*height)));
+                    canvas.style.width=width+'px'; canvas.style.height=height+'px';
+                    w=canvas.width=Math.max(1,Math.round(width*ratio));
+                    h=canvas.height=Math.max(1,Math.round(height*ratio));
+                    image=ctx.createImageData(w,h);
+                    depth=new Float32Array(w*h);
+                    dirty=true;
+                },
+                setClearColor(value) { background=new THREE.Color(value).getHex(); dirty=true; },
+                render(scene,camera) {
+                    if (!dirty && previous===STATE.model) return;
+                    previous=STATE.model;
+                    dirty=false;
+                    const px=image.data;
+                    depth.fill(0);
+                    for (let i=0; i<px.length; i+=4) {
+                        px[i]=background>>16; px[i+1]=(background>>8)&255; px[i+2]=background&255; px[i+3]=255;
+                    }
+                    scene.updateMatrixWorld(); camera.updateMatrixWorld();
+                    scene.traverseVisible(mesh=>draw(mesh,camera));
+                    ctx.putImageData(image,0,0);
+                }
+            };
+        }
+
+
         function init() {
             // Renderer
-            STATE.renderer = new THREE.WebGLRenderer({ antialias: true });
+            try {
+                STATE.renderer = new THREE.WebGLRenderer({ antialias: true });
+            } catch (error) {
+                if (!window.THREE) throw error;
+                STATE.renderer = softwareRenderer();
+                chatLog('Software view · Drag to turn the model. Scroll to zoom.', 'system');
+            }
             STATE.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             STATE.renderer.setSize(window.innerWidth, window.innerHeight);
             STATE.renderer.setClearColor(STATE.guiData.bgColor);
@@ -739,6 +847,7 @@
             
             // Controls
             STATE.controls = new THREE.OrbitControls(STATE.camera, STATE.renderer.domElement);
+            if (STATE.renderer.software) STATE.controls.addEventListener('change', STATE.renderer.invalidate);
             STATE.controls.enableDamping = true;
             STATE.controls.dampingFactor = 0.05;
             
@@ -787,7 +896,7 @@
             modelFolder.open();
             
             const graphicsFolder = STATE.gui.addFolder('Graphics');
-            graphicsFolder.add(STATE.guiData, 'envMap')
+            if (!STATE.renderer.software) graphicsFolder.add(STATE.guiData, 'envMap')
                 .name('Environment Map')
                 .onChange((value) => {
                     executeCommand(`env ${value ? 'on' : 'off'}`);
@@ -993,6 +1102,7 @@
         }
 
         function applyExplode(factor) {
+            STATE.renderer.invalidate?.();
             if (!STATE.model) return;
             
             const center = new THREE.Box3()
