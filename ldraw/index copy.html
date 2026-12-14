@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>LDraw Builder + Chat</title>
+    <link rel="icon" href="../favicon.svg">
     <style>
         * {
             box-sizing: border-box;
@@ -43,7 +44,8 @@
         #info {
             position: absolute;
             top: 10px;
-            width: 100%;
+            left: 10px;
+            max-width: calc(100% - 330px);
             text-align: center;
             z-index: 100;
             font-size: 14px;
@@ -75,7 +77,7 @@
             border-top: 2px solid #333;
             display: flex;
             flex-direction: column;
-            max-height: 40vh;
+            max-height: 28vh;
             z-index: 150;
         }
         #chat-output {
@@ -148,25 +150,6 @@
         #chat-send:active {
             background: #222;
         }
-        .ldraw-attribution {
-            position: absolute;
-            bottom: 0;
-            right: 0;
-            background: rgba(243, 247, 248, 0.95);
-            padding: 8px;
-            border: 1px solid #838A92;
-            z-index: 100;
-            font-size: 11px;
-        }
-        .ldraw-attribution img {
-            width: 120px;
-            display: block;
-            margin: 0 auto 4px;
-        }
-        .ldraw-attribution a {
-            color: #333;
-            text-decoration: none;
-        }
         @media (max-width: 768px) {
             #info {
                 font-size: 12px;
@@ -183,11 +166,16 @@
                 font-size: 12px;
             }
         }
+        @media (max-width: 680px) {
+            #info { max-width:none; top:40px; left:12px; font-size:12px; }
+            #chat-container { max-height:26vh; }
+            #progress { font-size:1rem; padding:1rem; }
+        }
     </style>
 </head>
 <body>
     <div id="info">
-        <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> - LDraw Builder + Chat
+        <a href="../" style="color:#a8cffe">← Tractor DC</a> · <span id="active-model">LDraw Builder</span> · <a href="https://www.ldraw.org/" target="_blank" rel="noopener" style="color:#c2c2c2">LDraw Parts Library</a>
     </div>
     <div id="progress">Loading...</div>
     
@@ -201,39 +189,12 @@
         </div>
     </div>
 
-    <!-- Three.js and dependencies -->
-    <script src="./build/three.js"></script>
-    <script src="./examples/js/controls/OrbitControls.js"></script>
-    <script src="./examples/js/loaders/LDrawLoader.js"></script>
+    <!-- Match the exporter, controls and GUI to this classic LDraw loader. -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="../examples/js/loaders/LDrawLoader.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
-    <script src="./examples/js/libs/dat.gui.min.js"></script>
-    
-    <!-- LDraw AI Extension - Load after main script -->
-    <script defer src="./ldraw-ai-extension.js"></script>
-    
-    <!-- LDraw Metadata Extension - !CATEGORY & !KEYWORDS -->
-    <script defer src="./ldraw-metadata-extension.js"></script>
-    
-    <!-- LDraw Custom Commands - STEP, MLCAD, LPUB, etc -->
-    <script defer src="./ldraw-custom-commands.js"></script>
-    
-    <!-- LDraw OMR - Official Model Repository -->
-    <script defer src="./ldraw-omr-extension.js"></script>
-    
-    <!-- LDraw Header Compliance - Library Header Specification -->
-    <script defer src="./ldraw-header-compliance.js"></script>
-    
-    <!-- LDraw Individual Renderer - Part-by-Part Loading -->
-    <script defer src="./ldraw-individual-renderer.js"></script>
-    
-    <!-- LDraw Standard Individual - Standard loader but parts separate -->
-    <script defer src="./ldraw-standard-individual.js"></script>
-    
-    <!-- LDraw Geometry Explorer - Bottom-up mesh exploration -->
-    <script defer src="./ldraw-geometry-explorer.js"></script>
-    
-    <!-- LDraw Separate Objects - THE SOLUTION! loader.separateObjects = true -->
-    <script defer src="./ldraw-separate-objects.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/dat.gui.min.js"></script>
 
     <script>
         // ============================================
@@ -246,9 +207,12 @@
         // SNOT principle: Multiple entry points → same command bus
         // ============================================
 
+        const sampleRoot = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/';
+        const packed = sampleRoot + 'models/ldraw/officialLibrary/';
+        const requested = new URLSearchParams(location.search).get('model');
         // Global state (the baseplate)
         const STATE = {
-            basePath: './ldraw/',
+            basePath: './',
             camera: null,
             scene: null,
             renderer: null,
@@ -275,33 +239,26 @@
             },
             modelList: {
                 'Empty': null,
-                '─── Test ───': 'separator',
-                'Hello World': { path: 'hello-world.ldr', individual: true, separate: true },
-                '─── AI Generated ───': 'separator',
-                'AI Castle 1': { path: 'ai-generated-model (1).ldr', individual: true, separate: true },
-                'AI Tower 2': { path: 'ai-generated-model (2).ldr', individual: true, separate: true },
-                'AI Castle 3': { path: 'ai-generated-model (3).ldr', individual: true, separate: true },
-                'AI Castle 6': { path: 'ai-generated-model (6).ldr', individual: true, separate: true },
-                '─── Official Library ───': 'separator',
-                'Official Car': { path: 'models/car.ldr', individual: true, separate: true },
-                'Official Pyramid': { path: 'models/pyramid.ldr', individual: true, separate: true },
-                '─── Library Models (Old) ───': 'separator',
-                'Car': 'models/car.ldr_Packed.mpd',
-                'Lunar Vehicle': 'models/1621-1-LunarMPVVehicle.mpd_Packed.mpd',
-                'Radar Truck': 'models/889-1-RadarTruck.mpd_Packed.mpd',
-                'Trailer': 'models/4838-1-MiniVehicles.mpd_Packed.mpd',
-                'Bulldozer': 'models/4915-1-MiniConstruction.mpd_Packed.mpd',
-                'Helicopter': 'models/4918-1-MiniFlyers.mpd_Packed.mpd',
-                'Plane': 'models/5935-1-IslandHopper.mpd_Packed.mpd',
-                'Lighthouse': 'models/30023-1-Lighthouse.ldr_Packed.mpd',
-                'X-Wing mini': 'models/30051-1-X-wingFighter-Mini.mpd_Packed.mpd',
-                'AT-ST mini': 'models/30054-1-AT-ST-Mini.mpd_Packed.mpd',
-                'AT-AT mini': 'models/4489-1-AT-AT-Mini.mpd_Packed.mpd',
-                'Shuttle': 'models/4494-1-Imperial Shuttle-Mini.mpd_Packed.mpd',
-                'TIE Interceptor': 'models/6965-1-TIEIntercep_4h4MXk5.mpd_Packed.mpd',
-                'Star Fighter': 'models/6966-1-JediStarfighter-Mini.mpd_Packed.mpd',
-                'X-Wing': 'models/7140-1-X-wingFighter.mpd_Packed.mpd',
-                'AT-ST': 'models/10174-1-ImperialAT-ST-UCS.mpd_Packed.mpd'
+                'Brick': 'brick.ldr',
+                'Hello World': '../hello-world.mpd',
+                'Official Car': 'models/car.ldr',
+                'Official Pyramid': 'models/pyramid.ldr',
+                'Car': packed + 'models/car.ldr_Packed.mpd',
+                'Lunar Vehicle': packed + 'models/1621-1-LunarMPVVehicle.mpd_Packed.mpd',
+                'Radar Truck': packed + 'models/889-1-RadarTruck.mpd_Packed.mpd',
+                'Trailer': packed + 'models/4838-1-MiniVehicles.mpd_Packed.mpd',
+                'Bulldozer': packed + 'models/4915-1-MiniConstruction.mpd_Packed.mpd',
+                'Helicopter': packed + 'models/4918-1-MiniFlyers.mpd_Packed.mpd',
+                'Plane': packed + 'models/5935-1-IslandHopper.mpd_Packed.mpd',
+                'Lighthouse': packed + 'models/30023-1-Lighthouse.ldr_Packed.mpd',
+                'X-Wing mini': packed + 'models/30051-1-X-wingFighter-Mini.mpd_Packed.mpd',
+                'AT-ST mini': packed + 'models/30054-1-AT-ST-Mini.mpd_Packed.mpd',
+                'AT-AT mini': packed + 'models/4489-1-AT-AT-Mini.mpd_Packed.mpd',
+                'Shuttle': packed + 'models/4494-1-Imperial Shuttle-Mini.mpd_Packed.mpd',
+                'TIE Interceptor': packed + 'models/6965-1-TIEIntercep_4h4MXk5.mpd_Packed.mpd',
+                'Star Fighter': packed + 'models/6966-1-JediStarfighter-Mini.mpd_Packed.mpd',
+                'X-Wing': packed + 'models/7140-1-X-wingFighter.mpd_Packed.mpd',
+                'AT-ST': packed + 'models/10174-1-ImperialAT-ST-UCS.mpd_Packed.mpd'
             },
             currentModelUrl: '',
             commandHistory: []
@@ -381,18 +338,13 @@
             
             model: {
                 desc: 'Load a curated model',
-                exec: async (args) => {
-                    const modelName = args.join(' ');
+                exec: (args) => {
+                    const modelName = Object.keys(STATE.modelList).find(k => k.toLowerCase() === args.join(' ').toLowerCase());
                     if (!modelName) return 'Error: model name required';
                     
                     const modelData = STATE.modelList[modelName];
                     if (modelData === undefined) {
                         return `Error: model "${modelName}" not found. Type 'help' for list.`;
-                    }
-                    
-                    // Handle separators (ignore)
-                    if (modelData === 'separator') {
-                        return `Please select an actual model`;
                     }
                     
                     // Handle "Empty" option - clear scene
@@ -403,38 +355,15 @@
                     
                     STATE.guiData.model = modelName;
                     
-                    // Check if this model uses individual renderer
-                    if (typeof modelData === 'object' && modelData.individual) {
-                        // Use separateObjects loader (THE SOLUTION!)
-                        if (modelData.separate && window.loadWithSeparateObjects) {
-                            chatLog(`🎯 Using SEPARATE OBJECTS loader for ${modelName}`, 'system');
-                            chatLog(`✨ loader.separateObjects = true (each part separate!)`, 'system');
-                            await window.loadWithSeparateObjects(modelData.path, true);
-                            return `✅ Loaded ${modelName} with separate objects!`;
-                        }
-                        // Use standard loader with individual parts extraction
-                        else if (modelData.standard && window.loadWithStandardIndividual) {
-                            chatLog(`🔧 Using STANDARD loader (parts separate) for ${modelName}`, 'system');
-                            await window.loadWithStandardIndividual(modelData.path, true);
-                            return `✅ Loaded ${modelName} with standard loader`;
-                        }
-                        // Otherwise use part-by-part loader
-                        else if (window.loadWithIndividualParts) {
-                            chatLog(`🔧 Using PART-BY-PART loader for ${modelName}`, 'system');
-                            await window.loadWithIndividualParts(modelData.path, true);
-                            return `✅ Loaded ${modelName} with individual parts`;
-                        } else {
-                            return 'Error: Individual renderer not loaded';
-                        }
-                    }
-                    
-                    // Standard loading for library models
-                    const modelPath = typeof modelData === 'object' ? modelData.path : modelData;
-                    loadModel(modelPath, true);
-                    return `Loading model: ${modelName}`;
+                    updateGUI();
+                    const dest = new URL(location.href);
+                    dest.searchParams.set('model', modelName);
+                    history.replaceState(history.state, '', dest);
+                    loadModel(modelData, true, modelData.startsWith('https:'));
+                    return 'Loading model: ' + modelName;
                 }
             },
-            
+
             load: {
                 desc: 'Load model from URL',
                 exec: (args) => {
@@ -520,7 +449,7 @@
             reset: {
                 desc: 'Reset scene to defaults',
                 exec: () => {
-                    STATE.basePath = './ldraw/';
+                    STATE.basePath = './';
                     STATE.guiData.envMap = false;
                     STATE.guiData.explode = 0;
                     STATE.guiData.bgColor = '#000000';
@@ -541,13 +470,16 @@
             clear: {
                 desc: 'Clear the scene (remove current model)',
                 exec: () => {
+                    ++loadId;
+                    hideProgress();
+                    document.getElementById('active-model').textContent = 'Empty';
                     if (STATE.model) {
                         STATE.scene.remove(STATE.model);
                         STATE.model = null;
                         STATE.parts = [];
                         STATE.currentModelPath = null;
                         chatLog('🗑️  Scene cleared - ready for new model', 'system');
-                        chatLog('💡 Try: ai <prompt>, show <code>, or load <path>', 'system');
+                        chatLog('Try model Brick, model Car or pick', 'system');
                         return '✅ Scene cleared';
                     }
                     return 'Scene already empty';
@@ -699,16 +631,9 @@
             simple: {
                 desc: 'Show models sorted by part count (simplest first)',
                 exec: async () => {
-                    chatLog('📊 Analyzing models...', 'system');
-                    chatLog('Simplest models for learning:', 'result');
-                    chatLog('  Car - ~180 parts', 'result');
-                    chatLog('  Trailer - ~210 parts', 'result');
-                    chatLog('  Bulldozer - ~280 parts', 'result');
-                    chatLog('  Helicopter - ~230 parts', 'result');
-                    chatLog('  X-Wing mini - ~185 parts', 'result');
-                    chatLog('  AT-ST mini - ~280 parts', 'result');
-                    chatLog('', 'result');
-                    chatLog('💡 Use "model Car" to load the simplest one', 'system');
+                    chatLog('model Brick  ·  One red 2 × 4 brick', 'result');
+                    chatLog('model Official Pyramid  ·  A stack of bricks', 'result');
+                    chatLog('model Hello World  ·  The Tractor DC tutorial', 'result');
                     return '✅ Model list shown';
                 }
             }
@@ -825,6 +750,7 @@
             
             // Event listeners
             window.addEventListener('resize', onWindowResize, false);
+            if (window.ResizeObserver) new ResizeObserver(onWindowResize).observe(document.getElementById('chat-container'));
             
             // Chat interface
             const chatInput = document.getElementById('chat-input');
@@ -843,14 +769,14 @@
             });
             
             // Load default model
-            const defaultModel = STATE.modelList['Car'];
-            loadModel(defaultModel, true);
+            const first = Object.hasOwn(STATE.modelList, requested) && requested !== 'Empty' ? requested : 'Car';
+            COMMANDS.model.exec([first]);
             
             animate();
         }
 
         function initGUI() {
-            STATE.gui = new dat.GUI({ width: 300 });
+            STATE.gui = new dat.GUI({ width: Math.min(innerWidth - 20, 300) });
             
             const modelFolder = STATE.gui.addFolder('Model');
             modelFolder.add(STATE.guiData, 'model', Object.keys(STATE.modelList))
@@ -882,74 +808,79 @@
             const exportFolder = STATE.gui.addFolder('Export');
             exportFolder.add(STATE.guiData, 'exportGLB').name('Export GLB');
             exportFolder.open();
+            if (innerWidth < 700) STATE.gui.close();
         }
 
         function updateGUI() {
             STATE.gui.updateDisplay();
         }
 
-        function loadModel(path, resetCamera, isAbsolute = false) {
-            if (STATE.model) {
-                STATE.scene.remove(STATE.model);
-                STATE.model = null;
+        let loadId = 0;
+        let library;
+        async function loadText(url) {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(res.status + ' loading ' + url);
+            return res.text();
+        }
+
+        // Resolve the local library directly instead of probing a series of guessed paths.
+        async function prepareModel(text, loader) {
+            if (/^0 !COLOUR /m.test(text) && /^0 FILE /m.test(text)) {
+                loader.setFileMap({});
+                return text;
             }
-            
-            // Store path for verification
-            const fullPath = isAbsolute ? path : (STATE.basePath + path);
-            STATE.currentModelPath = fullPath;
-            
-            showProgress('Loading...');
-            chatLog(`🔍 Attempting to load: ${path}`, 'system');
-            
-            // For absolute paths, don't use basePath
-            const loader = new THREE.LDrawLoader();
-            
-            if (!isAbsolute) {
-                loader.setPath(STATE.basePath);
-                chatLog(`📁 Using base path: ${STATE.basePath}`, 'system');
-            } else {
-                chatLog(`📁 Loading absolute path (no base path)`, 'system');
-            }
-            
-            loader.load(
-                path,
-                (group) => onModelLoaded(group, resetCamera),
-                (xhr) => {
-                    if (xhr.lengthComputable) {
-                        const percent = Math.round((xhr.loaded / xhr.total) * 100);
-                        updateProgress(xhr.loaded / xhr.total);
-                        chatLog(`⏳ Loading... ${percent}%`, 'system');
-                    } else {
-                        chatLog(`⏳ Loading... ${xhr.loaded} bytes`, 'system');
-                    }
-                },
-                (error) => {
-                    hideProgress();
-                    
-                    // Better error logging
-                    console.error('Full error object:', error);
-                    
-                    let errorMsg = 'Unknown error';
-                    
-                    if (error instanceof ErrorEvent) {
-                        errorMsg = `Network error: ${error.message}`;
-                    } else if (error instanceof ProgressEvent) {
-                        errorMsg = `Failed to load file. Check: \n` +
-                                  `  1. File exists at: ${path}\n` +
-                                  `  2. CORS permissions (if remote)\n` +
-                                  `  3. File format is valid LDraw`;
-                    } else if (error.message) {
-                        errorMsg = error.message;
-                    } else if (typeof error === 'string') {
-                        errorMsg = error;
-                    }
-                    
-                    chatLog(`❌ Error loading model:`, 'error');
-                    chatLog(errorMsg, 'error');
-                    chatLog(`💡 Try: Use relative path like './ai-generated-model.ldr'`, 'system');
-                    console.error('Detailed error:', error);
+            if (!library) library = Promise.all([
+                loadText('./LDConfig.ldr'),
+                loadText('../ldraw-resolve-map.json').then(JSON.parse)
+            ]).catch(err => { library = undefined; throw err; });
+            const [config, primitives] = await library;
+            const embedded = new Set(Array.from(text.matchAll(/^0 FILE (.+)$/gm), m => m[1].trim().toLowerCase()));
+            const fileMap = new Proxy(Object.assign(Object.create(null), primitives), {
+                get(map, key) {
+                    if (typeof key !== 'string') return map[key];
+                    const k = key.toLowerCase();
+                    if (embedded.has(k)) return key;
+                    if (map[k]) return map[k];
+                    if (k.startsWith('48/')) return 'p/' + k;
+                    if ((k.startsWith('s/') || !k.includes('/')) && k.endsWith('.dat')) return 'parts/' + k;
+                    return key;
                 }
-            );
+            });
+            loader.setFileMap(fileMap);
+            const colours = config.split(/\r?\n/).filter(line => line.startsWith('0 !COLOUR '))
+                .map(line => line.replace(/\s+(?:MATERIAL|SPECKLE|GLITTER)\b.*/, '')).join('\n') + '\n';
+            // Keep the first FILE header at the beginning of a multi-part document.
+            const offset = text.startsWith('0 FILE ') ? text.indexOf('\n') + 1 : 0;
+            const root = text.slice(offset).split(/^0 FILE /m, 1)[0];
+            const kind = /^0 !LDRAW_ORG /m.test(root) ? '' : '0 !LDRAW_ORG Model\n';
+            return text.slice(0, offset) + kind + colours + text.slice(offset);
+        }
+
+        async function loadModel(path, resetCamera, isAbsolute = false) {
+            const ticket = ++loadId;
+            const fullPath = isAbsolute ? path : STATE.basePath + path;
+            const name = Object.keys(STATE.modelList).find(key => STATE.modelList[key] === path) || 'Custom model';
+            showProgress('Loading ' + name + '…');
+            try {
+                const loader = new THREE.LDrawLoader();
+                loader.separateObjects = true;
+                loader.setPath(STATE.basePath);
+                const model = await prepareModel(await loadText(fullPath), loader);
+                if (ticket !== loadId) return;
+                loader.parse(model, path, group => {
+                    if (ticket !== loadId) return;
+                    STATE.animationState.isAnimating = false;
+                    STATE.currentModelPath = fullPath;
+                    STATE.lDrawLoader = loader;
+                    document.getElementById('active-model').textContent = name === 'Brick' ? '2 × 4 brick' : name;
+                    onModelLoaded(group, resetCamera);
+                });
+            } catch (error) {
+                if (ticket !== loadId) return;
+                hideProgress();
+                chatLog('Could not open ' + name + '. ' + (error.message || error), 'error');
+                chatLog('Retry with model ' + (name === 'Custom model' ? 'Brick' : name) + ' or use pick for a local file.', 'system');
+            }
         }
 
         function onModelLoaded(group, resetCamera) {
@@ -1014,7 +945,8 @@
             const radius = Math.max(size.x, size.y, size.z) * 0.5;
             
             STATE.controls.target0.copy(center);
-            STATE.controls.position0.set(-2.3, 2, 2).multiplyScalar(radius).add(center);
+            const fit = Math.max(1, 1 / STATE.camera.aspect);
+            STATE.controls.position0.set(-2.3, 2, 2).multiplyScalar(radius * fit).add(center);
             STATE.controls.reset();
             
             STATE.pointLight.position.copy(STATE.controls.position0).multiplyScalar(1.5);
@@ -1024,8 +956,8 @@
             if (!STATE.materials.length) return;
             
             if (enabled && !STATE.envMapTexture) {
-                // Load local environment map textures
-                const path = './examples/textures/cube/Bridge2/';
+                // Use the environment that shipped with this renderer.
+                const path = sampleRoot + 'textures/cube/Bridge2/';
                 const urls = [
                     path + 'posx.jpg', path + 'negx.jpg',
                     path + 'posy.jpg', path + 'negy.jpg',
@@ -1100,19 +1032,15 @@
                     hideProgress();
                     chatLog('GLB exported successfully', 'result');
                 },
-                (error) => {
-                    hideProgress();
-                    chatLog(`Export error: ${error}`, 'error');
-                    console.error(error);
-                },
                 { binary: true }
             );
         }
 
         function onWindowResize() {
-            STATE.camera.aspect = window.innerWidth / window.innerHeight;
+            const height = Math.max(120, innerHeight - document.getElementById('chat-container').offsetHeight);
+            STATE.camera.aspect = innerWidth / height;
             STATE.camera.updateProjectionMatrix();
-            STATE.renderer.setSize(window.innerWidth, window.innerHeight);
+            STATE.renderer.setSize(innerWidth, height);
         }
 
         function animate() {
@@ -1131,22 +1059,21 @@
         window.executeCommand = executeCommand;
         window.loadModel = loadModel;
 
+        function startBuilder() {
+            try { init(); }
+            catch (error) {
+                hideProgress();
+                chatLog('Could not start the 3D view. Verify WebGL and the network connection, then reload.', 'error');
+                console.error(error);
+            }
+        }
         // Initialize on load
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', init);
+            document.addEventListener('DOMContentLoaded', startBuilder);
         } else {
-            init();
+            startBuilder();
         }
     </script>
 
-    <!-- LDraw.org CC BY 2.0 Parts Library attribution -->
-    <div class="ldraw-attribution">
-        <a href="http://www.ldraw.org" target="_blank" rel="noopener">
-            <img src="https://www.ldraw.org/images/ldraw_org_logo.png" alt="LDraw.org">
-        </a>
-        <a href="http://www.ldraw.org/" target="_blank" rel="noopener">
-            Uses the LDraw Parts Library
-        </a>
-    </div>
 </body>
 </html>
