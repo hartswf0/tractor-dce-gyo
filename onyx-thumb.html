@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ARCHIVE_CORE_ENTERPRISE</title>
+    <title>ONYX · Tractor DC</title>
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1370,7 +1370,7 @@
             <div style="display:flex; align-items:center; gap:12px;">
                 <button class="btn-icon" id="toggle-sb"><i class="fas fa-bars"></i></button>
                 <div class="breadcrumbs" id="breadcrumbs">
-                    <span>LIBRARY</span> <i class="fas fa-chevron-right" style="font-size:8px;"></i>
+                    <a href="./?section=onyx" style="color:inherit" aria-label="Back to ONYX on the Tractor DC board">← ONYX</a> <i class="fas fa-chevron-right" style="font-size:8px;"></i>
                     <span class="active" id="crumb-id">SELECT FILE</span>
                 </div>
             </div>
@@ -1388,11 +1388,11 @@
                 <div class="doc-wrapper">
                     <div class="doc-header">
                         <div class="doc-meta" id="doc-id">M-00</div>
-                        <h1 class="doc-h1" id="doc-title">Select a File</h1>
-                        <div style="color:var(--text-muted); font-size:14px; font-style:italic;" id="doc-sub">System Ready</div>
+                        <h1 class="doc-h1" id="doc-title">Opening ONYX…</h1>
+                        <div style="color:var(--text-muted); font-size:14px; font-style:italic;" id="doc-sub" role="status">Loading the chapter list…</div>
                     </div>
                     <div class="doc-body" id="doc-content">
-                        <p style="color:var(--text-dim)">Select an item from the sidebar to begin analysis.</p>
+                        <noscript>Turn on JavaScript to use the reader. <a href="./?section=onyx">Return to the board</a></noscript>
                     </div>
                 </div>
             </div>
@@ -1543,6 +1543,14 @@
             }
         }
 
+        const catalogue = await tryLoad('chapters/manifest.json?v=2', (data) =>
+            Array.isArray(data) ? data.map(c => ({
+                ...c,
+                p1: { name: c.p1, score: c.score1 },
+                p2: { name: c.p2, score: c.score2 }
+            })) : []);
+        if (catalogue) return catalogue;
+
         const fromFinalDecisions = await tryLoad('chapter-final-decisions.json', (data) => {
             if (!Array.isArray(data)) return [];
             return data.map((ch) => ({
@@ -1569,26 +1577,27 @@
         return CHAPTER_SOURCES;
     }
 
-    async function loadMarkdownDB() {
-        const records = [];
-        const sources = await loadChapterSources();
-        for (const src of sources) {
-            try {
-                const res = await fetch(src.file);
-                if (!res || !res.ok) continue;
-                const md = await res.text();
-                const rec = parseMarkdownChapter(md, src);
-                // Keep original markdown around for possible verdict explanation rendering
-                rec._rawMarkdown = md;
-                records.push(rec);
-            } catch (e) {
-                console.warn('Failed to load chapter', src.file, e);
-            }
+    // Fetch the selected text first. Keep the manifest order for sidebar and playback.
+    const chapterLoads = new Map();
+    function readChapter(source) {
+        if (!chapterLoads.has(source.file)) {
+            const request = fetch(source.file).then(async response => {
+                if (!response.ok) throw new Error('Chapter unavailable');
+                const md = await response.text();
+                if (!md.trim()) throw new Error('Empty chapter');
+                const parsed = parseMarkdownChapter(md, source);
+                return { ...source, ...parsed, _rawMarkdown: md };
+            }).catch(error => {
+                chapterLoads.delete(source.file);
+                throw error;
+            });
+            chapterLoads.set(source.file, request);
         }
-        if (!records.length) {
-            return generateMockDB(60);
-        }
-        return records;
+        return chapterLoads.get(source.file);
+    }
+
+    function chapterIndex(records, id) {
+        return id ? records.findIndex(item => item.id === id) : (records.length ? 0 : -1);
     }
 
     function parsePomlBlock(md) {
@@ -2071,55 +2080,6 @@
         return out;
     }
 
-    // --- SCALABILITY ENGINE: Mock Data Generator ---
-    function generateMockDB(count = 50) {
-        const db = [];
-        const templates = [
-            { t: "Anatomist vs Architect", s: "Design of Self", theoryA: "Stratigraphic", theoryB: "Synthetic" },
-            { t: "Bishop vs Foreman", s: "Language Games", theoryA: "Referential", theoryB: "Pragmatic" },
-            { t: "Fox vs Hedgehog", s: "Forecasting Styles", theoryA: "Specialist", theoryB: "Generalist" },
-            { t: "Ghost vs Machine", s: "Dualism", theoryA: "Cartesian", theoryB: "Materialist" },
-            { t: "Tourist vs Pilgrim", s: "Modes of Travel", theoryA: "Hedonistic", theoryB: "Sacred" }
-        ];
-
-        const lorem = "In the vast archives of conceptual history, we observe a recurring conflict. One entity seeks structure, the other seeks flow. The implications of this dichotomy ripple through the fabric of our understanding, creating distinct epistemological landscapes. To measure is to know, says one; to experience is to become, says the other.";
-
-        for (let i = 1; i <= count; i++) {
-            const template = templates[i % templates.length];
-            const p1Score = Math.floor(Math.random() * 50) + 20;
-            const p2Score = Math.floor(Math.random() * 50) + 40;
-            
-            // Generate visual grid items (colored blocks)
-            const images = [];
-            for(let j=0; j < Math.floor(Math.random()*15)+5; j++) {
-                images.push({
-                    color: `hsl(${Math.random()*360}, 60%, 40%)`,
-                    id: `IMG-${i}-${j}`
-                });
-            }
-
-            db.push({
-                id: `M-${String(i).padStart(3, '0')}`,
-                title: `${template.t} (Vol. ${i})`,
-                subtitle: template.s,
-                text: `<p><strong>Entry #${i}:</strong> ${lorem}</p><p>${lorem}</p><p>${lorem}</p>`,
-                p1: { name: template.theoryA, score: p1Score, criteria: genCriteria() },
-                p2: { name: template.theoryB, score: p2Score, criteria: genCriteria() },
-                images: images,
-                tags: [i % 2 === 0 ? "Classic" : "Modern", "Philosophy"]
-            });
-        }
-        return db;
-    }
-
-    function genCriteria() {
-        return [
-            { n: "Coherence", s: Math.random() > 0.5 ? "pass" : "fail" },
-            { n: "Empirical", s: Math.random() > 0.5 ? "pass" : "fail" },
-            { n: "Utility", s: Math.random() > 0.5 ? "pass" : "fail" }
-        ];
-    }
-
     // --- APP CORE ---
     const app = {
         db: [],
@@ -2131,17 +2091,15 @@
         },
 
         async init() {
-            try {
-                this.db = await loadMarkdownDB();
-            } catch (e) {
-                console.error('Falling back to mock DB in onyx-thumb:', e);
-                this.db = generateMockDB(60);
-            }
-
+            const requested = new URLSearchParams(location.search).get('chapter')?.trim().toUpperCase();
+            this.db = await loadChapterSources();
+            const idx = chapterIndex(this.db, requested);
+            this.state.currentIdx = idx;
             this.renderSidebar(this.db);
             document.getElementById('record-count').innerText = this.db.length;
-            this.loadEntry(0);
-            
+            if (idx < 0) this.unavailable(requested);
+            else this.loadEntry(idx);
+
             // Listeners
             document.getElementById('search-input').addEventListener('input', (e) => this.handleSearch(e.target.value));
             document.getElementById('toggle-sb').onclick = () => this.toggleSidebar();
@@ -2166,11 +2124,44 @@
             if (window.innerWidth <= 768) document.getElementById('close-sb-mobile').style.display = 'block';
         },
 
-        exportFullJson() {
+        unavailable(id, source) {
+            this.switchView('text');
+            this.audio.stop();
+            document.getElementById('doc-id').textContent = id || 'ONYX';
+            document.getElementById('doc-title').textContent = source ? 'Could not load the text' : 'Chapter unavailable';
+            document.getElementById('doc-sub').textContent = source ? 'Try again or read the source text.' : 'Choose a chapter from the list.';
+            const body = document.getElementById('doc-content');
+            const link = (label, href) => {
+                const a = document.createElement('a');
+                a.textContent = label;
+                a.href = href;
+                a.style.color = 'var(--accent)';
+                body.append(a, '   ');
+            };
+            body.replaceChildren();
+            link('Try again', location.href);
+            if (source) link('Source text', source.file);
+            link('All ONYX chapters', './?section=onyx');
+        },
+
+        async exportFullJson() {
             if (!Array.isArray(this.db) || !this.db.length) return;
 
             // Build a clean, exportable shape for each chapter
-            const payload = this.db.map((ch) => ({
+            const button = document.getElementById('export-btn');
+            button.disabled = true;
+            const records = [];
+            try {
+                for (let i = 0; i < this.db.length; i += 6) {
+                    records.push(...await Promise.all(this.db.slice(i, i + 6).map(readChapter)));
+                }
+            } catch (error) {
+                window.alert('Could not load every chapter. No file was exported. Please retry.');
+                return;
+            } finally {
+                button.disabled = false;
+            }
+            const payload = records.map((ch) => ({
                 id: ch.id,
                 file: ch.file || null,
                 title: ch.title,
@@ -2262,15 +2253,44 @@
             }
         },
 
-        loadEntry(idx) {
+        async loadEntry(idx) {
+            const source = this.db[idx];
+            if (!source) return false;
             this.state.currentIdx = idx;
-            const data = this.db[idx];
-            
+            const serial = this.loadSerial = (this.loadSerial || 0) + 1;
+            this.audio.stop();
+            this.audio.lines = [];
+            const url = new URL(location.href);
+            url.searchParams.set('chapter', source.id);
+            history.replaceState(history.state, '', url);
+            document.title = source.id + ' · ' + (source.subtitle || source.title) + ' · ONYX';
+            document.getElementById('crumb-id').textContent = source.id;
+            document.getElementById('doc-id').textContent = source.id;
+            document.getElementById('doc-title').textContent = source.title || source.id;
+            document.getElementById('doc-sub').textContent = 'Loading chapter…';
+            document.getElementById('doc-content').replaceChildren();
+            document.getElementById('audio-transcript').textContent = 'Loading ' + source.id + '…';
+            document.getElementById('audio-chapter-id').textContent = source.id;
+            document.getElementById('audio-chapter-title').textContent = source.title || source.id;
+            document.getElementById('visual-grid').replaceChildren();
+            document.getElementById('slideshow-panel').classList.add('no-images');
+
             // Close sidebar on mobile when selecting a chapter
             if (window.innerWidth <= 768) {
                 this.closeSidebar();
             }
             
+            let data;
+            try {
+                data = await readChapter(source);
+            } catch (error) {
+                if (serial === this.loadSerial) this.unavailable(source.id, source);
+                return false;
+            }
+            if (serial !== this.loadSerial) return false;
+            document.getElementById('viewport').scrollTop = 0;
+            document.getElementById('view-text').scrollTop = 0;
+
             // Track viewed chapters
             if (!this.state.viewedChapters) this.state.viewedChapters = new Set();
             this.state.viewedChapters.add(idx);
@@ -2289,29 +2309,18 @@
             const grid = document.getElementById('visual-grid');
             grid.innerHTML = '<div class="grid-loading">Loading media...</div>';
             
-            // Build media folder path
-            const chapterNum = data.id.replace('M-', '');
-            const p1Clean = (data.p1?.name || '').toUpperCase().replace(/\s+/g, '-');
-            const p2Clean = (data.p2?.name || '').toUpperCase().replace(/\s+/g, '-');
-            const mediaFolder = `media/ch${chapterNum}_${p1Clean}-vs-${p2Clean}`;
-            
-            // Try to load images from media folder
-            this.loadMediaFolder(mediaFolder, data.id).then(images => {
+            const media = this.loadMediaFolder(data);
+            media.then(images => {
+                if (serial !== this.loadSerial) return;
                 grid.innerHTML = '';
-                
-                if (images.length === 0) {
-                    grid.innerHTML = `
-                        <div class="grid-empty">
-                            <i class="fas fa-images" style="font-size: 32px; opacity: 0.3; margin-bottom: 12px;"></i>
-                            <div style="font-size: 12px; color: var(--text-muted);">No media files yet</div>
-                            <div style="font-size: 10px; color: var(--text-dim); margin-top: 4px;">
-                                Add images to:<br><code style="font-size: 9px;">${mediaFolder}/</code>
-                            </div>
-                        </div>
-                    `;
+                if (!images.length) {
+                    const info = document.createElement('div');
+                    info.className = 'grid-empty';
+                    info.textContent = data.hasMedia === false ? 'This chapter has text and audio only.' : 'Images unavailable. Reopen this chapter to retry.';
+                    grid.append(info);
                     return;
                 }
-                
+
                 images.forEach((img, i) => {
                     const div = document.createElement('div');
                     div.className = 'grid-item';
@@ -2530,7 +2539,8 @@
             }
             
             // Load audio for this chapter
-            this.audio.loadChapter(data);
+            await this.audio.loadChapter(data, media, serial);
+            return serial === this.loadSerial;
         },
 
         switchView(viewName) {
@@ -2573,89 +2583,24 @@
             this.renderSidebar(filtered);
         },
         
-        // Load images from media folder
-        async loadMediaFolder(folderPath, chapterId) {
-            const extensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
-            
-            // Try to fetch a manifest file first (if it exists)
+        // The visual grid and slideshow share one manifest. Never guess filenames.
+        async loadMediaFolder(data) {
+            if (!data.hasMedia || !data.folder) return [];
+            const path = 'media/' + data.folder.replace(/^M-/, 'ch');
             try {
-                const manifestRes = await fetch(`${folderPath}/manifest.json`);
-                if (manifestRes.ok) {
-                    const manifest = await manifestRes.json();
-                    if (Array.isArray(manifest.files)) {
-                        return manifest.files.map((f, i) => ({
-                            id: `${chapterId}-img-${i}`,
-                            src: `${folderPath}/${f.file || f}`,
-                            name: f.name || f.file || f
-                        }));
-                    }
-                }
-            } catch (e) {
-                // No manifest, try scanning for files
+                const response = await fetch(path + '/manifest.json');
+                if (!response.ok) return [];
+                const manifest = await response.json();
+                return manifest.files.map((f, i) => ({
+                    id: data.id + '-img-' + i,
+                    src: path + '/' + (f.file || f),
+                    name: f.name || f.file || f
+                }));
+            } catch (error) {
+                return [];
             }
-            
-            // Expanded list of filenames to check
-            const commonNames = [
-                // Standard names
-                'cover', 'hero', 'main', 'banner', 'header',
-                // Numbered 01-30
-                ...Array.from({length: 30}, (_, i) => String(i + 1).padStart(2, '0')),
-                // Also try without padding
-                ...Array.from({length: 30}, (_, i) => String(i + 1)),
-                // Character images
-                'p1', 'p2', 'fighter1', 'fighter2', 'speaker1', 'speaker2',
-                'bishop', 'foreman', 'scribe', 'golem', 'navigator', 'cartographer',
-                'anatomist', 'architect', 'archivist', 'wizard', 'bard', 'mechanic',
-                // Scene images
-                'scene1', 'scene2', 'scene3', 'scene4', 'scene5',
-                'opening', 'middle', 'closing', 'finale',
-                // Diagrams
-                'diagram', 'chart', 'illustration', 'figure', 'graph',
-                'diagram1', 'diagram2', 'figure1', 'figure2',
-                // Thumbnails
-                'thumb', 'thumbnail', 'preview',
-                // Generic
-                'image', 'img', 'photo', 'pic', 'picture',
-                'image1', 'image2', 'image3', 'image4', 'image5',
-                'img1', 'img2', 'img3', 'img4', 'img5'
-            ];
-            
-            const checkImage = async (name, ext) => {
-                const src = `${folderPath}/${name}.${ext}`;
-                try {
-                    const res = await fetch(src, { method: 'HEAD' });
-                    if (res.ok) {
-                        return { id: `${chapterId}-${name}-${ext}`, src, name: `${name}.${ext}` };
-                    }
-                } catch (e) {}
-                return null;
-            };
-            
-            // Check for images in parallel (batch to avoid too many requests)
-            const found = [];
-            const batchSize = 20;
-            
-            for (let i = 0; i < commonNames.length; i += batchSize) {
-                const batch = commonNames.slice(i, i + batchSize);
-                const checks = [];
-                for (const name of batch) {
-                    for (const ext of extensions) {
-                        checks.push(checkImage(name, ext));
-                    }
-                }
-                const results = await Promise.all(checks);
-                found.push(...results.filter(r => r !== null));
-                
-                // If we found some images, we can stop early
-                if (found.length >= 20) break;
-            }
-            
-            // Sort by filename for consistent ordering
-            found.sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
-            
-            return found;
         },
-        
+
         // Open image in lightbox
         openLightbox(src, name) {
             // Remove existing lightbox
@@ -2721,11 +2666,11 @@
                 
                 // Load voices (may be async)
                 const loadVoices = () => {
-                    this.voices = this.synth.getVoices();
+                    this.voices = this.synth?.getVoices() || [];
                     console.log('Loaded', this.voices.length, 'voices');
                 };
                 loadVoices();
-                if (speechSynthesis.onvoiceschanged !== undefined) {
+                if (this.synth && this.synth.onvoiceschanged !== undefined) {
                     speechSynthesis.onvoiceschanged = loadVoices;
                 }
                 
@@ -2996,15 +2941,12 @@
             },
             
             // Slideshow methods
-            async loadSlideshow(data) {
+            async loadSlideshow(media, serial) {
                 const panel = document.getElementById('slideshow-panel');
-                const chapterNum = data.id.replace('M-', '');
-                const p1Clean = (data.p1?.name || '').toUpperCase().replace(/\s+/g, '-');
-                const p2Clean = (data.p2?.name || '').toUpperCase().replace(/\s+/g, '-');
-                const mediaFolder = `media/ch${chapterNum}_${p1Clean}-vs-${p2Clean}`;
-                
-                // Load images using the existing loadMediaFolder
-                this.slideshow.images = await app.loadMediaFolder(mediaFolder, data.id);
+                this.slideshow.images = [];
+                const images = await media;
+                if (serial !== app.loadSerial) return;
+                this.slideshow.images = images;
                 this.slideshow.currentIndex = 0;
                 
                 if (this.slideshow.images.length === 0) {
@@ -3204,7 +3146,7 @@
                 console.log(`  Available: ${enVoices.length} quality voices (${this.voices.length} total)`);
             },
             
-            loadChapter(chapterData) {
+            loadChapter(chapterData, media, serial) {
                 this.stop();
                 this.lines = [];
                 this.currentIndex = -1;
@@ -3224,12 +3166,8 @@
                 document.getElementById('audio-chapter-title').textContent = title;
                 
                 // Load slideshow images for this chapter
-                this.loadSlideshow({ 
-                    id, 
-                    p1: { name: p1Name }, 
-                    p2: { name: p2Name } 
-                });
-                
+                this.loadSlideshow(media, serial);
+
                 // Assign voices
                 this.assignVoices({ p1: p1Name, p2: p2Name });
                 
@@ -3242,10 +3180,11 @@
                 });
                 
                 // Try to load full script from chapter folder
-                const folderName = this.getFolderName(id, p1Name, p2Name);
-                fetch(`chapters/${folderName}/script.json`)
+                const folderName = chapterData.folder || this.getFolderName(id, p1Name, p2Name);
+                return fetch(`chapters/${folderName}/script.json`)
                     .then(res => res.ok ? res.json() : null)
                     .then(data => {
+                        if (serial !== app.loadSerial) return;
                         if (data && data.script) {
                             // Use full script with narration, dialogue, shouts
                             data.script.forEach(el => {
@@ -3259,6 +3198,7 @@
                         }
                     })
                     .then(data => {
+                        if (serial !== app.loadSerial) return;
                         if (data && data.dialogue && this.lines.length <= 1) {
                             data.dialogue.forEach(line => {
                                 this.lines.push({
@@ -3272,7 +3212,7 @@
                         this.renderTranscript();
                     })
                     .catch(() => {
-                        this.renderTranscript();
+                        if (serial === app.loadSerial) this.renderTranscript();
                     });
             },
             
@@ -3603,12 +3543,10 @@
                     container.scrollTop = container.scrollHeight;
                     
                     // Load next chapter after a brief pause
-                    setTimeout(() => {
-                        app.loadEntry(nextIdx);
-                        // Auto-play the next chapter
-                        setTimeout(() => {
-                            this.play();
-                        }, 500);
+                    const serial = app.loadSerial;
+                    setTimeout(async () => {
+                        if (serial !== app.loadSerial) return;
+                        if (await app.loadEntry(nextIdx)) this.play();
                     }, 1500);
                 } else {
                     // No more chapters - show completion message

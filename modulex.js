@@ -13,7 +13,7 @@
             const row=entry.closest('.brick-row'),label=row?.closest('.stack')?.previousElementSibling||row?.previousElementSibling;
             const a=entry.querySelector('.launch')||entry;
             index.set(entry,clean([name,label?.matches('.row-label')?label.textContent:'',entry.textContent,a.title,a.getAttribute('href'),
-                entry.dataset.world,entry.dataset.terms,entry.dataset.family,entry.dataset.mpdPath,p.id].join(' ')));
+                entry.dataset.world,entry.dataset.keyPath,entry.dataset.terms,entry.dataset.family,entry.dataset.mpdPath,p.id].join(' ')));
         }
     }
     const sections = [
@@ -66,7 +66,7 @@
             name+=' · '+entry.previousElementSibling.textContent.trim();
         const path=(a.getAttribute('href')||'').replace(/^https:\/\/hartswf0\.github\.io\/tractor-dce-gyo\//,'');
         const kind=activity(section,entry,path);
-        const stem=entry.dataset.world?'world-'+entry.dataset.world:section+'-'+code(path||name);
+        const stem=entry.dataset.world?'world-'+entry.dataset.world:section+'-'+code(entry.dataset.keyPath||path||name);
         let k=stem,copy=1;
         while(byKey.has(k))k=stem+'-'+(++copy);
         if(!path&&!entry.id)entry.id='note-'+k;
