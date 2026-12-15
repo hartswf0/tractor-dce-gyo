@@ -124,7 +124,12 @@
     function tool(text,fn,glyph,cls=''){
         const b=button('',fn,glyph,'tool '+cls);b.title=text;b.setAttribute('aria-label',text);return b
     }
-    function aLink(txt,url,cls=''){const a=el('a',cls,txt);a.href=url;return a}
+    function aLink(txt,url,cls=''){
+        const out=txt.endsWith(' ↗︎');
+        const a=el('a',cls,out?txt.slice(0,-3):txt);a.href=url;
+        if(out)a.classList.add('out-link');
+        return a
+    }
     function menu(name,options,value,change){
         const sel=el('select');sel.setAttribute('aria-label',name);
         for(const [v,n] of options)sel.add(new Option(n,v));
@@ -144,6 +149,7 @@
     }
     function urlState(){
         const p=new URLSearchParams(location.search),hash=location.hash.slice(1),u=home();
+        if(archive&&storyStage(p.get('encounter')))u.encounter=p.get('encounter');
         if(archive&&p.get('view')==='history')return {...u,...traceState(p)};
         u.row=lanes.findIndex(l=>l.id===p.get('lane'));u.q=p.get('q')||'';
         u.kind=keys.includes(p.get('use'))?p.get('use'):'';
@@ -168,7 +174,8 @@
     const inPlan=()=>['plan','edit','pick','sheets','ledger'].includes(ui.page);
     function route(){
         const u=new URL(location.href),p=u.searchParams;
-        for(const key of ['q','lane','worlds','view','use','section','palette','month','system','file','scope','sort'])p.delete(key);
+        for(const key of ['q','lane','worlds','view','use','section','palette','month','system','file','scope','sort','encounter'])p.delete(key);
+        if(ui.page==='home'&&!ui.expanded&&ui.encounter)p.set('encounter',ui.encounter);
         u.hash='';
         if(ui.page==='history'){
             p.set('view','history');
@@ -796,7 +803,7 @@
     }
     function screen(it,frame,toggle){
         if(filmNow?.frame===frame){stopScreening(true);return}
-        stopScreening();
+        stopScreening();wall.querySelector('.paired-video')?.pause();
         const v=el('video');v.muted=true;v.controls=true;v.playsInline=true;v.preload='metadata';v.setAttribute('aria-label',it.shortName);
         if(it.picture)v.poster=it.picture;
         v.onerror=()=>{
@@ -923,6 +930,11 @@
             }
             if(ui.order)sortWorlds(grid,order,ui.order)
         }else div.append(head);
+        const k=shelfTurns[id],t=k&&archive&&turningPoint(k);
+        if(t&&!filtered){
+            const text=put(el('p','shelf-change'),el('span','',t.line),changeLink(t));
+            if(expanded||['editors','shield','hand-butter','odyssey','nabugo','film-butter'].includes(id))div.append(text)
+        }
         div.append(grid);return div
     }
     function sortWorlds(grid,order,value){
@@ -976,6 +988,10 @@
     function readPosition(s,select){
         const top=s.getBoundingClientRect().top+8;
         let id=select;
+        const intro=s.querySelector('.encounter');
+        const onStory=intro&&intro.getBoundingClientRect().bottom>top;
+        s.closest('.catalog').classList.toggle('in-story',!!onStory);
+        if(!id&&onStory){navFor(currentShelf)?.removeAttribute('aria-current');currentShelf='';return}
         if(!id){
             const list=all('.shelf',s);
             if(!list.length)return;
@@ -1013,6 +1029,7 @@
     // Pinning and viewport changes can shift every following shelf. Remember the actual item in view.
     function bookmark(s){
         if(!s?.classList.contains('folio-roll'))return;
+        if(!s.scrollTop){delete ui.mark;return}
         const top=s.getBoundingClientRect().top;
         const first=all('.sample',s).find(tile=>tile.getBoundingClientRect().bottom>top+4);
         if(!first){delete ui.mark;return}
@@ -1053,7 +1070,8 @@
     }
     function keyChoice(key){
         const list=all('.sample-link',wall);
-        if(!list.length){if(key==='Enter')(wall.querySelector('.hit-record')||wall.querySelector('.record-matches a'))?.click();return}
+        if(key==='Enter'&&wall.querySelector('.story-result')&&keyIndex<0){wall.querySelector('.story-result').click();return}
+        if(!list.length){if(key==='Enter')(wall.querySelector('.story-result,.hit-record')||wall.querySelector('.record-matches a'))?.click();return}
         if(key==='Enter'){
             if(ui.q||keyIndex>=0)(list[keyIndex<0?0:keyIndex])?.click();
             else list[0]?.focus();
@@ -1077,13 +1095,66 @@
         return {id,path,lines,raw,cids,type,content,refs,date:entries[cids[0]].date,last:entries[cids.at(-1)].date,terms:clean(path+' '+type)}
     });
     const fileIndex=new Map(files.map(f=>[f.path,f]));
+    // The change cited for a system can fall later than its first appearance.
+    // Keep the human account separate from the generated file and commit statistics.
+    const turns={
+        prime:['8bbb21a','Open a second world and the first tab gives up its graphics. Resume takes them back.'],
+        gold:['08833d6','Gold put the model text beside the bricks. Grace carried the editor into a second workspace.'],
+        taxonomy:['ff5bb84','A collection had to fit on a phone. The same parts gained a picture grid and a list.'],
+        swiss:['0c112ca','Three tools shared a desk. Pick a scene in Swiss, arrange it in Frank and pass it to Grace.'],
+        courage:['8b4e97c','A stud below the floor could look fine from above. Courage traced each stud back to the line that placed it.'],
+        homer:['9e4bb0a','What happens to a selected brick when you change editors? Homer carried the selection between tools.'],
+        mento:['88d51f6','Mento shipped with a Grace scene. You could frame your first shot before importing a model.'],
+        onyx:['1dab64d','Chapter links had been landing at the reader’s front door. An ID now opens the chapter itself.'],
+        nabugo:['e866212','Nabugo could vary the instructions and build the offspring.'],
+        ports:['a18dadd','Two pieces could look joined. The click now waits for the stud to meet a matching socket.'],
+        beaver:['3c54ee9','Placing a new piece could disturb an old joint. Beaver began rechecking every connection after each move.'],
+        checks:['7a703cd','A change to Beaver now triggers a test of whether the parts still connect.'],
+        slipcase:['24f0b95','Eighty-seven research notes became a portable reader. The same compiler made a paper and seven prompts.'],
+        arena:['a5eacd9','Seven agents built castles. The next version put each builder’s reasoning and cost beside its work.'],
+        world:['369f4ac','The city became breakable. A collision could leave pieces behind in the world.'],
+        word:['5b1d9a0','Words built a model. Looking at the bricks and choosing Read turned them back into editable instructions.'],
+        momento:['f8bb6d2','The place you could walk through became a film set. A sequence of shots could now replay there.'],
+        theatre:['d5379f1','The cast of From Homer to Homer returned as actors assembled from parts.'],
+        movieator:['d2c65fd','Movieator borrowed Beaver’s connection test to snap props into the hands of actors.'],
+        cinerium:['a8cd99b','A line of dialogue had to show on a face. Cinerium gave the actors drawn mouths that speak.'],
+        butter:['44da1b4','A flat screen leaves one direction out. Hand Butter gave depth its own gesture and showed where the brick would land.'],
+        versions:['5bac89b','Which change altered the world? The time machine pinned 24 versions so two could run side by side.'],
+        halfworld:['7c4c791','The drawings came from an earlier repository. The engine applies one halftone screen to the whole cast.'],
+        atlas:['7c4c791','One import brought in all 152 scene programs. Their separate histories began over in Odyssey Halfworld.'],
+        game:['f2d5882','On a phone, aiming at a character could miss the face. The game began framing both speaker and listener.'],
+        tools:['ed3301a','Could anyone tell what a still meant? A script hid filenames and dealt the images to fresh AI readers.'],
+        forage:['5203095','The Odyssey’s drawn cast became brick models. The builder found parts in donor models and checked each assembly.'],
+        readymades:['4847664','The first Film Butter experiment put a door under hand control and kept a film of the result.'],
+        kitlib:['691349c','The kits share placement rules. Each build could now carry its own inspection results.'],
+        kitpages:['691349c','The generator put the kits in the order of the poem, with the film beside them.'],
+        performance:['d08c3e2','In the homecoming, two bearers had to step together. A shared clock kept them in stride while the sleeper stayed still.'],
+        camera:['2054b56','In 89 camera samples, the old shots caught the giant’s eye 12 times. The revised shots caught it 69 times.'],
+        cascade:['05ac3f9','Who pays attention at the gate? One control changed how twelve figures responded to each other.'],
+        making:['0821cda','Reshoots had erased the earlier cuts from view. The first takes archive recovered 17 of them from Git.'],
+        sea:['d739517','Freeze the ocean and the swell was hard to read. Darker troughs and lighter faces made it show up in a still.'],
+        metis:['0e4222a','An audit caught bodies passing through scenery or other objects in 33 of 49 published films.'],
+        shield:['da883d5','Nine films shared one 3D renderer. The same shield could now be seen across different passages.'],
+        worldtext:['0c880a6','Reading the shield aloud became a building instruction. Spoken words cue the appearance of 7,538 bricks.'],
+        morph:['e7e0e8d','The importer brought 92 LegoMorph destinations into the manifest. Each world now opens at its own address.']
+    };
+    const shelfTurns={legomorph:'morph','film-butter':'readymades',odyssey:'making','odyssey-ldraw':'forage','hand-butter':'butter',nabugo:'nabugo',shield:'worldtext',swiss:'swiss',homer:'homer',editors:'courage',taxonomy:'taxonomy',mento:'mento',onyx:'onyx'};
+    function turningPoint(key){
+        const turn=turns[key];if(!turn)return null;
+        const c=revision(turn[0]);return c?{line:turn[1],c}:null
+    }
+    function changeLink(t){
+        const a=aLink('Change · '+dateLabel(t.c.date)+' ↗︎',gh+'commit/'+t.c.sha,'change-date');
+        a.title=t.c.msg;a.setAttribute('aria-label','View change on '+dateLabel(t.c.date)+' · '+t.c.msg);
+        a.addEventListener('click',remember);return a
+    }
     const systems=(archive?.systems||[]).map(([key,name,why,demo,subject,ids])=>{
         const rows=ids.map(i=>files[i]),main=files[subject];
         const cids=[...new Set(rows.flatMap(f=>f.cids))].sort((a,b)=>entries[a].date.localeCompare(entries[b].date)||a-b);
         const lines=[...new Set(rows.map(r=>r.content))].reduce((n,i)=>n+files[i].lines,0);
         const refs=[...new Set(rows.flatMap(f=>f.refs))].filter(i=>!ids.includes(i));
         return {key,name,why,demo,main,ids,cids,lines,refs,date:entries[cids[0]].date,last:entries[cids.at(-1)].date,
-            terms:clean([key,name,why,demo,main.path].join(' ')),paths:clean(rows.map(r=>r.path).join(' '))}
+            terms:clean([key,name,why,demo,main.path,...(turns[key]||[])].join(' ')),paths:clean(rows.map(r=>r.path).join(' '))}
     });
     const systemFor=k=>systems.find(s=>s.key===k);
     const activityMonths=[...new Set(entries.map(c=>c.date.slice(0,7)))].sort();
@@ -1109,19 +1180,165 @@
         img.style.cssText='width:'+100*ref.columns+'%;height:'+100*ref.rows+'%;left:'+(-ref.x*100)+'%;top:'+(-ref.y*100)+'%';
         return put(box,img)
     }
-    function historyStrip(){
-        const strip=el('nav','origins');strip.setAttribute('aria-label','Project history and code');
-        const open=recordLink('',{},'open-records');
-        open.append(put(el('strong','','History & code'),icon('arrow')),el('small','',fmtCount(archive.total)+' commits'));
-        strip.append(open);
-        for(const [path,name,date] of [[systemFor('courage').demo,'Courage','Nov 2025'],['word-to-world.html','Word to World','Sep 2026'],['halfworld.html','Halfworld','Sep 2026'],['worldtext.html','Worldtext','Nov 2026']]){
-            const a=aLink('',path,'landmark'),im=printThumb(path);
-            if(im)a.append(im);
-            a.append(put(el('span'),el('strong','',name),el('small','',date)));
-            a.title='Open '+name;a.addEventListener('click',remember);
-            strip.append(a)
+    // Each plate compares two actual frames of OD-B13-S01. Links pin the evidence to
+    // that revision. In particular, take2 is the old cut and the published film is newer.
+    const homecoming='films/odyssey/OD-B13-S01-performed.mp4';
+    const takes='films/odyssey/takes/OD-B13-S01/';
+    const playDrawing='halfworld.html?scene=OD-B13-S01';
+    const blindPath='odyssey/keyframes/blind/';
+    const ithacaSteps=[
+        {
+            key:'drawing',rev:'7c4c791',short:'Drawing',title:'The king disappears',
+            captions:['22 s · The king stands alone','29 s · The crew carries him'],
+            alt:'In the halftone harbour, the single standing figure on the right disappears as the crew changes formation.',
+            note:'At 24 seconds Odysseus vanishes. Halfworld switches from a drawing of a standing man to a drawing of the crew carrying him. Can you pick him out?',
+            links:[['Play Halfworld',playDrawing],['Scene code','odyssey-production/halfworld/scenes/OD-B13-S01.mjs#L95-L121']]
+        },{
+            key:'bricks',rev:'f36b753',short:'Bricks',title:'Five frames pass inspection',
+            captions:['On the ship · Frame 3','On the beach · Frame 5'],
+            alt:'The man in pink lies on deck. On shore he is partly hidden by a sailor, a chest and the dark foreground.',
+            note:'The brick version had to show a man going home without waking up. All five stills passed the checks that day. The software could locate him in the picture. Could a stranger?',
+            links:[['Five frames','odyssey/keyframes/OD-B13-S01/sheet.jpg'],['Test results','odyssey/keyframes/OD-B13-S01/report.json']]
+        },{
+            key:'reader',rev:'ed3301a',short:'Reader',title:'A reader sees treasure',
+            captions:['“Sailors discovering or considering a treasure”','“A sleeper left on a shore with treasure beside him”'],
+            alt:'First, a sailor and the chest block the man in pink. In the revision his full body lies under the tree alongside the chest.',
+            note:'The sailors are bringing Odysseus home asleep. Without titles, AI readers missed the action in all five stills. The team moved a sailor and laid out a rug. The next reader named Ithaca.',
+            links:[['First reading',blindPath+'round-1.md?plain=1#L272-L274'],['Second reading',blindPath+'round-2-OD-B13-S01.json#L56-L66']]
+        },{
+            key:'camera',rev:'bd1f5e2',short:'Camera',title:'The camera hits a rock',
+            captions:['Take 1 · Inside the rock','Take 2 · A clear path'],
+            alt:'At 35 seconds a wall of grey studs hides the crew on the left. In the second take we can see both sailors.',
+            note:'Follow the sailor from the deck to the shore. The first camera went straight into a rock. The new camera code checked the route every 1.25 seconds and chose a different shot.',
+            clip:true,links:[['Take 1',takes+'take1.mp4#t=31'],['Take 2',takes+'take2.mp4#t=31']]
+        },{
+            key:'shore',rev:'ceb1358',short:'Reshoot',title:'The sleeper sinks into the set',
+            captions:['Take 2 · Only the feet show','Reshoot · Above the rug'],
+            alt:'In the first frame a pair of feet sticks out of the pink rug. In the revision the body is visible from the foot of the bed.',
+            note:'His legs sank into the dock and his body into the rug. Raising him brought visible clipping down from 10.5 seconds to zero. Can you tell he’s asleep?',
+            clip:true,links:[['Take 2',takes+'take2.mp4#t=37'],['Reshoot',homecoming+'#t=37'],['Audit','odyssey/metis/clip/OD-B13-S01.json']]
         }
-        return strip
+    ];
+    const revision=h=>entries.find(c=>c.sha.startsWith(h));
+    const storyStage=k=>ithacaSteps.find(s=>s.key===k);
+    function findStory(query){
+        const q=clean(query);
+        if(q.length<3)return '';
+        const common='home to ithaca odysseus homer odyssey convoy b13 s01 film dev story development the encounter of the encounter making';
+        const hits=ithacaSteps.filter(s=>q.split(' ').every(t=>clean([common,s.rev,s.title,s.note,s.key,...s.captions].join(' ')).includes(t)));
+        return (hits.includes(ithacaSteps[2])?ithacaSteps[2]:hits[0])?.key||''
+    }
+    function storyAddress(key){
+        const u=new URL(location.href);u.search='';u.hash='';
+        u.searchParams.set('encounter',key);
+        if(palette!=='plan')u.searchParams.set('palette',palette);
+        return u.href
+    }
+    function storyJump(label,key,cls=''){
+        const a=aLink(label,storyAddress(key),cls);
+        a.onclick=e=>{
+            if(e.button||e.altKey||e.ctrlKey||e.shiftKey||e.metaKey)return;
+            e.preventDefault();closeTools(false);enter({page:'home',encounter:key,focus:''});
+            wall.querySelector('[aria-current=step]')?.focus({preventScroll:true})
+        };
+        return a
+    }
+    function throughLine(){
+        const p=el('p','through-line');
+        const link=(key,label)=>{const a=aLink(label,launchPath(systemFor(key)));a.addEventListener('click',remember);return a};
+        p.append(link('courage','Courage'),' traces bricks to code. ',link('word','Word to World'),' reads a model back as text. ',link('halfworld','Halfworld'),' stages Homer. In ',link('worldtext','Worldtext'),', speech builds a shield.');
+        return p
+    }
+    function historyStrip(){
+        const area=el('article','encounter'),intro=el('div','story-index'),stage=el('div','story-stage');
+        area.setAttribute('aria-label','Development story · The making of Home to Ithaca');
+        const top=el('div','story-title'),title=el('h2','','Home to Ithaca');
+        const film=aLink('Watch 44 s',homecoming,'story-film');film.prepend(icon('play'));film.title='Watch the finished film with sound';film.addEventListener('click',remember);
+        top.append(el('small','','The Odyssey  /  XIII  ·  2026'),title,film);
+        const path=el('nav','story-path');path.setAttribute('aria-label','Five moments in development');
+        intro.append(top,path);
+        const buttons=[],body=el('div','story-copy');
+        let player=null,watch=null;
+        const shut=()=>{
+            watch?.disconnect();watch=null;
+            if(player){player.onplaying=player.onended=player.onpause=player.onerror=null;player.pause();player.removeAttribute('src');player.load();player.remove();player=null}
+        };
+        function display(s,move=false){
+            shut();stage.replaceChildren();body.replaceChildren();
+            const i=ithacaSteps.indexOf(s),c=revision(s.rev);
+            if(move){
+                ui.encounter=s.key;
+                if(ui.expanded){ui.expanded='';ui.group='';ui.y=0;ui.focus='step-'+s.key;delete ui.mark;sync();render(true);return}
+                delete ui.mark;
+                if(ui.page==='home'){ui.focus='step-'+s.key;ui.y=0;region().scrollTop=0}
+                sync()
+            }
+            buttons.forEach((a,j)=>{if(i===j)a.setAttribute('aria-current','step');else a.removeAttribute('aria-current')});
+            const image=el('img'),pair=s.clip?press('',compare,'story-pair has-clip'):el('div','story-pair');
+            const media='ithaca/'+s.key;
+            image.width=1216;image.height=342;image.alt=s.alt;image.src=media+'.webp';
+            const label=el('span','story-replay','Play both · 6 s');
+            image.onerror=()=>{image.hidden=true;pair.append(el('span','frame-alt',s.alt))};
+            const state=(text,on)=>{
+                label.textContent=text;pair.setAttribute('aria-label',text+' · '+s.title);
+                pair.setAttribute('aria-pressed',String(on))
+            };
+            function compare(){
+                stopScreening();
+                if(!player){
+                    const v=player=el('video','paired-video');
+                    v.muted=true;v.playsInline=true;v.setAttribute('aria-hidden','true');v.hidden=true;
+                    v.onplaying=()=>{if(player===v){v.hidden=false;state('Pause',true)}};
+                    v.onpause=()=>{if(player===v)state(v.ended?'Replay both':'Resume',false)};
+                    v.onended=()=>{if(player===v)state('Replay both',false)};
+                    v.onerror=()=>{if(player!==v)return;shut();state('Retry both',false);feedback('Comparison unavailable. Both cuts are linked below.')};
+                    pair.insertBefore(v,label);v.src=media+'.webm';
+                    if('IntersectionObserver' in window){
+                        watch=new IntersectionObserver(rows=>{if(!pair.isConnected){watch?.disconnect();return}if(!rows[0].isIntersecting)v.pause()});
+                        watch.observe(pair)
+                    }
+                }
+                if(!player.paused){player.pause();return}
+                const current=player;state('Stop',true);
+                current.play().catch(()=>{if(player===current&&!current.error)state('Play both · 6 s',false)})
+            }
+            pair.append(image);
+            if(s.clip){pair.append(label);state(label.textContent,false)}
+            const caps=put(el('div','story-caps'),...s.captions.map(t=>el('span','',t)));
+            const note=el('p','',s.note);
+            const links=el('div','story-links');
+            for(const [name,file] of s.links){
+                const url=file.startsWith('films/')||file===playDrawing?file:gh+'blob/'+c.sha+'/'+file;
+                const a=aLink(name+' ↗︎',url);a.addEventListener('click',remember);links.append(a)
+            }
+            const proof=aLink(s.rev+' ↗︎',gh+'commit/'+c.sha,'story-commit');
+            proof.title=c.msg;proof.setAttribute('aria-label','View commit '+s.rev+' · '+s.title);proof.addEventListener('click',remember);
+            links.append(proof);
+            body.append(caps,note,links);stage.append(pair,body);
+            if(move)say(s.title+'. '+s.note)
+        }
+        ithacaSteps.forEach((s,i)=>{
+            const day=dateLabel(revision(s.rev).date).replace(/ 2026$/,'').replace('Sept','Sep');
+            const a=aLink('',storyAddress(s.key),'story-step');
+            a.dataset.focus='step-'+s.key;
+            a.setAttribute('aria-label',day+' 2026 · '+s.title);
+            a.append(el('time','',day),el('span','long-name',s.title),el('span','short-name',s.short));
+            a.onclick=e=>{
+                if(e.button||e.ctrlKey||e.shiftKey||e.altKey||e.metaKey)return;
+                e.preventDefault();display(s,true)
+            };
+            a.onkeydown=e=>{
+                if(e.altKey||e.metaKey||e.ctrlKey)return;
+                const n=buttons.length;
+                const j=({ArrowLeft:(i+n-1)%n,ArrowUp:(i+n-1)%n,ArrowRight:(i+1)%n,ArrowDown:(i+1)%n,Home:0,End:n-1})[e.key];
+                if(j===undefined)return;
+                e.preventDefault();buttons[j].focus({preventScroll:true});display(ithacaSteps[j],true)
+            };
+            buttons.push(a);path.append(a)
+        });
+        display(storyStage(ui.encounter)||storyStage('reader'));
+        area.append(intro,stage);
+        return area
     }
     function historyMatches(q){
         const matches=only(q,systems),found=only(q,files),n=found.length;
@@ -1133,6 +1350,10 @@
             const changes=only(q,entries);
             if(!changes.length)return null;
             const hit=el('div','record-matches');
+            if(changes.length===1){
+                const c=changes[0];
+                return put(hit,aLink(c.sha.slice(0,7)+' · '+c.msg+' ↗︎',gh+'commit/'+c.sha,'hit-record'))
+            }
             hit.append(recordLink(many(changes.length,'commit')+' in History & code →',{q,scope:'changes'}));
             return hit
         }
@@ -1145,7 +1366,7 @@
             for(const s of matches.slice(0,3)){
                 const link=recordLink('',{system:s.key},'hit-record');
                 const img=printThumb(launchPath(s));if(img)link.append(img);
-                link.append(put(el('div'),el('strong','',s.name),el('small','',s.why)));row.append(link)
+                link.append(put(el('div'),el('strong','',s.name),el('small','',turningPoint(s.key)?.line||s.why)));row.append(link)
             }
             for(const f of found.sort((a,b)=>b.cids.length-a.cids.length).slice(0,5)){
                 const link=recordLink('',{file:f.path},'hit-record');
@@ -1164,10 +1385,11 @@
     }
     function exportTable(mode,rows){
         const csv=[mode==='changes'?['revision','date','subject','link']:
-            ['name','first_seen','last_changed','commits','nonblank_lines','direct_references','source','type','physical_lines','path_count']];
+            ['name','first_seen','last_changed','commits','nonblank_lines','direct_references','source','type','physical_lines','path_count',...(mode==='systems'?['development_note','change_date','change_url']:[])]];
         for(const r of rows){
             if(mode==='changes'){csv.push([r.sha,r.date,r.msg,gh+'commit/'+r.sha]);continue}
-            csv.push([r.name||r.path,r.date,r.last,r.cids.length,r.lines,r.refs.length,fileURL(r.main?.path||r.path),r.type||'System',r.raw??'',r.ids?.length||1])
+            const t=r.name&&turningPoint(r.key);
+            csv.push([r.name||r.path,r.date,r.last,r.cids.length,r.lines,r.refs.length,fileURL(r.main?.path||r.path),r.type||'System',r.raw??'',r.ids?.length||1,...(mode==='systems'?[t?.line||'',t?.c.date||'',t?gh+'commit/'+t.c.sha:'']:[])])
         }
         const escape=x=>'"'+String(x).replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';
         const data=csv.map(row=>row.map(escape).join(',')).join('\r\n');
@@ -1208,7 +1430,7 @@
         months.append(monthOption('',0));activityMonths.forEach((m,i)=>months.append(monthOption(m,monthCounts[i])));rail.append(months);
         const method=put(el('details','trace-key'),el('summary','','How to read the counts'));
         const note='This snapshot covers the main branch through '+archive.sha.slice(0,7)+'. The total includes merges. Dates and change counts use the '+fmtCount(entries.length)+' non-merge commits and their committer dates. A month filters records by activity. The totals on each row cover its full history here.';
-        const note2='First seen means the earliest change at this path, including imports. A move begins a new path. Systems are selected groups of files and may overlap. A commit counts once per group. Open a system to inspect its exact scope.';
+        const note2='The date beneath each development note links to that specific change. First seen means the earliest change at this path, including imports. A move begins a new path. Systems are selected groups of files and may overlap. A commit counts once per group. Open a system to inspect its exact scope.';
         const note3='Lines count nonblank physical lines, including markup, comments and embedded data. Identical files count once per system. Files include HTML, JS, TS, CSS, Python, shell and workflows, including snapshots and libraries. Art, models, agent folders and the generated index are outside the count.';
         const note4='Used by counts other files with matching local script, stylesheet, JavaScript or Python import references. Literal paths can miss generated loads or match inactive code. The count measures references, not visits.';
         for(const t of [note,note2,note3,note4])method.append(el('p','',t));
@@ -1229,10 +1451,10 @@
             return wordList.every(w=>r.terms.includes(w)||(mode==='changes'&&r.files.some(i=>files[i].terms.includes(w)))||r.paths?.includes(w))
         });
         const options=mode==='changes'?[['last','Latest first'],['first','Earliest first']]:
-            [['first','First seen'],['last','Last change'],['commits','Most commits'],['refs','Most references'],['lines','Most lines'],['az','Name']];
+            [...(mode==='systems'?[['turn','Change date']]:[]),['first','First seen'],['last','Last change'],['commits','Most commits'],['refs','Most references'],['lines','Most lines'],['az','Name']];
         const sort=options.some(v=>v[0]===ui.sort)?ui.sort:mode==='files'||mode==='uses'?'commits':options[0][0];
         list.sort((a,b)=>{
-            const main=sort==='first'?a.date.localeCompare(b.date):sort==='last'?(b.last||b.date).localeCompare(a.last||a.date):
+            const main=sort==='turn'?(turningPoint(a.key)?.c.date||a.date).localeCompare(turningPoint(b.key)?.c.date||b.date):sort==='first'?a.date.localeCompare(b.date):sort==='last'?(b.last||b.date).localeCompare(a.last||a.date):
                 sort==='commits'?b.cids.length-a.cids.length:sort==='lines'?b.lines-a.lines:sort==='refs'?b.refs.length-a.refs.length:
                 (a.name||a.path).localeCompare(b.name||b.path);
             if(main)return main;
@@ -1245,16 +1467,21 @@
         chooseMonth.className='trace-dates';chooseMonth.dataset.focus='month';
         controls.append(chooseMonth,orders);
         const info=el('div','trace-title');
-        const name=file?file.path:sys?sys.name:mode==='systems'?'Technical systems':mode==='files'?'Source files':'Commit history';
+        const name=file?file.path:sys?sys.name:mode==='systems'?'What changed in Tractor DC':mode==='files'?'Source files':'Commit history';
         const head=el('h2','',name);head.tabIndex=-1;head.setAttribute('data-start','');
         if(scope){info.append(recordLink('All systems',{},'trace-parent'))}
         info.append(head);
+        if(mode==='systems'&&!ui.q&&!ui.month)info.append(throughLine());
         const links=el('div','trace-links');
         if(scope){
             const path=file?file.path:sys.main.path;
             let demo=file?file.path:launchPath(sys);
             if(file&&(!/\.html?$/i.test(demo)||!file.lines||file.type==='Library'||file.type==='Snapshot'||file.path.includes('/.')||file.path.endsWith('.template.html')))demo='';
-            if(sys)info.append(el('p','',sys.why));
+            if(sys){
+                info.append(el('p','',sys.why));
+                const t=turningPoint(sys.key);
+                if(t)info.append(put(el('p','trace-turn'),el('span','',t.line),changeLink(t)));
+            }
             if(file&&/\/halfworld\/scenes\/OD-B\d+-S\d+\.mjs$/.test(path)){
                 links.append(aLink('Play scene','halfworld.html?scene='+path.split('/').at(-1).slice(0,-4),'trace-visit'))
             }
@@ -1310,9 +1537,19 @@
             }
             text.append(el('strong','',r.name||path.split('/').at(-1)));
             const parent=path.slice(0,path.lastIndexOf('/')+1);
-            text.append(el('span','trace-why',r.why||[r.type,parent].filter(Boolean).join(' · ')));
-            a.append(text);line.append(a);
-            const d=el('span','trace-first',dateLabel(sort==='last'?r.last:r.date));d.title='First seen '+r.date+' · Last change '+r.last;
+            const point=r.name&&turningPoint(r.key);
+            text.append(el('span','trace-why',point?.line||r.why||[r.type,parent].filter(Boolean).join(' · ')));
+            a.append(text);
+            const subject=put(el('div','trace-subject'),a);
+            const more=el('div','trace-direct');
+            if(point)more.append(changeLink(point));
+            const src=aLink('Source ↗︎',fileURL(path),'direct-source');
+            src.setAttribute('aria-label','Source · '+path);src.addEventListener('click',remember);
+            more.append(src);
+            const step={halfworld:'drawing',atlas:'drawing',forage:'bricks',tools:'reader',performance:'reader',camera:'camera',making:'camera',metis:'shore'}[r.key];
+            if(step)more.append(storyJump('See frames →',step));
+            subject.append(more);line.append(subject);
+            const d=el('span','trace-first',dateLabel(sort==='last'?r.last:r.date));d.dataset.heading=sort==='last'?'Last change':'First seen';d.title='First seen '+r.date+' · Last change '+r.last;
             line.append(d);
             for(const [n,tab,unit] of [[r.cids.length,'changes','commits'],[r.lines,r.name?'files':'changes','lines'],[r.refs.length,'uses','refs']]){
                 const number=n?recordLink(fmtCount(n),{...detail,scope:tab},'trace-number'):el('span','trace-number','0');
@@ -1320,8 +1557,11 @@
                 if(n){number.setAttribute('aria-label',(r.name||r.path)+' · '+fmtCount(n)+' '+unit);number.dataset.focus+='-'+unit}
                 line.append(number)
             }
-            if(r.name&&r.demo){
-                const visit=aLink(systemButton(r),launchPath(r),'trace-open');visit.setAttribute('aria-label',systemButton(r)+' · '+r.name);
+            let direct=r.name?launchPath(r):'';
+            if(!r.name&&/\/halfworld\/scenes\/OD-B\d+-S\d+\.mjs$/.test(path))direct='halfworld.html?scene='+path.split('/').at(-1).slice(0,-4);
+            if(direct){
+                const label=r.name?systemButton(r):'Play ↗︎';
+                const visit=aLink(label,direct,'trace-open');visit.setAttribute('aria-label',label+' · '+(r.name||r.path));
                 visit.addEventListener('click',remember);line.append(visit)
             }
             rows.append(line)
@@ -1358,7 +1598,21 @@
         indexButton.append(icon('down'));indexButton.setAttribute('aria-expanded','false');indexButton.setAttribute('aria-controls','register');
         const top=el('div','filters');top.append(indexButton);
         const types=el('div','types');types.setAttribute('role','group');types.setAttribute('aria-label','Filter by activity');
-        if(!filtered)types.append(el('span','filter-name','Activity'));
+        if(!filtered){
+            if(archive){
+                const nav=el('div','story-shortcuts');
+                const toStory=press('Dev story',()=>{
+                    if(board.classList.contains('map-open'))toggleRegister(false);
+                    if(ui.expanded){ui.expanded='';ui.group='';ui.y=ui.navY=0;ui.focus='';delete ui.mark;sync();render(true)}
+                    else {field.scrollTop=0;ui.y=0;delete ui.mark;sync()}
+                    wall.querySelector('[aria-current=step]')?.focus({preventScroll:true})
+                });
+                toStory.title='Home to Ithaca · Five revisions';toStory.dataset.focus='return-story';
+                const history=recordLink('History & code',{},'open-records');
+                history.title=fmtCount(archive.total)+' commits · '+systems.length+' systems';history.append(icon('arrow'));
+                nav.append(toStory,history);types.append(nav)
+            }else types.append(el('span','filter-name','Activity'))
+        }
         else{
             const activeName=[ui.section?printNames[ui.section]:ui.row>=0?lanes[ui.row].name:'',ui.family,ui.kind?title(ui.kind):''].filter(Boolean).join(' / ');
             const reset=control('',clearFind,'all','end-search');
@@ -1373,11 +1627,13 @@
             btn.append(el('i'),el('span','',title(k)));btn.dataset.use=k;
             btn.title=title(k)+' · '+count;btn.setAttribute('aria-pressed',ui.kind===k);types.append(btn)
         }
-        const mobileChoices=menu('Activity',[['','All activities'],...keys.filter(k=>baseHits.some(i=>i.kind===k)||ui.kind===k).map(k=>[k,title(k)])],ui.kind,v=>v?showActivity(v):showActivity(ui.kind));
+        const mobileChoices=menu('Activity',[['',filtered?'All activities':'Activity'],...keys.filter(k=>baseHits.some(i=>i.kind===k)||ui.kind===k).map(k=>[k,title(k)])],ui.kind,v=>v?showActivity(v):showActivity(ui.kind));
         mobileChoices.className='activity-menu';
         top.append(types,mobileChoices);
         const traceMatches=archive&&ui.q.trim()&&historyMatches(ui.q);
-        if(archive&&!filtered)field.append(historyStrip());
+        const storyMatch=archive&&filtered&&findStory(ui.q);
+        if(storyMatch)field.append(storyJump('Home to Ithaca  /  '+storyStage(storyMatch).title+' →',storyMatch,'story-result'));
+        if(archive&&!filtered)field.append(historyStrip(),throughLine());
         else if(traceMatches)field.append(traceMatches);
         const pinned=keepers();
         if(pinned.length&&!filtered){
@@ -1388,7 +1644,7 @@
         for(const [bin,list] of groups)rail.append(registerButton(bin,list));
         if(ui.q)groups.sort((a,b)=>(a[1].length?found.indexOf(a[1][0]):Infinity)-(b[1].length?found.indexOf(b[1][0]):Infinity));
         for(const [bin,list] of groups)if(list.length)field.append(shelf(bin,list,filtered));
-        if(!found.length&&!traceMatches){
+        if(!found.length&&!traceMatches&&!storyMatch){
             const empty=el('div','no-match');
             empty.append(el('h2','',ui.q?'No matches for “'+short(ui.q,64)+'”':'No matches'),
                 ui.kind&&baseHits.length?press('Show all activities',()=>showActivity(ui.kind),'secondary'):press('Clear search',clearFind,'secondary'));
@@ -1525,6 +1781,8 @@
         catch{feedback('Select and copy this path');const input=el('input');input.readOnly=true;input.value=value;input.setAttribute('aria-label','Model path');message.prepend(input);input.select()}
     }
     function stopFilm(){
+        const paired=wall.querySelector('.paired-video');
+        if(paired)paired.onplaying=paired.onpause=paired.onended=paired.onerror=null;
         stopScreening();const film=wall.querySelector('video');if(film){film.pause();film.removeAttribute('src');film.load()}
     }
     function detail(){
@@ -2015,7 +2273,7 @@
         details.append(paper);card.append(details);
         const related=put(el('details','sources'),el('summary','','Other indexes and shortcuts'));
         for(const a of all('#source .top-links a,#source footer a:not([href^="#"]),#source .visit')){
-            related.append(aLink(humanize(a.textContent.replace(/ ↗/g,'')),a.href))
+            related.append(aLink(humanize(a.textContent.replace(/ ↗︎/g,'')),a.href))
         }
         card.append(related,button('Compare counts by activity',()=>enter({page:'measure'}),'counts','text-act'));wall.append(card);
         line.append(el('span','unit','DCE–GYO  /  Tractor DC'),press('Index',reset,'text-act'))
@@ -2041,6 +2299,8 @@
             e.preventDefault();
             if(detailsOpen){closeTools();return}
             if(filmNow){stopScreening(true);return}
+            const clip=wall.querySelector('.paired-video');
+            if(clip&&!clip.paused){clip.pause();return}
             if(wall.querySelector('.map-open')){toggleRegister(false);return}
             if(ui.page==='history'&&ui.q){update({q:'',limit:0});query.focus();return}
             if(blocks.includes(ui.page)&&ui.q){clearFind();return}
