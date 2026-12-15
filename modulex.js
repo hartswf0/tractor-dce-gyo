@@ -84,117 +84,25 @@
         m20:[['Buff',30005,'#D7BA8C'],['Teal blue',30008,'#467083'],['Ochre yellow',30006,'#FED557'],['Terracotta',30004,'#D27744'],['Olive green',30007,'#7C9051'],['Brown',30009,'#907450']]
     };
 
-    const chosen=[
-    [
-        [
-            "Harbour",
-            "world-harbour"
-        ],
-        [
-            "Beacon Island",
-            "world-beacon"
-        ],
-        [
-            "Beacon Post",
-            "world-post"
-        ]
-    ],
-    [
-        [
-            "Kits",
-            "odyssey/kits/index.html"
-        ],
-        [
-            "Watch in order",
-            "odyssey/watch/index.html"
-        ],
-        [
-            "Nobody’s Hands",
-            "play/odyssey-game.html"
-        ]
-    ],
-    [
-        [
-            "Film Butter",
-            "film-readymades/production/Film-Butter-Readymades.html"
-        ],
-        [
-            "Hand Butter",
-            "butter-versions.html"
-        ],
-        [
-            "Nabugo",
-            "nabugo.html"
-        ]
-    ],
-    [
-        [
-            "Shield studio",
-            "shield-of-achilles.html"
-        ],
-        [
-            "Nine films",
-            "shield-films.html"
-        ],
-        [
-            "Mento",
-            "mento-369.html"
-        ]
-    ],
-    [
-        [
-            "Gold",
-            "wag-viewer-prime-integration-20251112-055341 copy/wag-gold-editor.html"
-        ],
-        [
-            "Courage",
-            "wag-viewer-prime-integration-20251112-055341 copy/wag-courage.html"
-        ],
-        [
-            "Timber",
-            "timber-studio.html"
-        ]
-    ],
-    [
-        [
-            "Taxonomizer",
-            "taxonomizer.html"
-        ],
-        [
-            "LDraw viewer",
-            "ldraw-visualizer.html"
-        ]
-    ],
-    [
-        [
-            "Patterns",
-            "pattern-glossary.html"
-        ],
-        [
-            "Quickstart",
-            "studio-tutorial.html"
-        ]
-    ],
-    [
-        [
-            "ONYX reader",
-            "onyx-thumb.html"
-        ],
-        [
-            "Bibliography",
-            "onyx-bibliography.html"
-        ]
-    ]
-];
-    const quick=chosen.map((list,i)=>list.map(([name,path])=>{
+    // The earlier launch names remain searchable.
+    const aliases=[[["Harbour","world-harbour"],["Beacon Island","world-beacon"],["Beacon Post","world-post"]],
+        [["Kits","odyssey/kits/index.html"],["Watch in order","odyssey/watch/index.html"],["Nobody’s Hands","play/odyssey-game.html"]],
+        [["Film Butter","film-readymades/production/Film-Butter-Readymades.html"],["Hand Butter","butter-versions.html"],["Nabugo","nabugo.html"]],
+        [["Shield studio","shield-of-achilles.html"],["Nine films","shield-films.html"],["Mento","mento-369.html"]],
+        [["Gold","wag-viewer-prime-integration-20251112-055341 copy/wag-gold-editor.html"],["Courage","wag-viewer-prime-integration-20251112-055341 copy/wag-courage.html"],["Timber","timber-studio.html"]],
+        [["Taxonomizer","taxonomizer.html"],["LDraw viewer","ldraw-visualizer.html"]],
+        [["Patterns","pattern-glossary.html"],["Quickstart","studio-tutorial.html"]],
+        [["ONYX reader","onyx-thumb.html"],["Bibliography","onyx-bibliography.html"]]];
+    aliases.forEach((list,i)=>list.forEach(([name,path])=>{
         const it=items.find(v=>v.row===i&&(v.path===path||v.k===path));
-        if(it){it.alias=name;it.terms+=' '+clean(name)}return it
-    }).filter(Boolean));
+        if(it){it.alias=name;it.terms+=' '+clean(name)}
+    }));
     const find=(k)=>byKey.get(k);
-    const blocks=['home','measure','browse'],palNames={plan:'Planning',m20:'M20',ink:'Black & white'};
+    const blocks=['home','browse'],palNames={plan:'Planning',m20:'M20',ink:'Black & white'};
     const icons={
         plan:'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2m-8 3h3',
         book:'M12 6C10 4 5 4 2 5v14c3-1 8-1 10 1 2-2 7-2 10-1V5c-3-1-8-1-10 1v14',
+        dots:'M5 12h.2m6.7 0h.2m6.7 0h.2',down:'M5 9l7 7 7-7',up:'M5 15l7-7 7 7',arrow:'M5 12h14m-6-6 6 6-6 6',
         pin:'M8 3h8l-1 7 4 4v1H5v-1l4-4z M12 15v6',
         more:'M3 6h18M3 12h18M3 18h18',close:'M6 6l12 12M6 18 18 6',
         back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
@@ -238,10 +146,16 @@
         u.row=lanes.findIndex(l=>l.id===p.get('lane'));u.q=p.get('q')||'';
         u.kind=keys.includes(p.get('use'))?p.get('use'):'';
         const family=p.get('worlds');
+        if(['old','new'].includes(p.get('order')))u.order=p.get('order');
         u.family=family&&family!=='All'&&(family==='picks'||items.some(it=>it.entry.dataset.family===family))?family:'';
         if(u.family)u.row=0;
         const s=projects.find(t=>t.id===hash||t.id===p.get('section'));
-        if(s){u.section=s.id;u.row=lanes.findIndex(l=>l.ids.includes(s.id))}
+        if(s){
+            if(!u.q&&!u.kind&&(!u.family||s.id==='legomorph'&&families.includes(u.family))){
+                u.expanded=s.id;u.jump=s.id;u.group=u.family;u.family='';u.row=-1
+            }
+            else{u.section=s.id;u.row=lanes.findIndex(l=>l.ids.includes(s.id))}
+        }
         if(u.row!==-1||u.kind||u.q||hash==='catalogue'||u.family)u.page='browse';
         else if(p.get('view')==='plan')u.page='plan';
         else if(p.get('view')==='counts')u.page='measure';
@@ -265,6 +179,11 @@
             if(ui.section)p.set('section',ui.section);
             if(!ui.q&&!ui.kind&&!ui.section&&ui.row<0)u.hash='catalogue';
         }
+        if(ui.expanded&&ui.page==='home'){
+            p.set('section',ui.expanded);
+            if(ui.group)p.set('worlds',ui.group)
+        }
+        p.delete('order');if(ui.order&&ui.order!=='shelf')p.set('order',ui.order);
         if(palette!=='plan')p.set('palette',palette);
         return u
     }
@@ -276,6 +195,10 @@
     const region=()=>wall.querySelector('.scrollarea');
     function remember(){
         ui.y=region()?.scrollTop||0;
+        if(wall.querySelector('.register')){
+            ui.navY=wall.querySelector('.register').scrollTop;
+            bookmark(region())
+        }
         const focus=document.activeElement?.closest('[data-focus]');
         ui.focus=focus?.dataset.focus||'';sync()
     }
@@ -294,7 +217,8 @@
     }
     const savePosition=()=>{
         const s=region();if(!s||s.scrollTop===lastY)return;
-        lastY=s.scrollTop;ui.y=lastY;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>sync(),160)
+        lastY=s.scrollTop;ui.y=lastY;clearTimeout(scrollTimer);
+        scrollTimer=setTimeout(()=>{if(s===region()) {bookmark(s);sync()}},120)
     };
     function restore(){
         const h=history.state;
@@ -314,8 +238,8 @@
         one('finder').hidden=!search;
         const heading=one('title');heading.hidden=search;heading.textContent=t;
         one('actions').replaceChildren(...buttons);
-        one('brand').disabled=ui.page==='home';
-        one('brand').onclick=reset;
+        one('brand').disabled=false;
+        one('brand').onclick=()=>{if(ui.page==='home'){ui=home();sync();render(true)}else reset()};
         if(search){
             if(query.value!==ui.q)query.value=ui.q;
             query.placeholder=ui.page==='pick'?'Find a project or name a job':ui.page==='browse'&&ui.row>=0?'Search '+lanes[ui.row].name:'Find a world, film or tool';
@@ -325,18 +249,20 @@
     }
     const closeBtn=(label='Back')=>button(label,back,'back','return');
     function render(stay=false){
-        clearTimeout(scrollTimer);stopFilm();message.replaceChildren();wall.replaceChildren();line.replaceChildren();app.dataset.page=ui.page;
+        clearTimeout(scrollTimer);closeTools(false);stopFilm();message.replaceChildren();wall.replaceChildren();line.replaceChildren();app.dataset.page=ui.page;
         if(blocks.includes(ui.page)){
-            mast(ui.page==='browse'?'Search results':'Project index',[
-                button('Plan',()=>enter({page:'plan'}),'plan','to-plan'),
-                tool('Guide and colours',()=>enter({page:'manual'}),'book','guide')
-            ],true);
-            if(ui.page==='browse')results();else board()
+            manifest()
+        }else if(ui.page==='measure'){
+            mast('Counts',[closeBtn()]);board()
         }else if(['preview','detail'].includes(ui.page))detail();
         else if(ui.page==='manual')guide();
         else planView();
         const s=region();
-        if(s){s.scrollTop=lastY=ui.y||0;s.onscroll=savePosition}
+        if(s){
+            s.scrollTop=lastY=ui.y||0;
+            if(blocks.includes(ui.page))mountRegister(s);
+            s.onscroll=()=>{savePosition();if(blocks.includes(ui.page))readPosition(s)}
+        }
         if(!stay){
             const target=ui.focus&&all('[data-focus]',app).find(b=>b.dataset.focus===ui.focus);
             const fallback=wall.querySelector('[data-start]')||(!one('title').hidden?one('title'):wall);
@@ -351,63 +277,44 @@
         if(active)b.setAttribute('aria-pressed','true');
         return b
     }
-    const legends=(measure=false)=>{
+    const legends=()=>{
         const set=el('div','key');set.setAttribute('role','group');set.setAttribute('aria-label','By activity');
         keys.forEach((k,i)=>{
             const b=press('',()=>browse({kind:k}));
             b.append(chip(k),el('span','',title(k)));b.dataset.focus='use-'+k;
-            if(measure)b.append(el('b','',totals[i]));
+            b.append(el('b','',totals[i]));
             b.title=title(k)+' · '+totals[i];set.append(b);
         });
         return set
     };
     function board(){
-        const measure=ui.page==='measure',rack=el('div','frame rack'+(measure?' counts':''));
+        const rack=el('div','frame rack counts');
         rack.style.setProperty('--total',columns);wall.append(rack);
         const head=el('div','rail');
-        head.append(el('span','',measure&&!small.matches?items.length+' entries':'Collections'));
+        head.append(el('span','',!small.matches?items.length+' entries':'Collections'));
         const header=el('div','rule');
-        if(measure){
-            if(small.matches){for(const k of keys)header.append(el('span','',title(k)))}
-            else for(let i=0;i<columns;i+=10){const n=el('span','tick',i);n.style.left=i*100/columns+'%';header.append(n)}
-        }else header.append(el('span','','Open directly'));
+        if(small.matches){for(const k of keys)header.append(el('span','',title(k)))}
+        else for(let i=0;i<columns;i+=10){const n=el('span','tick',i);n.style.left=i*100/columns+'%';header.append(n)}
         head.append(header);rack.append(head);
         lanes.forEach((l,i)=>{
             const band=el('div','band'),t=el('div','track');
             band.append(nameplate(i,counts[i],()=>browse({row:i})),t);
-            if(measure){
-                let at=0;
-                keys.forEach((k,col)=>{
-                    const n=items.filter(it=>it.row===i&&it.kind===k).length;
-                    if(!n)return;
-                    const b=press('',()=>browse({row:i,kind:k}),'run block');
-                    b.dataset.use=k;b.dataset.focus='count-'+i+k;b.style.gridColumn=col+1;b.style.setProperty('--start',at*100/columns+'%');b.style.setProperty('--size',n*100/columns+'%');
-                    b.title=l.name+' · '+title(k)+' · '+n;b.setAttribute('aria-label',b.title);
-                    if(n>=11)b.append(el('span','more-text',title(k)));
-                    b.append(el('strong','',n));
-                    t.append(b);at+=n
-                })
-            }else{
-                const first=find(pins[l.id]);
-                const list=first?.row===i?[first,...quick[i].filter(x=>x!==first)]:quick[i];
-                for(const it of list.slice(0,quick[i].length)){
-                    const txt=it.alias||it.label;
-                    const a=actionFor(it,'launch-key block');
-                    a.dataset.focus=it.k;a.dataset.use=it.kind;a.title=txt+' · '+title(it.kind)+(it.a.title?' — '+it.a.title:'');
-                    a.append(el('span','',txt));a.setAttribute('aria-label',txt+', '+title(it.kind));
-                    if(first===it)a.classList.add('personal');
-                    t.append(a)
-                }
-            }
+            let at=0;
+            keys.forEach((k,col)=>{
+                const n=items.filter(it=>it.row===i&&it.kind===k).length;
+                if(!n)return;
+                const b=press('',()=>browse({row:i,kind:k}),'run block');
+                b.dataset.use=k;b.dataset.focus='count-'+i+k;b.style.gridColumn=col+1;b.style.setProperty('--start',at*100/columns+'%');b.style.setProperty('--size',n*100/columns+'%');
+                b.title=l.name+' · '+title(k)+' · '+n;b.setAttribute('aria-label',b.title);
+                if(n>=11)b.append(el('span','more-text',title(k)));
+                b.append(el('strong','',n));
+                t.append(b);at+=n
+            })
             rack.append(band)
         });
-        if(measure){
-            const totalsKey=legends(true);totalsKey.classList.add('totals');
-            line.append(small.matches?el('span','unit','Entries by activity'):totalsKey,button('Show links',reset,'back','text-act'));
-        }else{
-            line.append(legends(),button('Counts',()=>enter({page:'measure'}),'counts','text-act counts-button'))
-        }
-        say(measure?'Entries by activity':'Project index')
+        const totalsKey=legends();totalsKey.classList.add('totals');
+        line.append(small.matches?el('span','unit','Entries by activity'):totalsKey,button('Index',reset,'back','text-act'));
+        say('Entries by activity')
     }
 
     // Keep archive keys and duplicate contexts stable, with compact names on the board.
@@ -433,7 +340,7 @@
     }
     function browse(filter){enter({page:'browse',...filter})}
     function update(opts,focus=''){
-        Object.assign(ui,opts,{y:0,active:0,focus});render(true);sync();
+        Object.assign(ui,opts,{y:0,active:0,focus,mark:null});render(true);sync();
         if(focus)wall.querySelector('[data-focus="'+focus+'"]')?.focus({preventScroll:true})
     }
     function actionFor(it,cls=''){
@@ -441,26 +348,665 @@
         if(it.path)a.addEventListener('click',()=>remember());
         return a
     }
-    function inspect(it,preview=false){
-        enter({...ui,page:preview?'preview':'detail',key:it.k})
+    function inspect(it){
+        enter({...ui,page:'detail',key:it.k})
     }
-    function pin(it){
-        const row=lanes[it.row].id,prev=pins[row],remove=prev===it.k;
-        if(remove)delete pins[row];else pins[row]=it.k;
-        const flush=()=>keep('pins.v2',JSON.stringify(pins));const ok=flush();
-        const text=()=>short((find(pins[row])||quick[it.row][0]).label,33)+' is first in '+lanes[it.row].name;
-        syncPins();
-        feedback(text()+(ok?'':' · This tab only'),'Undo',()=>{
-            if(prev)pins[row]=prev;else delete pins[row];const saved=flush();syncPins();feedback(text()+(saved?'':' · This tab only'))
-        })
+    // The section inventory and the planner share the original catalogue and its stable keys.
+    // Only shelf order and front-row captions are editorial. No second URL list to maintain.
+    const sequence=['legomorph','odyssey','film-butter',...projects.map(p=>p.id).filter(id=>!['legomorph','odyssey','film-butter'].includes(id))];
+    const front={
+        legomorph:['harbour','beacon','post','slip-yard'],
+        odyssey:[0,1,3,6],
+        'film-butter':[0,1,2],
+        'odyssey-ldraw':[0,1,2,3],
+        shield:[0,1,2,35],onyx:[9,10,11,12],mento:[18,19,20,21],
+        'hyper-grid':[3,4,0,1]
+    };
+    const worldHome=one('source').querySelector('.visit').href;
+    const printNames={...names,odyssey:'The Odyssey',production:'Monkey Business',mento:'Mento cameras',swiss:'Swiss, Frank & Grace'};
+    const edition={
+        'odyssey/watch/index.html':['Watch in order','Books 1 to 24','films/odyssey/OD-B01-S03-performed.jpg','films/odyssey/OD-B01-S03-performed.mp4'],
+        'odyssey/kits/index.html':['The Odyssey kits','Browse sets and models','odyssey/kits/wooden-horse/hero.jpg'],
+        'play/odyssey-game.html':['Nobody’s Hands','Play with gestures','play/odyssey-game/shots/02-raft-hand-built.png'],
+        'play/odyssey-mobile.html':['Nobody’s Hands','Play on a phone','play/odyssey-game/shots/01-opening-hand-guide.png'],
+        'films/odyssey/OD-B12-S03-acted.mp4':['The Sirens','Watch the acted scene'],
+        'odyssey/creatures/index.html':['The creatures','Inspect the animal rigs','odyssey/creatures/media/argos.jpg'],
+        'film-readymades/production/Film-Butter-Readymades.html':['Shopper & Detective','Stage a scene','film-readymades/production/exterior.png'],
+        'film-readymades/production/Film-Butter-Final.mp4':['The playthrough','Watch the finished film','film-readymades/production/interior.png'],
+        'film-readymades/index.html':['Behind the scenes','Read the experiment','film-readymades/performance/poster.jpg'],
+        'odyssey-forage.html':['The forage','Trace the source material','odyssey/kits/landscape/hero.jpg'],
+        'odyssey-kit.html':['The LDraw kit','Explore the parts','odyssey/kits/the-opening/hero.jpg'],
+        'film-readymades/production/Film-Butter-Odyssey.html':['Odyssey Film Butter','Stage the action','odyssey/kits/sirens/hero.jpg'],
+        'odyssey/keyframes/OD-B09-S09/sheet.jpg':['The Blinding','Inspect the keyframes'],
+        'odyssey-production/films/NIGHT-SHIFT.mp4':['Night Shift','Watch Monkey Business','odyssey-production/evidence/monkey-workstation.jpg'],
+        'shield-experiments.html':['Building the shield','Follow the experiments','achilles/kits/achilles-forge/hero.jpg'],
+        'odyssey/kits/shield-of-achilles/index.html':['Shield of Achilles','Explore the kit','odyssey/kits/shield-of-achilles/hero.jpg'],
+        'achilles/kits/index.html':['The rotunda','Inspect the builds','achilles/kits/achilles-rotunda/hero.jpg'],
+        'shield-films.html':['Nine films','Watch the series','achilles/kits/achilles-shield/hero.jpg']
+    };
+    const verbs={
+        harbour:'Fly a floatplane',beacon:'Light the lighthouse',post:'Type a letter',typewriter:'Use the original typewriter',
+        'slip-yard':'Assemble a digger','up-back':'Drive the tractor',breakwater:'Crash through a wall',landing:'Dress a visitor',
+        'isle-scaean-gate':'Inspect the wooden horse','film-butter':'Stage a shot',desk:'Spread the parts',routes:'Follow a courier',
+        'port-islands':'Travel between islands','table-build':'Build on the table'
+    };
+    const named={post:'mint green typewriter keyboard writer letter mail jo alba stationery',beacon:'lighthouse red white keeper cabin cottage',harbour:'airport airplane plane tractor helicopter runway', 'slip-yard':'yellow digger excavator parts yard crane bucket'};
+    const formatType=it=>{
+        if(!it.path)return 'Note';
+        const fmt=it.path.split(/[?#]/)[0].match(/\.(mp4|mpd|ldr|md|pdf|png|jpeg|jpg|json|js|txt|py|yaml|yml|glb|poml)$/i)?.[1];
+        return fmt?fmt.toUpperCase():title(it.kind)
+    };
+    function normalTitle(it){
+        if(it.entry.querySelector('strong')||it.entry.classList.contains('editor-link'))return it.label.replace(/\.$/,'').replace(/:$/,'');
+        const n=it.entry.cloneNode(true);
+        for(const br of all('br',n))br.replaceWith(' ');
+        const t=humanize(compact(n.textContent.replace(/[◆▶📚🧬📖🛡️💚✅•]/gu,'')));
+        if(!it.path&&t.length>58)return short(t.split(/[.?!]\s|\s—\s/)[0],58);
+        return t
     }
-    function syncPins(){
-        for(const b of all('[data-pin]',wall)){
-            const it=find(b.dataset.pin),is=pins[lanes[it.row].id]===it.k;
-            b.setAttribute('aria-pressed',is);
-            b.title=(is?'Unpin ':'Put first on the board · ')+it.label;b.setAttribute('aria-label',b.title)
+    // Contact sheets of existing chapter art, project screens, film posters and keyframes.
+    // Coordinates are derived from filename order. Links always use the original source.
+    const prints=new Map();
+    function plate(name,columns,files){
+        files.forEach((f,i)=>prints.set(f,{sheet:'manifest-'+name+'.webp',x:i%columns,y:Math.floor(i/columns),columns,rows:Math.ceil(files.length/columns)}))
+    }
+    plate('tools',6,[
+        "butter-versions.html",
+        "nabugo-gallery.html",
+        "studio-tutorial.html",
+        "LEGOS-tutorial-prime.html",
+        "LEGOS-GPT.html",
+        "platos-cave.html",
+        "PLATOS-CAVE-tutorial.html",
+        "20q-tutorial.html",
+        "homer-quickstart.html",
+        "homer-step1-swiss-frank-courage.html",
+        "timber-docs.html",
+        "TIMBER-tutorial-prime.html",
+        "bull-assembly-studio.html",
+        "wag-viewer-prime-integration-20251112-055341 copy/assembly-line.html",
+        "line-grid-viewer.html",
+        "brick-grid-family.html",
+        "brick-grid-fam-00.html",
+        "brick-grid-fam-01.html",
+        "brick-branch.html",
+        "hyper-grid-builder.html",
+        "words-become-worlds.html",
+        "wag-pres.html",
+        "wag-prot.html",
+        "wag-work.html",
+        "thousand-tetrad.html",
+        "holo-project.html",
+        "mac-01.html",
+        "onyx-core-index.html",
+        "onyx-bibliography.html",
+        "research-index.html",
+        "pattern-glossary.html",
+        "project-genome-dce-gyo.html",
+        "trubador-suite.html",
+        "minifigurator.html",
+        "ldraw-color-geometry-guide.html"
+    ]);
+    plate('onyx',6,[
+        "onyx-thumb.html?chapter=M-12",
+        "onyx-thumb.html?chapter=M-13",
+        "onyx-thumb.html?chapter=M-14",
+        "onyx-thumb.html?chapter=M-15",
+        "onyx-thumb.html?chapter=M-16",
+        "onyx-thumb.html?chapter=M-17",
+        "onyx-thumb.html?chapter=M-19",
+        "onyx-thumb.html?chapter=M-20",
+        "onyx-thumb.html?chapter=M-21",
+        "onyx-thumb.html?chapter=M-22",
+        "onyx-thumb.html?chapter=M-23",
+        "onyx-thumb.html?chapter=M-24",
+        "onyx-thumb.html?chapter=M-26",
+        "onyx-thumb.html?chapter=M-27",
+        "onyx-thumb.html?chapter=M-28",
+        "onyx-thumb.html?chapter=M-29",
+        "onyx-thumb.html?chapter=M-30",
+        "onyx-thumb.html?chapter=M-31",
+        "onyx-thumb.html?chapter=M-32",
+        "onyx-thumb.html?chapter=M-33",
+        "onyx-thumb.html?chapter=M-34",
+        "onyx-thumb.html?chapter=M-35",
+        "onyx-thumb.html?chapter=M-36",
+        "onyx-thumb.html?chapter=M-37",
+        "onyx-thumb.html?chapter=M-39",
+        "onyx-thumb.html?chapter=M-40",
+        "onyx-thumb.html?chapter=M-42",
+        "onyx-thumb.html?chapter=M-43",
+        "onyx-thumb.html?chapter=M-44",
+        "onyx-thumb.html?chapter=M-46",
+        "onyx-thumb.html?chapter=M-47",
+        "onyx-thumb.html?chapter=M-48",
+        "onyx-thumb.html?chapter=M-49"
+    ]);
+    plate('films',8,[
+        "films/odyssey/OD-B01-S03-performed.jpg",
+        "films/odyssey/OD-B22-S01-acted.jpg",
+        "films/odyssey/OD-B12-S03-acted.jpg",
+        "films/odyssey/making-of.jpg",
+        "films/odyssey/OD-B09-S09-performed-shot.jpg",
+        "films/odyssey/OD-B05-S05-performed.jpg",
+        "films/odyssey/OD-B10-S02-performed.jpg",
+        "films/odyssey/OD-B21-S07-performed.jpg",
+        "films/odyssey/OD-B23-S04-performed.jpg",
+        "films/odyssey/OD-B19-S04-performed.jpg",
+        "films/odyssey/OD-B17-S03-performed.jpg",
+        "films/odyssey/OD-B16-S03-performed.jpg",
+        "films/odyssey/OD-B12-S06-performed.jpg",
+        "films/odyssey/OD-B04-S05-performed.jpg",
+        "films/odyssey/OD-B10-S01-performed.jpg",
+        "films/odyssey/OD-B11-S01-performed.jpg",
+        "films/odyssey/OD-B14-S01-performed.jpg",
+        "films/odyssey/OD-B04-S04-performed.jpg",
+        "films/odyssey/OD-B06-S03-performed.jpg",
+        "films/odyssey/OD-B09-S03-performed.jpg",
+        "films/odyssey/OD-B05-S04-performed.jpg",
+        "films/odyssey/OD-B10-S05-performed.jpg",
+        "films/odyssey/OD-B01-S01-performed.jpg",
+        "films/odyssey/OD-B13-S01-performed.jpg",
+        "films/odyssey/OD-B02-S02-performed.jpg",
+        "films/odyssey/OD-B01-S02-performed.jpg",
+        "films/odyssey/OD-B08-S05-performed.jpg",
+        "films/odyssey/OD-B24-S03-performed.jpg",
+        "films/odyssey/OD-B24-S05-performed.jpg",
+        "films/odyssey/OD-B22-S06-performed.jpg",
+        "films/odyssey/OD-B22-S02-performed.jpg",
+        "films/odyssey/OD-B13-S03-performed.jpg",
+        "films/odyssey/OD-B19-S03-performed.jpg",
+        "films/odyssey/OD-B18-S02-performed.jpg",
+        "films/odyssey/OD-B09-S06-performed.jpg",
+        "films/odyssey/OD-B11-S04-performed.jpg",
+        "films/odyssey/OD-B21-S03-performed.jpg",
+        "films/odyssey/OD-B17-S05-performed.jpg",
+        "films/odyssey/OD-B11-S07-performed.jpg",
+        "films/odyssey/OD-B12-S07-performed.jpg",
+        "films/odyssey/OD-B09-S11-performed.jpg",
+        "films/odyssey/OD-B10-S04-performed.jpg",
+        "films/odyssey/OD-B12-S04-performed.jpg",
+        "films/odyssey/OD-B09-S08-performed.jpg",
+        "films/odyssey/OD-B09-S10-performed.jpg",
+        "films/odyssey/OD-B22-S01-performed.jpg",
+        "films/odyssey/OD-B12-S03-performed.jpg",
+        "films/trailers/teaser.jpg",
+        "films/trailers/a-long-way-home.jpg",
+        "films/trailers/b-nobody.jpg",
+        "films/trailers/c-gods-watching.jpg",
+        "films/motion/motion-storm.jpg",
+        "films/motion/motion-row.jpg",
+        "films/motion/motion-combat.jpg",
+        "films/motion/motion-circe.jpg",
+        "films/motion/motion-scar.jpg"
+    ]);
+    plate('frames',6,[
+        "odyssey/keyframes/OD-B09-S09/sheet.jpg",
+        "odyssey/keyframes/OD-B12-S03/sheet.jpg",
+        "odyssey/keyframes/OD-B10-S04/sheet.jpg",
+        "odyssey/keyframes/OD-B12-S04/sheet.jpg",
+        "odyssey/keyframes/OD-B09-S11/sheet.jpg",
+        "odyssey/keyframes/OD-B17-S03/sheet.jpg",
+        "odyssey/keyframes/OD-B21-S07/sheet.jpg",
+        "odyssey/keyframes/OD-B05-S04/sheet.jpg",
+        "odyssey/keyframes/OD-B09-S03/sheet.jpg",
+        "odyssey/keyframes/OD-B12-S06/sheet.jpg",
+        "odyssey/keyframes/OD-B05-S05/sheet.jpg",
+        "odyssey/keyframes/OD-B06-S03/sheet.jpg",
+        "odyssey/keyframes/OD-B11-S01/sheet.jpg",
+        "odyssey/keyframes/OD-B19-S04/sheet.jpg",
+        "odyssey/keyframes/OD-B22-S01/sheet.jpg",
+        "odyssey/keyframes/OD-B23-S04/sheet.jpg",
+        "odyssey/keyframes/OD-B10-S02/sheet.jpg",
+        "odyssey/keyframes/OD-B10-S01/sheet.jpg",
+        "odyssey/keyframes/OD-B12-S07/sheet.jpg",
+        "odyssey/keyframes/OD-B13-S01/sheet.jpg",
+        "odyssey/keyframes/OD-B10-S05/sheet.jpg",
+        "odyssey/keyframes/OD-B02-S02/sheet.jpg",
+        "odyssey/keyframes/OD-B24-S03/sheet.jpg",
+        "odyssey/keyframes/OD-B24-S05/sheet.jpg",
+        "odyssey/keyframes/OD-B04-S04/sheet.jpg",
+        "odyssey/keyframes/OD-B04-S05/sheet.jpg",
+        "odyssey/keyframes/OD-B14-S01/sheet.jpg",
+        "odyssey/keyframes/OD-B16-S03/sheet.jpg"
+    ]);
+    const bins=sequence.map((id,i)=>{
+        const records=items.filter(it=>it.section===id);
+        const label=printNames[id]||one(id).querySelector('h2').textContent;
+        const featured=(front[id]||[]).map(key=>typeof key==='number'?records[key]:records.find(it=>it.entry.dataset.world===key)).filter(Boolean);
+        for(const it of records){
+            const world=it.entry.dataset.world,clip=it.entry.dataset.clip;
+            const row=it.entry.closest('.brick-row'),prev=row?.closest('.stack')?.previousElementSibling||row?.previousElementSibling;
+            const context=prev?.classList.contains('row-label')?humanize(compact(prev.textContent)).replace(/\b[ivx]+\b/gi,s=>s.toUpperCase()):'';
+            const [name,caption,photo,movie]=world?[]:(edition[it.path]||[]);
+            const number=it.path.match(/chapter=(M-\d+)/)?.[1];
+            const mp4=it.path.endsWith('.mp4'),jpg=it.path.endsWith('.jpg');
+            it.picture=photo||it.entry.querySelector('img')?.src||(mp4&&id==='odyssey'?it.path.slice(0,-4)+'.jpg':jpg?it.path:'');
+            if(it.path.includes('set.shield-diorama-')&&it.path.endsWith('.mpd'))it.picture='films/shield-of-achilles/01-huashu-motion/assets/'+it.path.split('/').pop().replace('.mpd','.jpg');
+            it.print=prints.get(it.picture||it.path);
+            if(number&&!it.print)it.chapter=number;
+            it.movie=movie||(clip?new URL('reels/'+clip+'.mp4',worldHome).href:mp4?it.a.href:'');
+            it.shortName=(name||normalTitle(it).replace(/^(Film|Keyframes) · /,'')).replace(/\b[ivx]+(?= ·)/gi,s=>s.toUpperCase()).replace(/( Pc)\)/g,' pcs)');
+            if(number)it.shortName=humanize(it.shortName.toUpperCase()).replace(/\bVs\b/,'vs');
+            if(id==='odyssey'&&mp4&&!name){
+                it.shortName=it.shortName.replace(/^Watch The Film · /,'').replace(/, Performed$/,'');
+            }
+            const date=(it.entry.dataset.terms||'').match(/\d{4}-\d\d-\d\d/)?.[0];
+            it.date=date||'';
+            it.caption=caption||verbs[world]||(world?(it.series===it.label?it.entry.dataset.family:it.series):number?[number,it.a.title.split(' — ')[1]].filter(Boolean).join(' · '):[context!==it.shortName?context:'',formatType(it)].filter(Boolean).join(' · '));
+            const scene=it.path.match(/OD-B(\d+)-S(\d+)/);
+            if(scene&&!name)it.caption='Book '+Number(scene[1])+' · Scene '+Number(scene[2])+(jpg?' · Stills':it.path.includes('acted')?' · Acted':'');
+            it.terms+=' '+clean([it.shortName,label,it.caption,named[world],it.date].join(' '));
+            it.titleKey=clean(it.shortName)
+        }
+        return {id,label,number:pad(i+1),records,featured}
+    });
+    const maxCount=Math.ceil(Math.max(...bins.map(b=>b.records.length))/10)*10;
+    const navFor=id=>wall.querySelector('[data-nav="'+id+'"]');
+    const shelfFor=id=>wall.querySelector('[data-shelf="'+id+'"]');
+    let currentShelf='',keyIndex=-1,detailsOpen=null,filmNow=null,focusPlayer=null;
+    const mobileIndex=matchMedia('(max-width:840px)');
+    mobileIndex.addEventListener('change',()=>wall.querySelector('.map-open')&&toggleRegister(false));
+    const control=(name,fn,id,cls='')=>{
+        const b=press(name,fn,cls);b.dataset.focus=id;return b
+    };
+    const keepers=()=>[...new Set(Object.values(pins))].map(find).filter(Boolean);
+    const isPinned=it=>Object.values(pins).includes(it.k);
+    function pinItem(it){
+        const before={...pins},remove=isPinned(it);
+        if(remove){for(const k in pins)if(pins[k]===it.k)delete pins[k]}
+        else pins[it.k]=it.k;
+        function flush(){
+            const saved=keep('pins.v2',JSON.stringify(pins));
+            const scroller=region(),target=wall.querySelector('[data-focus="'+it.k+'"]');
+            const y=target?.getBoundingClientRect().top;
+            ui.y=scroller.scrollTop;ui.navY=wall.querySelector('.register').scrollTop;bookmark(scroller);
+            render(true);
+            const after=wall.querySelector('[data-focus="'+it.k+'"]');
+            if(after&&y!=null){region().scrollTop+=after.getBoundingClientRect().top-y;after.focus({preventScroll:true})}
+            remember();
+            return saved?'':' · This tab only'
+        }
+        const msg=it.shortName+(remove?' unpinned':' pinned')+flush();
+        feedback(msg,'Undo',()=>{pins=before;feedback(it.shortName+(remove?' pinned':' unpinned')+flush())})
+    }
+    function closeTools(focus=true){
+        if(!detailsOpen)return;
+        const {box,trigger}=detailsOpen;detailsOpen=null;
+        box.remove();trigger.setAttribute('aria-expanded','false');
+        if(focus&&trigger.isConnected)trigger.focus({preventScroll:true})
+    }
+    function itemTools(it,trigger){
+        if(detailsOpen?.trigger===trigger){closeTools();return}
+        closeTools(false);
+        const box=el('aside','item-tools');
+        box.setAttribute('role','dialog');box.setAttribute('aria-label',it.shortName);
+        const close=tool('Close',()=>closeTools(),'close');
+        const head=put(el('div','slip-top'),el('strong','',it.shortName),close);
+        box.append(head);
+        if(it.a.title&&it.a.title!==it.shortName)box.append(el('p','',it.a.title));
+        if(it.date)box.append(el('small','',it.date));
+        const option=(txt,glyph,fn)=>button(txt,()=>{closeTools();fn()},glyph);
+        if(it.movie&&it.entry.querySelector('.watch'))box.append(aLink('Full preview',it.entry.querySelector('.watch').href));
+        if(it.entry.dataset.mpdPath)box.append(option('Copy model path','copy',()=>copyPath(it.entry.dataset.mpdPath)));
+        box.append(option(isPinned(it)?'Unpin':'Pin to index','pin',()=>pinItem(it)),
+            option('Add to plan','plan',()=>startJob(it,it.row,cursor)));
+        trigger.setAttribute('aria-expanded','true');detailsOpen={box,trigger};
+        app.append(box);
+        const {right,top,bottom}=trigger.getBoundingClientRect(),r=box.getBoundingClientRect();
+        box.style.left=Math.max(8,Math.min(innerWidth-r.width-8,right-r.width))+'px';
+        box.style.top=Math.max(8,Math.min(innerHeight-r.height-8,bottom+r.height+8<=innerHeight?bottom+4:top-r.height-4))+'px';
+        close.focus({preventScroll:true})
+    }
+    document.addEventListener('pointerdown',e=>{
+        if(detailsOpen&&!detailsOpen.box.contains(e.target)&&!detailsOpen.trigger.contains(e.target))closeTools(false)
+    });
+    document.addEventListener('focusin',e=>{
+        if(detailsOpen&&!detailsOpen.box.contains(e.target)&&!detailsOpen.trigger.contains(e.target))closeTools(false)
+    });
+    addEventListener('resize',()=>closeTools(false));
+    function stopScreening(refocus=false){
+        if(!filmNow)return;
+        const {v,frame,toggle,it}=filmNow;filmNow=null;
+        v.onerror=null;v.pause();v.removeAttribute('src');v.load();v.remove();frame.classList.remove('running');
+        toggle.replaceChildren(icon('play'));toggle.title='Preview '+it.shortName;
+        toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-pressed','false');
+        if(refocus)toggle.focus({preventScroll:true});
+        focusPlayer?.disconnect()
+    }
+    function screen(it,frame,toggle){
+        if(filmNow?.frame===frame){stopScreening(true);return}
+        stopScreening();
+        const v=el('video');v.muted=true;v.controls=true;v.playsInline=true;v.preload='metadata';v.setAttribute('aria-label',it.shortName);
+        if(it.picture)v.poster=it.picture;
+        v.onerror=()=>{
+            if(filmNow?.v!==v)return;
+            stopScreening();
+            feedback('Could not load “'+it.shortName+'”. The project link is still available.','Retry',()=>{message.replaceChildren();screen(it,frame,toggle)},true)
+        };
+        filmNow={v,frame,toggle,it};
+        toggle.replaceChildren(icon('close'));toggle.title='Close preview of '+it.shortName;
+        toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-pressed','true');
+        frame.classList.add('running');frame.append(v);
+        v.src=it.movie;v.play().catch(()=>{if(filmNow?.v===v&&!v.error)v.focus({preventScroll:true})});
+        if('IntersectionObserver' in window){
+            focusPlayer=new IntersectionObserver(rows=>{if(filmNow?.v===v&&rows[0].intersectionRatio===0)v.pause()});
+            focusPlayer.observe(v)
+        }
+        say('Previewing '+it.shortName)
+    }
+    function tile(it){
+        const tile=el('article','sample'+(it.picture||it.print||it.chapter?' pictured':''));
+        tile.dataset.use=it.kind;tile.dataset.item=it.k;
+        const frame=el('div','sample-view'),a=actionFor(it,'sample-link');
+        a.title=it.a.title||it.label;a.dataset.focus=it.k;
+        if(it.picture||it.print){
+            const img=el('img');img.width=704;img.height=440;img.alt='';img.decoding='async';img.loading='lazy';
+            img.onerror=()=>{img.remove();frame.classList.add('lost')};
+            if(it.print){
+                const {x,y,columns,rows,sheet}=it.print;
+                img.style.cssText='position:absolute;left:'+(-100*x)+'%;top:'+(-100*y)+'%;width:'+100*columns+'%;height:'+100*rows+'%;max-width:none;object-fit:fill';
+                img.src=sheet
+            }else img.src=it.picture;
+            frame.append(img)
+        }
+        if(it.chapter){
+            frame.classList.add('chapter');
+            frame.append(el('span','','ONYX'),el('b','',it.chapter));
+            frame.setAttribute('aria-hidden','true')
+        }
+        const tag=el('span','tag');
+        tag.append(el('strong','',it.shortName),el('small','',it.caption));
+        a.setAttribute('aria-label',it.shortName+' · '+it.caption);
+        a.setAttribute('aria-description',title(it.kind));
+        a.append(tag);
+        tile.append(frame,a);
+        if(it.movie){
+            const play=tool('Preview '+it.shortName,()=>screen(it,frame,play),'play','show-film');
+            play.dataset.focus='film-'+it.k;play.setAttribute('aria-pressed','false');
+            tile.append(play)
+        }
+        const more=tool('Options for '+it.shortName,()=>itemTools(it,more),'dots','options');
+        more.setAttribute('aria-expanded','false');more.setAttribute('aria-haspopup','dialog');more.dataset.focus='options-'+it.k;
+        if(isPinned(it))more.replaceChildren(icon('pin'));
+        tile.append(more);
+        return tile
+    }
+    function registerButton(bin,list){
+        const id=bin.id;
+        const b=control('',()=>jump(id),'to-'+id,'name-slip');
+        b.dataset.nav=id;
+        b.setAttribute('aria-label',bin.label+', '+many(list.length,'entry','entries'));
+        const strip=el('span','marker'),legend=[];
+        for(const k of keys){
+            const n=list.filter(i=>i.kind===k).length;
+            if(!n)continue;
+            const bit=el('i');bit.dataset.use=k;bit.style.width=n*100/maxCount+'%';strip.append(bit);
+            legend.push(title(k)+' '+n)
+        }
+        b.append(el('span','ordinal',bin.number),el('strong','',bin.label),strip,el('span','amount',list.length));
+        b.title=bin.label+'  /  '+legend.join('  ');
+        if(legend.length)b.setAttribute('aria-description',legend.join(', '));
+        b.disabled=!list.length;
+        return b
+    }
+    const families=[...new Set(bins[0].records.map(i=>i.entry.dataset.family))];
+    function shelf(bin,records,filtered){
+        const {id,label,number}=bin,div=el('section','shelf');
+        div.dataset.shelf=id;div.setAttribute('aria-labelledby','shelf-'+id);
+        const expanded=ui.expanded===id,full=expanded||filtered;
+        if(full&&records.length>8)div.classList.add('long');
+        const head=el('div','shelf-cap');
+        const titleTag=el('h2','',label);titleTag.id='shelf-'+id;titleTag.tabIndex=-1;
+        head.append(el('span','folio',number),titleTag);
+        if(id==='legomorph'&&!filtered){
+            const bar=el('div','family-links');bar.setAttribute('role','group');bar.setAttribute('aria-label','LegoMorph series');
+            for(const family of families){
+                const btn=control(family,()=>chooseFamily(family),'series-'+family);
+                btn.title=family+' · '+records.filter(it=>it.entry.dataset.family===family).length;
+                btn.setAttribute('aria-pressed',ui.group===family);bar.append(btn)
+            }
+            head.append(bar)
+        }
+        const group=id==='legomorph'&&!filtered?ui.group:'';
+        const showing=group?records.filter(it=>it.entry.dataset.family===group):records;
+        const limit=id==='film-butter'?3:4;
+        if(!filtered&&records.length>limit){
+            const btn=control(expanded&&!group?'Show less':'All '+records.length,()=>expanded&&!group?collapse():jump(id),'fold-'+id,'fold');
+            btn.append(icon(expanded&&!group?'up':'down'));
+            btn.setAttribute('aria-expanded',!!(expanded&&!group));btn.setAttribute('aria-controls','set-'+id);head.append(btn)
+        }else if(filtered||records.length<=limit)head.append(el('span','count-label',many(showing.length,'entry','entries')));
+        const grid=el('div','specimens');grid.id='set-'+id;
+        const heroes=bin.featured.length?bin.featured:records.filter(it=>it.path);
+        const order=full||records.length<=limit?showing:[...new Set([...heroes,...records])].slice(0,limit);
+        if(order.length===3&&order.every(it=>it.picture||it.print))grid.classList.add('three');
+        // Keep pictures and their labels together. Put shorter file links on their own row.
+        const pictured=order.filter(it=>it.picture||it.print||it.chapter),plain=order.filter(it=>!it.picture&&!it.print&&!it.chapter);
+        if(pictured.length&&plain.length&&id!=='pins'&&!ui.q){
+            const pictures=el('div','specimens');
+            if(pictured.length===3)pictures.classList.add('three');
+            pictures.append(...pictured.map(tile));
+            const text=el('div','specimens');
+            text.append(...plain.map(tile));
+            grid.className='mixed';
+            if(pictured.length<3&&plain.length<=6)grid.classList.add('short');
+            grid.append(pictures,text)
+        }else for(const it of order)grid.append(tile(it));
+        if(full&&id==='legomorph'){
+            const sort=menu('World order',[['shelf','Series order'],['new','Newest first'],['old','Oldest first']],ui.order||'shelf',v=>{
+                ui.order=v;sync();sortWorlds(grid,order,v)
+            });
+            div.append(head);
+            if(showing.length>1){
+                const more=put(el('div','shelf-more'),el('span','',many(showing.length,'world')),sort,aLink('World index',worldHome));
+                div.append(more)
+            }
+            if(ui.order)sortWorlds(grid,order,ui.order)
+        }else div.append(head);
+        div.append(grid);return div
+    }
+    function sortWorlds(grid,order,value){
+        const children=new Map([...grid.children].map(c=>[c.dataset.item,c]));
+        const sorted=order.slice();
+        if(value!=='shelf')sorted.sort((a,b)=>a.date&&b.date?a.date.localeCompare(b.date)*(value==='new'?-1:1):+!!b.date-+!!a.date);
+        stopScreening();
+        for(const it of sorted){
+            const child=children.get(it.k);grid.append(child);
+            const tag=child.querySelector('.tag');
+            tag.querySelector('time')?.remove();
+            if(value!=='shelf'&&it.date)tag.append(el('time','',it.date))
         }
     }
+    let boardAt=null;
+    function returnToWall(){
+        if(boardAt!=null&&boardAt<at&&history.state?.tractor){history.go(boardAt-at);return}
+        reset()
+    }
+    function setView(next,stay=false){
+        const navY=wall.querySelector('.register')?.scrollTop||0;
+        enter({...next,navY},stay)
+    }
+    function jump(id){
+        if(wall.querySelector('.map-open'))toggleRegister(false);
+        if(ui.page==='home'&&id!=='pins'&&(ui.expanded!==id||ui.group)){
+            const navY=wall.querySelector('.register').scrollTop;
+            ui.expanded=id;ui.group='';ui.jump=id;ui.navY=navY;ui.focus='';ui.y=0;
+            sync();render(true)
+        }else positionShelf(id);
+        shelfFor(id)?.querySelector('h2')?.focus({preventScroll:true})
+    }
+    function collapse(){
+        const id=ui.expanded;
+        ui.expanded='';ui.group='';ui.jump=id;ui.y=0;ui.focus='';
+        ui.navY=wall.querySelector('.register').scrollTop;sync();render(true);
+        wall.querySelector('[data-focus="fold-'+id+'"]')?.focus({preventScroll:true})
+    }
+    function chooseFamily(fam){
+        if(ui.group===fam){collapse();return}
+        ui.expanded='legomorph';ui.group=fam;ui.jump='legomorph';ui.focus='';ui.y=0;
+        sync();render(true);
+        wall.querySelector('[data-focus="series-'+fam+'"]')?.focus({preventScroll:true})
+    }
+    function positionShelf(id){
+        const s=region(),t=shelfFor(id);if(!s||!t)return;
+        const y=t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop;
+        s.scrollTop=Math.round(y);ui.y=lastY=s.scrollTop;
+        readPosition(s,id);bookmark(s);sync()
+    }
+    function readPosition(s,select){
+        const top=s.getBoundingClientRect().top+8;
+        let id=select;
+        if(!id){
+            const list=all('.shelf',s);
+            if(!list.length)return;
+            const last=s.scrollHeight-s.scrollTop-s.clientHeight;
+            id=list[0].dataset.shelf;
+            for(const block of list){
+                if(block.getBoundingClientRect().top<=top)id=block.dataset.shelf;
+                else break
+            }
+            if(last<2&&s.scrollTop>0)id=list[list.length-1].dataset.shelf
+        }
+        if(id===currentShelf)return;
+        navFor(currentShelf)?.removeAttribute('aria-current');
+        currentShelf=id;
+        const b=navFor(id);
+        if(!b)return;
+        b.setAttribute('aria-current','location');
+        const n=b.parentElement,bounds=n.getBoundingClientRect(),r=b.getBoundingClientRect();
+        if(r.top<bounds.top)n.scrollTop-=bounds.top-r.top;
+        else if(r.bottom>bounds.bottom)n.scrollTop+=r.bottom-bounds.bottom;
+        ui.navY=n.scrollTop
+    }
+    function toggleRegister(force){
+        const board=wall.querySelector('.cabinet');if(!board)return;
+        const open=force??!board.classList.contains('map-open');
+        board.classList.toggle('map-open',open);
+        const btn=wall.querySelector('.show-map'),reg=wall.querySelector('.register');
+        btn.setAttribute('aria-expanded',open);
+        btn.firstChild.textContent=open?'Close':'Sections';
+        if(open){
+            currentShelf='';readPosition(region());
+            (reg.querySelector('[aria-current]')||reg.querySelector('button:enabled'))?.focus({preventScroll:true})
+        }else btn.focus({preventScroll:true})
+    }
+    // Pinning and viewport changes can shift every following shelf. Remember the actual item in view.
+    function bookmark(s){
+        if(!s?.classList.contains('folio-roll'))return;
+        const top=s.getBoundingClientRect().top;
+        const first=all('.sample',s).find(tile=>tile.getBoundingClientRect().bottom>top+4);
+        if(!first){delete ui.mark;return}
+        ui.mark={section:first.closest('.shelf').dataset.shelf,item:first.dataset.item,offset:first.getBoundingClientRect().top-top}
+    }
+    function mountRegister(s){
+        const n=wall.querySelector('.register');n.scrollTop=ui.navY||0;currentShelf='';
+        n.onscroll=()=>{ui.navY=n.scrollTop};
+        if(ui.jump){const id=ui.jump;delete ui.jump;delete ui.mark;positionShelf(id)}
+        else{
+            if(ui.mark){
+                const {section,item,offset}=ui.mark;
+                const target=all('.shelf',s).find(t=>t.dataset.shelf===section);
+                const tile=target&&all('.sample',target).find(t=>t.dataset.item===item);
+                if(tile){s.scrollTop+=tile.getBoundingClientRect().top-s.getBoundingClientRect().top-offset;ui.y=lastY=s.scrollTop}
+            }
+            readPosition(s)
+        }
+    }
+    function showActivity(kind){
+        if(ui.kind===kind){
+            if(!ui.q&&ui.row<0){clearFind();return}
+            update({kind:''});return
+        }
+        if(ui.page==='home')setView({page:'browse',kind},true);
+        else update({kind});
+        wall.querySelector('[data-focus="activity-'+kind+'"]')?.focus({preventScroll:true})
+    }
+    function clearFind(){
+        if(ui.page==='browse'&&at>0&&history.state?.tractor){keepSearch=document.activeElement===query;back()}
+        else {ui=home();sync();render(true);query.focus({preventScroll:true})}
+    }
+    function searchBoard(q){
+        if(!q.trim()&&ui.q){clearFind();return}
+        if(!q.trim())return;
+        if(ui.page==='home'){setView({page:'browse',q,typed:true},true);return}
+        update({q,typed:true,row:-1,section:'',family:''})
+    }
+    function keyChoice(key){
+        const list=all('.sample-link',wall);if(!list.length)return;
+        if(key==='Enter'){
+            if(ui.q||keyIndex>=0)(list[keyIndex<0?0:keyIndex])?.click();
+            else list[0]?.focus();
+            return
+        }
+        list[keyIndex]?.parentElement.classList.remove('chosen');
+        keyIndex=Math.min(list.length-1,Math.max(0,keyIndex+(key==='ArrowDown'?1:-1)));
+        const target=list[keyIndex];target.parentElement.classList.add('chosen');
+        target.parentElement.scrollIntoView({block:'nearest'});say(target.getAttribute('aria-label'))
+    }
+    function manifest(){
+        const filtered=ui.page==='browse';
+        boardAt=at;keyIndex=-1;
+        mast('Project manifest',[
+            button('Plan',()=>enter({page:'plan'}),'plan','to-plan'),
+            tool('Guide and colours',()=>enter({page:'manual'}),'book','guide')
+        ],true);
+        query.placeholder='Find a project, place or action';
+        const board=el('div','cabinet'),spine=el('div','spine'),right=el('div','catalog');
+        const rail=el('nav','register'),field=el('div','folio-roll scrollarea');
+        rail.setAttribute('aria-label','Sections');rail.id='register';
+        field.setAttribute('aria-label','Project shelves');field.tabIndex=-1;
+        const candidates=filtered?matchList():items;
+        const found=filtered?candidates.filter(matches):items;
+        const ledger=put(el('div','register-title'),el('span','',many(bins.length,'section')),el('span','',many(found.length,'entry','entries')));
+        const indexButton=control('Sections',()=>toggleRegister(),'map','show-map');
+        indexButton.append(icon('down'));indexButton.setAttribute('aria-expanded','false');indexButton.setAttribute('aria-controls','register');
+        const top=el('div','filters');top.append(indexButton);
+        const types=el('div','types');types.setAttribute('role','group');types.setAttribute('aria-label','Filter by activity');
+        if(!filtered)types.append(el('span','filter-name','Activity'));
+        else{
+            const activeName=[ui.section?printNames[ui.section]:ui.row>=0?lanes[ui.row].name:'',ui.family,ui.kind?title(ui.kind):''].filter(Boolean).join(' / ');
+            const reset=control('',clearFind,'all','end-search');
+            reset.append(icon('back'),el('span','','Index'));
+            types.append(reset,el('strong','hit-count',(activeName?activeName+' · ':'')+many(found.length,'match','matches')))
+        }
+        const baseHits=filtered?candidates.filter(it=>(ui.row<0||it.row===ui.row)&&(!ui.section||ui.section===it.section)&&(!ui.family||(ui.family==='picks'?it.entry.hasAttribute('data-pick'):it.entry.dataset.family===ui.family))):items;
+        for(const k of keys){
+            const count=baseHits.filter(it=>it.kind===k).length;
+            if(!count&&ui.kind!==k)continue;
+            const btn=control('',()=>showActivity(k),'activity-'+k,'type-key');
+            btn.append(el('i'),el('span','',title(k)));btn.dataset.use=k;
+            btn.title=title(k)+' · '+count;btn.setAttribute('aria-pressed',ui.kind===k);types.append(btn)
+        }
+        const mobileChoices=menu('Activity',[['','All activities'],...keys.filter(k=>baseHits.some(i=>i.kind===k)||ui.kind===k).map(k=>[k,title(k)])],ui.kind,v=>v?showActivity(v):showActivity(ui.kind));
+        mobileChoices.className='activity-menu';
+        top.append(types,mobileChoices);
+        const pinned=keepers();
+        if(pinned.length&&!filtered){
+            const bin={id:'pins',label:'Pinned',number:'✳',featured:pinned};
+            rail.append(registerButton(bin,pinned));field.append(shelf(bin,pinned,true))
+        }
+        const groups=bins.map(bin=>[bin,filtered?found.filter(i=>i.section===bin.id):bin.records]);
+        for(const [bin,list] of groups)rail.append(registerButton(bin,list));
+        if(ui.q)groups.sort((a,b)=>(a[1].length?found.indexOf(a[1][0]):Infinity)-(b[1].length?found.indexOf(b[1][0]):Infinity));
+        for(const [bin,list] of groups)if(list.length)field.append(shelf(bin,list,filtered));
+        if(!found.length){
+            const empty=el('div','no-match');
+            empty.append(el('h2','',ui.q?'No matches for “'+short(ui.q,64)+'”':'No matches'),
+                ui.kind&&baseHits.length?press('Show all activities',()=>showActivity(ui.kind),'secondary'):press('Clear search',clearFind,'secondary'));
+            field.append(empty)
+        }
+        if(!filtered){
+            const end=el('footer','tail');
+            const links=all('#source .top-links a,#source footer a:not([href^="#"])');
+            end.append(aLink('World index',worldHome));
+            links.forEach((a,i)=>end.append(aLink(['Manifolds','Shield log','Shield films','3D Worm & Office','Monkey Iron'][i]||a.textContent,a.href)));
+            end.append(press('Top ↑',()=>{field.scrollTop=0;query.focus({preventScroll:true})}));field.append(end)
+        }
+        const skip=press('Skip to projects',()=>{(field.querySelector('.sample-link')||field).focus()},'pass-rail');
+        spine.append(ledger,rail);right.append(top,field);board.append(spine,right);wall.append(skip,board);
+        say(filtered?many(found.length,'match','matches'):many(bins.length,'section')+' · '+many(items.length,'entry','entries'))
+    }
+
     function matchList(){
         const q=clean(ui.q),words=q.split(' ').filter(Boolean);
         const score=it=>{
@@ -476,7 +1022,7 @@
         return items.filter(it=>words.every(w=>it.terms.includes(w))).map(it=>({it,rank:score(it)})).sort((a,b)=>b.rank-a.rank).map(o=>o.it)
     }
     function results(){
-        const picking=ui.page==='pick',found=matchList(),hits=found.filter(matches);
+        const found=matchList(),hits=found.filter(matches);
         const frame=el('div','frame browsing'),side=el('div','side'),pane=el('div','pane');
         wall.append(frame);frame.append(side,pane);
         lanes.forEach((l,i)=>{
@@ -499,7 +1045,7 @@
         if(ui.row===0)for(const fam of ['picks',...new Set(items.filter(it=>it.row===0).map(it=>it.entry.dataset.family))])options.push(['@'+fam,fam==='picks'?'Featured':'Series · '+fam]);
         const filter=menu('Activity or series',options,ui.family?'@'+ui.family:ui.kind,v=>update({family:v[0]==='@'?v.slice(1):'',kind:v[0]==='@'?'':v},'filter'));
         filter.dataset.focus='filter';
-        const close=tool(picking?'Cancel':'Close results',back,'close','exit');
+        const close=tool('Cancel',back,'close','exit');
         close.dataset.start='';
         head.append(group,filter,el('span','number',hits.length),close);
         const list=el('div','scrollarea matches');list.setAttribute('role','list');list.setAttribute('aria-label','Matches');
@@ -516,8 +1062,7 @@
         const fragment=document.createDocumentFragment();
         for(const it of hits){
             const row=el('div','match');row.dataset.use=it.kind;row.setAttribute('role','listitem');
-            const base=it.entry.querySelector('img');
-            const main=picking?press('',()=>startJob(it,ui.dest??it.row,ui.when??cursor),'main-link'):actionFor(it,'main-link');
+            const main=press('',()=>startJob(it,ui.dest??it.row,ui.when??cursor),'main-link');
             main.dataset.focus=it.k;main.title=it.a.title||it.path||it.label;
             if(it.path&&it.entry.classList.contains('mpd-brick'))main.title='Open model · '+it.path;
             const context=[clean(it.series)===it.titleKey?lanes[it.row].name:it.series,title(it.kind)];
@@ -526,30 +1071,11 @@
             else if(it.path.match(/\.(?:mp4|md|json|pdf|mpd|jpg|png|yaml|py|txt|glb)(?:$|\?)/i))context.push(it.path.split('.').pop().toUpperCase().slice(0,5));
             const t=el('strong','',it.label);
             main.append(t,el('small','',context.join('  /  ')));
-            if(base&&!picking){
-                const cover=tool('Preview '+it.label,()=>inspect(it,true),'play','still');
-                const pic=base.cloneNode();pic.onerror=()=>pic.remove();cover.prepend(pic);cover.dataset.focus='film-'+it.k;
-                row.append(cover)
-            }else row.append(chip(it.kind));
-            row.append(main);
-            if(!picking){
-                const opts=el('div','rowacts');
-                if(it.entry.dataset.mpdPath)opts.append(tool('Copy model path',()=>copyPath(it.entry.dataset.mpdPath),'copy'));
-                const p=tool('Pin',()=>pin(it),'pin','keeper');p.dataset.pin=it.k;
-                const b=tool('Schedule '+it.label,()=>startJob(it,it.row,cursor),'plan');b.dataset.focus='schedule-'+it.k;
-                opts.append(p,b);row.append(opts)
-            }
+            row.append(chip(it.kind),main);
             fragment.append(row)
         }
-        list.append(fragment);syncPins();
-        if(picking){
-            line.append(el('span','',fmt(ui.when??cursor)+(ui.dest!=null?' · '+lanes[ui.dest].name:'')),press(ui.q.trim()?'Use “'+short(ui.q.trim(),26)+'”':'Write a job',()=>startJob(null,ui.dest??(ui.row>=0?ui.row:0),ui.when??cursor,ui.q.trim()),'go'))
-        }else{
-            const n=ui.row===0;
-            const help=el('span','helptext',hits.length&&!small.matches?'↑ ↓ to choose · Enter to open':'');
-            line.append(at>1||small.matches?press('Index',reset,'text-act'):help);
-            if(n)line.append(aLink('World index',document.querySelector('#source .visit').href,'text-act'))
-        }
+        list.append(fragment);
+        line.append(el('span','',fmt(ui.when??cursor)+(ui.dest!=null?' · '+lanes[ui.dest].name:'')),press(ui.q.trim()?'Use “'+short(ui.q.trim(),26)+'”':'Write a job',()=>startJob(null,ui.dest??(ui.row>=0?ui.row:0),ui.when??cursor,ui.q.trim()),'go'))
         say(many(hits.length,'match','matches'));
         showActive(ui.active||0,false)
     }
@@ -562,27 +1088,28 @@
     }
     function searchInput(){
         const q=query.value;
-        if(ui.page==='home'||ui.page==='measure'){
-            if(q)enter({page:'browse',q,typed:true},true);return
-        }
-        if(ui.typed&&!q&&ui.row<0&&!ui.kind&&!ui.section){keepSearch=true;back();return}
+        if(blocks.includes(ui.page)){searchBoard(q);return}
         update({q})
     }
-    one('clearSearch').onclick=()=>{query.value='';searchInput();query.focus()};
+    one('clearSearch').onclick=()=>{
+        if(blocks.includes(ui.page)){clearFind();return}
+        query.value='';searchInput();query.focus()
+    };
     query.oninput=searchInput;
     query.dataset.focus='query';
     query.onkeydown=e=>{
         if(e.isComposing)return;
+        if(blocks.includes(ui.page)){
+            if(['Enter','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();keyChoice(e.key)}
+            return
+        }
         if(e.key==='ArrowDown'||e.key==='ArrowUp'){
             e.preventDefault();showActive(activeRow+(e.key==='ArrowDown'?1:-1))
         }
         if(e.key==='Enter'){
             e.preventDefault();
-            if(blocks.includes(ui.page)&&ui.page!=='browse')browse({});
-            else {
-                const best=wall.querySelector('.current .main-link');
-                if(best)best.click();else if(ui.page==='pick'&&ui.q.trim())line.querySelector('button')?.click()
-            }
+            const best=wall.querySelector('.current .main-link');
+            if(best)best.click();else if(ui.page==='pick'&&ui.q.trim())line.querySelector('button')?.click()
         }
     };
     async function copyPath(value){
@@ -590,7 +1117,7 @@
         catch{feedback('Select and copy this path');const input=el('input');input.readOnly=true;input.value=value;input.setAttribute('aria-label','Model path');message.prepend(input);input.select()}
     }
     function stopFilm(){
-        const film=wall.querySelector('video');if(film){film.pause();film.removeAttribute('src');film.load()}
+        stopScreening();const film=wall.querySelector('video');if(film){film.pause();film.removeAttribute('src');film.load()}
     }
     function detail(){
         const it=find(ui.key);if(!it){back();return}
@@ -745,7 +1272,7 @@
         if(ui.page==='edit'&&draft){form();return}
         if(ui.page==='ledger'){ledger();return}
         if(ui.page==='sheets'){sheets();return}
-        const b=button('Index',reset,'back','return');
+        const b=button('Index',returnToWall,'back','return');
         const tools=[b,button('Sheets',()=>enter({page:'sheets'}),'folder','sheets-btn')];
         mast(sheet.demo?'Example plan':'Plan',tools);
         const desk=el('div','planning');
@@ -1061,9 +1588,9 @@
         const select=menu('Colour range',Object.entries(palNames),palette,v=>applyColour(v,true));
         card.append(put(el('div','guide-top'),el('h2','','Reading the board'),label('Colour',select)));
         for(const [name,body] of [
-            ['Find','A white name opens the collection. A coloured piece opens its project. Type to search, use the up and down keys to choose a result, then press Enter. Escape goes back.'],
-            ['Keep','Use the pin beside a result to put it first in its collection. Unpin it to restore the original. Select a film image to preview it.'],
-            ['Count','Counts gives one stud column to each entry. A phone shows totals instead. Notes and repeated links count in their original contexts. Choose a colour to browse an activity.'],
+            ['Find','Choose a section to unfold it on the shelf. Type a name, an action, a date or a filename to search the whole manifest. Use the arrow keys and Enter to open a match. Escape takes you back.'],
+            ['Read','The strips beside the names show the number of entries on the same scale. Colours show activities. Select a colour in the key to find matching work. Counts include notes and repeated links in their original sections.'],
+            ['Preview','Open a project from its picture or title. The play button runs its film in place. The three dots reveal the full description, pin, planning and file options.'],
             ['Plan','Select the calendar beside a result, or use Add on the plan. A division is one day. The example shows a Beacon Island shoot running into Harbour’s first day. Slide the red cord to read a day. Drag a booking to move it and pull its right edge to resize. Arrow keys move a focused booking. Shift and left or right change its length. Escape cancels a drag.'],
             ['Compare','Select a job to log actual work. A white line shows days worked. Red stripes show time outside the plan. Use Sheets to save, print or load a plan. Undo is available until you reload.']
         ])card.append(put(el('div','guide-row'),el('h3','',name),el('p','',body)));
@@ -1082,7 +1609,7 @@
         for(const a of all('#source .top-links a,#source footer a:not([href^="#"]),#source .visit')){
             related.append(aLink(humanize(a.textContent.replace(/ ↗/g,'')),a.href))
         }
-        card.append(related);wall.append(card);
+        card.append(related,button('Compare counts by activity',()=>enter({page:'measure'}),'counts','text-act'));wall.append(card);
         line.append(el('span','unit','DCE–GYO  /  Tractor DC'),press('Index',reset,'text-act'))
     }
     window.addEventListener('pagehide',()=>{wall.querySelector('video')?.pause();remember()});
@@ -1104,12 +1631,17 @@
         if(e.defaultPrevented||e.isComposing||one('confirm').open)return;
         if(e.key==='Escape'){
             e.preventDefault();
+            if(detailsOpen){closeTools();return}
+            if(filmNow){stopScreening(true);return}
+            if(wall.querySelector('.map-open')){toggleRegister(false);return}
+            if(blocks.includes(ui.page)&&ui.q){clearFind();return}
+            if(ui.page==='home'&&ui.expanded){collapse();return}
             if(drag){drop({pointerId:drag.id,type:'cancel'});return}
             if(ui.page==='edit'&&!canLeave())return;
             if(ui.page!=='home'){e.preventDefault();back()}else query.blur();
             return
         }
-        if(e.target.closest('input,textarea,select,video')||e.altKey)return;
+        if(e.target.closest('input,textarea,select,video')||e.altKey||detailsOpen)return;
         if(e.ctrlKey||e.metaKey){
             if(ui.page==='plan'&&e.key.toLowerCase()==='z'&&historyStack.length){e.preventDefault();undo()}
             return
