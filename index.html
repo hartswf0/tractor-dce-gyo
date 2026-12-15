@@ -6,8 +6,8 @@
     <title>Tractor DC · DCE-GYO Project Manifest</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
     <meta name="theme-color" content="#f6f4ed">
-    <meta name="description" content="Try the same small build across Tractor DC. Follow the changes from Hello World to Home to Ithaca through the models, the editors and the code.">
-    <link rel="stylesheet" href="modulex.css?v=7">
+    <meta name="description" content="Edit a line of LDraw and watch the brick change. Follow the tools for assembling digital LEGO models, checking their geometry and turning them into films.">
+    <link rel="stylesheet" href="modulex.css?v=8">
     <style>
         [hidden]{display:none!important}
         #source{font:1rem/1.5 system-ui,sans-serif;margin:auto;padding:2rem;max-width:86rem}
@@ -2143,8 +2143,170 @@
             <a href="#top">Back to top ↑</a>
         </footer>
     </div>
+    <!-- Built from hello-world-notes.md by tools/first-brick/build.mjs -->
+    <template id="guide-copy">
+<h1>Tractor DC, from one line to a film</h1>
+<p><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=brick">Edit a brick</a> · <a href="https://hartswf0.github.io/tractor-dce-gyo/?view=history">Explore the commit history</a> · <a href="https://hartswf0.github.io/tractor-dce-gyo/?encounter=reader">Watch the two readings of Ithaca</a></p>
+<p><strong>Tractor DC is a set of browser tools for building, checking and filming digital LEGO models.</strong> The model is a text file. That gives you and an AI assistant something you can both read and change. The picture lets you check what those changes did.</p>
+<p>Suppose a red brick needs to turn blue. Here is the whole instruction that puts it on the plate.</p>
+<pre><code class="language-text">1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+</code></pre>
+<p>Change the second number from <strong>4</strong> to <strong>1</strong>. The brick turns blue. Its shape and position stay the same. If it moved, the edit changed too much.</p>
+<ul>
+<li>The first <strong>1</strong> tells the program to place a part or a smaller model.</li>
+<li><strong>4</strong> gives its colour. Red is 4, blue is 1 and yellow is 14.</li>
+<li><strong>0 −24 0</strong> gives the position along three axes. A stud is the bump on a brick. Stud centres are 20 units apart. One brick is 24 units tall. Up means a smaller Y value. Stack a second brick here and its Y becomes −48.</li>
+<li>The next <strong>nine numbers</strong> form a three-by-three matrix. In this line they leave the part facing its original direction. Turn changes those numbers.</li>
+<li><strong><a href="ldraw/parts/3001.dat">3001.dat</a></strong> names the file containing the shape of a two-by-four brick.</li>
+</ul>
+<p><a href="https://www.ldraw.org/article/218.html">LDraw</a> is the convention that gives these numbers their meaning. A loader follows the filenames and places the shapes. Three.js draws the result in the browser. <strong>Gold</strong> is the editor that puts the instructions and that view next to each other.</p>
+<p>A part file usually ends in <code>.dat</code>. A model can be saved as <code>.ldr</code>. A multi-part document, or <strong>MPD</strong>, can store several named models together. A wheel built from a rim and tyre can have its own name. Four lines in the car can place the same wheel four times. Change the shared wheel definition and all four change. Change one placement and only that wheel moves. This is the advantage of making a <strong>subassembly</strong>.</p>
+<h2>The first mistake worth keeping</h2>
+<p>The <a href="https://github.com/hartswf0/tractor-dce-gyo/commit/d0f08c8">first recorded import on 13 November 2025</a> already contains Gold and a tutorial called Hello World. Three people spell out a greeting. <a href="hello-world.mpd#L282-L293">Line 285</a> places a torso. Lines 287 and 288 add arms. That sounds right until you open the <a href="ldraw/parts/973c01.dat#L14-L18">torso definition</a>. It already supplies two arms and two yellow hands.</p>
+<p>The mistake repeats on three figures. <a href="https://hartswf0.github.io/tractor-dce-gyo/?study=hello">Try the repair</a>. Removing six references leaves 132 placements and all six hands. The file can be perfectly readable to the computer and still encode a misunderstanding about what counts as one part.</p>
+<h2>One job, several tools</h2>
+<p>Give the builder one direction. <em>Two workers arrive at the edge of a forest in a cart. One gets out.</em> Each tool lets you make a different decision about those words.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Input</th>
+<th>Operation</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=gold">Gold</a></td>
+<td>Lines of LDraw</td>
+<td>Edit a colour, position or part name and rebuild the view</td>
+<td>Revised model text</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=grace">Grace</a></td>
+<td>A partly broken build</td>
+<td>Keep the available pieces visible while finding the missing reference</td>
+<td>A scene you can continue repairing</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=cast">Minifigurator</a></td>
+<td>Two roles</td>
+<td>Choose heads, clothes and accessories by body slot</td>
+<td>Two distinguishable figures</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=vehicle">Vehiculator</a></td>
+<td>A vehicle type</td>
+<td>Fit wheels and steering parts to the chassis</td>
+<td>A cart you can place as a group</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=place">Locationator</a></td>
+<td>A setting</td>
+<td>Lay a floor and add landmarks and props</td>
+<td>A forest edge</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=scene">Sceneerator</a></td>
+<td>Baseplate or hull</td>
+<td>Set the dimensions other builds must fit</td>
+<td>A shared space for the cart and workers</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=world">Worldinator</a></td>
+<td>A remembered name</td>
+<td>Search existing files and separate actual builds from mentions</td>
+<td>Models collected for reuse</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=frank">Swiss, Frank and Grace</a></td>
+<td>Those separate builds</td>
+<td>Swiss selects, Frank combines, Grace previews</td>
+<td>A single scene</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=courage">Courage</a></td>
+<td>A model with a suspicious gap</td>
+<td>Match stud positions to the lines that placed them</td>
+<td>Measurements, diagnostics and a GOLD file</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=weaver">Weaver</a></td>
+<td>The recorded points</td>
+<td>Group them by source line</td>
+<td>A way to identify a part by touching its geometry</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=homer">Homer</a></td>
+<td>A selection and model</td>
+<td>Pass them between editors and checkers in one workspace</td>
+<td>A correction you can send back to the starting view</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=mento">Mento</a></td>
+<td>An assembled scene</td>
+<td>Choose the camera position, target and field of view</td>
+<td>Saved camera views</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=jar">Ball Jar</a></td>
+<td>A scene in Courage</td>
+<td>Pass it to Mento 373 beside the editor</td>
+<td>The build and the camera shot side by side</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=movie">Movieator</a></td>
+<td>A moment in an existing sequence</td>
+<td>Look up which model belongs to that shot</td>
+<td>A link from time in the film back to an assembly</td>
+</tr>
+<tr>
+<td><a href="https://hartswf0.github.io/tractor-dce-gyo/?study=nabugo">Nabugo</a></td>
+<td>Two ways to build and a shared test</td>
+<td>Build, measure, change the inputs and repeat</td>
+<td>Results you can compare under that rule</td>
+</tr>
+</tbody></table>
+<p>These are related experiments. The table describes their jobs. You can use any one on its own. Some exchanges were working integrations, others were proposals. For example the <a href="GRACE-EDITOR-PHILOSOPHY.md">Grace design notes</a> describe graceful recovery when a part is absent. The small demonstration uses a pink brick to reserve the empty place.</p>
+<h2>Three records that answer different needs</h2>
+<p><strong>The instruction tells you what to build.</strong> In the <a href="prompt-library/LEGOS-GPT_Grace-Master-Builder.poml">paired prompt file</a>, LEGOS-GPT takes ordinary language and writes an outline in YAML, a format for labelled lists. It specifies a place, people, goals, obstacles and changes. Grace Master Builder turns that outline into plain LDraw text. That is a role assigned to an AI. Grace the editor is the browser program that can open the result. Compare the <a href="prompt-library/LEGOS-scene-template.yaml">scene outline</a> with the <a href="prompt-library/MPD-template-HELLO.mpd.txt">model template</a>.</p>
+<p>Here is an example brief for an edit.</p>
+<blockquote>
+<p>Move the cart one stud toward the driver. List the affected lines. Give every wheel the same displacement as the chassis. Leave both workers where they are. Return the revised MPD and tell me what to check in the picture.</p>
+</blockquote>
+<p>You can check this by subtracting old positions from new ones. The cart parts must all have the same difference. The difference for every worker part must be zero. A picture from the front can hide a wheel left behind.</p>
+<p><strong>A snapshot tells you what exists now.</strong> Gold the editor and a <strong>GOLD snapshot</strong> are separate things. In a <a href="test-wag_gold_scene_1_2025-11-21_16-25-59.json">real export from Courage</a> the field <code>mpd_content</code> preserves 259 lines. The field <code>stud_skeleton</code> contains 2,168 recorded points. Its first point has <code>lineNum</code> 22. Counting from zero, that leads back to the 23rd line, which places <code>parts/4207.dat</code>. The count describes points reported by that version of the tool. You can inspect the line even if you no longer have the original editor open.</p>
+<p><strong>A trace tells you how it got there.</strong> The <a href="arena-traces.json">arena log</a> has seven runs. In the first one, S01, there are 138 events. Read entries 89–98, counting from zero. The builder requests three undos. The tool replies that 11 pieces remain. A new batch seats six pieces. The builder names the result <code>tower</code>. Now 17 pieces can be used by name. A final picture alone would conceal both the rejected attempt and the moment a group became reusable.</p>
+<p>In that file, <code>say</code> records a message, <code>run</code> a requested operation and <code>back</code> a result. Those records let another person reconstruct an exchange. They cannot establish every reason a choice was made.</p>
+<h2>What changes on the next pass</h2>
+<ul>
+<li><strong>Repair.</strong> Change one instruction, render again and compare. Keep the part that worked. Undo an unwanted change.</li>
+<li><strong>Search.</strong> In <a href="nabugo-loops.js">Nabugo’s two local loops</a>, Forager holds the building instructions steady and looks for suitable parts. Scriptorium varies the program that generates the assembly. Both test the result against explicit rules. These loops can run without an AI service.</li>
+<li><strong>Read.</strong> Give a new observer the image alone. Ask them to name the objects, describe the action, offer a likely interpretation and identify what is hard to see. Revise the staging and repeat. The <a href="tools/forage/blind.py">reader instructions</a> withhold the intended answer.</li>
+</ul>
+<p>The last test changes what counts as a mistake. In <em>Home to Ithaca</em>, the crew carries a sleeping passenger and his gifts ashore. The <a href="odyssey/keyframes/blind/round-1.md#L272-L274">first reading of frame K5</a> led with sailors discovering treasure. It mentioned a possible sleeper as an alternative. In the <a href="odyssey/keyframes/blind/round-2-OD-B13-S01.json#L56-L66">next reading</a>, the sleeper was prominent enough to suggest the return to Ithaca. The reader still gave that guess only 0.4 confidence. <a href="https://hartswf0.github.io/tractor-dce-gyo/?encounter=reader">Compare the images and takes</a>.</p>
+<p>A builder who knows the passage can see the sleeping man almost anywhere. A viewer has only what the camera gives them. <strong>The first encounter is with what the machine built from your words. The second is with what someone else understood from the thing you built.</strong> The difference can send you back to a camera angle, a pose or a single part.</p>
+<h2>How the work grew</h2>
+<p>My reading of the chronology is that each working tool made a new kind of mistake visible. The dates are first appearances in this repository. They cannot settle which idea came first inside a single import.</p>
+<ul>
+<li><strong>13–14 November 2025.</strong> <a href="https://github.com/hartswf0/tractor-dce-gyo/commit/d0f08c8">Gold and Hello World</a> put readable text alongside geometry. <a href="https://github.com/hartswf0/tractor-dce-gyo/commit/08833d6">Grace</a> made missing parts a problem for the editor to handle.</li>
+<li><strong>16–17 November.</strong> The <a href="https://github.com/hartswf0/tractor-dce-gyo/commit/6bf6280">first figure builder and prompt pair</a> and <a href="https://github.com/hartswf0/tractor-dce-gyo/commit/afb25f4">several related builders</a> moved the work up a level. A builder could ask for a worker or choose a wheel instead of typing each coordinate.</li>
+<li><strong>19–24 November.</strong> <a href="COURAGE-SKELETON-PIPELINE.md">Courage</a>, <a href="HOMER-STUDIO-OLOG.md">Homer</a> and <a href="WAG-UNIFIED-WEAVER-OLOG.md">Weaver</a> dealt with keeping the identity of a part as it passed between tools. In the proposed return path, WERE edits the transformation and MASTER checks it before the file comes back.</li>
+<li><strong>26–28 November.</strong> <a href="MENTO-HOMER-OLOG.md">Mento</a> and <a href="https://hartswf0.github.io/tractor-dce-gyo/ball-jar.html">Ball Jar</a> made the camera a separate object you could work on. The records document what Ball Jar connects. They do not establish why it has that name.</li>
+<li><strong>December.</strong> The <a href="https://hartswf0.github.io/tractor-dce-gyo/sitemap-manifold-index.html">Manifold Index</a> maps where things live. The <a href="https://hartswf0.github.io/tractor-dce-gyo/project-genome-dce-gyo.html">Genome</a> connects intentions, decisions and artifacts. The <a href="https://hartswf0.github.io/tractor-dce-gyo/pattern-glossary.html">Glossary</a> records recurring names and operations. The collection itself had become hard to read.</li>
+<li><strong>August–October 2026.</strong> <a href="NABUGO.md">Nabugo</a> compares how builders operate. The <a href="ithaca/README.md">Ithaca records</a> compare what viewers take from the result. An assembly can pass a geometry check and still make a homecoming look like a treasure hunt.</li>
+</ul>
+<h2>Using the examples</h2>
+<p>The first model runs locally. Drag to orbit, or focus the view and use the arrow keys. Home resets the camera. Type in the line and press Enter to apply or Escape to restore. Click a brick or choose its line to select it. Undo steps back through edits. Save the MPD to keep the build beyond this tab. Open in Gold passes the current placements to the full editor.</p>
+<p>This small kit has five brick shapes, six colours, quarter turns and at most six placed bricks above a fixed plate. It accepts positions that can float or overlap. The other sixteen studies illustrate operations with paired renders and downloadable models. Hello World displays the cast separately and exports the full tutorial. Camera studies preserve the parts and describe the view in a comment. The example prompts are new. Copy AI brief copies the instructions and relevant file text or saves a text file. This page sends nothing to an AI service.</p>
+<p><a href="https://github.com/hartswf0/tractor-dce-gyo/blob/4fc2ca238bae84b5c78470196688f605b3747707/hello-world-notes.md">Earlier notes on these studies</a> · <a href="https://hartswf0.github.io/tractor-dce-gyo/?view=history">Development history and counting method</a></p>
+<h3>Image and model credits</h3>
+<p>The <a href="hello-world.mpd">Hello World tutorial</a> credits Garden-Uprising-Tutorial-Series and carries its original CCAL 2.0 notice. The saved repair retains that notice. The comparison views were rendered from the repository&#39;s <a href="ldraw/parts/">LDraw geometry</a> using Three.js, with alternate arrangements, lighting, camera positions and markers. LDraw parts and primitives are credited under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The torso shortcut is by Magnus Forsberg. The prepared geometry set draws on these contributors.</p>
+<p>Alex Taylor [anathema], Chris Dee [cwdee], Christian M. Angele [cma_1971], Donald Sutter [technog], Evert-Jan Boer [ejboer], Franklin W. Cain [fwcain], J.C. Tchang [tchang], James Jessiman, Magnus Forsberg [MagFors], Marc Klein [marckl], Mark Kennedy [mkennedy], Massimo Maso [Sirio], Max Martin Richter [MMR1988], Michael Heidemann [mikeheide], Niels Karsdorp [nielsk], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Paul Easter [pneaster], Philippe Hurbain [Philo], Rene Rechthaler [Blechtaler], Steffen [Steffen], Steve Bliss [sbliss], Takeshi Takahashi [RainbowDolphin], Thomas Burger [grapeape], Tim Gould [timgould], Tore Eriksson [Tore_Eriksson], Vincent Messenet [Cheenzo], Willy Tschager [Holly-Wood], [PTadmin].</p>
+<p>The first build uses <a href="ldraw/parts/3001.dat">part 3001</a> by James Jessiman, parts 3003, 3004, 3005, 3010 and plate 3036, and their constituent primitives. The local renderer stores their triangles as indexed coordinates rounded to hundredths of an LDraw unit. <a href="https://github.com/mrdoob/three.js">Three.js</a> is bundled under the MIT license.</p>
+    </template>
     <script src="manifest-history.js?v=5"></script>
-    <script src="hello-world-studies.js?v=1"></script>
-    <script src="modulex.js?v=7"></script>
+    <script src="hello-world-studies.js?v=2"></script>
+    <script src="brick-view.js?v=1"></script>
+    <script src="modulex.js?v=8"></script>
 </body>
 </html>

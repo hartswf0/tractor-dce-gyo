@@ -173,6 +173,7 @@
         else if(p.get('view')==='plan')u.page='plan';
         else if(p.get('view')==='counts')u.page='measure';
         if(hash==='manual')u.page='manual';
+        if(hash==='guide'&&one('guide-copy')&&archive)u.page='field';
         if(hash==='top')return home();
         return u
     }
@@ -192,6 +193,7 @@
         if(inPlan())p.set('view','plan');
         if(ui.page==='measure')p.set('view','counts');
         if(ui.page==='manual')u.hash='manual';
+        if(ui.page==='field')u.hash='guide';
         if(['browse','detail','preview'].includes(ui.page)){
             if(ui.q)p.set('q',ui.q);
             if(ui.row>=0)p.set('lane',lanes[ui.row].id);
@@ -283,12 +285,13 @@
             mast('Counts',[closeBtn()]);board()
         }else if(['preview','detail'].includes(ui.page))detail();
         else if(ui.page==='manual')guide();
+        else if(ui.page==='field')fieldGuide();
         else planView();
         const s=region();
         if(s){
             s.scrollTop=lastY=ui.y||0;
             if(blocks.includes(ui.page))mountRegister(s);
-            s.onscroll=()=>{savePosition();if(blocks.includes(ui.page))readPosition(s)}
+            s.onscroll=()=>{if(!s.isConnected||s!==region())return;savePosition();if(blocks.includes(ui.page)&&s.closest(".catalog"))readPosition(s)}
         }
         if(!stay){
             const target=ui.focus&&all('[data-focus]',app).find(b=>b.dataset.focus===ui.focus);
@@ -709,97 +712,534 @@
     // A date is a file's first appearance in this repository. The questions are our reading.
     // Each example is a separately reversible experiment, never a replay of an author's actions.
     const labs=window.TRACTOR_STUDIES;
+    // Demonstration edits stay in this tab. The MPD, Gold link and brief all read this list.
+    const kit=labs?.kit;
+    const firstBuild={lines:[kit?.initial],index:0,undo:[],change:''};
+    function firstBrief(){
+        const {lines,index,change}=firstBuild;
+        const c=kit.parseLine(lines[index]).c;
+        return [
+            'Tractor DC / One brick / Example editing brief',
+            'On line '+(index+7)+' change colour '+c+' to '+(c===1?'4 (red)':'1 (blue)')+'. Keep the part, its position and rotation. Leave every other line alone.',
+            'Return the old and new line numbers and text, then the whole MPD as plain text. Count placements and state what should change in the picture. I will check it in Gold before keeping it.',
+            change?'Previous edit: '+change:'',
+            kit.linesToModel(lines)
+        ].filter(Boolean).join('\n\n')
+    }
+    function primerUI({launch,ref,save,brief,cleanState,receipt,request}){
+        const build=firstBuild;
+        const holder=el('div','first-view'),display=el('div','first-stage'),tools=el('div','first-tools');
+        const fields=el('div','first-code'),line=el('input'),lineLabel=el('span'),select=el('select');
+        const code=el('div','first-raw'),syntax=el('div','first-syntax');
+        syntax.setAttribute('aria-hidden','true');
+        const feedback=el('div','first-report'),report=el('span'),restore=press('Restore',()=>{refresh();line.focus()},'restore');
+        report.setAttribute('role','status');feedback.append(report,restore);
+        select.setAttribute('aria-label','Select the brick to edit by line number');
+        select.onchange=()=>selectLine(+select.value);
+        lineLabel.onclick=()=>line.focus();line.type='text';line.autocomplete='off';line.spellcheck=false;line.autocapitalize='off';
+        line.setAttribute('aria-label','Edit the LDraw placement. Press Enter to apply or Escape to restore.');
+        line.setAttribute('enterkeyhint','done');
+        const hint=el('span','study-pose','Drag to orbit');
+        const paint=press('Make blue',()=>edit('paint'),'study-do');
+        const shift=press('Move',()=>edit('shift')),rotate=press('Turn',()=>edit('rotate')),stack=press('Stack',()=>edit('stack'));
+        const undo=press('Undo',()=>{
+            const previous=build.undo.pop();if(!previous)return;
+            Object.assign(build,previous);cleanState();refresh('Undid '+previous.did)
+        });
+        shift.title='Move the selected brick one stud to the right';
+        rotate.title='Rotate the selected brick a quarter turn';
+        stack.title='Copy a brick to the top of this model';
+        tools.append(paint,shift,rotate,stack,undo);
+        code.append(line,syntax);fields.append(lineLabel,select,code);
+        display.append(hint);
+        holder.append(display,fields,feedback);
+        let view=null,grip=null;
+        display.tabIndex=0;display.setAttribute('role','group');
+        function target(){
+            launch.href=editors.gold+'?study=brick#build='+encodeURIComponent(build.lines.join('~'));
+        }
+        function pending(message){
+            const bad=!!message;
+            line.setAttribute('aria-invalid',String(bad));
+            restore.hidden=!bad;
+            if(bad){
+                for(const item of [save,brief,select,...tools.children])item.disabled=true;
+                launch.removeAttribute('href');launch.setAttribute('aria-disabled','true');
+                report.textContent=message+' Your model is unchanged.'
+            }else{
+                for(const item of [save,brief,select,...tools.children])item.disabled=false;
+                undo.hidden=!build.undo.length;
+                stack.disabled=build.lines.length>=6||build.lines.some(s=>kit.parseLine(s).y< -144);
+                if(stack.disabled)stack.title='This example fits up to six layers. Continue in Gold.';
+                else stack.title='Copy the selected brick to the top of this model';
+                launch.removeAttribute('aria-disabled');target()
+            }
+        }
+        function selectLine(i){
+            if(i<0||i>=build.lines.length||!restore.hidden)return;
+            build.index=i;cleanState();refresh('Editing line '+(i+7))
+        }
+        function refresh(message){
+            const {lines,index,change}=build;
+            const records=lines.map(kit.parseLine),p=records[index],other=p.c===1?4:1;
+            lineLabel.textContent='Line '+(index+7);lineLabel.title='Edit line '+(index+7)+' of the model';lineLabel.hidden=lines.length>1;
+            select.hidden=lines.length===1;select.replaceChildren();
+            for(let i=0;i<lines.length;i++)select.append(new Option('Line '+(7+i),String(i)));
+            select.value=String(index);
+            line.value=lines[index];line.scrollLeft=0;
+            const groups=['1',String(p.c),[p.x,p.y,p.z].join(' '),kit.angles[p.turn],p.name+'.dat'];
+            syntax.replaceChildren(...groups.map((v,i)=>el('span','',v+(i<4?' ':''))));
+            code.classList.remove('draft');
+            code.style.setProperty('--fit',((lines.length>1?128:135)/lines[index].length)+'cqw');
+            line.setAttribute('aria-label','Edit LDraw line '+(index+7)+'. Press Enter to apply or Escape to restore.');
+            line.title='Edit line '+(index+7)+' · Press Enter to apply';
+            request.replaceChildren(el('b','','Line '+(index+7)+' '),'Edit the line or use the buttons. 1 means “place”. ',el('strong','tone',p.c+' = '+kit.tones[p.c].toLowerCase()),'. ',el('strong','xyz',groups[2]),' gives the position. Nine numbers set the rotation. ',el('strong','part-name',groups[4]),' names the shape.');
+            receipt.replaceChildren(el('b','','Example prompt '),'“On line '+(index+7)+', change '+kit.tones[p.c].toLowerCase()+' to '+kit.tones[other].toLowerCase()+'. Leave every other part alone.”');
+            ref.href=fileURL('ldraw/parts/'+p.name+'.dat');
+            ref.title='LDraw source for '+p.name+'.dat';
+            save.textContent='Save model (.mpd)';
+            paint.textContent='Make '+kit.tones[other].toLowerCase();
+            paint.dataset.colour=other;
+            shift.textContent=p.x>=60?'Move ←':'Move →';
+            shift.title=p.x>=60?'Move back one stud':'Move one stud to the right';
+            pending('');
+            const description=kit.tones[p.c]+' '+kit.partSizes[p.name].slice().reverse().join(' × ')+' brick';
+            const summary=description+' · '+p.c+' = '+kit.tones[p.c].toLowerCase()+' · '+p.name+'.dat';
+            report.textContent=(message||change)?(message||change)+' · '+description:summary;
+            display.setAttribute('aria-label',description+'. '+lines.length+' on the plate. Drag or use the arrow keys to orbit. Home resets the view.');
+            save.title='Save the plate and '+lines.length+' brick'+(lines.length===1?'':'s')+' as one editable LDraw model';
+            if(!view){
+                try{
+                    view=window.tractorView();display.prepend(view.canvas);
+                    display.onpointerdown=e=>{
+                        if(e.button)return;
+                        grip={x:e.clientX,y:e.clientY,moved:false};display.setPointerCapture(e.pointerId)
+                    };
+                    display.onpointermove=e=>{
+                        if(!grip)return;
+                        const dx=e.clientX-grip.x,dy=e.clientY-grip.y;
+                        if(!grip.moved&&Math.abs(dx)+Math.abs(dy)<4)return;
+                        grip.moved=true;grip.x=e.clientX;grip.y=e.clientY;
+                        view.orbit(-dx*.012,dy*.007)
+                    };
+                    display.onpointerup=e=>{
+                        if(grip&&!grip.moved){
+                            const rect=display.getBoundingClientRect();
+                            selectLine(view.hit(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height))
+                        }
+                        grip=null
+                    };
+                    display.onpointercancel=()=>{grip=null};
+                    display.onkeydown=e=>{
+                        const move={ArrowLeft:[-.22,0],ArrowRight:[.22,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];
+                        if(move)view.orbit(...move);else if(e.key==='Home')view.reset();else return;
+                        e.preventDefault();e.stopPropagation()
+                    }
+                }catch{hint.textContent='3D unavailable · Edit the line or open it in Gold'}
+            }
+            if(view)view.update(records,index);
+        }
+        function apply(next,index,did){
+            build.undo.push({lines:build.lines,index:build.index,change:build.change,did});
+            if(build.undo.length>100)build.undo.shift();
+            Object.assign(build,{lines:next,index,change:did});
+            cleanState();refresh()
+        }
+        function commit(){
+            const {index,lines}=build;
+            const p=kit.parseLine(line.value);
+            if(p.error){pending(p.error);return}
+            if(p.line===lines[index]){refresh();return}
+            const next=lines.slice();next[index]=p.line;
+            const prev=lines[index].split(' '),keys=['Type','Colour','X','Y','Z'];
+            const diff=p.line.split(' ').flatMap((v,i)=>v===prev[i]?[]:[(keys[i]|| (i===14?'Part':'Rotation'))+' '+prev[i]+' → '+v]);
+            apply(next,index,diff.length===1?diff[0]:'Changed '+diff.length+' fields on line '+(7+index))
+        }
+        line.onchange=commit;
+        line.onblur=()=>{if(line.value!==build.lines[build.index])commit()};
+        line.oninput=()=>{
+            code.classList.add('draft');
+            if(!restore.hidden)pending('');
+            report.textContent='Press Enter to apply or Escape to restore.'
+        };
+        line.onkeydown=e=>{
+            e.stopPropagation();
+            if(e.key==='Enter'){e.preventDefault();commit()}
+            if(e.key==='Escape'){e.preventDefault();refresh('Restored line '+(7+build.index));line.blur()}
+        };
+        function edit(op){
+            const next=build.lines.slice();let index=build.index;
+            const p=kit.parseLine(next[index]);let did;
+            if(op==='paint'){
+                const old=p.c;p.c=p.c===1?4:1;did='Colour '+old+' → '+p.c
+            }else if(op==='shift'){
+                const old=p.x;p.x+=p.x>=60?-20:20;did='X '+old+' → '+p.x+' · 1 stud'
+            }else if(op==='rotate'){
+                p.turn=(p.turn+1)%4;did='Turned 90° · Now '+(p.turn*90)+'°'
+            }else{
+                if(stack.disabled)return;
+                const top=next.map(kit.parseLine).reduce((a,b)=>a.y<b.y?a:b);
+                p.x=top.x;p.y=top.y-24;p.z=top.z;
+                index=next.length;did='Added line '+(index+7)+' · Y = '+p.y
+            }
+            next[index]=[1,p.c,p.x,p.y,p.z,kit.angles[p.turn],p.name+'.dat'].join(' ');
+            apply(next,index,did)
+        }
+        function show(enabled){
+            holder.hidden=tools.hidden=!enabled;
+            if(enabled){
+                refresh();launch.textContent='Open in Gold ↗︎';
+                ref.textContent='Part file ↗︎'
+            }else{
+                save.disabled=brief.disabled=false;launch.removeAttribute('aria-disabled')
+            }
+        }
+        return {holder,tools,show,line}
+    }
+
     const viewerDir='wag-viewer-prime-integration-20251112-055341 copy/';
     const editors={gold:viewerDir+'wag-gold-editor.html',grace:viewerDir+'wag-grace-editor.html',courage:viewerDir+'wag-courage.html'};
     const experiments=[
-        ['hello','Hello','Hello World','d0f08c8','hello-world.mpd','Who added the extra arms?',
-        'A hacker, a designer and a programmer spell out a greeting in bricks. Line 285 asks for a torso. The library supplies arms and hands too. Lines 287 and 288 add another pair. What should an AI remove?',
-        'Remove six arms','138 placements · The six extra arms, lifted out','132 placements · Arms and hands still attached',
-        'Check what 973c01.dat contains before editing. Remove only the six extra 3818/3819 references on the three people. Keep the torsos, hands, tiles, comments and all other placements. Confirm 132 top-level part references and list the removed source lines.',
-        'hello world first assembly four arms tutorial robot','Three figures, six extra arms'],
-        ['gold','Gold','Gold','d0f08c8',editors.gold,'How small can an edit be?',
-        'Gold set a standard for precision. Change the colour on line 8. The sleeves follow the torso because they belong to it. The yellow hands have their own colour. The file teaches you where the boundary of a part is.',
-        'Change line 8','8  /  973c01.dat  ·  Colour 4, red','8  /  973c01.dat  ·  Colour 14, yellow',
-        'Make only the red jacket yellow by changing the colour field on the 973c01 placement at X = −80 to 14. Check that positions, head, hands and every other placement stay fixed.',
-        'golden editor line precision paint change code','Change one line, follow the sleeves'],
-        ['grace','Grace','Grace','08833d6',editors.grace,'Should one bad part stop the build?',
-        'A day after Gold, the Grace notes ask what happens when a part is missing. The pink block reserves its place. A second person can see the hole, keep working and repair just that reference.',
-        'Restore the torso','Missing torso · The pink block marks its position','973c01.dat restored · Two neighbours unchanged',
-        'Locate the pink stand-in for the missing torso. Restore green 973c01.dat at 0 -60 0 with the same orientation. Report any other unresolved references instead of silently deleting them.',
-        'grace editor missing part pink batch errors tolerance','Keep building around a missing part'],
-        ['cast','Cast','Minifigurator','6bf6280','minifigurator-02.html','How do you recognise a role?',
-        'The first figure tool arrived on 16 November. The next day, version two let a builder choose body parts by slot. Two helmets suggest a crew. The colours tell us who is who, but we still have to give them a job.',
-        'Fit the helmets','Two figures · Red and blue uniforms','White helmet on red · Yellow helmet on blue',
-        'Assign a white 2446 helmet to red and a yellow one to blue. Preserve faces, spacing and uniforms. Distinguish the visual cue from the role you infer. Return both figures as one cast.',
-        'characterator character generator person minifig cast minifigurator 02','Cast a character by body part'],
-        ['frank','Frank','Swiss, Frank & Grace','afb25f4','swiss-frank-grace-studio.html','Where do the pieces meet?',
-        'Swiss is the pocketknife for choosing files. Frank, named for Frankenstein, stitches selections into one scene. Grace opens the batch. Add the cast to the green figure. Replacing the scene would make that figure disappear.',
-        'Add the cast','One figure on the receiving plate','Three figures · The original stays in the centre',
-        'Merge the two helmeted actors into the existing scene, red on the left and blue on the right. Keep the centre actor and a single base. Check positions for overlaps. Explain which edits belong to selection, merging and validation.',
-        'swiss frank grace protocol bag bus merge studio broadcast handoff','Choose, combine, inspect'],
-        ['vehicle','Wheels','Vehiculator','afb25f4','vehiculator.html','What makes this a vehicle?',
-        'A car, a boat and a plane need different parts. Vehiculator changes the choices with the vehicle type. A pair of wheels that looks right on one side might still leave the far side unsupported.',
-        'Fit four wheels','Chassis · The steering wheel is already in place','Four tyres and four rims · Two sides, two axles',
-        'Give the chassis four 6015 tyres and four matching 6014 rims at X = ±50, centred on Y = −13. Mirror left and right. Check symmetry and clearance. Report any missing axle connections before calling it drivable.',
-        'vehiculator vehicle generator car plane train boat wheels chassis fleet','Build a fleet from compatible parts'],
-        ['place','Place','Locationator','afb25f4','locationator.html','When does a floor become a place?',
-        'The location tool gives the floor, walls, doors, windows and props separate slots. Add a second tree. A lone figure now stands between two landmarks. How much of a setting can you change without moving the actor?',
-        'Add a tree','One tree · An open left edge','Two trees · The figure now stands between them',
-        'Put a 3470 tree to the left of the blue actor. Keep the figure and first tree in place. Check if the whole tree base is supported. Suggest a wider plate separately if necessary.',
-        'locationator location set garden prop floor environment tree','Give a figure a setting'],
-        ['scene','Set','Sceneerator','afb25f4','sceneerator.html','Who sets the limits of a scene?',
-        'Sceneerator starts with a shell, such as a hull or a baseplate, and passes its dimensions to the other tools. Try a back wall here. Two figures now share a room, and the camera loses a direction to shoot from.',
-        'Build the back wall','Open stage · Accessible from four sides','Nine bricks · The rear sightline is blocked',
-        'Add a back wall three 3010 bricks wide and three high, with a teal centre. Stay within the plate. Preserve the two actors. Give the camera operator a clear side to shoot from.',
-        'sceneerator scenarator plate hull scene shell context space','Set the boundary before adding props'],
-        ['world','World','Worldinator','afb25f4','worldinator.html','What has already been built?',
-        'Worldinator searches names inside existing files. A hit might be a model or a passing reference in a note. The builder chooses what goes in the bag. Here the bag brings a tree and a red figure into the scene.',
-        'Add the saved pair','One actor · A tree and a figure in reserve','The pair joins the actor · One shared floor',
-        'Search ip-index.json for existing work. Distinguish documentary mentions from loadable scenes and verify the referenced path. For this study, recover the red actor and tree from the supplied pair. Keep the receiving floor and the blue actor.',
-        'worldinator world generator ip scene bag find search retrieval reuse','Find existing scenes by name'],
-        ['movie','Shot','Movieator','afb25f4','movieator.html','Can a timecode find a build?',
-        'The first Movieator worked backwards from a television opening. Choose a moment and look up the model assigned to it. Here two cuts use the same file. When red leaves the picture, has red left the scene?',
-        'Cut to blue','Shot A · A wide view of the three','Shot B · Red is outside the frame',
-        'Write an inverse storyboard for two shots of this MPD. Map a wide view at 0 seconds and blue’s close-up at 3 seconds to the same model. Name the character that disappears from the frame. Do not delete that actor.',
-        'movieator timed shots sequence inverse storyboard camera cut','Match a moment to its model'],
-        ['courage','Courage','Courage','f08ee67',editors.courage,'Which line put this brick here?',
-        'Grace keeps a scene visible when data is missing. Courage looks closely when the data is valid but the result is wrong. Follow the four studs to line 18. One height value leaves the brick floating.',
-        'Seat the brick','Line 18 · Y = −48 · Four studs in midair','Line 18 · Y = −12 · The brick rests on the plate',
-        'Trace all four studs on the red 3003 to their single placement. Find the gap above the plate and correct only the brick’s Y coordinate from −48 to −12. Recheck support and leave the figures untouched.',
-        'courage editor stud skeleton trace geometry code support ground floating','Trace a stud to its source line'],
-        ['homer','Homer','Homer','16c90b0','homer.html','Can a correction travel back?',
-        'A builder wants the driver closer to the cart. Homer connects the tools for that round trip. Courage exports the model and stud data as GOLD. A proposed edit comes back through the checker. Did the wheels come with it?',
-        'Move the cart','Driver fixed · Cart centre at X = 92','Cart centre at X = 58 · Every wheel moved with it',
-        'Identify every cart component, translate that group by −34 on X, and return the changed placements. Compare before and after. Verify equal wheel offsets, unchanged driver and no collision. Explain the difference between the GOLD snapshot and the Gold editor.',
-        'homer study round trip master were validation gold json','Follow a proposed edit back to the model'],
-        ['weaver','Weaver','Weaver','22c0872','homer-step3-weaver-assembly-gold-bus.html','What survives a change of view?',
-        'Weaver connects a row in a file to positions in space. These twelve marks belong to one edge of the same plate. Turn the camera. A useful map should still identify the same studs even though they moved across the screen.',
-        'View from the left','Front edge · Twelve points on one plate','Twelve points, same plate · Only the view moved',
-        'Trace the twelve front-edge studs of the 3029 plate to their common source line. Report model-space coordinates before and after the camera turn. Explain why pixel positions change but the stud IDs must not.',
-        'weaver line map geometry source coordinates identity','Keep a stud’s identity across views'],
-        ['mento','Mento','Mento','80d678a','mento-369.html','What does the camera leave out?',
-        'Mento is short for memento. It stores a camera position, a target and a field of view. Frame the green figure more tightly. The two neighbours are cropped even though every brick is still there.',
-        'Reframe on green','Wide shot · Feet and floor visible','Close shot · The cast is unchanged',
-        'Specify a wide establishing view and a tighter view centred on green. Propose camera position, target and field of view for each. Name what the close view conceals. Change no part positions.',
-        'minto momento mento 369 camera shot frame lens field of view','Compose a shot without moving the cast'],
-        ['jar','Jar','Ball Jar','ec2e4a4','ball-jar.html','Do two windows see the same thing?',
-        'Ball Jar pairs Courage with Mento 373. The editor passes a build to the camera. From the front, one person hides another. Turn the camera to see what a reader of that picture alone would miss.',
-        'Look from the side','Front · Two figures and a sliver of helmet','Side · The hidden person comes into view',
-        'Compare an editor’s inventory with the front camera view. State the count you can defend from the picture alone. Test it from the side, preserving all positions. Keep the model and camera records separate.',
-        'ball jar courage mento 373 relay framing sightline camera two windows','Compare the build with the camera view'],
-        ['nabugo','Nabugo','Nabugo','fe4b828','nabugo.html','How do you judge two builders?',
-        'The Nabugo notes return to Ball Jar. Passing files between windows left no shared way to compare builds. Give two builders the same scene and one rule here. Which keeps the blue figure nearer to red?',
-        'Try builder B','Builder A · 136 units between the figures','Builder B · 103 units apart, 33 closer',
-        'Compare the two proposed placements using horizontal distance between the actors. Check for overlaps separately. Explain what this rule rewards, and what it cannot say about whether the actors look like friends.',
-        'nabugo ai agent arena comparison scoring builders judge criteria','Test two builders against the same rule']
-    ].map(([id,label,name,sha,path,question,why,act,a,b,task,terms,caption],i)=>({
-        id,label,name,sha,path,question,why,act,a,b,task,terms,caption,i,
-        frame:2*([11,12].includes(i)?23-i:i)
-    }));
-    const trial=id=>experiments.find(v=>v.id===id);
+        {
+            "id": "brick",
+            "name": "LDraw · a model in plain text",
+            "label": "Brick",
+            "verb": "Start",
+            "headline": "One line places one brick.",
+            "why": "Build a digital LEGO model by writing a list of parts. LDraw is the format. Gold is the editor. The browser finds the shapes in a library and Three.js draws them in 3D.",
+            "path": "ldraw/parts/3001.dat",
+            "i": 0,
+            "frame": 32,
+            "terms": "LDraw three.js brick build hello text model first",
+            "caption": "Edit one LDraw instruction"
+        },
+        {
+            "id": "hello",
+            "label": "Hello",
+            "name": "Hello World",
+            "sha": "d0f08c8",
+            "path": "hello-world.mpd",
+            "why": "One line can place a whole assembly. In this tutorial, line 285 loads a torso that already includes arms and hands. Lines 287 and 288 add arms again. The same mistake appears on three people.",
+            "act": "Remove six arms",
+            "a": "138 placements · The six extra arms, lifted out",
+            "b": "132 placements · Arms and hands still attached",
+            "task": "Check what 973c01.dat contains before editing. Remove only the six extra 3818/3819 references on the three people. Keep the torsos, hands, tiles, comments and all other placements. Confirm 132 top-level part references and list the removed source lines.",
+            "terms": "hello world first assembly four arms tutorial robot prompt template AI builder",
+            "caption": "Three figures, six extra arms",
+            "i": 1,
+            "frame": 0,
+            "headline": "Remove the duplicate arms.",
+            "request": "Keep the hands. Remove only the six duplicate arms.",
+            "record": "The repair leaves 132 placements. The hands stay attached.",
+            "verb": "Repair"
+        },
+        {
+            "id": "gold",
+            "label": "Gold",
+            "name": "Gold",
+            "sha": "d0f08c8",
+            "path": "wag-viewer-prime-integration-20251112-055341 copy/wag-gold-editor.html",
+            "why": "Gold puts the LDraw text beside its 3D model. Edit the colour on line 8, then rebuild the picture. The sleeves inherit the jacket colour. The hands keep their own yellow.",
+            "act": "Change line 8",
+            "a": "8  /  973c01.dat  ·  Colour 4, red",
+            "b": "8  /  973c01.dat  ·  Colour 14, yellow",
+            "task": "Make only the red jacket yellow by changing the colour field on the 973c01 placement at X = −80 to 14. Check that positions, head, hands and every other placement stay fixed.",
+            "terms": "golden editor line precision paint change code",
+            "caption": "Change one line, follow the sleeves",
+            "i": 2,
+            "frame": 2,
+            "headline": "Edit a part by changing its line.",
+            "request": "Change just the red jacket to yellow.",
+            "record": "An edited model file (.mpd). Line 8 changes from 4 to 14.",
+            "verb": "Edit"
+        },
+        {
+            "id": "grace",
+            "label": "Grace",
+            "name": "Grace",
+            "sha": "08833d6",
+            "path": "wag-viewer-prime-integration-20251112-055341 copy/wag-grace-editor.html",
+            "why": "Grace is an editor for incomplete scenes. Its design calls for a marker where a part cannot load. This example uses a pink brick as that marker. Replace its part name and the neighbours stay put.",
+            "act": "Restore the torso",
+            "a": "Missing torso · The pink block marks its position",
+            "b": "973c01.dat restored · Two neighbours unchanged",
+            "task": "Locate the pink stand-in for the missing torso. Restore green 973c01.dat at 0 -60 0 with the same orientation. Report any other unresolved references instead of silently deleting them.",
+            "terms": "grace editor missing part pink batch errors tolerance",
+            "caption": "Keep building around a missing part",
+            "i": 3,
+            "frame": 4,
+            "headline": "Keep building around a missing part.",
+            "request": "Restore the torso at the marker. Keep its position.",
+            "record": "One part reference changes. The rest of the file survives.",
+            "verb": "Recover"
+        },
+        {
+            "id": "cast",
+            "label": "Cast",
+            "name": "Minifigurator",
+            "sha": "6bf6280",
+            "path": "minifigurator-02.html",
+            "why": "Minifigurator lets you choose a head, torso, legs and accessories by slot. It writes the placements for a figure. That group of parts can travel together as a subassembly.",
+            "act": "Fit the helmets",
+            "a": "Two figures · Red and blue uniforms",
+            "b": "White helmet on red · Yellow helmet on blue",
+            "task": "Assign a white 2446 helmet to red and a yellow one to blue. Preserve faces, spacing and uniforms. Distinguish the visual cue from the role you infer. Return both figures as one cast.",
+            "terms": "characterator character generator person minifig cast minifigurator 02 characterator ators ater aters people subassembly",
+            "caption": "Cast a character by body part",
+            "i": 4,
+            "frame": 6,
+            "headline": "Build a person from parts.",
+            "request": "Give the red worker a white helmet and the blue worker a yellow one.",
+            "record": "Two equipped figures ready to add to a scene.",
+            "verb": "Dress"
+        },
+        {
+            "id": "frank",
+            "label": "Frank",
+            "name": "Swiss, Frank & Grace",
+            "sha": "afb25f4",
+            "path": "swiss-frank-grace-studio.html",
+            "why": "Swiss lets you pick models from a collection. Frank joins their lists of parts. Grace previews the result. Add appends the newcomers. Replace would remove the actor already on the floor.",
+            "act": "Add the cast",
+            "a": "One figure on the receiving plate",
+            "b": "Three figures · The original stays in the centre",
+            "task": "Merge the two helmeted actors into the existing scene, red on the left and blue on the right. Keep the centre actor and a single base. Check positions for overlaps. Explain which edits belong to selection, merging and validation.",
+            "terms": "swiss frank grace protocol bag bus merge studio broadcast handoff",
+            "caption": "Choose, combine, inspect",
+            "i": 5,
+            "frame": 8,
+            "headline": "Combine two builds on one floor.",
+            "request": "Add both workers. Leave the green figure in place.",
+            "record": "One scene containing all three people.",
+            "verb": "Join"
+        },
+        {
+            "id": "vehicle",
+            "label": "Wheels",
+            "name": "Vehiculator",
+            "sha": "afb25f4",
+            "path": "vehiculator.html",
+            "why": "Vehiculator offers different parts for cars, boats and planes. Choose a chassis, then fit parts into slots. The wheel positions belong to the vehicle, so the whole cart can move together.",
+            "act": "Fit four wheels",
+            "a": "Chassis · The steering wheel is already in place",
+            "b": "Four tyres and four rims · Two sides, two axles",
+            "task": "Give the chassis four 6015 tyres and four matching 6014 rims at X = ±50, centred on Y = −13. Mirror left and right. Check symmetry and clearance. Report any missing axle connections before calling it drivable.",
+            "terms": "vehiculator vehicle generator car plane train boat wheels chassis fleet",
+            "caption": "Build a fleet from compatible parts",
+            "i": 6,
+            "frame": 10,
+            "headline": "Build a vehicle around a chassis.",
+            "request": "Fit four wheels in pairs on opposite sides.",
+            "record": "Four tyres and four rims added to the model.",
+            "verb": "Assemble"
+        },
+        {
+            "id": "place",
+            "label": "Place",
+            "name": "Locationator",
+            "sha": "afb25f4",
+            "path": "locationator.html",
+            "why": "Locationator assembles a setting from a floor, walls, doors, windows and props. Add a second landmark and the same actor now stands between two trees.",
+            "act": "Add a tree",
+            "a": "One tree · An open left edge",
+            "b": "Two trees · The figure now stands between them",
+            "task": "Put a 3470 tree to the left of the blue actor. Keep the figure and first tree in place. Check if the whole tree base is supported. Suggest a wider plate separately if necessary.",
+            "terms": "locationator location set garden prop floor environment tree",
+            "caption": "Give a figure a setting",
+            "i": 7,
+            "frame": 12,
+            "headline": "Give the actors a place to stand.",
+            "request": "Put another tree on the open edge. Leave the actor still.",
+            "record": "A reusable setting with two landmarks.",
+            "verb": "Locate"
+        },
+        {
+            "id": "scene",
+            "label": "Set",
+            "name": "Sceneerator",
+            "sha": "afb25f4",
+            "path": "sceneerator.html",
+            "why": "Sceneerator chooses the space other builds must fit into, such as a baseplate or a ship’s hull. Its dimensions guide placement. Add a rear wall here and a camera behind the set loses its view.",
+            "act": "Build the back wall",
+            "a": "Open stage · Accessible from four sides",
+            "b": "Nine bricks · The rear sightline is blocked",
+            "task": "Add a back wall three 3010 bricks wide and three high, with a teal centre. Stay within the plate. Preserve the two actors. Give the camera operator a clear side to shoot from.",
+            "terms": "sceneerator scenarator plate hull scene shell context space",
+            "caption": "Set the boundary before adding props",
+            "i": 8,
+            "frame": 14,
+            "headline": "Set the limits of the stage.",
+            "request": "Close the back of the set with nine bricks.",
+            "record": "A shared boundary for the scenery and cast.",
+            "verb": "Size"
+        },
+        {
+            "id": "world",
+            "label": "World",
+            "name": "Worldinator",
+            "sha": "afb25f4",
+            "path": "worldinator.html",
+            "why": "Worldinator searches names in existing files. A note can mention a world without containing a model. Pick the actual build and collect it with other finds. Here a stored figure and tree join the floor.",
+            "act": "Add the saved pair",
+            "a": "One actor · A tree and a figure in reserve",
+            "b": "The pair joins the actor · One shared floor",
+            "task": "Search ip-index.json for existing work. Distinguish documentary mentions from loadable scenes and verify the referenced path. For this study, recover the red actor and tree from the supplied pair. Keep the receiving floor and the blue actor.",
+            "terms": "worldinator world generator ip scene bag find search retrieval reuse",
+            "caption": "Find existing scenes by name",
+            "i": 9,
+            "frame": 16,
+            "headline": "Find a build you can reuse.",
+            "request": "Find the saved pair and add it alongside the actor.",
+            "record": "A collection of source files to bring into a scene.",
+            "verb": "Find"
+        },
+        {
+            "id": "movie",
+            "label": "Shot",
+            "name": "Movieator",
+            "sha": "afb25f4",
+            "path": "movieator.html",
+            "why": "Movieator starts with a sequence and works backwards. It connects a time in the film to a shot and its model. Both views here use the same parts. A cut can remove someone from view.",
+            "act": "Cut to blue",
+            "a": "Shot A · A wide view of the three",
+            "b": "Shot B · Red is outside the frame",
+            "task": "Write an inverse storyboard for two shots of this MPD. Map a wide view at 0 seconds and blue’s close-up at 3 seconds to the same model. Name the character that disappears from the frame. Do not delete that actor.",
+            "terms": "movieator timed shots sequence inverse storyboard camera cut",
+            "caption": "Match a moment to its model",
+            "i": 10,
+            "frame": 18,
+            "headline": "Match a shot to its model.",
+            "request": "At three seconds, cut from the group to blue.",
+            "record": "Two timed shots that point to one build.",
+            "verb": "Cut"
+        },
+        {
+            "id": "courage",
+            "label": "Courage",
+            "name": "Courage",
+            "sha": "f08ee67",
+            "path": "wag-viewer-prime-integration-20251112-055341 copy/wag-courage.html",
+            "why": "Courage links studs, the bumps on top of a brick, to the line that put them there. Line 18 is legal but leaves a gap. Change its height. Courage can export the text and point locations together as GOLD.",
+            "act": "Seat the brick",
+            "a": "Line 18 · Y = −48 · Four studs in midair",
+            "b": "Line 18 · Y = −12 · The brick rests on the plate",
+            "task": "Trace all four studs on the red 3003 to their single placement. Find the gap above the plate and correct only the brick’s Y coordinate from −48 to −12. Recheck support and leave the figures untouched.",
+            "terms": "courage editor stud skeleton trace geometry code support ground floating gold json trace stud_skeleton",
+            "caption": "Trace a stud to its source line",
+            "i": 11,
+            "frame": 20,
+            "headline": "Trace a floating brick to its line.",
+            "request": "Lower this brick onto the plate. Leave the plate alone.",
+            "record": "In one real export, 2,168 points refer back to 259 lines of text.",
+            "verb": "Inspect"
+        },
+        {
+            "id": "homer",
+            "label": "Homer",
+            "name": "Homer",
+            "sha": "16c90b0",
+            "path": "homer.html",
+            "why": "Homer puts editors and checkers in one workspace. Courage sends the model and stud positions out. A second tool changes the selected group and sends the model back. Here the cart moves as one unit.",
+            "act": "Move the cart",
+            "a": "Driver fixed · Cart centre at X = 92",
+            "b": "Cart centre at X = 58 · Every wheel moved with it",
+            "task": "Identify every cart component, translate that group by −34 on X, and return the changed placements. Compare before and after. Verify equal wheel offsets, unchanged driver and no collision. Explain the difference between the GOLD snapshot and the Gold editor.",
+            "terms": "homer study round trip master were validation gold json",
+            "caption": "Follow a proposed edit back to the model",
+            "i": 12,
+            "frame": 24,
+            "headline": "Pass an edit between tools.",
+            "request": "Move the cart closer to the driver. Keep all four wheels attached.",
+            "record": "The cart centre moves from 92 to 58. The driver stays put.",
+            "verb": "Transfer"
+        },
+        {
+            "id": "weaver",
+            "label": "Weaver",
+            "name": "Weaver",
+            "sha": "22c0872",
+            "path": "homer-step3-weaver-assembly-gold-bus.html",
+            "why": "Weaver groups the points saved by Courage by source line. A tool can now pick a plate from its points and send its identity to another editor. Rotate the view and the twelve marks stay attached.",
+            "act": "View from the left",
+            "a": "Front edge · Twelve points on one plate",
+            "b": "Twelve points, same plate · Only the view moved",
+            "task": "Trace the twelve front-edge studs of the 3029 plate to their common source line. Report model-space coordinates before and after the camera turn. Explain why pixel positions change but the stud IDs must not.",
+            "terms": "weaver line map geometry source coordinates identity",
+            "caption": "Keep a stud’s identity across views",
+            "i": 13,
+            "frame": 22,
+            "headline": "Map a line to its studs.",
+            "request": "Find the line that owns all twelve marked studs.",
+            "record": "The link between a source line and positions in 3D.",
+            "verb": "Map"
+        },
+        {
+            "id": "mento",
+            "label": "Mento",
+            "name": "Mento",
+            "sha": "80d678a",
+            "path": "mento-369.html",
+            "why": "Mento frames a model and records where the camera sits, where it points and how much it sees. Save several views to plan camera motion. The model file stays the same.",
+            "act": "Reframe on green",
+            "a": "Wide shot · Feet and floor visible",
+            "b": "Close shot · The cast is unchanged",
+            "task": "Specify a wide establishing view and a tighter view centred on green. Propose camera position, target and field of view for each. Name what the close view conceals. Change no part positions.",
+            "terms": "minto momento mento 369 camera shot frame lens field of view minto shot camera",
+            "caption": "Compose a shot without moving the cast",
+            "i": 14,
+            "frame": 26,
+            "headline": "Save the camera position.",
+            "request": "Start wide. Move in until green fills the frame.",
+            "record": "Camera settings for each view. The brick positions stay fixed.",
+            "verb": "Frame"
+        },
+        {
+            "id": "jar",
+            "label": "Jar",
+            "name": "Ball Jar",
+            "sha": "ec2e4a4",
+            "path": "ball-jar.html",
+            "why": "Ball Jar puts Courage and Mento 373 side by side. Send the edited scene to the camera and check the shot. Here a person hides behind a neighbour until you look from the side.",
+            "act": "Look from the side",
+            "a": "Front · Two figures and a sliver of helmet",
+            "b": "Side · The hidden person comes into view",
+            "task": "Compare an editor’s inventory with the front camera view. State the count you can defend from the picture alone. Test it from the side, preserving all positions. Keep the model and camera records separate.",
+            "terms": "ball jar courage mento 373 relay framing sightline camera two windows baljar balljar bal jar",
+            "caption": "Compare the build with the camera view",
+            "i": 15,
+            "frame": 28,
+            "headline": "See an edit through a camera.",
+            "request": "Count the people from the front. Check again from the side.",
+            "record": "Three people in the model. Two easy to see from the front.",
+            "verb": "Pair"
+        },
+        {
+            "id": "nabugo",
+            "label": "Nabugo",
+            "name": "Nabugo",
+            "sha": "fe4b828",
+            "path": "nabugo.html",
+            "why": "Nabugo repeats a build and scores the result. One method changes the parts. Another rewrites the instructions. Here the distance between the figures falls by 33 units. That score misses any overlap.",
+            "act": "Try builder B",
+            "a": "Builder A · 136 units between the figures",
+            "b": "Builder B · 103 units apart, 33 closer",
+            "task": "Compare the two proposed placements using horizontal distance between the actors. Check for overlaps separately. Explain what this rule rewards, and what it cannot say about whether the actors look like friends.",
+            "terms": "nabugo ai agent arena comparison scoring builders judge criteria loop traces run replay",
+            "caption": "Test two builders against the same rule",
+            "i": 16,
+            "frame": 30,
+            "headline": "Compare builders by one rule.",
+            "request": "Keep the figures close. Check separately for overlap.",
+            "record": "A separate agent log shows a builder undo three steps, rebuild and name a 17-piece tower.",
+            "verb": "Score"
+        }
+    ];
+    if(!kit){experiments.shift();experiments.forEach((s,i)=>s.i=i)}
+    const trial=id=>experiments.find(v=>v.id===id&&(kit||id!=='brick'));
     const byPath=new Map(experiments.map(v=>[v.path,v]));
     for(const [path,id] of [[viewerDir+'swiss-designator.html','frank'],['wag-frank.html','frank'],['minifigurator.html','cast'],['mento-373.html','jar'],['mento-368.html','mento'],['mento-372.html','mento'],['homer-step1-swiss-frank-courage.html','homer'],['homer-quickstart.html','homer']])byPath.set(path,trial(id));
     function frameOf(n){
+        if(n>=32)return {sheet:'brick.webp',x:0,y:0,columns:1,rows:1}
         return {sheet:'hello-'+Math.floor(n/16)+'.webp',x:n%4,y:Math.floor(n/4)%4,columns:4,rows:4}
     }
     const studyResults=new Set();
@@ -812,39 +1252,39 @@
     const partner=items.find(it=>it.path===editors.grace&&it.section==='swiss');
     if(partner)partner.section='editors';
     // Read each shelf as a problem and a consequence. Keep the file list underneath it.
-    const questions={
-        legomorph:'Can you play in a model while you are still building it? Pick up a piece at the edge of Beacon Island and watch where it lands.',
-        odyssey:'Can a stranger recognise a homecoming without the title? The first readers saw treasure. Moving a sailor changed their answer.',
+    const shelfNotes={
+        legomorph:"LegoMorph turns a model into a place you can rearrange and play in. Pull a piece from the edge onto Beacon Island.",
+        odyssey:"A crew brings a sleeping man home. An AI shown only the image saw treasure. Changing the staging changed what it saw.",
         'film-butter':'A shopper and a detective share a set. Compare the gestures that staged the action with the cut that a viewer gets to see.',
-        'odyssey-ldraw':'How much of a poem fits in a parts list? Follow a passage through the source search, the kit and the first staged frames.',
-        production:'How much can one cast do? Follow the same monkeys from their parts and poses into the night shift.',
-        'hand-butter':'Your finger moves in two directions. A brick moves in three. These trials separate the reach into the scene from the drop onto a stud.',
-        nabugo:'Ball Jar let tools pass a scene back and forth. Nabugo asks a harder question. If two builders try the same brief, who sets the test?',
-        shield:'Homer describes a moving city on a shield. Should its bricks appear as the lines are spoken, or should a camera find them already there?',
+        'odyssey-ldraw':"Convert a passage from the Odyssey into a list of parts, a kit and a staged frame.",
+        production:"Build one cast of monkeys, pose their limbs and reuse them across scenes of a night shift.",
+        'hand-butter':"A finger moves in two dimensions. A brick moves in three. These trials separate reaching into the scene from dropping the brick onto a stud.",
+        nabugo:"Give two builders the same parts, record their choices and compare the results with the same test.",
+        shield:"Rebuild the city described on the shield of Achilles. One version adds bricks as the words are spoken. Another moves a camera over a finished model.",
         swiss:'Choose a person, a vehicle or a place. Swiss finds the material, Frank puts it together and Grace shows what survived the trip.',
-        tutorials:'Can a second builder repeat the work? Follow one set of instructions through the studio, then give the same assignment to an AI.',
-        plato:'What can you infer about a solid from the image it casts? Change the view and see which guesses about the object survive.',
-        homer:'Follow a selection from the editor through a proposed correction and back. A useful return trip preserves the parts you left alone.',
-        editors:'Gold changes an instruction. Grace keeps the rest visible when one instruction fails. Courage takes you from a misplaced stud back to its instruction.',
-        'wag-master':'Who checks a proposed fix? Compare the original model, the edit in WERE and the version that MASTER sends back.',
-        timber:'If a building changes but its frame stays recognisable, could the tools share a frame too? Timber passes the same stud data between them.',
-        bull:'Can you inspect a build one placement at a time? Reading the assembly order reveals dependencies the finished shape hides.',
+        tutorials:"Step through a sample build, then give an AI the same model and check its proposed changes.",
+        plato:"Rotate a solid and compare its shadows. Different shapes can produce the same picture from one point of view.",
+        homer:"Homer passes a selected part and its coordinates between editors. A proposed change goes back to the original scene for inspection.",
+        editors:"Gold edits the list of parts. Grace keeps an incomplete model visible. Courage traces a misplaced stud back to its line.",
+        'wag-master':"WERE changes the position or rotation of a part. MASTER checks the revised file before sending it back to the editor.",
+        timber:"Timber lets tools exchange a model’s stud positions so each can work on the same structure.",
+        bull:"Step through the placements in order to see which parts depend on earlier ones.",
         trubador:'A scene crosses several tools. Watch what each one needs to know about the line, the part and the position selected in the previous tool.',
         'brick-grid':'An arch and a branch can use the same grid. Try changing the rule that places the next brick and compare the shapes it permits.',
-        models:'Open the same file in two editors. If the colours, parts or coordinates disagree, which part of the difference belongs to the viewer?',
-        experimental:'An awkward model can be a better test than a finished one. Look for the first line where the viewer and the file disagree.',
-        'hyper-grid':'How does an idea acquire an address? These grids turn categories and scores into neighbours, layers and routes.',
-        presentations:'What gets lost in a polished demonstration? Compare the promise of words becoming worlds with the operations the studios actually require.',
-        'playable-theory':'What happens when a theoretical claim becomes a rule you have to play by? Change one condition and look for the consequence.',
+        models:"These are editable lists of parts. Open one in two viewers and compare the colours, positions and missing pieces.",
+        experimental:"These tests isolate places where the part you see differs from the instruction you wrote.",
+        'hyper-grid':"These grids give categories and scores a position, so related items sit beside each other.",
+        presentations:"The walkthroughs show the steps between describing a scene, building it in parts and recording a shot.",
+        'playable-theory':"These games turn an argument into rules. Change one condition and see how the result changes.",
         guardians:'The same question goes before different judges. Follow which evidence changes a verdict and which commitments survive the exchange.',
         'wag-variants':'Bronze could show a box where a person belonged. The variants preserve the struggle between immediate feedback and a faithful part library.',
         documentation:'The December index mapped the workshops. The Genome traced their relationships. The Glossary explained what the builders meant by the names.',
         taxonomy:'A catalogue decides what you can find together. Follow a branch from a category name to a selection of parts that another tool can load.',
-        prompts:'What must a builder tell an AI before it can place a brick? Compare a role description, the geometry rules and an actual model file.',
+        prompts:"LEGOS-GPT turns a description into a scene outline. The Grace Master Builder prompt turns that outline into LDraw text. An editor shows the result.",
         tools:'A connection can look right and still fail. Inspect the catalogue, check the joints and compare different builders on one assignment.',
         status:'The repair notes record what the demos leave out. Follow a blank viewport back to a path, a missing library or a lost selection.',
         mento:'Mento saves a point of view. Ball Jar couples that view to an editor. A figure may still be present in the file after it disappears from the shot.',
-        onyx:'Can a reader follow a disagreement across chapters? Keep the question in view as the speaker, evidence and verdict change.'
+        onyx:"Compare how two speakers answer the same problem, then inspect the evidence and verdict for each exchange."
     };
     const shelfStudy={editors:'gold',swiss:'cast',mento:'mento',homer:'homer',models:'hello',nabugo:'nabugo','wag-master':'courage',timber:'weaver',taxonomy:'world',bull:'weaver',prompts:'hello'};
 
@@ -885,7 +1325,7 @@
                     it.shortName=demo.name;it.caption=demo.caption;
                     it.titleKey=clean(it.shortName)
                 }
-                it.terms+=' '+clean([demo.terms,demo.name,demo.caption,demo.question].join(' '))
+                it.terms+=' '+clean([demo.terms,demo.name,demo.caption,demo.headline].join(' '))
             }
             it.terms+=' '+clean([it.shortName,label,it.caption,named[world],it.date].join(' '));
             it.titleKey=clean(it.shortName)
@@ -1115,8 +1555,8 @@
             if(ui.order)sortWorlds(grid,order,ui.order)
         }else div.append(head);
         const k=shelfTurns[id],t=k&&archive&&turningPoint(k);
-        if(!filtered&&questions[id]){
-            const text=put(el('p','shelf-change'),el('span','',questions[id]));
+        if(!filtered&&shelfNotes[id]){
+            const text=put(el('p','shelf-change'),el('span','',shelfNotes[id]));
             if(shelfStudy[id]&&labs&&archive)text.append(studyJump(shelfStudy[id],'Try it here →'));
             if(t)text.append(changeLink(t));
             if(id==='odyssey'&&archive)text.append(storyJump('Compare frames →','reader'));
@@ -1290,7 +1730,7 @@
         taxonomy:['ff5bb84','A collection had to fit on a phone. The same parts gained a picture grid and a list.'],
         swiss:['0c112ca','Three tools shared a desk. Pick a scene in Swiss, arrange it in Frank and pass it to Grace.'],
         courage:['8b4e97c','A stud below the floor could look fine from above. Courage traced each stud back to the line that placed it.'],
-        homer:['9e4bb0a','What happens to a selected brick when you change editors? Homer carried the selection between tools.'],
+        homer:['9e4bb0a','Homer let a second editor work on the part you selected in the first.'],
         mento:['88d51f6','Mento shipped with a Grace scene. You could frame your first shot before importing a model.'],
         onyx:['1dab64d','Chapter links had been landing at the reader’s front door. An ID now opens the chapter itself.'],
         nabugo:['e866212','Nabugo could vary the instructions and build the offspring.'],
@@ -1298,7 +1738,7 @@
         beaver:['3c54ee9','Placing a new piece could disturb an old joint. Beaver began rechecking every connection after each move.'],
         checks:['7a703cd','A change to Beaver now triggers a test of whether the parts still connect.'],
         slipcase:['24f0b95','Eighty-seven research notes became a portable reader. The same compiler made a paper and seven prompts.'],
-        arena:['a5eacd9','Seven agents built castles. The next version put each builder’s reasoning and cost beside its work.'],
+        arena:['a5eacd9','Seven AI builders made castles. The next version put their logged actions and costs beside their builds.'],
         world:['369f4ac','The city became breakable. A collision could leave pieces behind in the world.'],
         word:['5b1d9a0','Words built a model. Looking at the bricks and choosing Read turned them back into editable instructions.'],
         momento:['f8bb6d2','The place you could walk through became a film set. A sequence of shots could now replay there.'],
@@ -1464,8 +1904,9 @@
         setTimeout(()=>URL.revokeObjectURL(url),30000)
     }
     function briefing(s){
+        if(s.id==='brick')return firstBrief();
         const done=studyResults.has(s.id),both=done||s.id==='nabugo'||s.id==='world';
-        return ['Tractor DC / '+s.name+' / '+s.question,
+        return ['Tractor DC / '+s.name+' / '+s.headline,
             done?'Review the proposed change against the original. Explain what you would keep or undo.':'Work on a copy. Return a short, checkable proposal before any edits.',
             s.task,
             'Distinguish observations from inferences. Cite the exact placements you used. Flag any uncertainty about parts you cannot resolve.',
@@ -1482,30 +1923,34 @@
     };
     function devBridge(){
         const lead=el('p','through-line study-line');
-        lead.append('The builder can check the picture against the file. A stranger has only the picture. ',
-            storyJump('See how an AI mistook a homecoming for treasure →','reader'));
+        lead.append(el('strong','','Tools  '),'The “-ators” assemble people, vehicles and places. Gold edits text. Grace previews incomplete builds. Courage checks positions. Homer connects the tools. Mento frames shots. Ball Jar pairs editor and camera.');
+        const loop=el('span','work-loop');
+        loop.append(el('strong','','AI loop  '),aLink('One prompt',fileURL('prompt-library/LEGOS-GPT_Grace-Master-Builder.poml')),' outlines a scene. A second writes the model. After you check the build, a fresh reader sees only the image. ',storyJump('See what it missed →','reader'));
+        lead.append(loop);
         return lead
     }
     function searchStudy(q){
         q=clean(q);if(!labs||!q)return;
-        const alt={vehicle:'vehicle',vehiculator:'vehicle',minifigurator:'cast',sceneerator:'scene',movieator:'movie',locationator:'place',worldinator:'world',minto:'mento',golden:'gold',characterator:'cast',minifig:'cast','ball jar':'jar','four arms':'hello','hello world':'hello',swiss:'frank',frank:'frank','grace editor':'grace','courage editor':'courage','gold editor':'gold'};
+        const alt={baljar:'jar',balljar:'jar','bal jar':'jar',ator:'cast',ators:'cast',aters:'cast',subassembly:'cast',trace:'courage',traces:'nabugo',loop:'nabugo',loops:'nabugo',prompt:'hello',prompts:'hello',ldraw:'brick',threejs:'brick','three js':'brick',vehicle:'vehicle',vehiculator:'vehicle',minifigurator:'cast',sceneerator:'scene',movieator:'movie',locationator:'place',worldinator:'world',minto:'mento',golden:'gold',characterator:'cast',minifig:'cast','ball jar':'jar','four arms':'hello','hello world':'hello',swiss:'frank',frank:'frank','grace editor':'grace','courage editor':'courage','gold editor':'gold'};
         return trial(alt[q])||experiments.find(s=>[s.id,clean(s.name),clean(s.path.split('/').pop().replace(/.html$/,''))].includes(q))
     }
     function workingExample(first,filtered=false){
         const box=el('article','study'),main=el('div','study-body'),visual=el('div','study-visual');
-        box.setAttribute('aria-label','Hello World · interactive studies in development order');
+        box.setAttribute('aria-label','Build one brick, then explore the development of the tools');
         const strip=el('nav','study-strip'),rail=el('div','study-rail');
         strip.setAttribute('aria-label','Studies by first commit. Use arrow keys or move along the pictures.');
         const note=el('div','study-note'),top=el('div','study-top'),name=el('strong'),date=el('a'),title=el('h2'),why=el('p');
         const status=el('figcaption'),figure=el('figure'),photo=el('button','study-photo'),large=modelImage(0);
         const pins=el('span','study-dots'),pose=el('span','study-pose');
         pins.setAttribute('aria-hidden','true');
-        const action=press('',toggle,'study-do'),save=press('',()=>download(active.id+'-'+(isB()?'b':'a')+'.mpd',labs.model(active.id,isB())),'study-save');
+        const action=press('',toggle,'study-do'),save=press('',()=>active.id==='brick'?download('first-build.mpd',kit.linesToModel(firstBuild.lines)):download(active.id+'-'+(isB()?'b':'a')+'.mpd',labs.model(active.id,isB())),'study-save');
         const brief=press('Copy AI brief',copyBrief,'study-brief');
         brief.title='Copy the task, checks and model text to your clipboard. Nothing is sent.';
         const launch=el('a'),ref=el('a'),tools=el('div','study-links'),actions=el('div','study-actions');
         const meter=el('span','study-meter'),live=el('span','study-live');live.setAttribute('role','status');
         const choices=[];
+        const receipt=el('div','study-record'),request=el('div','study-request');
+        const primer=primerUI({launch,ref,save,brief,cleanState,receipt,request});
         const film=el('img','study-motion');
         film.alt='';film.draggable=false;film.hidden=true;
         let anim=0;
@@ -1540,21 +1985,30 @@
         }
         function updateView(){
             cancelAnimationFrame(anim);film.hidden=true;
-            const s=active,b=isB(),n=s.frame+Number(b),row=revision(s.sha);
+            const s=active,b=isB(),n=s.frame+Number(b),row=s.sha?revision(s.sha):null;
             if(['mento','jar'].includes(s.id)&&!film.src)film.src='hello-camera.webp';
             box.dataset.study=s.id;box.dataset.pose=b?'b':'a';
             name.textContent=s.name;
+            const start=s.id==='brick';
+            photo.hidden=status.hidden=action.hidden=date.hidden=start;
+            title.textContent=s.headline;why.textContent=s.why;save.textContent='Save MPD';
+            request.replaceChildren();receipt.replaceChildren();
+            primer.show(start);
+            if(!start){
+            request.append(el('b','','Example prompt '),'“'+s.request+'”');
+            receipt.append(el('b','','Record '),s.record);
+            if(s.id==='courage')receipt.append(' ',aLink('See the JSON ↗︎',fileURL('test-wag_gold_scene_1_2025-11-21_16-25-59.json')));
+            if(s.id==='nabugo')receipt.append(' ',aLink('Seven real runs ↗︎',fileURL('arena-traces.json')));
+            if(s.id==='hello')receipt.append(' ',aLink('Builder prompts ↗︎',fileURL('prompt-library/LEGOS-GPT_Grace-Master-Builder.poml')));
             date.textContent=dateLabel(row.date)+' ↗︎';date.href=gh+'commit/'+row.sha;
             date.title='First record of '+({cast:'Minifigurator v1',frank:'Swiss and Frank'}[s.id]||s.name)+' · '+s.sha+' · '+row.msg;
             date.setAttribute('aria-label',date.title+' · '+dateLabel(row.date));
-            title.textContent=s.question;why.textContent=s.why;
             photo.setAttribute('aria-label',(b?'Undo · ':'')+s.act);
             photo.title=b?'Undo this study change':s.act;
             large.alt=s.name+' · '+(b?s.b:s.a);positionFrame(large,frameOf(n));
             status.textContent=b?s.b:s.a;
             action.textContent=b?'Undo':s.act;
             action.setAttribute('aria-label',b?'Undo · '+s.act:s.act);
-            save.textContent='Save MPD';
             save.title='Download the current LDraw file · '+labs.pose(s.id,b).m.length+' placements';
             if(s.id==='hello')save.title=b?'Save the tutorial with six lines removed':'Save the original Hello World tutorial';
             launch.href=editorAddress(s);
@@ -1567,6 +2021,7 @@
                 const dot=el('i');dot.style.left=x+'%';dot.style.top=y+'%';pins.append(dot)
             }
             pose.textContent=s.id==='hello'&&!b?'Cast · exploded view':s.id==='grace'&&!b?'Missing part':s.id==='jar'?(b?'Mento · side':'Mento · front'):'Study '+pad(s.i+1);
+            }
             meter.textContent=pad(s.i+1)+' / '+experiments.length;
             for(const [i,key] of choices.entries()){
                 const k=experiments[i],dist=Math.abs(s.i-i);
@@ -1587,13 +2042,14 @@
             clearTimeout(timer);i=Math.min(choices.length-1,Math.max(0,i));
             if(choices[i]&&active!==experiments[i]){
                 active=experiments[i];cleanState();updateView();
-                if(how!=='hover')say(active.name+' · '+active.question)
+                if(how!=='hover')say(active.name+' · '+active.headline)
             }
             if(how==='keys'||how==='swipe'||how==='step'||how==='tap')centre(i);
             if(how==='keys')choices[i].focus({preventScroll:true});
             keepStep()
         }
         function toggle(){
+            if(active.id==='brick')return;
             clearTimeout(timer);
             if(isB())studyResults.delete(active.id);else studyResults.add(active.id);
             cleanState();updateView();keepStep();rotate(active,isB());say(status.textContent)
@@ -1654,13 +2110,13 @@
         rail.onpointercancel=()=>{scrub=null};
         for(const s of experiments){
             const key=aLink('',lessonAddress(s.id),'study-key');
-            key.title=s.name+' · '+s.question;key.setAttribute('aria-label',key.title);
+            key.title=s.name+' · '+s.headline;key.setAttribute('aria-label',key.title);
             key.dataset.focus='study-'+s.id;
             key.draggable=false;
-            key.append(put(el('span','study-mini'),modelImage(s.frame)),el('span','study-label',s.label));
+            key.append(put(el('span','study-mini'),modelImage(s.frame)),el('span','study-label',s.label),el('small','study-verb',s.verb));
             key.onpointermove=e=>{
-                if(e.pointerType!=='mouse'||drag||scrub||e.buttons||active===s)return;
-                clearTimeout(timer);timer=setTimeout(()=>{if(key.isConnected&&key.matches(':hover'))switchTo(s.i,'hover')},110)
+                if(e.pointerType!=='mouse'||drag||scrub||e.buttons||active===s||document.activeElement===primer.line)return;
+                clearTimeout(timer);timer=setTimeout(()=>{if(key.isConnected&&key.matches(':hover'))switchTo(s.i,'hover')},140)
             };
             key.onpointerleave=()=>clearTimeout(timer);
             key.onclick=e=>{
@@ -1682,11 +2138,20 @@
         top.append(name,date);
         actions.append(action,save,brief);
         tools.append(launch,ref,live);
-        figure.append(photo,status);visual.append(figure);
-        note.append(top,title,why,actions,tools);
+        figure.append(primer.holder,photo,status);visual.append(figure,receipt);
+        note.append(top,title,why,request,primer.tools,actions,tools);
         main.append(visual,note);
         const label=el('div','study-heading');
-        label.append(el('span','','Assembly studies'),meter,el('small','wide-hint','Move across the pictures · Ordered by first commit'),el('small','touch-hint','Swipe to compare'),aLink('Field notes ↗︎',gh+'blob/main/hello-world-notes.md'));
+        label.append(el('span','','Digital LEGO workshop'),meter,el('small','wide-hint','Edit a brick, assemble a cast, film a scene. Tools in order of first commit.'),el('small','touch-hint','Swipe to compare'),aLink('Field guide ↗︎',gh+'blob/main/hello-world-notes.md'));
+        if(one('guide-copy')){
+            const read=label.querySelector('a'),url=new URL(location.href);
+            url.search='';url.hash='guide';read.href=url.href;
+            read.textContent='Field guide';read.classList.remove('out-link');read.dataset.focus='field-guide';
+            read.onclick=e=>{
+                if(e.button||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey)return;
+                e.preventDefault();enter({page:'field'})
+            };
+        }
         box.append(label,strip,main);
         updateView();
         if(window.ResizeObserver){
@@ -2064,7 +2529,7 @@
         if(!filtered){
             if(archive){
                 const nav=el('div','story-shortcuts');
-                const toStory=press(ui.encounter&&labs?'Hello World':'Dev story',()=>{
+                const toStory=press('Workshop',()=>{
                     if(ui.encounter&&labs){enter({page:'home'});return}
                     if(board.classList.contains('map-open'))toggleRegister(false);
                     if(ui.expanded){ui.expanded='';ui.group='';ui.y=ui.navY=0;ui.focus='';delete ui.mark;sync();render(true)}
@@ -2099,7 +2564,7 @@
         if(storyMatch)field.append(storyJump('Home to Ithaca  /  '+storyStage(storyMatch).title+' →',storyMatch,'story-result'));
         const lesson=filtered&&archive&&!ui.kind&&searchStudy(ui.q);
         if(archive&&!filtered){
-            if(labs&&!ui.encounter)field.append(workingExample(trial(ui.study)||trial('hello')),devBridge());
+            if(labs&&!ui.encounter)field.append(workingExample(trial(ui.study)||trial('brick')||trial('hello')),devBridge());
             else field.append(historyStrip(),throughLine())
         }else{
             if(lesson)field.append(workingExample(lesson,true));
@@ -2717,6 +3182,32 @@
         document.body.classList.add('printing')
     }
 
+
+    function fieldGuide(){
+        mast('Field guide',[closeBtn()]);
+        const region=el('div','scrollarea field-reader'),article=el('article','paper');
+        article.append(one('guide-copy').content.cloneNode(true));
+        const root='https://hartswf0.github.io/tractor-dce-gyo/';
+        for(const link of article.querySelectorAll('a[href]')){
+            const path=link.getAttribute('href');
+            if(!/^https?:/.test(path)){
+                const [src,fragment]=path.split('#');
+                link.href=src.endsWith('/')?gh+'tree/'+archive.sha+'/'+src:fileURL(src)+(fragment?'#'+fragment:'');
+            }else if(path.startsWith(root+'?')){
+                const p=new URL(path).searchParams,study=trial(p.get('study')),story=storyStage(p.get('encounter'));
+                if(study)link.href=lessonAddress(study.id);
+                if(story)link.href=storyAddress(story.key);
+                if(p.get('view')==='history')link.href=recordLink('History',{}).href;
+                link.onclick=e=>{
+                    if(e.button||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey)return;
+                    if(study){e.preventDefault();enter({page:'home',study:study.id,focus:'study-'+study.id})}
+                    else if(story){e.preventDefault();enter({page:'home',encounter:story.key})}
+                    else if(p.get('view')==='history'){e.preventDefault();enter({page:'history',...traceState(p)})}
+                }
+            }
+        }
+        region.append(article);wall.append(region)
+    }
 
     function guide(){
         mast('Guide',[closeBtn()]);
