@@ -88,8 +88,8 @@ document.getElementById('rulesPlan').innerHTML = RULES_PLAN.map(li).join('');
 document.getElementById('rulesSolve').innerHTML = RULES_SOLVE.map(li).join('');
 const SCENES = [
   { id: 'OD-B09-S09', name: 'The Blinding', before: 'OD-B09-S09-performed', after: 'OD-B09-S09-performed-shot', clutter: 'media/camera-OD-B09-S09-clutter.jpg' },
-  { id: 'OD-B01-S03', name: 'The Gate', before: 'OD-B01-S03-performed', after: 'OD-B01-S03-performed-shot' },
-  { id: 'OD-B12-S03', name: 'The Sirens', before: null, after: 'OD-B12-S03-performed', note: 'the rowers on one clock, the binding' },
+  { id: 'OD-B01-S03', name: 'The Gate', before: null, after: 'OD-B01-S03-performed', originalOnly: true },
+  { id: 'OD-B12-S03', name: 'The Sirens', before: null, noSheet: true, after: 'OD-B12-S03-performed', note: 'the rowers on one clock, the binding' },
   { id: 'OD-B22-S01', name: "The Hall", before: null, after: 'OD-B22-S01-performed', note: "The Hall, performed" },
   { id: 'OD-B09-S10', name: 'Escape beneath the Rams', before: null, after: 'OD-B09-S10-performed', note: 'the creature camera: the lens kept off the rams, riders framed with their ram, frames black or washed out refused' },
   { id: 'OD-B09-S08', name: 'The Name Nobody and the Stake', before: null, after: 'OD-B09-S08-performed', note: 'the cave by firelight: the stake cut and hardened, the lots, the wine, the name. Re-staged from 43 s: the giant, come in from the door with his back to the men, turns round at his seat to them, so the wine is offered to his face; the offer has its two-shot (48-51 s, low from beside Odysseus, the giant\'s reaching hand and head over him: the solver now tries the lens just behind and beside the giver and frames his upper body and hands, where its ring of cameras had stood outside the cave mouth), then the giant drinking over Odysseus\'s shoulder; spliced over the first cut from 43.4 s. Still wrong: the bowl is a staged prop held where the key put it, at the giant\'s face from 48 s, so his eye is hidden behind it before he takes it; the offer frame is dark and Odysseus\'s hands are partly under the caption' },
@@ -136,31 +136,43 @@ const WRONG = [];
 (async () => {
   const host = document.getElementById('scenes'); let html = ''; let AUDIT = {}; try { AUDIT = await (await fetch('camera-audit.json')).json(); } catch (e) { }
   let TAKES = {}; try { for (const sc of (await (await fetch('../../films/odyssey/takes/index.json')).json()).scenes) TAKES[sc.scene] = sc.takes; } catch (e) { }
-  for (const S of SCENES) {
-    let J = null; try { J = await (await fetch('../../films/odyssey/' + S.after + '.json')).json(); } catch (e) { }
+  // Fetch the reports concurrently. A missing report still leaves the film playable.
+  const reports = SCENES.map(async S => {
+    try {
+      const response = await fetch('../../films/odyssey/' + S.after + '.json');
+      if (response.ok) return await response.json();
+    } catch (e) {}
+    return null;
+  });
+  for (const [index, S] of SCENES.entries()) {
+    const J = await reports[index];
     const R = J && J.take && J.take.cine;
     html += `<h2>${esc(S.name)} <span class="note">${S.id}</span></h2>`;
     const TK = (TAKES[S.id] || []).filter(t => !t.published);
     if (TK.length) html += `<p class="note">Earlier takes kept: ${TK.map(t => `<a href="../../films/odyssey/takes/${t.file}">take ${t.n}</a> (${esc(t.date)}, ${t.seconds} s)`).join(', ')}; <a href="../making/index.html#${S.id}">side by side, with what changed</a>.</p>`;
-    if (S.before) {
+    if (S.originalOnly) {
+      html += `<figure><video controls preload="none" playsinline poster="../../films/odyssey/${S.after}.jpg" src="../../films/odyssey/${S.after}.mp4"></video><figcaption>The original cut. The second cut and its contact sheet are missing from this archive.</figcaption></figure>
+      <figure><img loading="lazy" alt="The Gate, original contact sheet" src="media/camera-${S.id}-before.jpg"></figure>`;
+    } else if (S.before) {
     html += `<div class="pair"><figure><video controls preload="none" playsinline poster="../../films/odyssey/${S.before}.jpg" src="../../films/odyssey/${S.before}.mp4"></video><figcaption>Before: shots planned from the blocking (${S.before})</figcaption></figure>`;
     html += `<figure><video controls preload="none" playsinline poster="../../films/odyssey/${S.after}.jpg" src="../../films/odyssey/${S.after}.mp4"></video><figcaption>After: shots chosen from the performance (${S.after})</figcaption></figure></div>`;
     html += `<h3>Contact sheets: one frame from the middle of every shot</h3><div class="pair"><figure><img loading="lazy" alt="Contact sheet of the ${esc(S.name)} before" src="media/camera-${S.id}-before.jpg"><figcaption>Before</figcaption></figure><figure><img loading="lazy" alt="Contact sheet of the ${esc(S.name)} after" src="media/camera-${S.id}-after.jpg"><figcaption>After</figcaption></figure></div>`;
     } else {
     html += `<figure><video controls preload="none" playsinline poster="../../films/odyssey/${S.after}.jpg" src="../../films/odyssey/${S.after}.mp4"></video><figcaption>Shot from the performance (${S.after}): ${esc(S.note || '')}</figcaption></figure>`;
-    html += `<h3>Contact sheet: one frame from the middle of every shot</h3><figure><img loading="lazy" alt="Contact sheet of ${esc(S.name)}" src="media/camera-${S.id}-after.jpg"></figure>`;
+    if (S.noSheet) html += '<p class="note">Contact sheet unavailable. <a href="../keyframes/OD-B12-S03/sheet.jpg">View the staging keyframes</a></p>';
+    else html += `<h3>Contact sheet: one frame from the middle of every shot</h3><figure><img loading="lazy" alt="Contact sheet of ${esc(S.name)}" src="media/camera-${S.id}-after.jpg"></figure>`;
     }
     if (S.clutter) html += `<h3>The far clutter, weighed</h3><figure><img loading="lazy" alt="The Blinding at the same five times: the cameras before the far-clutter penalty (left) and after (right)" src="${S.clutter}"><figcaption>The same five drawings (11, 44, 63, 68 and 74 s): the solver before the far clutter was weighed (left) and after (right). The closes find a side with less rock between the lens and the act; the high wides of the giant in the door keep their place (the only legal wides there).</figcaption></figure>`;
     const Au = AUDIT[S.id];
     if (Au) { const row = (k, o) => `<tr><td>${k}</td><td class="t">${o.inside} of ${o.samples}</td><td class="t">${o.seen.polyphemus || 0} of ${o.samples}</td><td class="t">${o.seen.odysseus || 0} of ${o.samples}</td></tr>`;
       html += `<h3>The same checks on both cuts, once a second</h3><div class="scroll"><table><thead><tr><th>cut</th><th>lens inside geometry</th><th>giant's eye in frame and seen</th><th>Odysseus's head in frame and seen</th></tr></thead><tbody>${row('before', Au.before)}${row('after', Au.after)}</tbody></table></div><p class="note">${esc(Au.rule)}. The one sample after that fails is inside the box of one of the giant's pieces while he breathes, between two of the shot's tested drawings.</p>`; }
-    if (!R) { html += '<p class="note">The shot report appears here when the film is rendered.</p>'; continue; }
+    if (!Array.isArray(R?.shots)) { html += '<p class="note">The shot report appears here when the film is rendered.</p>'; continue; }
     const legal = R.shots.filter(s => s.legal).length;
     html += `<p class="note">${R.shots.length} shots, ${legal} legal on every check at every sample; media ${esc(R.media)}; direction: rhythm ${esc(R.direction && R.direction.cut_rhythm)}, hold ${esc(R.direction && R.direction.hold_min_s)} s, insert ${esc(R.direction && R.direction.insert_object || 'none')}. Solved in ${R.solvedIn} s.</p>`;
     html += '<h3>The shot report</h3><div class="scroll"><table><thead><tr><th>#</th><th>time</th><th>shot</th><th>why</th><th>checks</th></tr></thead><tbody>';
     for (const s of R.shots) {
       const why = [s.why && s.why.rule, s.why && s.why.cut ? 'cut: ' + s.why.cut : ''].filter(Boolean).map(esc).join('<br>');
-      const chk = s.legal ? s.checks.map(c => `<span class="tag ok">${esc(c.split(' ')[0])}</span>`).join('') + (s.relaxed ? '<br><span class="bad">line crossed</span>' : '') : `<span class="bad">${esc(s.failed.join('; '))}</span>`;
+      const chk = s.legal ? (Array.isArray(s.checks) && s.checks.length ? s.checks : ['Pass']).map(c => `<span class="tag ok">${esc(c.split(' ')[0])}</span>`).join('') + (s.relaxed ? '<br><span class="bad">line crossed</span>' : '') : `<span class="bad">${esc((s.failed || ['No record']).join('; '))}</span>`;
       html += `<tr><td class="t">${s.i}</td><td class="t">${s.t0.toFixed(1)}-${s.t1.toFixed(1)}</td><td>${esc(s.kind)} ${esc(s.size)}<br><span class="note">${esc(s.primary || '')}${s.line ? ' / line ' + esc(s.line.join(' - ')) : ''}</span></td><td>${why}</td><td>${chk}</td></tr>`;
     }
     html += '</tbody></table></div>';

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halfworld · Tractor DC</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+:root{color:#192429;background:#f4f3eb;font:100%/1.35 'Helvetica Neue',Arial,sans-serif;--rule:#bbc0b9;--red:#b92f19}
+*{box-sizing:border-box}
+body{margin:auto;padding:0 clamp(14px,4vmin,52px);max-width:1600px}
+a,button,select,input{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+a{display:inline-flex;align-items:center;text-decoration:none;min-height:42px}
+a:hover,button:hover{color:var(--red)}
+:focus-visible{outline:3px solid #125572;outline-offset:3px}
+button,select{font-weight:600;border:none;background:none;border-radius:0;min-height:44px}
+button{padding:0 13px}
+button:disabled{color:#737977;cursor:auto}
+header,nav,footer,.row{display:flex;gap:16px;align-items:center}
+header{height:clamp(55px,8dvh,80px);border-bottom:2px solid;justify-content:space-between;font-weight:bold}
+header a:first-child{gap:7px;font-size:1.15rem;letter-spacing:-.04em}
+header a:last-child{font-size:.92rem}
+header img{width:41px}
+h1{font-weight:700;font-size:clamp(1.45rem,3.3vw,2.7rem);margin:0;letter-spacing:-.055em}
+.row{padding-block:13px;justify-content:space-between}
+.row label{display:flex;flex:1;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+small,output,.counter{font:500 .8rem ui-monospace,monospace;letter-spacing:.02em}
+small{font-size:clamp(.7rem,1.3vw,.85rem)}
+select{width:min(100%,495px);background:#fffef9;border:1px solid #9ca6a5;padding:0 10px;text-overflow:ellipsis}
+figure{margin:0;background:#e3e3da;box-shadow:inset 0 0 0 1px #19242944;position:relative;display:grid;place-items:center;height:clamp(250px,calc(100dvh - 289px),860px);contain:layout}
+canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;cursor:pointer;object-fit:contain;min-width:0;min-height:0}
+figure:has(canvas[hidden]){background:#e6e5dd}
+[hidden]{display:none!important}
+#status{position:absolute;inset:auto;max-width:90%;padding:12px 18px;background:#f4f3eb}
+#play{background:#263c44;color:white;width:90px;flex:none}
+#play:disabled{opacity:.6}
+#play:hover:enabled{background:var(--red)}
+#seek{min-width:55px;flex:1;width:100%;height:44px;margin:0;accent-color:var(--red)}
+nav{border-bottom:1px solid var(--rule);padding:10px 0;gap:14px}
+nav button:last-child{padding-right:0}
+output{min-width:107px;text-align:center}
+footer{justify-content:space-between;flex-wrap:wrap;gap:6px 18px;font-size:.9rem}
+footer a{font-weight:600;color:#174f6c}
+footer div{margin-right:auto}
+.counter{color:#4d5657;white-space:nowrap}
+#load{margin-left:10px}
+@media(max-width:720px){
+ body{padding:0 14px}
+ .row{display:grid;gap:8px;grid-template-columns:100%;padding-block:11px}
+ .row label{justify-content:space-between}
+ .row select{max-width:calc(100% - 67px);font-size:1rem}
+ header{height:54px}
+ header a:first-child{font-size:1.01rem}
+ header a:last-child{font-size:.86rem}
+ h1{font-size:1.75rem}
+ nav{display:grid;grid-template-columns:76px 1fr auto;gap:3px 8px}
+ #seek{grid-column:1/-1;grid-row:1}
+ figure{height:min(70vw,calc(100dvh - 155px))}
+ #play{width:75px}
+ output{min-width:0;font-size:.75rem}
+ #prev,#next{font-size:.875rem;padding:0}
+ #prev{grid-column:2;grid-row:2;justify-self:start}
+ #next{grid-column:3;grid-row:2}
+ output{grid-column:1/-1;grid-row:3;justify-self:start;margin-top:7px}
+ footer{font-size:.82rem;column-gap:11px}
+ footer div{flex-basis:100%;margin-top:10px}
+}
+@media(max-height:510px) and (min-width:620px){
+ header{height:40px}
+ .row{display:flex;gap:8px;padding-block:4px}
+ figure{height:calc(100dvh - 153px)}
+ nav{display:flex;padding:2px 0}
+ #seek{flex:1}
+ output{margin-top:0}
+ footer div{flex-basis:auto}
+}
+</style>
+</head>
+<body>
+<header><a href="./"><img alt="" src="favicon.svg">Tractor DC</a><a href="./?view=history&amp;system=halfworld">History &amp; code →</a></header>
+<main>
+<div class="row"><h1>Halfworld</h1><label><small>Scene</small><select id="choose" aria-label="Choose a scene"></select></label></div>
+<figure><canvas id="frame" width="1120" height="760" aria-label="Scene preview" hidden></canvas>
+<div id="status" role="status"><span id="msg">Loading scene…</span><button id="load" hidden>Retry</button></div></figure>
+<nav aria-label="Playback">
+<button id="play" disabled>Play</button>
+<input id="seek" aria-label="Position in scene" type="range" min="0" step="0.05" value="0" disabled>
+<output id="time" for="seek"></output>
+<button id="prev">← Previous</button><button id="next">Next →</button>
+</nav>
+</main>
+<footer><div class="counter" id="count"></div><a id="source">Scene code</a><a href="odyssey/forensics/origins.html">Origins</a><a href="./?view=history&amp;system=atlas">Assets</a></footer>
+<script type="module">
+const scenes=[["OD-B01-S01", "The Gods Consider Odysseus"], ["OD-B01-S02", "Athena's Two-Part Plan"], ["OD-B01-S03", "The Stranger at the Threshold"], ["OD-B01-S04", "Mentes Questions the Prince"], ["OD-B01-S05", "Athena Arms Telemachus with a Course"], ["OD-B01-S06", "The Goddess Departs; the Prince Speaks"], ["OD-B02-S01", "Telemachus Calls the Assembly"], ["OD-B02-S02", "The Secret of Penelope's Loom"], ["OD-B02-S03", "The Eagles Tear the Air"], ["OD-B02-S04", "Mentor Rebukes Ithaca"], ["OD-B02-S05", "Athena Answers on the Shore"], ["OD-B02-S06", "The Secret Stores"], ["OD-B02-S07", "The Night Launch"], ["OD-B03-S01", "Arrival at Poseidon's Sacrifice"], ["OD-B03-S02", "Telemachus Questions Nestor"], ["OD-B03-S03", "The Broken Return from Troy"], ["OD-B03-S04", "Orestes as the Measure"], ["OD-B03-S05", "Athena Reveals Herself at Pylos"], ["OD-B03-S06", "The Chariot Road to Sparta"], ["OD-B04-S01", "The Double Wedding at Sparta"], ["OD-B04-S02", "Recognition through Tears"], ["OD-B04-S03", "Helen's Drug and the Beggar in Troy"], ["OD-B04-S04", "The Wooden Horse"], ["OD-B04-S05", "Menelaus Wrestles Proteus"], ["OD-B04-S06", "The Gifts and the Eagle Omen"], ["OD-B04-S07", "The Suitors Prepare an Ambush"], ["OD-B05-S01", "Hermes Carries the Decree"], ["OD-B05-S02", "Calypso Receives the Order"], ["OD-B05-S03", "Odysseus Distrusts Freedom"], ["OD-B05-S04", "Building the Raft"], ["OD-B05-S05", "Poseidon Breaks the Sea"], ["OD-B05-S06", "The River Accepts the Castaway"], ["OD-B06-S01", "Athena Enters Nausicaa's Dream"], ["OD-B06-S02", "Laundry and Ball at the River"], ["OD-B06-S03", "The Naked Stranger Emerges"], ["OD-B06-S04", "Bath, Clothing, and the Road to Town"], ["OD-B07-S01", "Athena Hides the Walk through Scheria"], ["OD-B07-S02", "The Palace and the Gardens"], ["OD-B07-S03", "Supplication at Arete's Knees"], ["OD-B07-S04", "Arete Recognizes Her Work"], ["OD-B08-S01", "The Phaeacian Assembly and the Ship"], ["OD-B08-S02", "Demodocus Sings of the Quarrel"], ["OD-B08-S03", "The Athletic Challenge"], ["OD-B08-S04", "The Dance and the Net of Hephaestus"], ["OD-B08-S05", "The Trojan Horse Song and the Name"], ["OD-B09-S01", "Odysseus Names Himself"], ["OD-B09-S02", "The Raid on the Cicones"], ["OD-B09-S03", "The Lotus-Eaters"], ["OD-B09-S04", "Goat Island and the Cyclops Coast"], ["OD-B09-S05", "The Empty Cave"], ["OD-B09-S06", "Polyphemus Seals the Cave"], ["OD-B09-S07", "The First Killings"], ["OD-B09-S08", "The Name Nobody and the Stake"], ["OD-B09-S09", "The Blinding"], ["OD-B09-S10", "Escape beneath the Rams"], ["OD-B09-S11", "The Boast and the Curse"], ["OD-B10-S01", "Aeolus and the Bag of Winds"], ["OD-B10-S02", "The Laestrygonian Harbor"], ["OD-B10-S03", "Scouts on Aeaea"], ["OD-B10-S04", "Circe Transforms the Crew"], ["OD-B10-S05", "Hermes Gives the Moly"], ["OD-B10-S06", "Odysseus Defeats Circe's Spell"], ["OD-B10-S07", "The Men Restored"], ["OD-B10-S08", "The Road to the Dead"], ["OD-B11-S01", "The Blood Pit Opens"], ["OD-B11-S02", "Elpenor Asks for Burial"], ["OD-B11-S03", "Tiresias Names the Cost"], ["OD-B11-S04", "Anticleia and the Three Embraces"], ["OD-B11-S05", "The Heroines of the Past"], ["OD-B11-S06", "Agamemnon's Warning"], ["OD-B11-S07", "Achilles Chooses Life in Retrospect"], ["OD-B11-S08", "Judges, Punishments, and Flight"], ["OD-B12-S01", "Elpenor's Funeral"], ["OD-B12-S02", "Circe Maps the Dangers"], ["OD-B12-S03", "The Sirens' Song"], ["OD-B12-S04", "Between Scylla and Charybdis"], ["OD-B12-S05", "The Island of the Sun"], ["OD-B12-S06", "The Cattle Are Slaughtered"], ["OD-B12-S07", "Zeus Destroys the Last Ship"], ["OD-B13-S01", "The Phaeacians Carry Odysseus Home"], ["OD-B13-S02", "Odysseus Wakes on an Unknown Shore"], ["OD-B13-S03", "The Cretan Lie Meets Its Match"], ["OD-B13-S04", "The Treasure Is Hidden"], ["OD-B13-S05", "Athena Makes the Beggar"], ["OD-B14-S01", "The Dogs at Eumaeus's Yard"], ["OD-B14-S02", "The Swineherd Laments His Master"], ["OD-B14-S03", "The Cretan Tale at the Hut"], ["OD-B14-S04", "The Cloak Test"], ["OD-B15-S01", "Athena Wakes Telemachus"], ["OD-B15-S02", "Farewell from Menelaus and Helen"], ["OD-B15-S03", "Theoclymenus Joins the Voyage"], ["OD-B15-S04", "Eumaeus Tells His Own Story"], ["OD-B15-S05", "Telemachus Lands in Secret"], ["OD-B16-S01", "The Son Reaches the Hut"], ["OD-B16-S02", "Eumaeus Carries News to Penelope"], ["OD-B16-S03", "The Father Reveals Himself"], ["OD-B16-S04", "The Plan against the Suitors"], ["OD-B16-S05", "The Ambush Fails and the Suitors Divide"], ["OD-B16-S06", "The Beggar Returns"], ["OD-B17-S01", "Telemachus Returns to the Palace"], ["OD-B17-S02", "The Road with Melanthius"], ["OD-B17-S03", "Argos Recognizes His Master"], ["OD-B17-S04", "The Beggar Enters His Hall"], ["OD-B17-S05", "Antinous Throws the Stool"], ["OD-B17-S06", "Penelope Summons the Stranger"], ["OD-B17-S07", "Eumaeus Leaves the Hall"], ["OD-B18-S01", "Irus Challenges the Stranger"], ["OD-B18-S02", "Odysseus Drops Irus"], ["OD-B18-S03", "The Warning to Amphinomus"], ["OD-B18-S04", "Penelope Appears before the Suitors"], ["OD-B18-S05", "Melantho and Eurymachus Attack"], ["OD-B19-S01", "The Weapons Leave the Hall"], ["OD-B19-S02", "Penelope Begins the Test"], ["OD-B19-S03", "The Stranger Describes Odysseus"], ["OD-B19-S04", "Eurycleia Finds the Scar"], ["OD-B19-S05", "The Boar Hunt on Parnassus"], ["OD-B19-S06", "The Dream of the Geese"], ["OD-B20-S01", "The Restless Night"], ["OD-B20-S02", "Thunder and the Mill Woman"], ["OD-B20-S03", "The Herdsmen Arrive"], ["OD-B20-S04", "The Ox Hoof"], ["OD-B20-S05", "The Hall of Death"], ["OD-B21-S01", "Penelope Retrieves the Bow"], ["OD-B21-S02", "The Contest Is Set"], ["OD-B21-S03", "The Suitors Fail the Bow"], ["OD-B21-S04", "Odysseus Recruits the Herdsmen"], ["OD-B21-S05", "The Beggar Requests the Bow"], ["OD-B21-S06", "The Doors Are Secured"], ["OD-B21-S07", "The Bow Sings"], ["OD-B22-S01", "Antinous Falls"], ["OD-B22-S02", "Eurymachus Bargains and Attacks"], ["OD-B22-S03", "The Storeroom Arms the Defenders"], ["OD-B22-S04", "Melanthius Arms the Suitors"], ["OD-B22-S05", "Athena Tests the Battle"], ["OD-B22-S06", "The Hall Is Cleared"], ["OD-B22-S07", "The Disloyal Maids"], ["OD-B22-S08", "The House Calls Penelope"], ["OD-B23-S01", "Eurycleia Wakes Penelope"], ["OD-B23-S02", "Penelope Studies the Stranger"], ["OD-B23-S03", "The False Wedding Noise"], ["OD-B23-S04", "The Bed Test"], ["OD-B23-S05", "Odysseus Tells the Remaining Journey"], ["OD-B23-S06", "Departure for Laertes"], ["OD-B24-S01", "The Suitors Enter Hades"], ["OD-B24-S02", "Agamemnon Hears of Penelope's Fidelity"], ["OD-B24-S03", "Odysseus Tests Laertes"], ["OD-B24-S04", "The Scar and the Orchard Trees"], ["OD-B24-S05", "Laertes Is Restored"], ["OD-B24-S06", "The Families Demand Revenge"], ["OD-B24-S07", "Zeus and Athena Set the Terms"], ["OD-B24-S08", "The Last Clash"], ["OD-B24-S09", "Athena Makes Peace"]];
+const by=id=>document.getElementById(id);
+const choose=by('choose'),canvas=by('frame'),play=by('play'),seek=by('seek'),time=by('time');
+const engineRoot='./odyssey-production/halfworld/',num=n=>String(n).padStart(2,'0');
+let book;
+for(const [id,title] of scenes){
+    const chapter='Book '+Number(id.slice(4,6));
+    if(book?.label!==chapter){book=document.createElement('optgroup');book.label=chapter;choose.append(book)}
+    book.append(new Option(id.slice(4,6)+' · '+id.slice(8,10)+'   '+title,id))
+}
+const initial=()=>Math.max(0,scenes.findIndex(([name])=>name===new URL(location.href).searchParams.get('scene')));
+let revision=0,at=0,t=0,handle=0,started=0,scene=null,renderScene;
+function pause(){
+    cancelAnimationFrame(handle);handle=0;play.textContent=t>=Number(seek.max)?'Replay':'Play'
+}
+function fault(){
+    pause();scene=null;canvas.hidden=true;seek.disabled=play.disabled=true;by('status').hidden=false;by('load').hidden=false;
+    by('msg').textContent='This scene could not load. Try again or pick another scene.'
+}
+const stamp=t=>Math.floor(t/60)+':'+num(Math.floor(t%60));
+function draw(){
+    try{
+        renderScene(canvas,scene,{t,card:false,srcW:1120,srcH:760});
+        seek.value=t;time.value=stamp(t)+' / '+stamp(scene.duration);
+        seek.setAttribute('aria-valuetext',time.value)
+    }catch(error){fault()}
+}
+function tick(now){
+    if(!scene)return;
+    const target=Math.min(scene.duration,Math.max(0,(now-started)/1000));
+    if(target-t>=1/12||target===scene.duration){t=target;draw()}
+    if(!scene||t>=scene.duration){pause();return}
+    handle=requestAnimationFrame(tick)
+}
+function toggle(){
+    if(!scene)return;
+    if(handle){pause();return}
+    if(t>=scene.duration){t=0;draw()}
+    started=performance.now()-1000*t;play.textContent='Pause';handle=requestAnimationFrame(tick)
+}
+async function load(i){
+    const key=++revision;pause();scene=null;at=i;
+    const [id,title]=scenes[i];choose.value=id;
+    document.title=title+' · Halfworld';
+    by('prev').disabled=i===0;by('next').disabled=i===scenes.length-1;
+    by('count').textContent=(i+1)+' / '+scenes.length+' scenes  ·  Book '+Number(id.slice(4,6));
+    by('source').href='./?view=history&file='+encodeURIComponent('odyssey-production/halfworld/scenes/'+id+'.mjs');
+    canvas.hidden=by('load').hidden=seek.disabled=play.disabled=true;
+    by('msg').textContent='Loading '+title+'…';by('status').hidden=false;time.value='';seek.value=0;
+    try{
+        const [engine,module]=await Promise.all([import(engineRoot+'engine/halfworld-engine.mjs'),import(engineRoot+'scenes/'+id+'.mjs')]);
+        if(key!==revision)return;
+        renderScene=engine.renderScene;scene=module.default;
+        canvas.setAttribute('aria-label',title+' · '+(scene.beats?.[0]||''));
+        seek.max=scene.duration;t=0;draw();
+        if(!scene)return;
+        by('status').hidden=true;canvas.hidden=play.disabled=seek.disabled=false;play.textContent='Play'
+    }catch(error){if(key===revision)fault()}
+}
+function go(i){
+    if(i<0||i>=scenes.length)return;
+    const u=new URL(location.href);u.searchParams.set('scene',scenes[i][0]);history.replaceState(null,'',u);load(i)
+}
+by('load').onclick=()=>location.reload();
+choose.onchange=()=>go(choose.selectedIndex);play.onclick=canvas.onclick=toggle;
+by('prev').onclick=()=>go(at-1);by('next').onclick=()=>go(at+1);
+seek.oninput=()=>{if(scene){pause();t=Number(seek.value);draw();pause()}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('keydown',e=>{
+    if(e.target.closest('button,input,select,a')||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key===' '){e.preventDefault();toggle()}
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight')go(at+(e.key==='ArrowLeft'?-1:1))
+});
+load(initial());
+</script>
+</body>
+</html>

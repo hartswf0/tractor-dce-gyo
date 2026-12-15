@@ -40,6 +40,7 @@
     const go=(id,where='start')=>one(id).scrollIntoView({block:where});
     // A primary activity is a reading aid. A booking can assign a different action.
     function activity(s,entry,path){
+        if(keys.includes(entry.dataset.activity))return entry.dataset.activity;
         if(entry.dataset.world){
             if(entry.dataset.world==='guide')return 'read';
             return ({Build:'build',Play:'play',Studies:'parts',Odyssey:'play',Film:'stage'})[entry.dataset.family]||'play'
@@ -143,6 +144,7 @@
     }
     function urlState(){
         const p=new URLSearchParams(location.search),hash=location.hash.slice(1),u=home();
+        if(archive&&p.get('view')==='history')return {...u,...traceState(p)};
         u.row=lanes.findIndex(l=>l.id===p.get('lane'));u.q=p.get('q')||'';
         u.kind=keys.includes(p.get('use'))?p.get('use'):'';
         const family=p.get('worlds');
@@ -166,8 +168,12 @@
     const inPlan=()=>['plan','edit','pick','sheets','ledger'].includes(ui.page);
     function route(){
         const u=new URL(location.href),p=u.searchParams;
-        for(const key of ['q','lane','worlds','view','use','section','palette'])p.delete(key);
+        for(const key of ['q','lane','worlds','view','use','section','palette','month','system','file','scope','sort'])p.delete(key);
         u.hash='';
+        if(ui.page==='history'){
+            p.set('view','history');
+            for(const k of ['scope','file','month','system','sort','q'])if(ui[k])p.set(k,ui[k])
+        }
         if(inPlan())p.set('view','plan');
         if(ui.page==='measure')p.set('view','counts');
         if(ui.page==='manual')u.hash='manual';
@@ -250,7 +256,10 @@
     const closeBtn=(label='Back')=>button(label,back,'back','return');
     function render(stay=false){
         clearTimeout(scrollTimer);closeTools(false);stopFilm();message.replaceChildren();wall.replaceChildren();line.replaceChildren();app.dataset.page=ui.page;
-        if(blocks.includes(ui.page)){
+        query.setAttribute('aria-label','Search the project index');
+        if(ui.page==='history'&&!archive)ui=home();
+        if(ui.page==='history')traceView();
+        else if(blocks.includes(ui.page)){
             manifest()
         }else if(ui.page==='measure'){
             mast('Counts',[closeBtn()]);board()
@@ -570,6 +579,114 @@
         "odyssey/keyframes/OD-B14-S01/sheet.jpg",
         "odyssey/keyframes/OD-B16-S03/sheet.jpg"
     ]);
+    plate('origins',5,[
+        "halfworld.html",
+        "odyssey/forensics/origins.html",
+        "odyssey/perform/camera.html",
+        "worldtext.html",
+        "word-to-momento.html",
+        "cinerium.html",
+        "word-to-world-time-machine.html",
+        "from-homer-to-homer.html",
+        "movieator-production-v3.html",
+        "WAG-HAND-BUTTER.HTML",
+        "play/hand-butter-scenes.html",
+        "ldraw-affordance/bench/index.html",
+        "ldraw-affordance/beaver/index.html",
+        "ldraw-affordance/bench/world.html",
+        "assembly-arena.html",
+        "slipcase/index.html",
+        "odyssey-production/monkey-iron.html",
+        "wag-viewer-prime-integration-20251112-055341 copy/wag-courage.html",
+        "wag-viewer-prime-integration-20251112-055341 copy/wag-gold-editor.html",
+        "taxonomizer.html",
+        "word-to-world.html",
+        "word-to-iron.html",
+        "odyssey/perform/index.html",
+        "nabugo.html",
+        "swiss-frank-grace-studio.html",
+        "homer.html",
+        "mento-369.html",
+        "onyx-thumb.html",
+        "odyssey/cascade/index.html",
+        "play/odyssey-game.html",
+        "odyssey-forage.html",
+        "film-readymades/production/Film-Butter-Odyssey.html",
+        "odyssey/kits/index.html",
+        "odyssey/making/index.html",
+        "odyssey/watch/index.html",
+        "shield-films.html"
+]);
+    Object.assign(edition,{
+        "halfworld.html": [
+                "Halfworld",
+                "Play 152 drawn scenes"
+        ],
+        "odyssey/forensics/origins.html": [
+                "Origins and assembly",
+                "Trace the film to its sources"
+        ],
+        "odyssey/perform/camera.html": [
+                "The Cinematographer",
+                "Compare the camera cuts"
+        ],
+        "worldtext.html": [
+                "Worldtext",
+                "Watch the words build the shield"
+        ],
+        "word-to-momento.html": [
+                "Word to Momento",
+                "Direct a shot in the world"
+        ],
+        "cinerium.html": [
+                "Cinerium",
+                "Direct a speaking character"
+        ],
+        "word-to-world-time-machine.html": [
+                "World time machine",
+                "Compare earlier versions"
+        ],
+        "from-homer-to-homer.html": [
+                "From Homer to Homer",
+                "Explore the theatre cast"
+        ],
+        "movieator-production-v3.html": [
+                "Movieator Magnet",
+                "Pose the cast"
+        ],
+        "WAG-HAND-BUTTER.HTML": [
+                "Hand Butter 07",
+                "Place bricks by hand"
+        ],
+        "play/hand-butter-scenes.html": [
+                "Hand Butter scenes",
+                "Build on a scene"
+        ],
+        "ldraw-affordance/bench/index.html": [
+                "LDraw connections",
+                "Test how two parts meet"
+        ],
+        "ldraw-affordance/beaver/index.html": [
+                "Build Like a Beaver",
+                "Watch the builder test each fit"
+        ],
+        "ldraw-affordance/bench/world.html": [
+                "World Chunk Bench",
+                "Test assemblies in context"
+        ],
+        "assembly-arena.html": [
+                "Assembly Arena",
+                "Inspect a model step by step"
+        ],
+        "slipcase/index.html": [
+                "Slipcase",
+                "Trace the assembly research"
+        ],
+        "odyssey-production/monkey-iron.html": [
+                "Monkey Iron",
+                "Direct the river sequence"
+        ]
+});
     const bins=sequence.map((id,i)=>{
         const records=items.filter(it=>it.section===id);
         const label=printNames[id]||one(id).querySelector('h2').textContent;
@@ -646,6 +763,9 @@
         box.append(head);
         if(it.a.title&&it.a.title!==it.shortName)box.append(el('p','',it.a.title));
         if(it.date)box.append(el('small','',it.date));
+        const file=pathFor(it);
+        if(file)box.append(recordLink('History · '+many(file.cids.length,'commit'),{file:file.path}));
+        else if(it.path==='halfworld.html'&&archive)box.append(recordLink('Renderer & history',{system:'halfworld'}));
         const option=(txt,glyph,fn)=>button(txt,()=>{closeTools();fn()},glyph);
         if(it.movie&&it.entry.querySelector('.watch'))box.append(aLink('Full preview',it.entry.querySelector('.watch').href));
         if(it.entry.dataset.mpdPath)box.append(option('Copy model path','copy',()=>copyPath(it.entry.dataset.mpdPath)));
@@ -932,7 +1052,8 @@
         update({q,typed:true,row:-1,section:'',family:''})
     }
     function keyChoice(key){
-        const list=all('.sample-link',wall);if(!list.length)return;
+        const list=all('.sample-link',wall);
+        if(!list.length){if(key==='Enter')(wall.querySelector('.hit-record')||wall.querySelector('.record-matches a'))?.click();return}
         if(key==='Enter'){
             if(ui.q||keyIndex>=0)(list[keyIndex<0?0:keyIndex])?.click();
             else list[0]?.focus();
@@ -943,6 +1064,281 @@
         const target=list[keyIndex];target.parentElement.classList.add('chosen');
         target.parentElement.scrollIntoView({block:'nearest'});say(target.getAttribute('aria-label'))
     }
+    // A revision is evidence about one path at a time. Keep the planning inventory separate.
+    const archive=window.TRACTOR_HISTORY;
+    const fmtCount=n=>n.toLocaleString('en-US');
+    const gh='https://github.com/hartswf0/tractor-dce-gyo/';
+    const fileURL=f=>gh+'blob/'+archive.sha+'/'+f.split('/').map(encodeURIComponent).join('/');
+    const monthName=d=>new Date(d.slice(0,7)+'-01T12:00Z').toLocaleString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
+    const dateLabel=d=>new Date(d+'T12:00Z').toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+    const entries=(archive?.commits||[]).map(([sha,date,msg],id)=>({sha,date,msg,id,files:[],terms:clean(sha+' '+date+' '+msg)}));
+    const files=(archive?.files||[]).map(([path,lines,raw,cids,type,content,refs],id)=>{
+        for(const c of cids)entries[c].files.push(id);
+        return {id,path,lines,raw,cids,type,content,refs,date:entries[cids[0]].date,last:entries[cids.at(-1)].date,terms:clean(path+' '+type)}
+    });
+    const fileIndex=new Map(files.map(f=>[f.path,f]));
+    const systems=(archive?.systems||[]).map(([key,name,why,demo,subject,ids])=>{
+        const rows=ids.map(i=>files[i]),main=files[subject];
+        const cids=[...new Set(rows.flatMap(f=>f.cids))].sort((a,b)=>entries[a].date.localeCompare(entries[b].date)||a-b);
+        const lines=[...new Set(rows.map(r=>r.content))].reduce((n,i)=>n+files[i].lines,0);
+        const refs=[...new Set(rows.flatMap(f=>f.refs))].filter(i=>!ids.includes(i));
+        return {key,name,why,demo,main,ids,cids,lines,refs,date:entries[cids[0]].date,last:entries[cids.at(-1)].date,
+            terms:clean([key,name,why,demo,main.path].join(' ')),paths:clean(rows.map(r=>r.path).join(' '))}
+    });
+    const systemFor=k=>systems.find(s=>s.key===k);
+    const activityMonths=[...new Set(entries.map(c=>c.date.slice(0,7)))].sort();
+    const monthCounts=activityMonths.map(m=>entries.filter(c=>c.date.startsWith(m)).length);
+    const pathFor=it=>fileIndex.get(it.path.split(/[?#]/)[0]);
+    const only=(q,records)=>{const terms=clean(q).split(' ').filter(Boolean);return terms.length?records.filter(r=>terms.every(w=>r.terms.includes(w))):records};
+    function recordLink(label,state,cls=''){
+        const u=new URL(location.href);u.search='';u.hash='';
+        for(const [k,v] of Object.entries({view:'history',...state}))if(v)u.searchParams.set(k,v);
+        const a=aLink(label,u.href,cls);
+        a.onclick=e=>{
+            if(e.button||e.altKey||e.ctrlKey||e.shiftKey||e.metaKey)return;
+            e.preventDefault();closeTools(false);enter({page:'history',...state})
+        };
+        a.dataset.focus='log-'+(state.file||state.system||state.scope||'all');
+        return a
+    }
+    const launchPath=s=>['atlas','halfworld'].includes(s.key)?'halfworld.html':s.demo;
+    function printThumb(path){
+        const ref=prints.get(path);if(!ref)return null;
+        const box=el('span','record-img'),img=el('img');
+        img.alt='';img.src=ref.sheet;img.loading='lazy';img.onerror=()=>box.remove();
+        img.style.cssText='width:'+100*ref.columns+'%;height:'+100*ref.rows+'%;left:'+(-ref.x*100)+'%;top:'+(-ref.y*100)+'%';
+        return put(box,img)
+    }
+    function historyStrip(){
+        const strip=el('nav','origins');strip.setAttribute('aria-label','Project history and code');
+        const open=recordLink('',{},'open-records');
+        open.append(put(el('strong','','History & code'),icon('arrow')),el('small','',fmtCount(archive.total)+' commits'));
+        strip.append(open);
+        for(const [path,name,date] of [[systemFor('courage').demo,'Courage','Nov 2025'],['word-to-world.html','Word to World','Sep 2026'],['halfworld.html','Halfworld','Sep 2026'],['worldtext.html','Worldtext','Nov 2026']]){
+            const a=aLink('',path,'landmark'),im=printThumb(path);
+            if(im)a.append(im);
+            a.append(put(el('span'),el('strong','',name),el('small','',date)));
+            a.title='Open '+name;a.addEventListener('click',remember);
+            strip.append(a)
+        }
+        return strip
+    }
+    function historyMatches(q){
+        const matches=only(q,systems),found=only(q,files),n=found.length;
+        if(['history','commit history','code','infrastructure','technical infrastructure','technical systems','history code'].includes(clean(q))){
+            return put(el('div','record-matches'),recordLink('History & code · '+systems.length+' systems →',clean(q)==='commit history'?{scope:'changes'}:{}))
+        }
+        if(!matches.length&&!n){
+            if(clean(q).length<4)return null;
+            const changes=only(q,entries);
+            if(!changes.length)return null;
+            const hit=el('div','record-matches');
+            hit.append(recordLink(many(changes.length,'commit')+' in History & code →',{q,scope:'changes'}));
+            return hit
+        }
+        const row=el('div','record-matches');
+        const text=[matches.length?many(matches.length,'system'):'',n?many(n,'file'):''].filter(Boolean).join(' · ');
+        const a=recordLink('',{q,scope:matches.length?'systems':'files'});
+        a.append(el('strong','','History & code'),el('span','',text),icon('arrow'));row.append(a);
+        if(!matchList().some(matchesProject=>matchesProject.path)){
+            row.classList.add('code-only');
+            for(const s of matches.slice(0,3)){
+                const link=recordLink('',{system:s.key},'hit-record');
+                const img=printThumb(launchPath(s));if(img)link.append(img);
+                link.append(put(el('div'),el('strong','',s.name),el('small','',s.why)));row.append(link)
+            }
+            for(const f of found.sort((a,b)=>b.cids.length-a.cids.length).slice(0,5)){
+                const link=recordLink('',{file:f.path},'hit-record');
+                link.append(put(el('div'),el('strong','',f.path),el('small','',many(f.cids.length,'commit')+' · '+fmtCount(f.lines)+' lines')));row.append(link)
+            }
+        }
+        return row
+    }
+    function traceState(p){
+        const state={page:'history',q:p.get('q')||''};
+        for(const k of ['file','system','scope','month','sort'])if(p.has(k))state[k]=p.get(k);
+        if(!fileIndex.has(state.file))delete state.file;
+        if(!systemFor(state.system))delete state.system;
+        if(!activityMonths.includes(state.month))delete state.month;
+        return state
+    }
+    function exportTable(mode,rows){
+        const csv=[mode==='changes'?['revision','date','subject','link']:
+            ['name','first_seen','last_changed','commits','nonblank_lines','direct_references','source','type','physical_lines','path_count']];
+        for(const r of rows){
+            if(mode==='changes'){csv.push([r.sha,r.date,r.msg,gh+'commit/'+r.sha]);continue}
+            csv.push([r.name||r.path,r.date,r.last,r.cids.length,r.lines,r.refs.length,fileURL(r.main?.path||r.path),r.type||'System',r.raw??'',r.ids?.length||1])
+        }
+        const escape=x=>'"'+String(x).replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';
+        const data=csv.map(row=>row.map(escape).join(',')).join('\r\n');
+        const url=URL.createObjectURL(new Blob(['\ufeff'+data],{type:'text/csv;charset=utf-8'})),link=aLink('',url);
+        link.download='Tractor-DC-'+mode+'-'+archive.sha.slice(0,7)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+    }
+    function traceView(){
+        const sys=systemFor(ui.system),file=fileIndex.get(ui.file),scope=file||sys;
+        const filesHere=sys?sys.ids.map(i=>files[i]):files;
+        const modes=file?['changes','uses']:sys?['files','changes','uses']:['systems','files','changes'];
+        const mode=modes.includes(ui.scope)&&(ui.scope!=='uses'||scope?.refs.length)?ui.scope:modes[0];
+        const names={systems:'Systems',files:'Files',changes:'Commits',uses:'Used by'};
+        const change=(opts,focus)=>update({...opts,limit:0},focus);
+        const homeBtn=button('Index',reset,'folder','return');
+        const prev=closeBtn();prev.dataset.focus='record-back';
+        mast('History & code',at?[prev,homeBtn]:[homeBtn],true);
+        query.placeholder=mode==='changes'?'Find a commit, date or file':mode==='systems'?'Find a system, tool or project':'Find a file or folder';
+        query.setAttribute('aria-label',query.placeholder);
+        const surface=el('div','trace'),rail=el('aside','trace-rail'),area=el('div','trace-work'),scroller=el('div','trace-roll scrollarea');
+        rail.setAttribute('aria-label','Repository activity');
+        const homeLink=recordLink('History & code',{},'trace-home');
+        rail.append(homeLink);
+        const intro=el('div','trace-meta');
+        intro.append(aLink(fmtCount(archive.total)+' commits ↗︎',gh+'commits/'+archive.sha+'/'),el('span','',fmtCount(files.length)+' files'));
+        rail.append(intro);
+        const months=put(el('nav','trace-months'),el('span','rail-label','Active months'));
+        months.setAttribute('aria-label','Filter by commit month');
+        const monthOption=(m,n)=>{
+            const b=press('',()=>change({month:ui.month===m?'':m},'m'+m),'stamp');
+            b.setAttribute('aria-pressed',(ui.month||'')===m);b.dataset.focus='m'+m;
+            b.append(el('span','',m?monthName(m):'All dates'));
+            if(m){
+                const bar=el('i');bar.style.setProperty('--span',100*n/Math.max(...monthCounts)+'%');
+                b.append(bar,el('span','',fmtCount(n)));b.title=n+' non-merge commits across the repository'
+            }
+            return b
+        };
+        months.append(monthOption('',0));activityMonths.forEach((m,i)=>months.append(monthOption(m,monthCounts[i])));rail.append(months);
+        const method=put(el('details','trace-key'),el('summary','','How to read the counts'));
+        const note='This snapshot covers the main branch through '+archive.sha.slice(0,7)+'. The total includes merges. Dates and change counts use the '+fmtCount(entries.length)+' non-merge commits and their committer dates. A month filters records by activity. The totals on each row cover its full history here.';
+        const note2='First seen means the earliest change at this path, including imports. A move begins a new path. Systems are selected groups of files and may overlap. A commit counts once per group. Open a system to inspect its exact scope.';
+        const note3='Lines count nonblank physical lines, including markup, comments and embedded data. Identical files count once per system. Files include HTML, JS, TS, CSS, Python, shell and workflows, including snapshots and libraries. Art, models, agent folders and the generated index are outside the count.';
+        const note4='Used by counts other files with matching local script, stylesheet, JavaScript or Python import references. Literal paths can miss generated loads or match inactive code. The count measures references, not visits.';
+        for(const t of [note,note2,note3,note4])method.append(el('p','',t));
+        method.append(aLink('See the counting script ↗︎',gh+'blob/main/tools/manifest_history.py'));
+        rail.append(method);
+        const controls=el('div','trace-tools');
+        const tabs=el('div','trace-modes');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','History view');
+        for(const k of modes){
+            if(k==='uses'&&!scope.refs.length)continue;
+            const b=press(names[k],()=>change({scope:k,sort:'',q:''},'scope-'+k));
+            b.dataset.focus='scope-'+k;b.setAttribute('aria-pressed',mode===k);tabs.append(b)
+        }
+        controls.append(tabs);
+        const pool=mode==='systems'?systems:mode==='files'?filesHere:mode==='uses'?scope.refs.map(i=>files[i]):scope?scope.cids.map(i=>entries[i]):entries;
+        const wordList=clean(ui.q).split(' ').filter(Boolean);
+        let list=pool.filter(r=>{
+            if(ui.month&&!(mode==='changes'?r.date.startsWith(ui.month):r.cids.some(i=>entries[i].date.startsWith(ui.month))))return false;
+            return wordList.every(w=>r.terms.includes(w)||(mode==='changes'&&r.files.some(i=>files[i].terms.includes(w)))||r.paths?.includes(w))
+        });
+        const options=mode==='changes'?[['last','Latest first'],['first','Earliest first']]:
+            [['first','First seen'],['last','Last change'],['commits','Most commits'],['refs','Most references'],['lines','Most lines'],['az','Name']];
+        const sort=options.some(v=>v[0]===ui.sort)?ui.sort:mode==='files'||mode==='uses'?'commits':options[0][0];
+        list.sort((a,b)=>{
+            const main=sort==='first'?a.date.localeCompare(b.date):sort==='last'?(b.last||b.date).localeCompare(a.last||a.date):
+                sort==='commits'?b.cids.length-a.cids.length:sort==='lines'?b.lines-a.lines:sort==='refs'?b.refs.length-a.refs.length:
+                (a.name||a.path).localeCompare(b.name||b.path);
+            if(main)return main;
+            if(mode==='changes')return sort==='first'?a.id-b.id:b.id-a.id;
+            if(sys&&sort==='commits')return Number(b===sys.main)-Number(a===sys.main);
+            return 0
+        });
+        const orders=menu('Sort history',options,sort,v=>change({sort:v},'order'));orders.dataset.focus='order';
+        const chooseMonth=menu('Commit month',[['','All dates'],...activityMonths.map(m=>[m,monthName(m)])],ui.month||'',v=>change({month:v},'month'));
+        chooseMonth.className='trace-dates';chooseMonth.dataset.focus='month';
+        controls.append(chooseMonth,orders);
+        const info=el('div','trace-title');
+        const name=file?file.path:sys?sys.name:mode==='systems'?'Technical systems':mode==='files'?'Source files':'Commit history';
+        const head=el('h2','',name);head.tabIndex=-1;head.setAttribute('data-start','');
+        if(scope){info.append(recordLink('All systems',{},'trace-parent'))}
+        info.append(head);
+        const links=el('div','trace-links');
+        if(scope){
+            const path=file?file.path:sys.main.path;
+            let demo=file?file.path:launchPath(sys);
+            if(file&&(!/\.html?$/i.test(demo)||!file.lines||file.type==='Library'||file.type==='Snapshot'||file.path.includes('/.')||file.path.endsWith('.template.html')))demo='';
+            if(sys)info.append(el('p','',sys.why));
+            if(file&&/\/halfworld\/scenes\/OD-B\d+-S\d+\.mjs$/.test(path)){
+                links.append(aLink('Play scene','halfworld.html?scene='+path.split('/').at(-1).slice(0,-4),'trace-visit'))
+            }
+            if(demo)links.append(aLink(file?'Open page ↗︎':systemButton(sys),demo,'trace-visit'));
+            links.append(aLink(file?'Source ↗︎':sys.main.path.split('/').at(-1)+' ↗︎',fileURL(path)));
+            if(file)links.append(aLink('Git log ↗︎',gh+'commits/'+archive.sha+'/'+path.split('/').map(encodeURIComponent).join('/')));
+            if(sys&&['atlas','halfworld'].includes(sys.key))links.append(aLink('Origins ↗︎',sys.demo));
+            info.append(el('div','trace-span',dateLabel(scope.date)+(scope.last!==scope.date?' – '+dateLabel(scope.last):'')+' · '+fmtCount(scope.cids.length)+' '+(scope.cids.length===1?'commit':'commits')+' · '+fmtCount(scope.lines)+' lines'+(file?' ('+fmtCount(file.raw)+' with blanks)':' · '+many(scope.ids.length,'file'))+' · '+fmtCount(scope.refs.length)+' references'));
+            if(file){
+                const related=systems.filter(r=>r.ids.includes(file.id)||r.demo===file.path);
+                for(const s of related)links.append(recordLink(s.name,{system:s.key}))
+            }
+            info.append(links)
+        }
+        const summary=el('div','trace-summary');
+        summary.append(el('span','',fmtCount(list.length)+' '+(mode==='uses'?'referring files':names[mode].toLowerCase())+(ui.month?' · '+monthName(ui.month):'')));
+        if(!scope)summary.append(el('span','trace-date','Through '+dateLabel(entries.at(-1).date)));
+        if(list.length)summary.append(press('CSV ↓',()=>exportTable(mode,list),'trace-csv'));
+        if(ui.month||ui.q)summary.append(press('Clear',()=>change({q:'',month:''}),'text-act'));
+        info.append(summary);scroller.append(info);
+        if(!list.length){
+            const blank=el('div','trace-empty');
+            blank.append(el('strong','','No matches here.'));
+            if(ui.q&&mode!=='files')blank.append(recordLink('Search all files',{scope:'files',q:ui.q}));
+            if(scope)blank.append(recordLink('Browse all systems',{}));
+            scroller.append(blank)
+        }
+        const rows=el('div','trace-list');
+        if(mode!=='changes'&&list.length){
+            const h=el('div','trace-grid trace-labels');
+            h.append(el('span','',mode==='systems'?'System':'File'));
+            for(const [key,name] of [[sort==='last'?'last':'first',sort==='last'?'Last change':'First seen'],['commits','Commits'],['lines','Lines'],['refs','Used by']]){
+                const b=press(name,()=>change({sort:key},'sort-'+key));b.dataset.focus='sort-'+key;
+                b.setAttribute('aria-pressed',key===sort);h.append(b)
+            }
+            rows.append(h)
+        }
+        const limit=ui.limit||75;
+        for(const r of list.slice(0,limit)){
+            if(mode==='changes'){
+                const a=aLink('',gh+'commit/'+r.sha,'trace-change');
+                a.append(el('span','',dateLabel(r.date)),el('code','',r.sha.slice(0,7)),el('span','',r.msg||'See commit on GitHub'));
+                rows.append(a);continue
+            }
+            const line=el('div','trace-grid trace-item');
+            const detail=r.name?{system:r.key}:{file:r.path};
+            const a=recordLink('',detail,'trace-record'),text=el('span');
+            const path=r.path||r.main.path;
+            if(r.name){
+                const thumbnail=printThumb(launchPath(r));
+                if(thumbnail)a.append(thumbnail);
+                else if(!r.demo)a.append(el('span','record-code',r.key==='checks'?'YML':r.key==='metis'?'JS':r.key==='tools'?'JS / PY':'PY'))
+            }
+            text.append(el('strong','',r.name||path.split('/').at(-1)));
+            const parent=path.slice(0,path.lastIndexOf('/')+1);
+            text.append(el('span','trace-why',r.why||[r.type,parent].filter(Boolean).join(' · ')));
+            a.append(text);line.append(a);
+            const d=el('span','trace-first',dateLabel(sort==='last'?r.last:r.date));d.title='First seen '+r.date+' · Last change '+r.last;
+            line.append(d);
+            for(const [n,tab,unit] of [[r.cids.length,'changes','commits'],[r.lines,r.name?'files':'changes','lines'],[r.refs.length,'uses','refs']]){
+                const number=n?recordLink(fmtCount(n),{...detail,scope:tab},'trace-number'):el('span','trace-number','0');
+                number.dataset.unit=unit;
+                if(n){number.setAttribute('aria-label',(r.name||r.path)+' · '+fmtCount(n)+' '+unit);number.dataset.focus+='-'+unit}
+                line.append(number)
+            }
+            if(r.name&&r.demo){
+                const visit=aLink(systemButton(r),launchPath(r),'trace-open');visit.setAttribute('aria-label',systemButton(r)+' · '+r.name);
+                visit.addEventListener('click',remember);line.append(visit)
+            }
+            rows.append(line)
+        }
+        scroller.append(rows);
+        if(list.length>limit){
+            const more=press('Show next '+Math.min(list.length-limit,75),()=>{
+                const y=scroller.scrollTop;update({limit:limit+75},'');
+                region().scrollTop=y;wall.querySelectorAll('.trace-item .trace-record,.trace-change')[limit]?.focus({preventScroll:true})
+            },'trace-more');scroller.append(more)
+        }
+        const mobileNote=method.cloneNode(true);mobileNote.classList.add('small-key');scroller.append(mobileNote);
+        area.append(controls,scroller);surface.append(rail,area);wall.append(surface);
+        say(name+' · '+fmtCount(list.length)+' '+(mode==='uses'?'referring files':names[mode].toLowerCase()))
+    }
+    function systemButton(r){return r.key==='atlas'||r.key==='halfworld'?'Play ↗︎':'Open ↗︎'}
+
     function manifest(){
         const filtered=ui.page==='browse';
         boardAt=at;keyIndex=-1;
@@ -967,7 +1363,7 @@
             const activeName=[ui.section?printNames[ui.section]:ui.row>=0?lanes[ui.row].name:'',ui.family,ui.kind?title(ui.kind):''].filter(Boolean).join(' / ');
             const reset=control('',clearFind,'all','end-search');
             reset.append(icon('back'),el('span','','Index'));
-            types.append(reset,el('strong','hit-count',(activeName?activeName+' · ':'')+many(found.length,'match','matches')))
+            types.append(reset,el('strong','hit-count',(activeName?activeName+' · ':'')+many(found.length,'project')))
         }
         const baseHits=filtered?candidates.filter(it=>(ui.row<0||it.row===ui.row)&&(!ui.section||ui.section===it.section)&&(!ui.family||(ui.family==='picks'?it.entry.hasAttribute('data-pick'):it.entry.dataset.family===ui.family))):items;
         for(const k of keys){
@@ -980,6 +1376,9 @@
         const mobileChoices=menu('Activity',[['','All activities'],...keys.filter(k=>baseHits.some(i=>i.kind===k)||ui.kind===k).map(k=>[k,title(k)])],ui.kind,v=>v?showActivity(v):showActivity(ui.kind));
         mobileChoices.className='activity-menu';
         top.append(types,mobileChoices);
+        const traceMatches=archive&&ui.q.trim()&&historyMatches(ui.q);
+        if(archive&&!filtered)field.append(historyStrip());
+        else if(traceMatches)field.append(traceMatches);
         const pinned=keepers();
         if(pinned.length&&!filtered){
             const bin={id:'pins',label:'Pinned',number:'✳',featured:pinned};
@@ -989,7 +1388,7 @@
         for(const [bin,list] of groups)rail.append(registerButton(bin,list));
         if(ui.q)groups.sort((a,b)=>(a[1].length?found.indexOf(a[1][0]):Infinity)-(b[1].length?found.indexOf(b[1][0]):Infinity));
         for(const [bin,list] of groups)if(list.length)field.append(shelf(bin,list,filtered));
-        if(!found.length){
+        if(!found.length&&!traceMatches){
             const empty=el('div','no-match');
             empty.append(el('h2','',ui.q?'No matches for “'+short(ui.q,64)+'”':'No matches'),
                 ui.kind&&baseHits.length?press('Show all activities',()=>showActivity(ui.kind),'secondary'):press('Clear search',clearFind,'secondary'));
@@ -1088,6 +1487,7 @@
     }
     function searchInput(){
         const q=query.value;
+        if(ui.page==='history'){update({q,limit:0});return}
         if(blocks.includes(ui.page)){searchBoard(q);return}
         update({q})
     }
@@ -1099,6 +1499,14 @@
     query.dataset.focus='query';
     query.onkeydown=e=>{
         if(e.isComposing)return;
+        if(ui.page==='history'){
+            if(e.key==='Enter'||e.key==='ArrowDown'){
+                e.preventDefault();
+                const row=wall.querySelector('.trace-record,.trace-change');
+                if(e.key==='Enter')row?.click();else row?.focus()
+            }
+            return
+        }
         if(blocks.includes(ui.page)){
             if(['Enter','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();keyChoice(e.key)}
             return
@@ -1634,6 +2042,7 @@
             if(detailsOpen){closeTools();return}
             if(filmNow){stopScreening(true);return}
             if(wall.querySelector('.map-open')){toggleRegister(false);return}
+            if(ui.page==='history'&&ui.q){update({q:'',limit:0});query.focus();return}
             if(blocks.includes(ui.page)&&ui.q){clearFind();return}
             if(ui.page==='home'&&ui.expanded){collapse();return}
             if(drag){drop({pointerId:drag.id,type:'cancel'});return}
