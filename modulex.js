@@ -1230,7 +1230,7 @@
             "frame": 30,
             "headline": "Compare builders by one rule.",
             "request": "Keep the figures close. Check separately for overlap.",
-            "record": "A separate agent log shows a builder undo three steps, rebuild and name a 17-piece tower.",
+            "record": "An agent log records three undos, six new pieces and a 17-piece assembly named tower.",
             "verb": "Score"
         }
     ];
@@ -1746,18 +1746,18 @@
         movieator:['d2c65fd','Movieator borrowed Beaver’s connection test to snap props into the hands of actors.'],
         cinerium:['a8cd99b','A line of dialogue had to show on a face. Cinerium gave the actors drawn mouths that speak.'],
         butter:['44da1b4','A flat screen leaves one direction out. Hand Butter gave depth its own gesture and showed where the brick would land.'],
-        versions:['5bac89b','Which change altered the world? The time machine pinned 24 versions so two could run side by side.'],
+        versions:['5bac89b','The time machine kept 24 versions so a visitor could run any two side by side and see what changed.'],
         halfworld:['7c4c791','The drawings came from an earlier repository. The engine applies one halftone screen to the whole cast.'],
         atlas:['7c4c791','One import brought in all 152 scene programs. Their separate histories began over in Odyssey Halfworld.'],
         game:['f2d5882','On a phone, aiming at a character could miss the face. The game began framing both speaker and listener.'],
-        tools:['ed3301a','Could anyone tell what a still meant? A script hid filenames and dealt the images to fresh AI readers.'],
+        tools:['ed3301a','A script hid filenames and shuffled the stills so new AI readers had to infer each action from the picture.'],
         forage:['5203095','The Odyssey’s drawn cast became brick models. The builder found parts in donor models and checked each assembly.'],
         readymades:['4847664','The first Film Butter experiment put a door under hand control and kept a film of the result.'],
         kitlib:['691349c','The kits share placement rules. Each build could now carry its own inspection results.'],
         kitpages:['691349c','The generator put the kits in the order of the poem, with the film beside them.'],
         performance:['d08c3e2','In the homecoming, two bearers had to step together. A shared clock kept them in stride while the sleeper stayed still.'],
         camera:['2054b56','In 89 camera samples, the old shots caught the giant’s eye 12 times. The revised shots caught it 69 times.'],
-        cascade:['05ac3f9','Who pays attention at the gate? One control changed how twelve figures responded to each other.'],
+        cascade:['05ac3f9','One control changed how twelve figures at the gate responded to each other.'],
         making:['0821cda','Reshoots had erased the earlier cuts from view. The first takes archive recovered 17 of them from Git.'],
         sea:['d739517','Freeze the ocean and the swell was hard to read. Darker troughs and lighter faces made it show up in a still.'],
         metis:['0e4222a','An audit caught bodies passing through scenery or other objects in 33 of 49 published films.'],
@@ -3192,7 +3192,9 @@
             const path=link.getAttribute('href');
             if(!/^https?:/.test(path)){
                 const [src,fragment]=path.split('#');
-                link.href=src.endsWith('/')?gh+'tree/'+archive.sha+'/'+src:fileURL(src)+(fragment?'#'+fragment:'');
+                // The guide covers work published after the history snapshot, including the Ithaca notes.
+                const source=src.split('/').map(encodeURIComponent).join('/');
+                link.href=gh+(src.endsWith('/')?'tree/':'blob/')+'554e1d3f8c46d103b1d839c7114a4fa5c41bf6f2/'+source+(fragment?'#'+fragment:'');
             }else if(path.startsWith(root+'?')){
                 const p=new URL(path).searchParams,study=trial(p.get('study')),story=storyStage(p.get('encounter'));
                 if(study)link.href=lessonAddress(study.id);
