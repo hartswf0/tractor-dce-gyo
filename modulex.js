@@ -150,6 +150,11 @@
     function urlState(){
         const p=new URLSearchParams(location.search),hash=location.hash.slice(1),u=home();
         if(archive&&storyStage(p.get('encounter')))u.encounter=p.get('encounter');
+        const study=trial(p.get('study'));
+        if(study&&labs&&!u.encounter){
+            u.study=study.id;u.pose=p.get('pose')==='b'?'b':'a';
+            if(u.pose==='b')studyResults.add(study.id);else studyResults.delete(study.id)
+        }
         if(archive&&p.get('view')==='history')return {...u,...traceState(p)};
         u.row=lanes.findIndex(l=>l.id===p.get('lane'));u.q=p.get('q')||'';
         u.kind=keys.includes(p.get('use'))?p.get('use'):'';
@@ -174,8 +179,11 @@
     const inPlan=()=>['plan','edit','pick','sheets','ledger'].includes(ui.page);
     function route(){
         const u=new URL(location.href),p=u.searchParams;
-        for(const key of ['q','lane','worlds','view','use','section','palette','month','system','file','scope','sort','encounter'])p.delete(key);
+        for(const key of ['q','lane','worlds','view','use','section','palette','month','system','file','scope','sort','encounter','study','pose'])p.delete(key);
         if(ui.page==='home'&&!ui.expanded&&ui.encounter)p.set('encounter',ui.encounter);
+        if(ui.page==='home'&&!ui.expanded&&!ui.encounter&&ui.study){
+            p.set('study',ui.study);if(studyResults.has(ui.study))p.set('pose','b')
+        }
         u.hash='';
         if(ui.page==='history'){
             p.set('view','history');
@@ -237,6 +245,9 @@
         const h=history.state;
         if(returning){returning=false;ui=home();at=0;sync();render();return}
         ui=h?.tractor||urlState();at=h?.at||0;
+        if(h?.tractor&&ui.study&&trial(ui.study)){
+            if(ui.pose==='b')studyResults.add(ui.study);else studyResults.delete(ui.study)
+        }
         if(validDay(h?.cursor)){cursor=h.cursor;viewBase=h.viewBase}
         if(ui.page==='edit'&&!draft)ui.page='plan';
         render();if(keepSearch){keepSearch=false;query.focus({preventScroll:true})}
@@ -334,7 +345,7 @@
     }
 
     // Keep archive keys and duplicate contexts stable, with compact names on the board.
-    const names={'film-butter':'Film Butter',legomorph:'LegoMorph',odyssey:'Odyssey','odyssey-ldraw':'Odyssey in LDraw',production:'Production','hand-butter':'Hand Butter',nabugo:'Nabugo',shield:'Shield of Achilles',swiss:'Swiss, Frank & Grace',tutorials:'Tutorials',plato:'Plato’s Cave',homer:'Homer',editors:'Gold & Courage','wag-master':'WAG Master',timber:'Timber',bull:'Bull assembly',trubador:'Trubador','brick-grid':'Brick Grid',models:'Models',experimental:'Experiments','hyper-grid':'Hyper Grid',presentations:'Presentations','playable-theory':'Playable theory',guardians:'Guardian debates','wag-variants':'WAG variants',documentation:'Documentation',taxonomy:'Taxonomy',prompts:'Prompts',tools:'Tools',status:'Status',mento:'Mento',onyx:'ONYX archive'};
+    const names={'film-butter':'Film Butter',legomorph:'LegoMorph',odyssey:'Odyssey','odyssey-ldraw':'Odyssey in LDraw',production:'Production','hand-butter':'Hand Butter',nabugo:'Nabugo',shield:'Shield of Achilles',swiss:'Swiss, Frank & Grace',tutorials:'Tutorials',plato:'Plato’s Cave',homer:'Homer',editors:'Gold, Grace & Courage','wag-master':'WAG Master',timber:'Timber',bull:'Bull assembly',trubador:'Trubador','brick-grid':'Brick Grid',models:'Models',experimental:'Experiments','hyper-grid':'Hyper Grid',presentations:'Presentations','playable-theory':'Playable theory',guardians:'Guardian debates','wag-variants':'WAG variants',documentation:'Documentation',taxonomy:'Taxonomy',prompts:'Prompts',tools:'Tools',status:'Status',mento:'Mento',onyx:'ONYX archive'};
     const humanize=v=>v===v.toUpperCase()?v.toLowerCase().replace(/(^|\s|\/)\w/g,t=>t.toUpperCase()).replace(/\b(onyx|mpd|dce|gyo|wag|glb|ui|wav|html|js|pdf|mp4|json|yaml|gpt)\b/gi,w=>w.toUpperCase()).replace(/ldraw/ig,'LDraw'):v;
     for(const it of items){
         const sub=it.entry.querySelector('small');
@@ -371,11 +382,12 @@
     // Only shelf order and front-row captions are editorial. No second URL list to maintain.
     const sequence=['legomorph','odyssey','film-butter',...projects.map(p=>p.id).filter(id=>!['legomorph','odyssey','film-butter'].includes(id))];
     const front={
+        swiss:[13,15,14,18],editors:[1,0,2,3],
         legomorph:['harbour','beacon','post','slip-yard'],
         odyssey:[0,1,3,6],
         'film-butter':[0,1,2],
         'odyssey-ldraw':[0,1,2,3],
-        shield:[0,1,2,35],onyx:[9,10,11,12],mento:[18,19,20,21],
+        shield:[0,1,2,35],onyx:[9,10,11,12],mento:[0,13,19,20],
         'hyper-grid':[3,4,0,1]
     };
     const worldHome=one('source').querySelector('.visit').href;
@@ -694,6 +706,148 @@
                 "Direct the river sequence"
         ]
 });
+    // A date is a file's first appearance in this repository. The questions are our reading.
+    // Each example is a separately reversible experiment, never a replay of an author's actions.
+    const labs=window.TRACTOR_STUDIES;
+    const viewerDir='wag-viewer-prime-integration-20251112-055341 copy/';
+    const editors={gold:viewerDir+'wag-gold-editor.html',grace:viewerDir+'wag-grace-editor.html',courage:viewerDir+'wag-courage.html'};
+    const experiments=[
+        ['hello','Hello','Hello World','d0f08c8','hello-world.mpd','Who added the extra arms?',
+        'A hacker, a designer and a programmer spell out a greeting in bricks. Line 285 asks for a torso. The library supplies arms and hands too. Lines 287 and 288 add another pair. What should an AI remove?',
+        'Remove six arms','138 placements · The six extra arms, lifted out','132 placements · Arms and hands still attached',
+        'Check what 973c01.dat contains before editing. Remove only the six extra 3818/3819 references on the three people. Keep the torsos, hands, tiles, comments and all other placements. Confirm 132 top-level part references and list the removed source lines.',
+        'hello world first assembly four arms tutorial robot','Three figures, six extra arms'],
+        ['gold','Gold','Gold','d0f08c8',editors.gold,'How small can an edit be?',
+        'Gold set a standard for precision. Change the colour on line 8. The sleeves follow the torso because they belong to it. The yellow hands have their own colour. The file teaches you where the boundary of a part is.',
+        'Change line 8','8  /  973c01.dat  ·  Colour 4, red','8  /  973c01.dat  ·  Colour 14, yellow',
+        'Make only the red jacket yellow by changing the colour field on the 973c01 placement at X = −80 to 14. Check that positions, head, hands and every other placement stay fixed.',
+        'golden editor line precision paint change code','Change one line, follow the sleeves'],
+        ['grace','Grace','Grace','08833d6',editors.grace,'Should one bad part stop the build?',
+        'A day after Gold, the Grace notes ask what happens when a part is missing. The pink block reserves its place. A second person can see the hole, keep working and repair just that reference.',
+        'Restore the torso','Missing torso · The pink block marks its position','973c01.dat restored · Two neighbours unchanged',
+        'Locate the pink stand-in for the missing torso. Restore green 973c01.dat at 0 -60 0 with the same orientation. Report any other unresolved references instead of silently deleting them.',
+        'grace editor missing part pink batch errors tolerance','Keep building around a missing part'],
+        ['cast','Cast','Minifigurator','6bf6280','minifigurator-02.html','How do you recognise a role?',
+        'The first figure tool arrived on 16 November. The next day, version two let a builder choose body parts by slot. Two helmets suggest a crew. The colours tell us who is who, but we still have to give them a job.',
+        'Fit the helmets','Two figures · Red and blue uniforms','White helmet on red · Yellow helmet on blue',
+        'Assign a white 2446 helmet to red and a yellow one to blue. Preserve faces, spacing and uniforms. Distinguish the visual cue from the role you infer. Return both figures as one cast.',
+        'characterator character generator person minifig cast minifigurator 02','Cast a character by body part'],
+        ['frank','Frank','Swiss, Frank & Grace','afb25f4','swiss-frank-grace-studio.html','Where do the pieces meet?',
+        'Swiss is the pocketknife for choosing files. Frank, named for Frankenstein, stitches selections into one scene. Grace opens the batch. Add the cast to the green figure. Replacing the scene would make that figure disappear.',
+        'Add the cast','One figure on the receiving plate','Three figures · The original stays in the centre',
+        'Merge the two helmeted actors into the existing scene, red on the left and blue on the right. Keep the centre actor and a single base. Check positions for overlaps. Explain which edits belong to selection, merging and validation.',
+        'swiss frank grace protocol bag bus merge studio broadcast handoff','Choose, combine, inspect'],
+        ['vehicle','Wheels','Vehiculator','afb25f4','vehiculator.html','What makes this a vehicle?',
+        'A car, a boat and a plane need different parts. Vehiculator changes the choices with the vehicle type. A pair of wheels that looks right on one side might still leave the far side unsupported.',
+        'Fit four wheels','Chassis · The steering wheel is already in place','Four tyres and four rims · Two sides, two axles',
+        'Give the chassis four 6015 tyres and four matching 6014 rims at X = ±50, centred on Y = −13. Mirror left and right. Check symmetry and clearance. Report any missing axle connections before calling it drivable.',
+        'vehiculator vehicle generator car plane train boat wheels chassis fleet','Build a fleet from compatible parts'],
+        ['place','Place','Locationator','afb25f4','locationator.html','When does a floor become a place?',
+        'The location tool gives the floor, walls, doors, windows and props separate slots. Add a second tree. A lone figure now stands between two landmarks. How much of a setting can you change without moving the actor?',
+        'Add a tree','One tree · An open left edge','Two trees · The figure now stands between them',
+        'Put a 3470 tree to the left of the blue actor. Keep the figure and first tree in place. Check if the whole tree base is supported. Suggest a wider plate separately if necessary.',
+        'locationator location set garden prop floor environment tree','Give a figure a setting'],
+        ['scene','Set','Sceneerator','afb25f4','sceneerator.html','Who sets the limits of a scene?',
+        'Sceneerator starts with a shell, such as a hull or a baseplate, and passes its dimensions to the other tools. Try a back wall here. Two figures now share a room, and the camera loses a direction to shoot from.',
+        'Build the back wall','Open stage · Accessible from four sides','Nine bricks · The rear sightline is blocked',
+        'Add a back wall three 3010 bricks wide and three high, with a teal centre. Stay within the plate. Preserve the two actors. Give the camera operator a clear side to shoot from.',
+        'sceneerator scenarator plate hull scene shell context space','Set the boundary before adding props'],
+        ['world','World','Worldinator','afb25f4','worldinator.html','What has already been built?',
+        'Worldinator searches names inside existing files. A hit might be a model or a passing reference in a note. The builder chooses what goes in the bag. Here the bag brings a tree and a red figure into the scene.',
+        'Add the saved pair','One actor · A tree and a figure in reserve','The pair joins the actor · One shared floor',
+        'Search ip-index.json for existing work. Distinguish documentary mentions from loadable scenes and verify the referenced path. For this study, recover the red actor and tree from the supplied pair. Keep the receiving floor and the blue actor.',
+        'worldinator world generator ip scene bag find search retrieval reuse','Find existing scenes by name'],
+        ['movie','Shot','Movieator','afb25f4','movieator.html','Can a timecode find a build?',
+        'The first Movieator worked backwards from a television opening. Choose a moment and look up the model assigned to it. Here two cuts use the same file. When red leaves the picture, has red left the scene?',
+        'Cut to blue','Shot A · A wide view of the three','Shot B · Red is outside the frame',
+        'Write an inverse storyboard for two shots of this MPD. Map a wide view at 0 seconds and blue’s close-up at 3 seconds to the same model. Name the character that disappears from the frame. Do not delete that actor.',
+        'movieator timed shots sequence inverse storyboard camera cut','Match a moment to its model'],
+        ['courage','Courage','Courage','f08ee67',editors.courage,'Which line put this brick here?',
+        'Grace keeps a scene visible when data is missing. Courage looks closely when the data is valid but the result is wrong. Follow the four studs to line 18. One height value leaves the brick floating.',
+        'Seat the brick','Line 18 · Y = −48 · Four studs in midair','Line 18 · Y = −12 · The brick rests on the plate',
+        'Trace all four studs on the red 3003 to their single placement. Find the gap above the plate and correct only the brick’s Y coordinate from −48 to −12. Recheck support and leave the figures untouched.',
+        'courage editor stud skeleton trace geometry code support ground floating','Trace a stud to its source line'],
+        ['homer','Homer','Homer','16c90b0','homer.html','Can a correction travel back?',
+        'A builder wants the driver closer to the cart. Homer connects the tools for that round trip. Courage exports the model and stud data as GOLD. A proposed edit comes back through the checker. Did the wheels come with it?',
+        'Move the cart','Driver fixed · Cart centre at X = 92','Cart centre at X = 58 · Every wheel moved with it',
+        'Identify every cart component, translate that group by −34 on X, and return the changed placements. Compare before and after. Verify equal wheel offsets, unchanged driver and no collision. Explain the difference between the GOLD snapshot and the Gold editor.',
+        'homer study round trip master were validation gold json','Follow a proposed edit back to the model'],
+        ['weaver','Weaver','Weaver','22c0872','homer-step3-weaver-assembly-gold-bus.html','What survives a change of view?',
+        'Weaver connects a row in a file to positions in space. These twelve marks belong to one edge of the same plate. Turn the camera. A useful map should still identify the same studs even though they moved across the screen.',
+        'View from the left','Front edge · Twelve points on one plate','Twelve points, same plate · Only the view moved',
+        'Trace the twelve front-edge studs of the 3029 plate to their common source line. Report model-space coordinates before and after the camera turn. Explain why pixel positions change but the stud IDs must not.',
+        'weaver line map geometry source coordinates identity','Keep a stud’s identity across views'],
+        ['mento','Mento','Mento','80d678a','mento-369.html','What does the camera leave out?',
+        'Mento is short for memento. It stores a camera position, a target and a field of view. Frame the green figure more tightly. The two neighbours are cropped even though every brick is still there.',
+        'Reframe on green','Wide shot · Feet and floor visible','Close shot · The cast is unchanged',
+        'Specify a wide establishing view and a tighter view centred on green. Propose camera position, target and field of view for each. Name what the close view conceals. Change no part positions.',
+        'minto momento mento 369 camera shot frame lens field of view','Compose a shot without moving the cast'],
+        ['jar','Jar','Ball Jar','ec2e4a4','ball-jar.html','Do two windows see the same thing?',
+        'Ball Jar pairs Courage with Mento 373. The editor passes a build to the camera. From the front, one person hides another. Turn the camera to see what a reader of that picture alone would miss.',
+        'Look from the side','Front · Two figures and a sliver of helmet','Side · The hidden person comes into view',
+        'Compare an editor’s inventory with the front camera view. State the count you can defend from the picture alone. Test it from the side, preserving all positions. Keep the model and camera records separate.',
+        'ball jar courage mento 373 relay framing sightline camera two windows','Compare the build with the camera view'],
+        ['nabugo','Nabugo','Nabugo','fe4b828','nabugo.html','How do you judge two builders?',
+        'The Nabugo notes return to Ball Jar. Passing files between windows left no shared way to compare builds. Give two builders the same scene and one rule here. Which keeps the blue figure nearer to red?',
+        'Try builder B','Builder A · 136 units between the figures','Builder B · 103 units apart, 33 closer',
+        'Compare the two proposed placements using horizontal distance between the actors. Check for overlaps separately. Explain what this rule rewards, and what it cannot say about whether the actors look like friends.',
+        'nabugo ai agent arena comparison scoring builders judge criteria','Test two builders against the same rule']
+    ].map(([id,label,name,sha,path,question,why,act,a,b,task,terms,caption],i)=>({
+        id,label,name,sha,path,question,why,act,a,b,task,terms,caption,i,
+        frame:2*([11,12].includes(i)?23-i:i)
+    }));
+    const trial=id=>experiments.find(v=>v.id===id);
+    const byPath=new Map(experiments.map(v=>[v.path,v]));
+    for(const [path,id] of [[viewerDir+'swiss-designator.html','frank'],['wag-frank.html','frank'],['minifigurator.html','cast'],['mento-373.html','jar'],['mento-368.html','mento'],['mento-372.html','mento'],['homer-step1-swiss-frank-courage.html','homer'],['homer-quickstart.html','homer']])byPath.set(path,trial(id));
+    function frameOf(n){
+        return {sheet:'hello-'+Math.floor(n/16)+'.webp',x:n%4,y:Math.floor(n/4)%4,columns:4,rows:4}
+    }
+    const studyResults=new Set();
+    const stageFrame=(s,after=studyResults.has(s.id))=>frameOf(s.frame+Number(after));
+    const featuredPose=s=>stageFrame(s,['cast','frank','vehicle','place','scene','world','movie','weaver','mento','nabugo'].includes(s.id));
+    const trialFor=path=>labs&&byPath.get(path);
+
+    // Keep every item's stable ID and search context. Give Grace one physical
+    // place beside the other two editors in the register.
+    const partner=items.find(it=>it.path===editors.grace&&it.section==='swiss');
+    if(partner)partner.section='editors';
+    // Read each shelf as a problem and a consequence. Keep the file list underneath it.
+    const questions={
+        legomorph:'Can you play in a model while you are still building it? Pick up a piece at the edge of Beacon Island and watch where it lands.',
+        odyssey:'Can a stranger recognise a homecoming without the title? The first readers saw treasure. Moving a sailor changed their answer.',
+        'film-butter':'A shopper and a detective share a set. Compare the gestures that staged the action with the cut that a viewer gets to see.',
+        'odyssey-ldraw':'How much of a poem fits in a parts list? Follow a passage through the source search, the kit and the first staged frames.',
+        production:'How much can one cast do? Follow the same monkeys from their parts and poses into the night shift.',
+        'hand-butter':'Your finger moves in two directions. A brick moves in three. These trials separate the reach into the scene from the drop onto a stud.',
+        nabugo:'Ball Jar let tools pass a scene back and forth. Nabugo asks a harder question. If two builders try the same brief, who sets the test?',
+        shield:'Homer describes a moving city on a shield. Should its bricks appear as the lines are spoken, or should a camera find them already there?',
+        swiss:'Choose a person, a vehicle or a place. Swiss finds the material, Frank puts it together and Grace shows what survived the trip.',
+        tutorials:'Can a second builder repeat the work? Follow one set of instructions through the studio, then give the same assignment to an AI.',
+        plato:'What can you infer about a solid from the image it casts? Change the view and see which guesses about the object survive.',
+        homer:'Follow a selection from the editor through a proposed correction and back. A useful return trip preserves the parts you left alone.',
+        editors:'Gold changes an instruction. Grace keeps the rest visible when one instruction fails. Courage takes you from a misplaced stud back to its instruction.',
+        'wag-master':'Who checks a proposed fix? Compare the original model, the edit in WERE and the version that MASTER sends back.',
+        timber:'If a building changes but its frame stays recognisable, could the tools share a frame too? Timber passes the same stud data between them.',
+        bull:'Can you inspect a build one placement at a time? Reading the assembly order reveals dependencies the finished shape hides.',
+        trubador:'A scene crosses several tools. Watch what each one needs to know about the line, the part and the position selected in the previous tool.',
+        'brick-grid':'An arch and a branch can use the same grid. Try changing the rule that places the next brick and compare the shapes it permits.',
+        models:'Open the same file in two editors. If the colours, parts or coordinates disagree, which part of the difference belongs to the viewer?',
+        experimental:'An awkward model can be a better test than a finished one. Look for the first line where the viewer and the file disagree.',
+        'hyper-grid':'How does an idea acquire an address? These grids turn categories and scores into neighbours, layers and routes.',
+        presentations:'What gets lost in a polished demonstration? Compare the promise of words becoming worlds with the operations the studios actually require.',
+        'playable-theory':'What happens when a theoretical claim becomes a rule you have to play by? Change one condition and look for the consequence.',
+        guardians:'The same question goes before different judges. Follow which evidence changes a verdict and which commitments survive the exchange.',
+        'wag-variants':'Bronze could show a box where a person belonged. The variants preserve the struggle between immediate feedback and a faithful part library.',
+        documentation:'The December index mapped the workshops. The Genome traced their relationships. The Glossary explained what the builders meant by the names.',
+        taxonomy:'A catalogue decides what you can find together. Follow a branch from a category name to a selection of parts that another tool can load.',
+        prompts:'What must a builder tell an AI before it can place a brick? Compare a role description, the geometry rules and an actual model file.',
+        tools:'A connection can look right and still fail. Inspect the catalogue, check the joints and compare different builders on one assignment.',
+        status:'The repair notes record what the demos leave out. Follow a blank viewport back to a path, a missing library or a lost selection.',
+        mento:'Mento saves a point of view. Ball Jar couples that view to an editor. A figure may still be present in the file after it disappears from the shot.',
+        onyx:'Can a reader follow a disagreement across chapters? Keep the question in view as the speaker, evidence and verdict change.'
+    };
+    const shelfStudy={editors:'gold',swiss:'cast',mento:'mento',homer:'homer',models:'hello',nabugo:'nabugo','wag-master':'courage',timber:'weaver',taxonomy:'world',bull:'weaver',prompts:'hello'};
+
     const bins=sequence.map((id,i)=>{
         const records=items.filter(it=>it.section===id);
         const label=printNames[id]||one(id).querySelector('h2').textContent;
@@ -708,6 +862,12 @@
             it.picture=photo||it.entry.querySelector('img')?.src||(mp4&&id==='odyssey'?it.path.slice(0,-4)+'.jpg':jpg?it.path:'');
             if(it.path.includes('set.shield-diorama-')&&it.path.endsWith('.mpd'))it.picture='films/shield-of-achilles/01-huashu-motion/assets/'+it.path.split('/').pop().replace('.mpd','.jpg');
             it.print=prints.get(it.picture||it.path);
+            const demo=!it.entry.matches('.editor-link')&&trialFor(it.path);
+            if(demo){
+                it.study=demo;
+
+                it.print=featuredPose(demo)
+            }
             if(number&&!it.print)it.chapter=number;
             it.movie=movie||(clip?new URL('reels/'+clip+'.mp4',worldHome).href:mp4?it.a.href:'');
             it.shortName=(name||normalTitle(it).replace(/^(Film|Keyframes) · /,'')).replace(/\b[ivx]+(?= ·)/gi,s=>s.toUpperCase()).replace(/( Pc)\)/g,' pcs)');
@@ -720,6 +880,13 @@
             it.caption=caption||verbs[world]||(world?(it.series===it.label?it.entry.dataset.family:it.series):number?[number,it.a.title.split(' — ')[1]].filter(Boolean).join(' · '):[context!==it.shortName?context:'',formatType(it)].filter(Boolean).join(' · '));
             const scene=it.path.match(/OD-B(\d+)-S(\d+)/);
             if(scene&&!name)it.caption='Book '+Number(scene[1])+' · Scene '+Number(scene[2])+(jpg?' · Stills':it.path.includes('acted')?' · Acted':'');
+            if(demo){
+                if(demo.path===it.path){
+                    it.shortName=demo.name;it.caption=demo.caption;
+                    it.titleKey=clean(it.shortName)
+                }
+                it.terms+=' '+clean([demo.terms,demo.name,demo.caption,demo.question].join(' '))
+            }
             it.terms+=' '+clean([it.shortName,label,it.caption,named[world],it.date].join(' '));
             it.titleKey=clean(it.shortName)
         }
@@ -847,6 +1014,23 @@
         a.setAttribute('aria-label',it.shortName+' · '+it.caption);
         a.setAttribute('aria-description',title(it.kind));
         a.append(tag);
+        if(it.entry.matches('.editor-link')&&it.entry.previousElementSibling?.dataset.mpdPath==='hello-world.mpd'&&labs){
+            a.href=editorAddress(trial('hello'))
+        }
+        if(it.study){
+            const s=it.study,thumb=frame.querySelector('img');
+            tile.classList.add('study-sample');
+            if(editors[s.id]&&it.path===s.path){
+                a.href=editorAddress(s);a.title='Open '+s.name+' with the study loaded';
+                a.addEventListener('click',()=>{a.href=editorAddress(s)})
+            }
+            const actual=['gold','grace','courage'].indexOf(s.id);
+            const alt=actual>=0?{sheet:'hello-editors.webp',x:0,y:actual,columns:1,rows:3}:stageFrame(s,featuredPose(s).x===s.frame%4);
+            const show=on=>{if(thumb&&thumb.isConnected)positionFrame(thumb,on?alt:featuredPose(s))};
+            tile.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(true)});
+            tile.addEventListener('pointerleave',()=>show(false));
+            a.addEventListener('focus',()=>show(true));a.addEventListener('blur',()=>show(false))
+        }
         tile.append(frame,a);
         if(it.movie){
             const play=tool('Preview '+it.shortName,()=>screen(it,frame,play),'play','show-film');
@@ -905,7 +1089,7 @@
         }else if(filtered||records.length<=limit)head.append(el('span','count-label',many(showing.length,'entry','entries')));
         const grid=el('div','specimens');grid.id='set-'+id;
         const heroes=bin.featured.length?bin.featured:records.filter(it=>it.path);
-        const order=full||records.length<=limit?showing:[...new Set([...heroes,...records])].slice(0,limit);
+        const order=full||records.length<=limit?(id==='editors'&&!filtered?[...new Set([...heroes,...showing])]:showing):[...new Set([...heroes,...records])].slice(0,limit);
         if(order.length===3&&order.every(it=>it.picture||it.print))grid.classList.add('three');
         // Keep pictures and their labels together. Put shorter file links on their own row.
         const pictured=order.filter(it=>it.picture||it.print||it.chapter),plain=order.filter(it=>!it.picture&&!it.print&&!it.chapter);
@@ -931,9 +1115,12 @@
             if(ui.order)sortWorlds(grid,order,ui.order)
         }else div.append(head);
         const k=shelfTurns[id],t=k&&archive&&turningPoint(k);
-        if(t&&!filtered){
-            const text=put(el('p','shelf-change'),el('span','',t.line),changeLink(t));
-            if(expanded||['editors','shield','hand-butter','odyssey','nabugo','film-butter'].includes(id))div.append(text)
+        if(!filtered&&questions[id]){
+            const text=put(el('p','shelf-change'),el('span','',questions[id]));
+            if(shelfStudy[id]&&labs&&archive)text.append(studyJump(shelfStudy[id],'Try it here →'));
+            if(t)text.append(changeLink(t));
+            if(id==='odyssey'&&archive)text.append(storyJump('Compare frames →','reader'));
+            div.append(text)
         }
         div.append(grid);return div
     }
@@ -988,7 +1175,7 @@
     function readPosition(s,select){
         const top=s.getBoundingClientRect().top+8;
         let id=select;
-        const intro=s.querySelector('.encounter');
+        const intro=s.querySelector('.study,.encounter');
         const onStory=intro&&intro.getBoundingClientRect().bottom>top;
         s.closest('.catalog').classList.toggle('in-story',!!onStory);
         if(!id&&onStory){navFor(currentShelf)?.removeAttribute('aria-current');currentShelf='';return}
@@ -1174,7 +1361,7 @@
     }
     const launchPath=s=>['atlas','halfworld'].includes(s.key)?'halfworld.html':s.demo;
     function printThumb(path){
-        const ref=prints.get(path);if(!ref)return null;
+        const study=trialFor(path),ref=study?featuredPose(study):prints.get(path);if(!ref)return null;
         const box=el('span','record-img'),img=el('img');
         img.alt='';img.src=ref.sheet;img.loading='lazy';img.onerror=()=>box.remove();
         img.style.cssText='width:'+100*ref.columns+'%;height:'+100*ref.rows+'%;left:'+(-ref.x*100)+'%;top:'+(-ref.y*100)+'%';
@@ -1243,9 +1430,277 @@
         };
         return a
     }
+    function lessonAddress(id){
+        const url=new URL(location.href);url.search='';url.hash='';
+        url.searchParams.set('study',id);
+        if(studyResults.has(id))url.searchParams.set('pose','b');
+        return url.href
+    }
+    function studyJump(id,label){
+        const link=aLink(label,lessonAddress(id),'study-jump');
+        link.onclick=e=>{
+            if(e.button||e.altKey||e.ctrlKey||e.shiftKey||e.metaKey)return;
+            e.preventDefault();closeTools(false);enter({page:'home',study:id});
+            wall.querySelector('.study-key[aria-current]')?.focus({preventScroll:true})
+        };
+        return link
+    }
+    function editorAddress(s){
+        const key=s.id==='hello'?'gold':s.id;
+        return editors[key]?editors[key]+'?study='+s.id+(studyResults.has(s.id)?'&pose=b':''):s.path
+    }
+    function positionFrame(img,ref){
+        const {x,y,columns,rows,sheet}=ref;
+        Object.assign(img.style,{position:'absolute',left:(-100*x)+'%',top:(-100*y)+'%',width:(100*columns)+'%',height:(100*rows)+'%',maxWidth:'none',objectFit:'fill'});
+        if(img.dataset.sheet!==sheet){img.dataset.sheet=sheet;img.src=sheet}
+    }
+    function modelImage(n){
+        const img=el('img');img.alt='';img.draggable=false;
+        positionFrame(img,frameOf(n));return img
+    }
+    function download(name,text){
+        const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+        const a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30000)
+    }
+    function briefing(s){
+        const done=studyResults.has(s.id),both=done||s.id==='nabugo'||s.id==='world';
+        return ['Tractor DC / '+s.name+' / '+s.question,
+            done?'Review the proposed change against the original. Explain what you would keep or undo.':'Work on a copy. Return a short, checkable proposal before any edits.',
+            s.task,
+            'Distinguish observations from inferences. Cite the exact placements you used. Flag any uncertainty about parts you cannot resolve.',
+            'Original tool: '+new URL(s.path,'https://hartswf0.github.io/tractor-dce-gyo/').href,
+            s.id==='hello'?'The torso shortcut: https://github.com/hartswf0/tractor-dce-gyo/blob/'+archive.sha+'/ldraw/parts/973c01.dat\n'+torsoSource:'',
+            'INPUT A',labs.model(s.id,false),both?'COMPARISON B\n'+labs.model(s.id,true):''].filter(Boolean).join('\n\n')
+    }
+    // Shortcuts count as one placement even when the library supplies several components.
+    const torsoSource="0 Minifig Torso with Arms and Yellow Hands\n0 Name: 973c01.dat\n0 Author: Magnus Forsberg [MagFors]\n0 !LDRAW_ORG Shortcut UPDATE 2020-02\n0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt\n\n0 BFC CERTIFY CCW\n\n0 !KEYWORDS ldd partnumber 76382\n\n0 !HISTORY 2020-09-05 [PTadmin] Official Update 2020-02\n\n\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 973.dat\n1 16 -15.552 9 0 0.985 -0.17 0 0.17 0.985 0 0 0 1 3818.dat\n1 16 15.552 9 0 0.985 0.17 0 -0.17 0.985 0 0 0 1 3819.dat\n1 14 -23.6904 26.774 -9.8982 0.985 -0.1202 0.1202 0.17 0.6964 -0.6964 0 0.707 0.707 3820.dat\n1 14 23.6904 26.774 -9.8982 0.985 0.1202 -0.1202 -0.17 0.6964 -0.6964 0 0.707 0.707 3820.dat\n";
+    const evidence={
+        hello:'hello-world.mpd#L282-L293',gold:viewerDir+'GOLD-PHILOSOPHY.md',grace:'GRACE-EDITOR-PHILOSOPHY.md',
+        courage:'COURAGE-SKELETON-PIPELINE.md',frank:'pattern-glossary.html#L1050-L1072',
+        homer:'HOMER-STUDIO-OLOG.md',mento:'MENTO-HOMER-OLOG.md',weaver:'WAG-UNIFIED-WEAVER-OLOG.md',nabugo:'NABUGO.md'
+    };
+    function devBridge(){
+        const lead=el('p','through-line study-line');
+        lead.append('The builder can check the picture against the file. A stranger has only the picture. ',
+            storyJump('See how an AI mistook a homecoming for treasure →','reader'));
+        return lead
+    }
+    function searchStudy(q){
+        q=clean(q);if(!labs||!q)return;
+        const alt={vehicle:'vehicle',vehiculator:'vehicle',minifigurator:'cast',sceneerator:'scene',movieator:'movie',locationator:'place',worldinator:'world',minto:'mento',golden:'gold',characterator:'cast',minifig:'cast','ball jar':'jar','four arms':'hello','hello world':'hello',swiss:'frank',frank:'frank','grace editor':'grace','courage editor':'courage','gold editor':'gold'};
+        return trial(alt[q])||experiments.find(s=>[s.id,clean(s.name),clean(s.path.split('/').pop().replace(/.html$/,''))].includes(q))
+    }
+    function workingExample(first,filtered=false){
+        const box=el('article','study'),main=el('div','study-body'),visual=el('div','study-visual');
+        box.setAttribute('aria-label','Hello World · interactive studies in development order');
+        const strip=el('nav','study-strip'),rail=el('div','study-rail');
+        strip.setAttribute('aria-label','Studies by first commit. Use arrow keys or move along the pictures.');
+        const note=el('div','study-note'),top=el('div','study-top'),name=el('strong'),date=el('a'),title=el('h2'),why=el('p');
+        const status=el('figcaption'),figure=el('figure'),photo=el('button','study-photo'),large=modelImage(0);
+        const pins=el('span','study-dots'),pose=el('span','study-pose');
+        pins.setAttribute('aria-hidden','true');
+        const action=press('',toggle,'study-do'),save=press('',()=>download(active.id+'-'+(isB()?'b':'a')+'.mpd',labs.model(active.id,isB())),'study-save');
+        const brief=press('Copy AI brief',copyBrief,'study-brief');
+        brief.title='Copy the task, checks and model text to your clipboard. Nothing is sent.';
+        const launch=el('a'),ref=el('a'),tools=el('div','study-links'),actions=el('div','study-actions');
+        const meter=el('span','study-meter'),live=el('span','study-live');live.setAttribute('role','status');
+        const choices=[];
+        const film=el('img','study-motion');
+        film.alt='';film.draggable=false;film.hidden=true;
+        let anim=0;
+        function showFrame(s,n){
+            n+=(s.id==='jar'?12:0);
+            positionFrame(film,{sheet:'hello-camera.webp',x:n%4,y:Math.floor(n/4),rows:6,columns:4});
+            film.hidden=false
+        }
+        function rotate(s,b){
+            if(!['jar','mento'].includes(s.id)||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+            const start=performance.now();
+            function draw(now){
+                if(!box.isConnected||active!==s)return;
+                const n=Math.floor((now-start)/48);
+                if(n>=12){film.hidden=true;return}
+                showFrame(s,b?n:11-n);
+                anim=requestAnimationFrame(draw)
+            }
+            anim=requestAnimationFrame(draw)
+        }
+        let active=first,timer=0,drag=null,copied=0,blockUntil=0;
+        function isB(){return studyResults.has(active.id)}
+        function cleanState(){
+            clearTimeout(copied);brief.textContent='Copy AI brief';live.textContent=''
+        }
+        function keepStep(){
+            if(!filtered){
+                ui.study=active.id;ui.pose=isB()?'b':'a';
+                if(ui.encounter)delete ui.encounter;
+                sync();
+            }
+        }
+        function updateView(){
+            cancelAnimationFrame(anim);film.hidden=true;
+            const s=active,b=isB(),n=s.frame+Number(b),row=revision(s.sha);
+            if(['mento','jar'].includes(s.id)&&!film.src)film.src='hello-camera.webp';
+            box.dataset.study=s.id;box.dataset.pose=b?'b':'a';
+            name.textContent=s.name;
+            date.textContent=dateLabel(row.date)+' ↗︎';date.href=gh+'commit/'+row.sha;
+            date.title='First record of '+({cast:'Minifigurator v1',frank:'Swiss and Frank'}[s.id]||s.name)+' · '+s.sha+' · '+row.msg;
+            date.setAttribute('aria-label',date.title+' · '+dateLabel(row.date));
+            title.textContent=s.question;why.textContent=s.why;
+            photo.setAttribute('aria-label',(b?'Undo · ':'')+s.act);
+            photo.title=b?'Undo this study change':s.act;
+            large.alt=s.name+' · '+(b?s.b:s.a);positionFrame(large,frameOf(n));
+            status.textContent=b?s.b:s.a;
+            action.textContent=b?'Undo':s.act;
+            action.setAttribute('aria-label',b?'Undo · '+s.act:s.act);
+            save.textContent='Save MPD';
+            save.title='Download the current LDraw file · '+labs.pose(s.id,b).m.length+' placements';
+            if(s.id==='hello')save.title=b?'Save the tutorial with six lines removed':'Save the original Hello World tutorial';
+            launch.href=editorAddress(s);
+            launch.textContent=(s.id==='hello'?'Open in Gold':s.id==='cast'?'Open Minifigurator 2':editors[s.id]?'Edit in '+s.name:'Open '+s.name)+' ↗︎';
+            const file=(evidence[s.id]||s.path).split('#');
+            ref.textContent='Source ↗︎';ref.href=fileURL(file[0])+(file[1]?'#'+file[1]:'');
+            ref.title=file.join('#');
+            pins.replaceChildren();
+            for(const [x,y] of labs.pose(s.id,b).points){
+                const dot=el('i');dot.style.left=x+'%';dot.style.top=y+'%';pins.append(dot)
+            }
+            pose.textContent=s.id==='hello'&&!b?'Cast · exploded view':s.id==='grace'&&!b?'Missing part':s.id==='jar'?(b?'Mento · side':'Mento · front'):'Study '+pad(s.i+1);
+            meter.textContent=pad(s.i+1)+' / '+experiments.length;
+            for(const [i,key] of choices.entries()){
+                const k=experiments[i],dist=Math.abs(s.i-i);
+                key.dataset.size=Math.min(3,dist);
+                key.tabIndex=dist===0?0:-1;
+                if(dist===0)key.setAttribute('aria-current','step');else key.removeAttribute('aria-current');
+                key.classList.toggle('revised',studyResults.has(k.id));
+                positionFrame(key.querySelector('img'),dist===0||studyResults.has(k.id)?stageFrame(k):featuredPose(k));
+                key.href=lessonAddress(k.id);
+            }
+        }
+        function centre(i){
+            const q=choices[i];
+            const x=q.offsetLeft-rail.clientWidth/2+q.offsetWidth/2;
+            rail.scrollLeft=Math.min(rail.scrollWidth-rail.clientWidth,Math.max(0,x))
+        }
+        function switchTo(i,how){
+            clearTimeout(timer);i=Math.min(choices.length-1,Math.max(0,i));
+            if(choices[i]&&active!==experiments[i]){
+                active=experiments[i];cleanState();updateView();
+                if(how!=='hover')say(active.name+' · '+active.question)
+            }
+            if(how==='keys'||how==='swipe'||how==='step'||how==='tap')centre(i);
+            if(how==='keys')choices[i].focus({preventScroll:true});
+            keepStep()
+        }
+        function toggle(){
+            clearTimeout(timer);
+            if(isB())studyResults.delete(active.id);else studyResults.add(active.id);
+            cleanState();updateView();keepStep();rotate(active,isB());say(status.textContent)
+        }
+        async function copyBrief(){
+            const which=active,text=briefing(which);
+            let ready=false;
+            try{await navigator.clipboard.writeText(text);ready=true}catch{
+                const area=el('textarea');area.value=text;area.readOnly=true;
+                area.style.cssText='position:fixed;top:0;left:-200vw;opacity:0';
+                document.body.append(area);area.select();
+                try{ready=document.execCommand('copy')}catch{}
+                area.remove();brief.focus({preventScroll:true})
+            }
+            if(!ready)download(which.id+'-brief.txt',text);
+            if(active!==which)return;
+            clearTimeout(copied);brief.textContent=ready?'Brief copied':'Brief saved';
+            live.textContent=which.name+' · '+brief.textContent;
+            copied=setTimeout(cleanState,2600)
+        }
+        for(const e of [launch,ref,date])e.addEventListener('click',remember);
+        photo.type='button';photo.append(large,film,pins,pose);
+        photo.onclick=()=>{if(performance.now()>blockUntil)toggle()};
+        photo.onpointerdown=e=>{
+            if(e.button!==0)return;
+            drag=[e.clientX,e.clientY,active.i];photo.setPointerCapture(e.pointerId)
+        };
+        photo.onpointermove=e=>{
+            if(!drag)return;
+            const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
+            if(Math.abs(dx)<24||Math.abs(dx)<Math.abs(dy))return;
+            blockUntil=performance.now()+600;
+            const delta=Math.sign(dx)*(1+Math.floor((Math.abs(dx)-24)/Math.max(52,photo.clientWidth/5)));
+            switchTo(drag[2]-delta,'swipe')
+        };
+        photo.onpointerup=()=>{if(drag&&active.i!==drag[2])blockUntil=performance.now()+500;drag=null};
+        photo.onpointercancel=()=>{drag=null};
+        // A finger on the rail scrubs the surrounding examples without opening a tool.
+        let scrub=null;
+        rail.onpointerdown=e=>{
+            if(e.button!==0)return;
+            clearTimeout(timer);scrub={x:e.clientX,left:rail.scrollLeft,index:active.i,moved:false}
+        };
+        rail.onpointermove=e=>{
+            if(!scrub||(!scrub.moved&&Math.abs(e.clientX-scrub.x)<8))return;
+            scrub.moved=true;rail.setPointerCapture(e.pointerId);
+            const step=choices[1].offsetLeft-choices[0].offsetLeft;
+            if(rail.scrollWidth>rail.clientWidth+1){
+                const shift=scrub.x-e.clientX;
+                rail.scrollLeft=scrub.left+shift;
+                switchTo(scrub.index+Math.round(shift/step),'scrub')
+            }else{
+                const rect=rail.getBoundingClientRect();
+                switchTo(Math.floor((e.clientX-rect.left)/step),'scrub')
+            }
+        };
+        rail.onpointerup=()=>{if(scrub?.moved)centre(active.i);scrub=null};
+        rail.onpointercancel=()=>{scrub=null};
+        for(const s of experiments){
+            const key=aLink('',lessonAddress(s.id),'study-key');
+            key.title=s.name+' · '+s.question;key.setAttribute('aria-label',key.title);
+            key.dataset.focus='study-'+s.id;
+            key.draggable=false;
+            key.append(put(el('span','study-mini'),modelImage(s.frame)),el('span','study-label',s.label));
+            key.onpointermove=e=>{
+                if(e.pointerType!=='mouse'||drag||scrub||e.buttons||active===s)return;
+                clearTimeout(timer);timer=setTimeout(()=>{if(key.isConnected&&key.matches(':hover'))switchTo(s.i,'hover')},110)
+            };
+            key.onpointerleave=()=>clearTimeout(timer);
+            key.onclick=e=>{
+                if(e.button||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey)return;
+                e.preventDefault();switchTo(s.i,'tap')
+            };
+            key.onkeydown=e=>{
+                const i={ArrowRight:s.i+1,ArrowLeft:s.i-1,Home:0,End:experiments.length-1}[e.key];
+                if(i!=null){e.preventDefault();e.stopPropagation();switchTo(i,'keys')}
+                if(e.key===' '){e.preventDefault();toggle()}
+            };
+            choices.push(key);rail.append(key)
+        }
+        const prev=press('‹',()=>switchTo((active.i+choices.length-1)%choices.length,'step'),'study-nav');
+        prev.setAttribute('aria-label','Previous study');
+        const next=press('›',()=>switchTo((active.i+1)%choices.length,'step'),'study-nav');
+        next.setAttribute('aria-label','Next study');
+        strip.append(prev,rail,next);
+        top.append(name,date);
+        actions.append(action,save,brief);
+        tools.append(launch,ref,live);
+        figure.append(photo,status);visual.append(figure);
+        note.append(top,title,why,actions,tools);
+        main.append(visual,note);
+        const label=el('div','study-heading');
+        label.append(el('span','','Assembly studies'),meter,el('small','wide-hint','Move across the pictures · Ordered by first commit'),el('small','touch-hint','Swipe to compare'),aLink('Field notes ↗︎',gh+'blob/main/hello-world-notes.md'));
+        box.append(label,strip,main);
+        updateView();
+        if(window.ResizeObserver){
+            const fit=new ResizeObserver(()=>{if(rail.isConnected)centre(active.i);else fit.disconnect()});
+            fit.observe(rail)
+        }
+        requestAnimationFrame(()=>{if(rail.isConnected)centre(active.i)});
+        return box
+    }
+
     function throughLine(){
         const p=el('p','through-line');
         const link=(key,label)=>{const a=aLink(label,launchPath(systemFor(key)));a.addEventListener('click',remember);return a};
+        if(labs)p.append(studyJump('hello','Hello World'), ' tests what a part name brings with it. ');
         p.append(link('courage','Courage'),' traces bricks to code. ',link('word','Word to World'),' reads a model back as text. ',link('halfworld','Halfworld'),' stages Homer. In ',link('worldtext','Worldtext'),', speech builds a shield.');
         return p
     }
@@ -1471,7 +1926,15 @@
         const head=el('h2','',name);head.tabIndex=-1;head.setAttribute('data-start','');
         if(scope){info.append(recordLink('All systems',{},'trace-parent'))}
         info.append(head);
-        if(mode==='systems'&&!ui.q&&!ui.month)info.append(throughLine());
+        if(mode==='systems'&&!ui.q&&!ui.month){
+            if(labs){
+                const thread=el('p','through-line');
+                thread.append('In November 2025, ',studyJump('gold','Gold'),' asked what one line could change. ',
+                    studyJump('grace','Grace'),' kept missing pieces visible. ',studyJump('courage','Courage'),' traced a misplaced stud back to its authoring line. In 2026, the test moved to ',
+                    studyJump('nabugo','a second builder'),' and then ',storyJump('a reader who never saw the instructions','reader'),'.');
+                info.append(thread)
+            }else info.append(throughLine())
+        }
         const links=el('div','trace-links');
         if(scope){
             const path=file?file.path:sys.main.path;
@@ -1601,13 +2064,14 @@
         if(!filtered){
             if(archive){
                 const nav=el('div','story-shortcuts');
-                const toStory=press('Dev story',()=>{
+                const toStory=press(ui.encounter&&labs?'Hello World':'Dev story',()=>{
+                    if(ui.encounter&&labs){enter({page:'home'});return}
                     if(board.classList.contains('map-open'))toggleRegister(false);
                     if(ui.expanded){ui.expanded='';ui.group='';ui.y=ui.navY=0;ui.focus='';delete ui.mark;sync();render(true)}
                     else {field.scrollTop=0;ui.y=0;delete ui.mark;sync()}
                     wall.querySelector('[aria-current=step]')?.focus({preventScroll:true})
                 });
-                toStory.title='Home to Ithaca · Five revisions';toStory.dataset.focus='return-story';
+                toStory.title='Return to the development studies';toStory.dataset.focus='return-story';
                 const history=recordLink('History & code',{},'open-records');
                 history.title=fmtCount(archive.total)+' commits · '+systems.length+' systems';history.append(icon('arrow'));
                 nav.append(toStory,history);types.append(nav)
@@ -1633,8 +2097,14 @@
         const traceMatches=archive&&ui.q.trim()&&historyMatches(ui.q);
         const storyMatch=archive&&filtered&&findStory(ui.q);
         if(storyMatch)field.append(storyJump('Home to Ithaca  /  '+storyStage(storyMatch).title+' →',storyMatch,'story-result'));
-        if(archive&&!filtered)field.append(historyStrip(),throughLine());
-        else if(traceMatches)field.append(traceMatches);
+        const lesson=filtered&&archive&&!ui.kind&&searchStudy(ui.q);
+        if(archive&&!filtered){
+            if(labs&&!ui.encounter)field.append(workingExample(trial(ui.study)||trial('hello')),devBridge());
+            else field.append(historyStrip(),throughLine())
+        }else{
+            if(lesson)field.append(workingExample(lesson,true));
+            if(traceMatches)field.append(traceMatches)
+        }
         const pinned=keepers();
         if(pinned.length&&!filtered){
             const bin={id:'pins',label:'Pinned',number:'✳',featured:pinned};
@@ -1644,7 +2114,7 @@
         for(const [bin,list] of groups)rail.append(registerButton(bin,list));
         if(ui.q)groups.sort((a,b)=>(a[1].length?found.indexOf(a[1][0]):Infinity)-(b[1].length?found.indexOf(b[1][0]):Infinity));
         for(const [bin,list] of groups)if(list.length)field.append(shelf(bin,list,filtered));
-        if(!found.length&&!traceMatches&&!storyMatch){
+        if(!found.length&&!traceMatches&&!storyMatch&&!lesson){
             const empty=el('div','no-match');
             empty.append(el('h2','',ui.q?'No matches for “'+short(ui.q,64)+'”':'No matches'),
                 ui.kind&&baseHits.length?press('Show all activities',()=>showActivity(ui.kind),'secondary'):press('Clear search',clearFind,'secondary'));

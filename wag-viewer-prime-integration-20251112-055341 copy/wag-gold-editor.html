@@ -1725,6 +1725,30 @@
         // Initialize first scene
         STATE.scenes.push(createScene('Scene 1'));
         
+        // Optional, bundled example. Never read an arbitrary URL or replace a parts-browser handoff.
+        const sample = new URLSearchParams(location.search);
+        const study = sample.get('study');
+        let demoReady = false;
+        if (study && !sample.has('loadFromBrowser') && !sample.has('mpd')) {
+            try {
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = '../hello-world-studies.js?v=1';
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.head.append(script);
+                });
+                const text = window.TRACTOR_STUDIES.model(study, sample.get('pose') === 'b');
+                if (text) {
+                    STATE.scenes[0].name = 'Hello World / ' + study;
+                    STATE.scenes[0].lines = text.trimEnd().split('\n');
+                    demoReady = true;
+                }
+            } catch (err) {
+                console.warn('Hello World sample unavailable', err);
+            }
+        }
+
         // Create Prime Engine
         STATE.viewer = BetaPrimeEngine.create({
             canvas: document.getElementById('viewer'),
@@ -1767,6 +1791,11 @@
             console.log('[INIT] Initial render complete');
         }
         
+        if (demoReady) {
+            await compile();
+        } else if (study && !sample.has('loadFromBrowser') && !sample.has('mpd')) {
+            document.getElementById('status-text').textContent = 'Example unavailable. Reload to retry.';
+        }
         // Setup click-to-highlight (Bronze feature!)
         // Wait a bit for canvas to be created
         setTimeout(() => {
