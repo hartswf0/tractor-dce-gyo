@@ -8,15 +8,17 @@
 import { TELLINGS, FRAMES, boyPose, at, CONTACT_M, TELLING_LEN } from './tellings.js';
 
 const PW = 2881, PH = 1621;
-const I = {}; let R = {}, PH_ = {}, CUE = {}, DROPS = [];
+const I = {}; let R = {}, PH_ = {}, CUE = {}, DROPS = [], EYES = [];
 const BAL2 = [1433, 131, 2592, 758];                    // where page 2's speech balloon was (painted out; a type card sits there)
 const GLY = [1830, 370, 2440, 1470];                    // glyph wall layers (glyphs.py)
-const PIV = { boy: [2480, 1547], plain3: [390, 1508], anth2: [1230, 1336], plain2: [790, 1452], cloud: [870, 300] };
+const PIV = { boy: [2480, 1547], boy_plain: [2480, 1547], plain3: [390, 1508], anth2: [1230, 1336], plain2: [790, 1452], cloud: [870, 300] };
 
 export async function setup(api) {
-  for (const n of ['plate2.jpg', 'plate3.jpg', 'anth2.png', 'plain2.png', 'cloud.png', 'boy.png', 'plain3.png', 'bal_witch.png', 'bal_stump.png', 'glyphs.png', 'wallplain.png'])
+  for (const n of ['plate2.jpg', 'plate3.jpg', 'anth2.png', 'plain2.png', 'cloud.png', 'boy.png', 'plain3.png', 'bal_witch.png', 'bal_stump.png', 'glyphs.png', 'wallbark.png', 'boy_plain.png'])
     I[n.split('.')[0]] = await api.img('assets/' + n);
   for (const r of await api.json('assets/assets.json')) R[r.file.split('.')[0]] = r;
+  R.boy_plain = R.boy;                                     // plain.py: the same cut, the glow taken out of his face
+  EYES = (await api.json('assets/plain.json')).eyes;       // the two eye whites as ellipses in page pixels
   // phrases: the voice envelope's own pauses (≥ 3 frames under 0.06) split each line into the phrases the cues hang on
   const e = api.seg.env_all, fps = api.fps;
   for (const l of api.seg.lines) {
@@ -169,7 +171,7 @@ function underline(ctx, c, pts, u, col) {                    // an ink underline
 // the editorial strip: both edit lists over the same 6.5 s, the active one with a playhead
 function strip(ctx, api, t) {
   const showZ = api.clamp((t - CUE.Z + .3) / .3), showP = api.clamp((t - CUE.P + .3) / .3); if (showZ <= 0) return;
-  ctx.save(); ctx.globalAlpha = showZ; ctx.fillStyle = 'rgba(8,8,10,.86)'; ctx.fillRect(0, 0, 1280, showP > 0 ? 72 : 44); ctx.fillStyle = 'rgba(255,107,53,.9)'; ctx.fillRect(0, showP > 0 ? 71 : 43, 1280, 1);
+  ctx.save(); ctx.globalAlpha = showZ; ctx.fillStyle = '#08080a'; ctx.fillRect(0, 0, 1280, showP > 0 ? 72 : 44); ctx.fillStyle = 'rgba(255,107,53,.9)'; ctx.fillRect(0, showP > 0 ? 71 : 43, 1280, 1);
   const BX = 600, BW = 600, k = BW / TELLING_LEN;
   const row = (T, T0, y, a) => { if (a <= 0) return; ctx.save(); ctx.globalAlpha *= a; const col = api.colour(T.teller), live = t >= T0 && t < T0 + T.len, done = t >= T0 + T.len;
     ctx.font = '700 12px "JetBrains Mono"'; ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText(`${T.n} · ${T.label} · ${T.cause}`, 16, y + 5);
@@ -183,18 +185,41 @@ function strip(ctx, api, t) {
 }
 
 // ---------- page 3 world: the stump, the boy, the Plain Man, the glyph wall ----------
+// Page 3 paints the Zande account into the picture: the glyph wall and the boy's glowing eyes. Those are not the take;
+// they are the Anthropologist's account layer. o.plain (0..1) is the Plain Man's account: the wall is wiped down to the bark
+// it would be without the story (wallbark.png) and the boy's eyes and face are ordinary (boy_plain.png, irises drawn here).
+// o.strip (0..1) is the later colour drain on "strip away the nonsense".
 function world3(ctx, api, t, c, o = {}) {
-  const sat = o.strip ?? 0;                                  // 0 = the page as painted, 1 = "the nonsense" stripped away
-  plate(ctx, I.plate3, c, sat > 0 ? `saturate(${1 - .82 * sat}) brightness(${1 - .12 * sat})` : null);
-  if (o.glow) layer(ctx, c, I.glyphs, GLY, { alpha: o.glow, op: 'lighter' });
-  if (sat > 0) layer(ctx, c, I.wallplain, GLY, { alpha: sat, filter: `saturate(${1 - .8 * sat})` });
+  const sat = o.strip ?? 0, pl = o.plain ?? 0;
+  const drain = sat > 0 ? `saturate(${1 - .82 * sat}) brightness(${1 - .12 * sat})` : null;
+  plate(ctx, I.plate3, c, drain);
+  if (o.glow) layer(ctx, c, I.glyphs, GLY, { alpha: o.glow * (1 - pl), op: 'lighter' });
+  if (pl > 0) {                                              // a wipe from the top of the wall down, with a soft leading edge
+    const [, ya] = S(c, GLY[0], GLY[1]), [, yb] = S(c, GLY[2], GLY[3]), edge = 46, yw = ya - edge + (yb - ya + 2 * edge) * pl;
+    for (const [y, a] of [[yw - edge, 1], [yw, .55], [yw + edge * .5, .25]]) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1280, y); ctx.clip();
+      layer(ctx, c, I.wallbark, GLY, { alpha: a, filter: drain }); ctx.restore(); }
+  }
   if (o.threads) threads(ctx, c, t, o.threads);
   const pmTalk = api.env('THE PLAIN MAN', t);
   fig(ctx, c, 'plain3', { rot: (o.pmRot || 0) + .004 * Math.sin(t * 1.3), dy: o.pmDy || 0, shadow: 10, filter: sat > 0 ? `saturate(${1 - .3 * sat})` : null,
     jaw: { x0: 476, y0: 878, x1: 560, y1: 936, open: 9 * pmTalk }, extra: o.pmExtra });
   const bp = boyPose(o.m ?? 8);
-  fig(ctx, c, 'boy', { dx: bp.dx, dy: bp.dy, rot: bp.rot, shadow: 14, extra: o.boyExtra });
+  fig(ctx, c, 'boy', { dx: bp.dx, dy: bp.dy, rot: bp.rot, shadow: 14, extra: pl >= 1 ? null : o.boyExtra });
+  if (pl > 0) fig(ctx, c, 'boy_plain', { dx: bp.dx, dy: bp.dy, rot: bp.rot, alpha: pl, extra: x => { irises(x, o.gaze || [0, 0], 1); o.boyExtra && o.boyExtra(x); } });
   return bp;
+}
+// ordinary eyes for the Plain Man's boy: an iris and pupil inside each eye white, looking where gaze points ([-1..1, -1..1])
+function irises(ctx, g, a) {
+  for (const e of EYES) { const [cx, cy] = e.c, rot = e.ang * Math.PI / 180, mn = Math.min(...e.ax), mx = Math.max(...e.ax), r = mn * .92;
+    ctx.save(); ctx.globalAlpha *= a; ctx.beginPath(); ctx.ellipse(cx, cy, e.ax[0], e.ax[1], rot, 0, 7); ctx.clip();
+    const ix = cx + g[0] * (mx - r * .6), iy = cy + g[1] * mn * .75;
+    ctx.fillStyle = '#3b2417'; ctx.beginPath(); ctx.arc(ix, iy, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#170c08'; ctx.lineWidth = r * .22; ctx.stroke();
+    ctx.fillStyle = '#0a0605'; ctx.beginPath(); ctx.arc(ix, iy, r * .46, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,240,.85)'; ctx.beginPath(); ctx.arc(ix - r * .3, iy - r * .35, r * .2, 0, 7); ctx.fill();
+    const lid = ctx.createLinearGradient(0, cy - mn, 0, cy); lid.addColorStop(0, 'rgba(40,20,20,.55)'); lid.addColorStop(1, 'rgba(40,20,20,0)');
+    ctx.fillStyle = lid; ctx.fillRect(cx - mx - 2, cy - mn - 2, 2 * mx + 4, mn + 2);
+    ctx.restore(); }
 }
 // "malice": thin threads run from the glyph wall to the stump's flank where the boy was hurt
 function threads(ctx, c, t, a) {
@@ -207,6 +232,9 @@ function threads(ctx, c, t, a) {
 }
 const api_clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (A, B, u) => A.map((v, i) => v + (B[i] - v) * u);
+const lerp2 = (a, b, u) => a + (b - a) * u;
+// the Plain Man's page balloon, at its own place on page 3 lowered 80 px so its tail touches his hat (tail tip page 636,554)
+function stumpBalloon(ctx, c, pop) { const [x, y] = S(c, 414, 194 + 80); balloon(ctx, I.bal_stump, x, y, 416 * c.s, pop); }
 
 // one telling at time t: the shot's framing, the shared take at master time m, and this telling's own account on top
 function telling(ctx, api, t, key) {
@@ -216,8 +244,11 @@ function telling(ctx, api, t, key) {
   const AC = api.colour('THE ANTHROPOLOGIST'), PC = api.colour('THE PLAIN MAN');
   const stripU = key === 'P' ? api.span(t, CUE.stripWord - .45, CUE.stripWord + .75, api.ease.inOut) : 0;
   const causeZ = key === 'Z' && s.part.startsWith('why');
-  const glow = key === 'Z' ? (causeZ ? .55 + .35 * Math.sin((t - T0) * 3.2) ** 2 : .12) : .12 * (1 - stripU);
-  const bp = world3(ctx, api, t, c, { m: q.m, glow, strip: stripU, threads: causeZ ? api.span(t, CUE.sees + .4, CUE.sees + 1.4) * .9 : 0 });
+  const glow = key === 'Z' ? (causeZ ? .55 + .35 * Math.sin((t - T0) * 3.2) ** 2 : .12) : .12;
+  const plainU = key === 'P' ? api.span(t, CUE.pm + .15, CUE.pm + 1.15, api.ease.inOut) : 0;   // "Witchcraft is nonsense."
+  // where the Plain Man's boy looks: up and away while he walks (not at the ground), down at his foot once it is hurt
+  const km = q.m - CONTACT_M, gaze = km < 0 ? [.55, -.75] : [lerp2(.55, -.1, api.clamp(km / .35)), lerp2(-.75, .9, api.clamp(km / .35))];
+  const bp = world3(ctx, api, t, c, { m: q.m, glow, strip: stripU, plain: plainU, gaze, threads: causeZ ? api.span(t, CUE.sees + .4, CUE.sees + 1.4) * .9 : 0 });
   const eyes = (() => { const pv = [2480 + bp.dx, 1547 + bp.dy], e = [2385 - 2480, 793 - 1547], co = Math.cos(bp.rot), si = Math.sin(bp.rot); return S(c, pv[0] + e[0] * co - e[1] * si, pv[1] + e[0] * si + e[1] * co); })();
   if (s.part === 'toe') {                                   // the contact: same frames of the take in both tellings
     const k = q.m - CONTACT_M; burst(ctx, ...S(c, 2215 + bp.dx, c.y0 + 455 / c.s), 60 * c.s / 1.16 * (1 + .25 * api.clamp(k / .2)), api.clamp(1 - (k - .25) / .35) * (k >= 0 ? 1 : 0), 3);
@@ -242,10 +273,10 @@ function telling(ctx, api, t, key) {
       const su = api.span(t, T0 + .5, T0 + 1.1, api.ease.out), to = [eyes[0] + 150, eyes[1] - 150];
       sight(ctx, [eyes[0] + 6, eyes[1] - 8], to, PC, su, null, api); if (su >= 1) tag(ctx, api, 'NOT LOOKING AT THE GROUND', to[0] - 250, to[1] - 18, PC, { alpha: api.clamp((t - T0 - 1.1) / .2) });
     }
-    if (s.part === 'toe') balloon(ctx, I.bal_stump, 42, 140, 290, api.span(t, CUE.strip - .1, CUE.strip + .3));
-    if (s.part.startsWith('why')) balloon(ctx, I.bal_stump, 150, 150, 230, 1);
-    if (s.part.startsWith('why')) { tag(ctx, api, 'CAUSE: HE WASN\'T LOOKING → A FOOL', 18, 132, PC, { alpha: api.clamp((t - T0 - s.a) / .3) });
-      if (stripU > 0) tag(ctx, api, 'THE NONSENSE, STRIPPED AWAY', 1262, 132, PC, { align: 'right', alpha: api.clamp(stripU * 2) }); }
+    // his balloon only where he is in the frame (the wide why-shot), its tail on him
+    if (s.part.startsWith('why')) stumpBalloon(ctx, c, api.clamp((t - T0 - s.a) / .3));
+    if (s.part.startsWith('why')) { tag(ctx, api, 'CAUSE: HE WASN\'T LOOKING → A FOOL', 1262, 104, PC, { align: 'right', alpha: api.clamp((t - T0 - s.a) / .3) });
+      if (stripU > 0) tag(ctx, api, 'THE NONSENSE, STRIPPED AWAY', 1262, 142, PC, { align: 'right', alpha: api.clamp(stripU * 2) }); }
   }
   return true;
 }
@@ -320,11 +351,11 @@ export function draw(ctx, t, api) {
   } else if (telling(ctx, api, t, 'P')) {                   // TELLING 2
   } else {                                                  // the end: what is left after the stripping, both edits in view
     const c = cam(...FRAMES.WIDE);
-    world3(ctx, api, t, c, { m: 6.5 + (t - C.P - TELLING_LEN), glow: 0, strip: 1 });
+    world3(ctx, api, t, c, { m: 6.5 + (t - C.P - TELLING_LEN), glow: 0, strip: 1, plain: 1, gaze: [-.1, .9] });
     ground(ctx, .9);
-    tag(ctx, api, 'CAUSE: HE WASN\'T LOOKING → A FOOL', 18, 132, PC);
-    tag(ctx, api, 'THE NONSENSE, STRIPPED AWAY', 1262, 132, PC, { align: 'right' });
-    balloon(ctx, I.bal_stump, 150, 150, 230, 1);
+    tag(ctx, api, 'CAUSE: HE WASN\'T LOOKING → A FOOL', 1262, 104, PC, { align: 'right' });
+    tag(ctx, api, 'THE NONSENSE, STRIPPED AWAY', 1262, 142, PC, { align: 'right' });
+    stumpBalloon(ctx, c, 1);
   }
   strip(ctx, api, t);
 }

@@ -151,18 +151,26 @@ if not any(r.get('post') for r in recs if r['file'] == 'bow.png'):
     a[(ff == 1)] = 255                                                               # transparent islands inside the head: pin-holes
     im[..., 3] = a; cv2.imwrite(str(A / 'axe.png'), im); rec['post'] = 'haft removed beyond the eye along its axis; pin-holes closed; stray pieces dropped (measure.py)'
     json.dump(recs, open(A / 'assets.json', 'w'), indent=1)
+# the Victor and the bow carry a pale rim of page 3's blue wall: pull the edge in (2 px and 1 px)
+for name, k in [('victor.png', 2), ('bow.png', 1)]:
+    rec = next(r for r in recs if r['file'] == name)
+    if 'rim' in rec.get('post', ''): continue
+    im = cv2.imread(str(A / name), cv2.IMREAD_UNCHANGED); a = im[..., 3]
+    a2 = cv2.GaussianBlur(cv2.erode(a, np.ones((2 * k + 1, 2 * k + 1), np.uint8)), (0, 0), 0.8); im[..., 3] = np.minimum(a, a2)
+    cv2.imwrite(str(A / name), im); rec['post'] = (rec.get('post', '') + f'; alpha eroded {k}px to drop the pale rim (measure.py)').lstrip('; ')
+json.dump(recs, open(A / 'assets.json', 'w'), indent=1)
 # eye centre of the axe head in its PNG (page 2 about 1400,866), for the scene's pivot
 rec = next(r for r in recs if r['file'] == 'axe.png'); s = rec['scale']; fx, fy = rec['figure_box'][:2]
 out['records']['axe_eye_png'] = [round((1400 - fx) * s, 1), round((866 - fy) * s, 1)]
 out['records']['axe_rotation_rad'] = round(math.atan2(330, 550), 4)   # haft axis on page 2 rises 330 px per 550 px: rotate it flat
 
 # ---------- background crops ----------
-p8 = page(8); hall = p8[150:891, 41:1358]; hall = cv2.resize(hall, (1600, 900), interpolation=cv2.INTER_AREA)
+p8 = page(8); hall = p8[20:644, 41:1150]; hall = cv2.resize(hall, (1600, 900), interpolation=cv2.INTER_AREA)
 cv2.imwrite(str(A / 'hall_p8.jpg'), hall, [cv2.IMWRITE_JPEG_QUALITY, 86])
-out['records']['hall_p8'] = {'source': 'media/ch44_THE-VICTOR-vs-THE-DEVIL/8.png', 'crop_page_px': [41, 150, 1358, 891], 'saved': [1600, 900]}
+out['records']['hall_p8'] = {'source': 'media/ch44_THE-VICTOR-vs-THE-DEVIL/8.png', 'crop_page_px': [41, 20, 1150, 644], 'saved': [1600, 900]}
 # the unaltered source crops the comparison panels show under their guides (so a guide is checked against its own source)
-c = p3[720:1000, 1480:1840]; cv2.imwrite(str(A / 'p3_bow.jpg'), cv2.resize(c, (720, 560), interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 88])
-out['records']['p3_bow'] = {'source': 'media/ch44_THE-VICTOR-vs-THE-DEVIL/3.png', 'crop_page_px': [1480, 720, 1840, 1000], 'saved': [720, 560], 'scale': 2.0}
+c = p3[690:960, 1375:1945]; cv2.imwrite(str(A / 'p3_bow.jpg'), cv2.resize(c, (912, 432), interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 88])
+out['records']['p3_bow'] = {'source': 'media/ch44_THE-VICTOR-vs-THE-DEVIL/3.png', 'crop_page_px': [1375, 690, 1945, 960], 'saved': [912, 432], 'scale': 1.6}
 c = p5[940:1621, 150:1600]; cv2.imwrite(str(A / 'p5_rope.jpg'), cv2.resize(c, (870, 409), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
 out['records']['p5_rope'] = {'source': 'media/ch44_THE-VICTOR-vs-THE-DEVIL/5.png', 'crop_page_px': [150, 940, 1600, 1621], 'saved': [870, 409], 'scale': 0.6}
 json.dump(out, open(A / 'fits.json', 'w'), indent=1)
