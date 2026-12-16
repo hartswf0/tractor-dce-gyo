@@ -1,0 +1,46 @@
+{
+ "film": "M-41",
+ "seg": "R6",
+ "swarm": 59,
+ "swarm_title": "Ball — Graphic Constancy Across Sources",
+ "prompt_sha1": "f3d79970b45defdec653afb4bcb8867d03f26e61",
+ "supports": [
+  1
+ ],
+ "mode": "make",
+ "frames": 536,
+ "status": "made",
+ "thesis": "One round anchor at (640,290) r150 holds still while ten drawn sources fill it — shekel, cistern, sack, loaf, money-changer's pan, crown of thorns, Judas's face, wax seal, bronze mirror — until the burning shekel turns over to a skull and rolls out of frame across the field of blood.",
+ "primitives": [
+  "object mask + measured centre: SOURCES[*].draw(ctx,p,true) in sources.js; measure() in build_sources.mjs -> assets/ledger.json (centroid, Kasa circle fit, bbox, rim rms)",
+  "equal-area scale: r_eq=sqrt(area/pi); regMatrix(L,z) in edl.js, k=150/r_eq*z",
+  "source crop + transform matrix: regMatrix() / fitMatrix() (control), per-shot matrix_at_z1 + zoom_keys in ledger; clip to source rect in drawWith() (scene.js)",
+  "category + context tags: category/purpose/tags/round per source; tag() overlay in scene.js",
+  "shot duration + registration confidence: shots() in edl.js from seg.json line starts; registration_confidence in ledger",
+  "pulse events: build_sound.py, one synthesised tap per cut by material, beat omitted at the contextual release (8.17 s); assets/score.json",
+  "unregistered control cut: control.js -> control.mp4"
+ ],
+ "sources": [
+  "S01-S10 drawn in code for this round (sources.js), originals assets/sources/Sxx.jpg + masks Sxx_mask.png",
+  "voice: synthetic Kokoro-82M",
+  "score: synthesised in numpy (build_sound.py), not recorded",
+  "no archive clips, no outside images"
+ ],
+ "substitutions": [
+  "synthesised taps instead of licensed/recorded taps",
+  "drawn sources instead of found/authorised photographs",
+  "edl.js + render.mjs instead of Remotion",
+  "masks from drawing code instead of SAM 2/GrabCut",
+  "10 sources over 22.3 s instead of 12 over 35-45 s (round scope)",
+  "rendered with --audio round.wav (voice + score)"
+ ],
+ "gaps": [
+  "recap shots 0.48 s each, short for the SCION's conservative durations",
+  "coin flip settles at ~16.8-17.0 s, slightly ahead of 'skull'",
+  "skull-in-palm hold ~1.2 s with only smoke/glow moving",
+  "hands are generic paper shapes",
+  "sound score not listened to, only level-measured",
+  "small 14 px source tag",
+  "no independent critic yet: acceptance pending"
+ ]
+}
