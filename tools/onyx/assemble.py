@@ -26,8 +26,9 @@ def main(fid, film):
             if not v.exists(): subprocess.run(['node', str(REPO / 'tools/onyx/render.mjs'), str(sd), '--scene', 'baseline', '--out', 'base.mp4', '--crf', '27'], check=True)
         a = sd / 'round.wav' if (s['made'] == 'swarm' and (sd / 'round.wav').exists()) else sd / 'voice.wav'; vids.append(v); wavs.append(a)
     lst = D / '_concat.txt'; lst.write_text(''.join(f"file '{v}'\n" for v in vids)); out = wave.open(str(D / '_all.wav'), 'wb'); out.setnchannels(1); out.setsampwidth(2); out.setframerate(24000)
-    for a in wavs:
-        w = wave.open(str(a), 'rb'); assert (w.getnchannels(), w.getframerate()) == (1, 24000), a; out.writeframes(w.readframes(w.getnframes())); w.close()
+    for a, s in zip(wavs, segs):   # every segment's audio, made exactly as long as its picture, as 24 kHz mono
+        n = int(round(s['duration'] * 24000)); pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(a), '-f', 's16le', '-ac', '1', '-ar', '24000', '-'], capture_output=True, check=True).stdout
+        pcm = pcm[:n * 2] + b'\0' * max(0, n * 2 - len(pcm)); out.writeframes(pcm)
     out.close()
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', str(lst), '-i', str(D / '_all.wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', str(D / 'film.mp4')], check=True)
     lst.unlink(); (D / '_all.wav').unlink(); d = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(D / 'film.mp4')]))
