@@ -84,7 +84,7 @@ function shot(t, api) {
     return { id: 'B', Z: 2.35 + 0.12 * u, wx: 1008, wy: 362, sx: 640, sy: 330 }; }
   if (t < C.trick) return { id: 'C', Z: 1.85, wx: 1008, wy: 318, sx: 850, sy: 250 };
   const u = api.span(t, C.trick, C.trick + 1.6, api.ease.out);
-  return { id: 'D', Z: 2.22 + 0.08 * u, wx: 1000, wy: 362, sx: 830, sy: 330 };
+  return { id: 'D', Z: 2.0 + 0.06 * u, wx: 860, wy: 362, sx: 640, sy: 322 };
 }
 
 // ---------- Denial's action sequence (pure in t) ---------------------------------------------------------------------
@@ -126,7 +126,7 @@ function denialPose(t, api) {
   if (t >= C.glor && t < C.body + 0.2) {
     const k = span(t, C.glor, C.glor + 0.25) * (1 - span(t, C.body - 0.15, C.body + 0.15));
     const a = 2 * Math.PI * 2.4 * (t - C.glor);
-    p.R = [api.lerp(34, 74 + 15 * Math.cos(a), k), api.lerp(-92, -150 + 15 * Math.sin(a), k)];
+    p.R = [api.lerp(34, 100 + 14 * Math.cos(a), k), api.lerp(-92, -142 + 14 * Math.sin(a), k)];
   }
   // "It doesn't have a body": both hands pat his own chest — he has one
   if (t >= C.body) {
@@ -201,6 +201,11 @@ function rack(ctx, t, api, glowK) {
   ctx.font = '700 9px "JetBrains Mono"'; ctx.textBaseline = 'alphabetic';
   const cur = Math.floor(t * 2.5) % 2 === 0 ? '_' : '';
   if (t < C.glor) { ctx.fillStyle = '#7fe8ff'; ctx.fillText('>' + cur, dx + 5, dy + 15); }
+  else if (t >= C.trick) {                                     // and once more at the end: "a parlor ..." -> "trick", offered early
+    const n1 = Math.floor(api.clamp((t - C.parlor + 0.1) / 0.3) * 8); ctx.fillStyle = '#7fe8ff'; ctx.fillText('>a parlor'.slice(0, 1 + Math.max(0, n1)), dx + 5, dy + 15);
+    const ghost = t > C.trickW - 0.4, solid = t > C.trickW + 0.08;
+    if (ghost) { ctx.fillStyle = solid ? '#bff6ff' : 'rgba(127,232,255,0.38)'; ctx.fillText(' trick' + (solid ? cur : ''), dx + 5, dy + 31); }
+  }
   else {
     const n1 = Math.floor(api.clamp((t - C.glor) / 0.45) * 9); ctx.fillStyle = '#7fe8ff'; ctx.fillText('>' + 'glorified'.slice(0, n1), dx + 5, dy + 15);
     const ghost = t > C.auto - 0.42, solid = t > C.auto + 0.1;            // the completion is offered ~0.4 s before he says it
@@ -228,8 +233,10 @@ function chair(ctx, sil) {
   ctx.fillStyle = sil ? COL.sil : COL.chair; ctx.fillRect(-56, -104, 112, 12);
 }
 
-function limb(ctx, sx, sy, hx, hy, bend, col, sleeve, ink, api) {
-  const k = api.ik(sx, sy, hx, hy, 44, 42, bend);
+function limb(ctx, sx, sy, hx, hy, side, col, sleeve, ink, api) {
+  // two-bone IK; of the two elbow solutions take the one that sits outward and low (a seated body's elbows never fold inward)
+  const ka = api.ik(sx, sy, hx, hy, 44, 42, 1), kb = api.ik(sx, sy, hx, hy, 44, 42, -1);
+  const score = q => side * (q.ex - sx) + 0.6 * (q.ey - sy), k = score(ka) >= score(kb) ? ka : kb;
   const seg = (ax, ay, bx, by, w, c) => { ctx.lineCap = 'round'; if (ink) { ctx.strokeStyle = COL.ink; ctx.lineWidth = w + 5; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
     ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); };
   seg(sx, sy, k.ex, k.ey, 17, col); seg(k.ex, k.ey, k.hx, k.hy, 16, col);

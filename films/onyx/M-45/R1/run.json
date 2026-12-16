@@ -1,0 +1,42 @@
+{
+ "film": "M-45",
+ "seg": "R1",
+ "swarm": 65,
+ "swarm_title": "Five — Parallel Lives, Unequal Details",
+ "prompt_sha1": "38898fc07047c3f90067cd372a4964c2d23ae5ad",
+ "supports": [
+  17
+ ],
+ "mode": "make",
+ "frames": 356,
+ "status": "made",
+ "thesis": "Five Grievers share one structure (seat, ledger slot, gaze, statement), and Denial's slot is the one whose eyes refuse the rack: his head-shake loops and his eyes stay away while the silhouettes, and finally the parrot on his own shirt, look at the machine.",
+ "primitives": [
+  "STAGES: participant names and details from the narrator only",
+  "ledger(): WEARS / LOOKS / SAYS fields, the same for all five slots",
+  "denialPose() + shakeLoop(): his action intervals and the uninterrupted head-shake from 7.33 s to the end",
+  "CUES + TRANSCRIPT: [script line, offset] cues resolved against seg.json; ledger words tied to lines",
+  "FLOOR / seat() / RACK + silhouette(): who sits where, who looks at the rack",
+  "SCOPE: what this round may say about the other four",
+  "shot(): four fixed set-ups with hard cuts (SCION 17)",
+  "limb()/hand()/parrotPrint(): flat construction-paper figure parts with two-bone IK"
+ ],
+ "sources": [
+  "films/onyx/M-45/script.json and seg.json (lines 2, 3, 5)",
+  "voice.wav: synthetic voices (Kokoro-82M), unchanged",
+  "fonts from tools/onyx/fonts; no images, pages or archive clips"
+ ],
+ "substitutions": [
+  "Remotion: scene is a pure function of t rendered by tools/onyx/render.mjs",
+  "no sound design: voice track only",
+  "SCION 65 documentary participants replaced by the script's five staged figures"
+ ],
+ "gaps": [
+  "no sound design: the rack's hum and swell are picture only",
+  "silhouettes small and dark in the wide; Bargaining's paper barely visible",
+  "word cues read off the loudness envelope, not forced alignment",
+  "house subtitle shows the last line about 0.3 s early",
+  "the parrot's turn is small in frame and can be missed",
+  "independent critic not yet run; alternative longer-passage sequence not made"
+ ]
+}
