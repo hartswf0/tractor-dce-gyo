@@ -133,3 +133,52 @@ snapped to prominent dips.
 - The backdrop is a blurred page and reads as murky dark-green blocks.
 - The paper's print area is small; the typed question and the *Sonnet* title are small type on screen.
 - Beat anchoring relies on the syllable table in `perf.js`; a re-voiced line with different words needs that table edited.
+
+## Repair
+
+**What the critic found** (`CRITIC.md`, `critic.json`, verdict *repair*). Largest gap: the cut figure broke at the neck.
+From about 2.3 s to the end of the line a rectangular seam showed below the ear (screen x 80–240, y 450–490), with the
+spine column and the wiring offset sideways across it; at 0.0 s the join was clean. Second gap: the mouth only went
+between a closed line and a thin slit, with no jaw opening, so the loud Sceptic hardly read as speaking. Repair
+condition: a continuous spine and wiring with no rectangular edge and no sideways offset at 2.45, 5.0, 8.0 and 12.9 s;
+a clearly open jaw on "Absurd" (~2.4 s), "strawberries" (~11.6 s) and "mistake" (~14.6 s).
+
+**Cause.** I reproduced the seam with stills of the old code at those four times. The puppet was two rigid cut-outs
+(`+Head` drawn from the rebuilt head canvas, `+Body` drawn over it from the original PNG) meeting on a polygon edge at
+PNG y≈545–600, which runs straight through the drawn spine and wires above the collar. `+Head` moved with the full lean
+and pitch, `+Body` with a third of the lean and no pitch, so every pose other than neutral slid the two halves past
+each other along that edge: the seam was the boundary of the layer split, not a defect in the cut-out. The slit mouth
+had the same kind of cause in a smaller place: the jaw rotated about the ear by at most 0.046 rad (about 8 screen px
+at the lip even on the loudest class), and the jaw polygon's lower edge cut the chin's own outline, so opening it
+further would have shown a flat cut chin and a step in the jaw line at the block's back edge.
+
+**What changed** (all in `puppet.js`; `perf.js`, the beat sheet, the takes and `test_perf.mjs` are untouched):
+- `RIG.Neck` is a new stretch region (Character Animator's neck "dangle/stretch", built here): two parallel lines of
+  slope 0.42, one under the skull and jaw, one along the collar's top edge. `drawSceptic()` now draws the whole figure
+  from one picture through three zones: `+Head` (rigid, full lean and pitch) above the first line, `+Body` (rigid,
+  a third of the lean) below the second, and between them 3-px strips whose translation and rotation blend the two by
+  a smoothstep. The spine and wires bend across the band instead of breaking. The figure is composed into an
+  off-screen canvas and given its drop shadow once. `+Head`/`+Body` keep their names and pivot; their polygons are gone.
+- `RIG.Jaw`: `maxRot` 0.046 → 0.11 rad; the polygon now reaches below the chin's outline (to PNG y≈634), so the chin
+  keeps its ink when it drops; the rotation is blended across the cheek (`blend: [380, 490]`, none at the back, full
+  from the mouth corner forward), drawn in 3-px vertical strips, so the jaw line and the cheek folds bend rather than
+  step. The mouth corner stays pinned, so the opening is a dark wedge; `RIG.Mouth.teeth` adds a thin line of upper
+  teeth along its front so it reads as a mouth and not a bar.
+- The proof pair (`proof/edited_0-6.5.mp4`, `proof/live_0-6.5.mp4`) was re-rendered with the repaired puppet, so
+  the live/processed comparison uses the same rig. `index.html` now shows the critic's verdict.
+
+**What I saw afterwards** (watched: frames of the new `round.mp4` and stills from the same code):
+- Neck crops at 0.0, 2.46, 5.0, 8.0 and 12.92 s, and at the three jab peaks (6.92, 10.92, 14.08 s): the spine column
+  and the wires run continuously from skull to collar; under a lean they slant and bend; no rectangular edge, no
+  sideways step. At 0.0 s the join looks as before.
+- Mouth crops at 2.42, 2.63, 11.79, 14.38 and 14.63 s, next to the old render at 2.63, 11.79 and 14.38: the jaw is
+  visibly open (a dark wedge about two to three times the old slit, with the chin lower), the chin keeps its outline,
+  and the jaw line has no step. The wedge's front end is squared off at the profile, and the shape is still one
+  loudness-driven wedge, not phoneme shapes.
+- A 24-frame sheet of the whole round (`sheet.jpg`) and frames 0, 338 and 381: the typing, the stamps, the Sonnet sheet,
+  the strawberry and cream, 0=1, the tube glow, the eyeline and the subtitles are as before; first and last frames are
+  complete images. The open mouth is visible at sheet size.
+- Measured: `round.mp4` 382 frames, 1280×720, 24 fps (ffprobe count); `test_perf.mjs` I1–I5 still pass.
+- Not done: listening to the lip sync; a fresh independent critic.
+
+This repair has not been independently re-reviewed.
