@@ -61,6 +61,8 @@ soupmask = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(S
 inplume = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(PLUME, np.int32)], 1).astype(np.float32), (0, 0), 10)
 w_soup = np.clip(soupmask * 1.5, 0, 1) * (1 - inplume + inplume * np.clip(warm * 1.2, 0, 1))   # hue decides only where they overlap
 a_soup, a_plume = a * w_soup, a * (1 - w_soup)
+face = np.zeros((H, W), np.float32); face[:420, :1345] = 1; face[:, :1272] = 1                   # beard/moustache hairs caught at the lips
+a_plume *= 1 - cv2.GaussianBlur(face, (0, 0), 6)
 
 def save_layer(name, alpha, box, scale=.6):
     x0, y0, x1, y1 = box

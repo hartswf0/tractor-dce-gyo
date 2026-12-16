@@ -209,7 +209,7 @@ function drawPaths(ctx, t, api) {
   const path = (q, p, col, lit) => { ctx.save(); ctx.globalAlpha = fade * (.45 + .5 * lit); ctx.strokeStyle = col; ctx.lineWidth = 4 + 3 * lit; ctx.setLineDash([22, 16]);
     ctx.lineDashOffset = -t * 60; ctx.beginPath(); const N = 40; for (let i = 0; i <= N * grow; i++) { const u = i / N, x = (1 - u) * (1 - u) * (lx + 25) + 2 * u * (1 - u) * q[0] + u * u * p[0], y = (1 - u) * (1 - u) * (ly + 10) + 2 * u * (1 - u) * q[1] + u * u * p[1]; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); ctx.restore(); };
   path([1380, 760], [1560, 1040], '#9fd3ff', api.pulse(t, hot - .05, hot + .7, .15));      // to the soup: it cools
-  path([1800, 560], [2150, 960], '#ff6b35', api.pulse(t, cold - .05, cold + .7, .15));      // to the hand: it warms
+  path([1820, 560], [2215, 985], '#ff6b35', api.pulse(t, cold - .05, cold + .7, .15));      // to the hand: it warms
 }
 function drawLabels(ctx, t, api) {
   const hot = wordAt(3, 'hot'), cold = wordAt(3, 'cold'), yes = wordAt(4, 'Yes'), no = wordAt(4, 'No'), end = PH5[4].t1;
