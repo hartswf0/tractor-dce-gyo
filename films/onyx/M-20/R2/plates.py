@@ -27,7 +27,7 @@ def ell(shape, *es):
     return m
 def runs(v):
     d = np.diff(np.concatenate([[0], v.astype(np.int8), [0]])); return list(zip(np.where(d == 1)[0], np.where(d == -1)[0]))
-def fill_rows(img, hole, m, split=None):
+def fill_rows(img, hole, m, split=None, split_y=0):
     H, W = hole.shape
     for y in np.where(m.any(1))[0]:
         for a, b in runs(m[y]):
@@ -35,7 +35,7 @@ def fill_rows(img, hole, m, split=None):
             while b < W and hole[y, b]: b += 1
             if a == 0 and b == W: continue
             xs = np.arange(a, b)
-            if split is None or a == 0 or b == W:
+            if split is None or y < split_y or a == 0 or b == W:
                 l = img[y, a - 1] if a > 0 else img[y, b]; r = img[y, b] if b < W else img[y, a - 1]
                 w = ((xs - a + 1) / (b - a + 1))[:, None]; img[y, a:b] = l * (1 - w) + r * w
             else:
@@ -64,25 +64,26 @@ def build(img, steps):
 p4 = page(4); S = p4.shape[:2]
 street = build(p4, [
     ('telea', alpha_mask(S, 'tom.png', 5) | ell(S, (1560, 1150, 125, 26))),                                  # always under Tom
+    ('rows', alpha_mask(S, 'mask_balloon_party.png', 13)),                                                    # Tom's balloon (its tail crosses the sign)
+    ('rows', alpha_mask(S, 'mask_balloon_wife.png', 13)),
+    ('rows', alpha_mask(S, 'mask_cloud.png', 31)),                                             # memory cloud + its glow
     ('rows', rect(S, (222, 1116, 724, 1266), (828, 1166, 1224, 1266), (1476, 1176, 1642, 1266))),           # name labels
-    ('cols', rect(S, (1182, 874, 1405, 970), (1680, 874, 1900, 970))),                                       # arrows over the cafe
-    ('rows', rect(S, (662, 868, 888, 970))),                                                                  # arrow over open street
-    ('rows', alpha_mask(S, 'simulacrum.png') | rect(S, (210, 170, 740, 555), (315, 540, 430, 655)) | ell(S, (470, 1120, 160, 34))),
-    ('rows', alpha_mask(S, 'isabella.png') | ell(S, (1010, 1150, 120, 26)), 1092),                          # split at the cafe's left wall
-    ('rows', alpha_mask(S, 'balloon_heytom.png'), 1092),
-    ('rows', rect(S, (1395, 185, 1775, 705))),                                                               # Tom's balloon
-    ('rows', rect(S, (1855, 280, 2225, 690))),                                                               # the wife's balloon
+    ('cols', rect(S, (1176, 866, 1411, 978), (1674, 866, 1906, 978))),                                       # arrows over the cafe
+    ('cols', rect(S, (658, 860, 894, 978))),                                                                  # arrow over the open street
+    ('rows', alpha_mask(S, 'balloon_heytom.png', 15), 1092, 545),                                           # split only below the cafe roof line
+    ('rows', alpha_mask(S, 'isabella.png', 21) | ell(S, (1010, 1150, 130, 34)), 1092),                     # split at the cafe's left wall
 ])
-X0, Y0, X1, Y1 = 154, 268, 1924, 1264
+clean = page(4).astype(np.uint8)                                        # the balloon tail hid 'LL' of VILLE on the sign:
+street[615:685, 1530:1572] = clean[615:685, 1370:1412]                  # copy the two L's of SMALL, glyph by glyph
+street[615:685, 1578:1620] = clean[615:685, 1415:1457]
+X0, Y0, X1, Y1 = 154, 268, 1924, 1264; print('street', (X1 - X0, Y1 - Y0))
 cv2.imwrite(str(A / 'street.jpg'), street[Y0:Y1, X0:X1], [cv2.IMWRITE_JPEG_QUALITY, 88])
 # ---- room, page 3
 p3 = page(3); S = p3.shape[:2]
 room = build(p3, [
-    ('rows', alpha_mask(S, 'w_valentine.png', 13)),
-    ('rows', alpha_mask(S, 'w_orb.png', 13)),
-    ('rows', alpha_mask(S, 'w_isabella.png', 13)),
-    ('rows', alpha_mask(S, 'w_simulacrum.png', 13)),
+    ('rows', alpha_mask(S, 'w_valentine.png', 15)),
+    ('rows', alpha_mask(S, 'w_orb.png', 31) | ell(S, (1425, 810, 260, 230)) | alpha_mask(S, 'w_isabella.png', 41) | alpha_mask(S, 'w_simulacrum.png', 41)),
 ])
 X0, Y0, X1, Y1 = 148, 58, 2733, 1301
 out = cv2.resize(room[Y0:Y1, X0:X1], None, fx=0.62, fy=0.62, interpolation=cv2.INTER_AREA)
-cv2.imwrite(str(A / 'room.jpg'), out, [cv2.IMWRITE_JPEG_QUALITY, 88]); print('street', (X1 - X0, Y1 - Y0), 'room', out.shape[1::-1])
+cv2.imwrite(str(A / 'room.jpg'), out, [cv2.IMWRITE_JPEG_QUALITY, 88]); print('room', out.shape[1::-1])

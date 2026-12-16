@@ -9,6 +9,8 @@ Layers (all NEWLY COMPOSED synthetic sound; nothing here is a recording, and no 
   hum    a low enclosure drone under the institutions; it swells on "concentrate" and drops out for the street
   wash   the pause: a band of filtered noise standing in for street sound (composed, not location audio)
   stamp  one dull stamp on the beat that lands the number at the pay desk
+  demand the beats the Warden demands while the count waits on the man at the clock (plan.missed): muffled, uncounted knocks;
+         the clink itself comes back off the grid when he is counted in (plan.beats, off_grid)
 """
 import json, wave, numpy as np
 from pathlib import Path
@@ -34,6 +36,9 @@ foot = (np.sin(2 * np.pi * 62 * kk) * np.exp(-kk / .05) + .5 * lp(rng.normal(0, 
 for i in range(int(DUR / P2) + 1):
     at = .21 + i * P2 + .03 * np.sin(i * 1.7)                  # a walker's pulse, slightly uneven
     if at < DUR - .2: place(foot * (.8 + .2 * np.sin(i)), at, steps)
+demand = np.zeros(N); kd = np.arange(int(.12 * SR)) / SR
+for m in plan.get('missed', []):                                # a muffled knock where a counted clink would have been
+    place(lp(np.sin(2 * np.pi * 330 * kd) * np.exp(-kd / .025) + .3 * rng.normal(0, 1, len(kd)) * np.exp(-kd / .01), .25), m['t'], demand)
 nb = next((b for b in plan['beats'] if b['t'] >= plan['sentences'][2]['t0'] + 1.1), None)
 if nb: kx = np.arange(int(.25 * SR)) / SR; place((np.sin(2 * np.pi * 95 * kx) + .6 * lp(rng.normal(0, 1, len(kx)), .15)) * np.exp(-kx / .06), nb['t'], stamp)
 p0, p1 = plan['pause']; S = plan['sentences']
@@ -43,7 +48,8 @@ hum_env = (fade(.3, p0, 1.2, .25) + fade(p1, DUR - .1, .3, .3)) * swell
 wash = lp(rng.normal(0, 1, N), .12); wash = wash - lp(wash, .01); wash *= (1 + .3 * np.sin(2 * np.pi * .7 * t)) * fade(p0, p1, .35, .3)
 LAYERS = [('clink', clink, -15, 'every beat in plan.beats; none during the pause'), ('steps', steps, -19, f'every {P2} s from 0.21 s, through the pause'),
           ('hum', hum * hum_env, -27, 'under every institution; swells on "I concentrate you"; out for the street'),
-          ('wash', wash, -22, f'{p0:.2f}-{p1:.2f} s only: the pause'), ('stamp', stamp, -16, f'{nb["t"] if nb else None} s: the number')]
+          ('wash', wash, -22, f'{p0:.2f}-{p1:.2f} s only: the pause'), ('stamp', stamp, -16, f'{nb["t"] if nb else None} s: the number'),
+          ('demand', demand, -24, 'the missed beats ' + ', '.join(f"{m['t']:.2f}" for m in plan.get('missed', [])) + ' s: demanded, not counted')]
 score = np.zeros(N)
 for name, x, d, _ in LAYERS:
     m = np.abs(x).max() or 1; score += x / m * db(d)

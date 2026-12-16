@@ -179,29 +179,29 @@
    ]
   },
   {
-   "name": "hall",
+   "name": "family",
    "t0": 5.0833,
    "t1": 6.5,
    "kind": "clip",
-   "src": "assets/hall",
-   "inn": 0.3,
-   "address": "HALL OF DESKS",
-   "phase": "MORNING",
-   "date": "filmed for “Fire and Police Service” (1947)",
-   "motion": "rows recede to one vanishing point; heads bob at their own pace",
-   "density": "high",
+   "src": "assets/family",
+   "inn": 0.0,
+   "address": "FAMILY TABLE",
+   "phase": "MIDDAY MEAL",
+   "date": "filmed for “Family Life” (1949)",
+   "motion": "a family of four at one table; the father turns in from the left edge and settles; hands and heads at no common beat",
+   "density": "medium",
    "cam": [
     [
      0,
      1.0,
-     0.52,
-     0.45
+     0.5,
+     0.62
     ],
     [
      1,
-     1.22,
-     0.52,
-     0.42
+     1.12,
+     0.5,
+     0.62
     ]
    ]
   },
@@ -213,7 +213,7 @@
    "src": "assets/drill",
    "inn": 0.2,
    "address": "DRILL YARD",
-   "phase": "MIDDAY",
+   "phase": "AFTERNOON",
    "date": "filmed for “Fire and Police Service” (1947)",
    "motion": "a row of firemen hold hoses on one diagonal, spray drifts right",
    "density": "high",
@@ -250,11 +250,11 @@
    "t1": 11.0417,
    "kind": "clip",
    "src": "assets/clock",
-   "inn": 0.6,
+   "inn": 1.3363,
    "address": "THE CLOCK",
-   "phase": "DAY",
+   "phase": "SHIFT",
    "date": "filmed for “Two Pay Days” (1927)",
-   "motion": "a wall clock (source cut) then a man arrives and hangs his hat",
+   "motion": "a wall clock, then (source cut) a man arrives at the coat rack and looks a long while at something small in his palm before he pockets it and opens his coat: one unbroken action, about 1.4 s, at his own pace",
    "density": "low",
    "cam": [
     [
@@ -269,7 +269,8 @@
      0.5,
      0.4
     ]
-   ]
+   ],
+   "src_cut": 2.0
   },
   {
    "name": "street",
@@ -429,32 +430,25 @@
    "n": 18
   },
   {
-   "t": 9.5,
-   "n": 19
-  },
-  {
-   "t": 10.0,
-   "n": 20
-  },
-  {
-   "t": 10.5,
-   "n": 21
+   "t": 10.7917,
+   "n": 19,
+   "off_grid": true
   },
   {
    "t": 11.0,
-   "n": 22
+   "n": 20
   },
   {
    "t": 13.5,
-   "n": 23
+   "n": 21
   },
   {
    "t": 14.0,
-   "n": 24
+   "n": 22
   },
   {
    "t": 14.5,
-   "n": 25
+   "n": 23
   },
   {
    "t": 15.0,
@@ -481,11 +475,37 @@
    "n": 6
   }
  ],
+ "missed": [
+  {
+   "t": 9.5,
+   "n": 18
+  },
+  {
+   "t": 10.0,
+   "n": 18
+  },
+  {
+   "t": 10.5,
+   "n": 18
+  }
+ ],
+ "hold": {
+  "t0": 9.375,
+  "t1": 10.7917,
+  "shot": "clock",
+  "on": "the man at the coat rack, looking into his palm (clip frames 27-41)"
+ },
  "events": [
   {
    "t": 0.5,
    "name": "OPENING",
    "note": "first command; the queue takes its first step"
+  },
+  {
+   "t": 9.375,
+   "t1": 10.7917,
+   "name": "HOLD",
+   "note": "the count waits on one man’s own action; three demanded beats fall uncounted, then he is counted in off the grid"
   },
   {
    "t": 11.0417,

@@ -1,10 +1,12 @@
 // films/onyx/M-35/R1/scene.js — M-35 R1 "Get in line" · SCION 83 Berlin: Symphony of a Great City (civic rhythm, unequal pulses)
 // with SCION 85 (routine as a measuring instrument) supporting. One day of the disciplinary district, built from the Warden's
-// own sentences: the gate at dawn, school, pay desk, hall of desks, drill yard, the clock, the street, the cell, the ward,
+// own sentences: the gate at dawn, school, pay desk, family table, drill yard, the clock, the street, the cell, the ward,
 // and the gate again at night, where the count starts from zero.
 // Two pulses: the Warden's beat (plan.beats: one every 0.5 s, drawn as the counter and tick row, heard as a key-clink in score.py)
 // and the source footage, which always plays at its own recorded speed (sourceTime) and is never cut to the beat.
-// The beat is suspended for the street (plan.pause). Everything timed comes from plan.json (plan.py, computed from the voice).
+// The beat is suspended for the street (plan.pause), and at the clock it has to wait on one man (plan.hold): his own action runs
+// at his pace while the count stands still, the demanded beats falling uncounted (plan.missed), until he is counted in off the grid.
+// Everything timed comes from plan.json (plan.py, computed from the voice and from frames measured in the clips).
 let plateIn, plan, page7, plate7, queue, page2, clips = {};
 const ORANGE = '#ff6b35', INK = '#f4f1ea', DIM = '#c9c2b8';
 // page 7 framing for the gate: page pixels x 0..1440, y 500..1310 fill the 1280x720 canvas
@@ -32,9 +34,9 @@ const sourceTime = (s, t) => s.inn + (t - s.t0);                      // protect
 const beatsBefore = t => plan.beats.filter(b => b.t <= t);
 function beatState(t) {                                              // the Warden's pulse now: count, phase since last beat, suspended?
   const bs = beatsBefore(t), last = bs[bs.length - 1];
-  const paused = t >= plan.pause[0] && t < plan.pause[1];
+  const paused = t >= plan.pause[0] && t < plan.pause[1], held = t >= plan.hold.t0 && t < plan.hold.t1;
   const restarted = t >= plan.restart && (!last || last.t < plan.restart);
-  return { n: restarted ? 0 : (last ? last.n : 0), since: last ? t - last.t : 9, paused, last };
+  return { n: restarted ? 0 : (last ? last.n : 0), since: last ? t - last.t : 9, paused, held, last, missed: plan.missed.filter(m => m.t <= t && held) };
 }
 function shownCount(t) {                                             // what the counters show: the beat count, rolled back to zero at the restart
   const b = beatState(t), r = api_span(t, plan.restart, plan.restart + .2);
@@ -142,9 +144,9 @@ function drawClip(ctx, t, api, s) {
       ctx.save(); ctx.translate(x + 200, y + 168); ctx.rotate(-.06); ctx.scale(sc, sc); ctx.font = '700 40px "JetBrains Mono"'; ctx.fillStyle = 'rgba(200,40,20,.9)'; ctx.textAlign = 'center'; ctx.fillText('Nº 0' + (400 + tn.n * 3), 0, 0); ctx.restore(); }
     ctx.restore();
   }
-  if (s.name === 'hall') {                                         // concentration: the corners close on the vanishing point
-    const [vx, vy] = M(.52, .43), p = api.span(t, S[3].t0 + .1, S[3].t1 - .1, api.ease.inOut);
-    const hw = api.lerp(620, 150, p), hh = api.lerp(330, 90, p); brackets(ctx, vx - hw, vy - hh, vx + hw, vy + hh, .95, 34, 5);
+  if (s.name === 'family') {                                       // the first enclosure: the corners close on the family at its table
+    const [vx, vy] = M(.58, .52), p = api.span(t, S[3].t0 + .1, S[3].t1 - .1, api.ease.inOut);
+    const hw = api.lerp(600, 310, p), hh = api.lerp(300, 150, p); brackets(ctx, vx - hw, vy - hh, vx + hw, vy + hh, .95, 34, 5);
     if (p > .5) label(api, ctx, 'CONCENTRATION', vx, vy - hh - 12, { align: 'center', alpha: api.clamp((p - .5) * 3) });
   }
   if (s.name === 'drill') {                                         // order in time and space: the row's line, a time ruler, space marks
@@ -159,12 +161,24 @@ function drawClip(ctx, t, api, s) {
       ctx.save(); ctx.globalAlpha = q; ctx.strokeStyle = ORANGE; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(X, 90); ctx.lineTo(X, 545); ctx.stroke(); ctx.restore(); });
       label(api, ctx, 'SPACE', M(.52, .3)[0], 118, { alpha: pq }); }
   }
-  if (s.name === 'clock') {                                          // the mold closes on the clock face; it lets go when the man arrives
-    const src = sourceTime(s, t), faceVisible = src < 2.0;                                // source cut at 2.0 s (measured: frame 24|25)
-    if (faceVisible) { const [cx0, cy0] = M(.52, .47), p = api.span(t, S[5].t0 + .1, S[5].t0 + .5, api.ease.out), g = 160 * (1 - p), hw = 300 + g, hh = 235 + g;
+  if (s.name === 'clock') {                                          // the mold closes on the clock face; then the count has to wait on a man
+    const src = sourceTime(s, t), faceVisible = src < s.src_cut;                              // the source's own cut (measured: frame 24|25)
+    if (faceVisible) { const [cx0, cy0] = M(.52, .47), p = api.span(t, S[5].t0 + .05, S[5].t0 + .35, api.ease.out), g = 160 * (1 - p), hw = 300 + g, hh = 235 + g;
       brackets(ctx, cx0 - hw, cy0 - hh, cx0 + hw, cy0 + hh, p, 44, 6);
       label(api, ctx, 'MOLD', cx0 + hw, cy0 - hh - 8, { alpha: p, align: 'right' }); }
-    else { const p = api.span(src, 2.0, 2.3); label(api, ctx, 'PRODUCTIVE FORCE', 640, 120, { alpha: p, align: 'center', size: 16 }); }
+    else {
+      const H = plan.hold, f = api.clamp((t - H.t0) / (H.t1 - H.t0)), done = t >= H.t1;
+      // his tempo: one bar that fills with his own action (look into the palm -> pocket it), drawn beside him, not cut to any beat
+      const [bx, by] = M(.13, .30), bw = 200; ctx.save(); ctx.globalAlpha = api.span(t, H.t0, H.t0 + .15);
+      label(api, ctx, done ? 'COUNTED IN' : 'HIS OWN PACE', bx, by, { size: 14, bg: done ? ORANGE : 'rgba(10,6,4,.85)', fg: done ? '#111' : ORANGE });
+      ctx.fillStyle = 'rgba(10,6,4,.75)'; ctx.fillRect(bx, by + 12, bw, 10); ctx.fillStyle = ORANGE; ctx.fillRect(bx, by + 12, bw * f, 10);
+      ctx.strokeStyle = ORANGE; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by + 12, bw, 10);
+      // the Warden's demand against it: each beat that falls while he is still at it is a hollow notch on his bar, uncounted
+      plan.missed.forEach(m => { if (t < m.t) return; const X = bx + bw * (m.t - H.t0) / (H.t1 - H.t0), fl = api.clamp(1 - (t - m.t) / .3);
+        ctx.strokeStyle = fl > 0 ? '#fff' : 'rgba(244,241,234,.8)'; ctx.lineWidth = 2; ctx.strokeRect(X - 3, by + 6, 6, 22); });
+      ctx.restore();
+      const pf = api.span(t, S[5].t0 + 1.15, S[5].t0 + 1.4); if (pf > 0) label(api, ctx, 'PRODUCTIVE FORCE', 640, 120, { alpha: pf, align: 'center', size: 16 });
+    }
   }
   if (s.name === 'street') {                                         // the pause: nothing is drawn on the crowd
   }
@@ -184,16 +198,17 @@ function hud(ctx, t, api, s) {
   plan.shots.forEach((sh, i) => { const n = sh.address.replace('THE ', ''); const w = ctx.measureText(n).width;
     ctx.fillStyle = i === cur ? ORANGE : i < cur ? 'rgba(244,241,234,.55)' : 'rgba(244,241,234,.28)'; ctx.fillText(n, x, 20); x += w;
     if (i < plan.shots.length - 1) { ctx.fillStyle = 'rgba(244,241,234,.3)'; ctx.fillText(' › ', x, 20); x += ctx.measureText(' › ').width; } });
-  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(244,241,234,.6)'; ctx.fillText('A CONSTRUCTED DAY · FILM FROM 1927, 1947, 1953 · DRAWN PAGES', 1256, 20); ctx.restore();
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(244,241,234,.6)'; ctx.fillText('A CONSTRUCTED DAY · FILM FROM 1927, 1947, 1949, 1953 · DRAWN PAGES', 1256, 20); ctx.restore();
   // place/time block of the shot on screen
   ctx.save(); ctx.font = '700 26px "Inter"'; ctx.fillStyle = INK; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 8; ctx.fillText(s.address, 24, 58);
   ctx.font = '700 12px "JetBrains Mono"'; ctx.fillStyle = ORANGE; ctx.fillText(s.phase, 24, 78);
   ctx.font = 'italic 400 13px "Merriweather"'; ctx.fillStyle = DIM; ctx.fillText(s.date, 24 + ctx.measureText(s.phase).width + 30, 78); ctx.restore();
   // the Warden's beat: count and a row of eight ticks
   const b = beatState(t); ctx.save(); ctx.textAlign = 'right'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 8;
-  ctx.font = '700 11px "JetBrains Mono"'; ctx.fillStyle = b.paused ? 'rgba(244,241,234,.45)' : DIM; ctx.fillText(b.paused ? 'THE BEAT STOPS' : 'THE WARDEN’S COUNT', 1256, 44);
-  ctx.font = '700 26px "JetBrains Mono"'; ctx.fillStyle = b.paused ? 'rgba(244,241,234,.35)' : (b.since < .1 ? '#fff' : ORANGE); ctx.fillText('Nº ' + String(shownCount(t)).padStart(4, '0'), 1256, 74);
-  for (let i = 0; i < 8; i++) { const on = !b.paused && b.last && (b.n - 1) % 8 === i && b.n > 0; ctx.fillStyle = on ? (b.since < .15 ? '#fff' : ORANGE) : 'rgba(244,241,234,.22)'; ctx.fillRect(1256 - (8 - i) * 15, 84, 11, 6); }
+  ctx.font = '700 11px "JetBrains Mono"'; ctx.fillStyle = b.paused ? 'rgba(244,241,234,.45)' : b.held ? ORANGE : DIM; ctx.fillText(b.paused ? 'THE BEAT STOPS' : b.held ? 'THE COUNT WAITS ON HIM' : 'THE WARDEN’S COUNT', 1256, 44);
+  ctx.font = '700 26px "JetBrains Mono"'; ctx.fillStyle = b.paused ? 'rgba(244,241,234,.35)' : (b.since < .1 && !b.held ? '#fff' : ORANGE); ctx.fillText('Nº ' + String(shownCount(t)).padStart(4, '0'), 1256, 74);
+  for (let i = 0; i < 8; i++) { const on = !b.paused && b.last && (b.n - 1) % 8 === i && b.n > 0; ctx.fillStyle = on ? (b.since < .15 && !b.held ? '#fff' : ORANGE) : 'rgba(244,241,234,.22)'; ctx.fillRect(1256 - (8 - i) * 15, 84, 11, 6); }
+  b.missed.forEach((m, j) => { const i = (b.n + j) % 8, fl = api.clamp(1 - (t - m.t) / .3); ctx.strokeStyle = fl > 0 ? '#fff' : ORANGE; ctx.lineWidth = 1.5; ctx.strokeRect(1256 - (8 - i) * 15 - 1, 83, 13, 8); });
   ctx.restore();
 }
 function phraseCards(ctx, t, api) {                                   // house subtitle style, one card per sentence (plan.cards)
