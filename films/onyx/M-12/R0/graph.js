@@ -86,7 +86,7 @@ export function cameraKeys(seg) {
     { t: T('site'), look: [1440, 860, 0], D: 1000, fz: 1.08, focus: 0, e: 'inOut' },
     // "The ground is littered with building stones:" — down to the ground, left
     { t: T('ground'), look: [1440, 900, 0], D: 960, fz: 1.08, focus: 0 },
-    { t: T('blocks'), look: [330, 1120, 0], D: 640, fz: 1, focus: 300, e: 'inOut' },
+    { t: T('blocks'), look: [430, 1110, 0], D: 640, fz: 1, focus: 300, e: 'inOut' },
     // "blocks, pillars, slabs, and beams." — a low lateral glide past the six planes, left to right
     { t: T('pillars'), look: [560, 1080, 0], D: 640, fz: 1, focus: 300, e: 'lin' },
     { t: T('slabs'), look: [1440, 1150, 0], D: 600, fz: 1, focus: 300, e: 'lin' },
@@ -110,7 +110,7 @@ export function cameraKeys(seg) {
     { t: T('foreman_named') + 0.4, look: [2090, 900, zf], D: 740, fz: 1, focus: zf, e: 'out' },
     // "a restless pragmatic figure in work boots"
     { t: T('restless') + 0.6, look: [2090, 960, zf], D: 700, fz: 1, focus: zf },
-    { t: T('boots') + 0.3, look: [2080, 1360, zf], D: 520, fz: 1, focus: zf, e: 'inOut' },
+    { t: T('boots') + 0.3, look: [2080, 1320, zf], D: 540, fz: 1, focus: zf, e: 'inOut' },
     // "his pockets bristling with slide rules, glue pots, and crumpled diagrams"
     { t: T('pockets') + 0.25, look: [2060, 960, zf], D: 470, fz: 1, focus: zf, e: 'inOut' },
     { t: T('slide_rules') + 0.15, look: [2230, 1060, zf], D: 380, fz: 1, focus: zf, e: 'inOut' },

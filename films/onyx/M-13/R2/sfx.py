@@ -47,9 +47,11 @@ at(cues['wake'] + 0.02, (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, x
 n = int((cues['scanEnd'] - cues['scan']) * SR); x = np.arange(n) / SR; f = 1400 + 500 * np.sin(np.pi * x / x[-1])
 at(cues['scan'] + 0.1, (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * x / x[-1]) ** 2).astype(np.float32), 0.02)
 # strike: the reach meets the green cube
-tb = C['tBlock']; n = int(0.7 * SR); x = np.arange(n) / SR
+n = int(0.7 * SR); x = np.arange(n) / SR
 knock = (np.sin(2 * np.pi * 95 * x) * np.exp(-x / 0.07) + lp(rng.normal(0, 1, n).astype(np.float32), 0.25) * np.exp(-x / 0.02)).astype(np.float32)
-at(tb, knock, 0.4); at(tb, metal(0.7, 610, decay=0.22), 0.16); at(tb + 0.004, click(0.015, 2600), 0.35)
+for k, tb in enumerate(C['strikes']):
+    gk = 1.0 if k == 0 else 0.6
+    at(tb, knock, 0.4 * gk); at(tb, metal(0.7, 610 + 40 * k, decay=0.22), 0.16 * gk); at(tb + 0.004, click(0.015, 2600), 0.35 * gk)
 # grips: two latch clicks and a short squeal; release: one click
 for tg in (g['green'], g['red']):
     at(tg - 0.02, click(), 0.4); at(tg + 0.07, click(0.01, 4100), 0.3)

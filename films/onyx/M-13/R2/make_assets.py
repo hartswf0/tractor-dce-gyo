@@ -124,6 +124,9 @@ my0, my1 = 1290, 1558
 for y in range(my0, my1):
     xs = np.arange(70, 1240); plate[y, xs] = page[y, np.clip(2830 - xs, 0, W - 1)].astype(np.float32)
 done[my0:my1, 70:1240] = 1
+for y in range(my0, my1):                                                            # feather the mirror into the page over 40 px
+    xs = np.arange(1240, 1280); wgt = ((1280 - xs) / 40.0)[:, None]
+    plate[y, xs] = page[y, 2830 - xs].astype(np.float32) * wgt + plate[y, xs] * (1 - wgt)
 bgc = page[1250:1450, 50:66].reshape(-1, 3).mean(0); tip = page[1190:1205, 330:380].reshape(-1, 3).mean(0)
 for y in range(1211, my0):                                                           # band between the table top and the mirrored rim:
     right = plate[y, 1242:1250].mean(0); xe = 114 + (my0 - y) * 0.65                    # table surface, its left tip, dark ground beyond it
@@ -132,6 +135,9 @@ for y in range(1211, my0):                                                      
     col = np.where((np.abs(xs - xe) < 4)[:, None], np.array([25, 22, 28], np.float32), col)
     w = np.clip((y - 1211) / 18.0, 0, 1); plate[y, 70:1240] = plate[1210, 70:1240] * (1 - w) + col * w
 done[1211:my0, 70:1240] = 1
+for y in range(1212, my1):                                                           # bridge the last seam column by column
+    a, b = plate[y, 1228].copy(), plate[y, 1252].copy(); k = np.linspace(0, 1, 23)[:, None]; plate[y, 1229:1252] = a * (1 - k) + b * k
+done[1211:my1, 70:1281] = 1
 # 2) dark ground everywhere else: multi-scale normalised convolution from the valid pixels (no smeared colour)
 rest = (kill > 0) & (done == 0); luma = cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
 valid = ((kill == 0) & (luma < 72)).astype(np.float32)                              # only the dark ground feeds the dark ground

@@ -22,7 +22,7 @@ for (let f = 0; f < seg.frames; f++) {
 }
 const T = R.T, at = t => R.pose(t);
 check(R.tBlock !== null, 'the planned reach never meets the green cube');
-const rb = at(R.tBlock + 0.5).residual; check(rb > 100, `blocked residual too small (${rb.toFixed(1)} px)`); notes.push(`blocked by the green cube from t=${R.tBlock.toFixed(3)} s; residual 0.5 s later ${rb.toFixed(1)} px`);
+const rb = at(R.tBlock + 0.5).residual; check(rb > 100, `blocked residual too small (${rb.toFixed(1)} px)`); notes.push(`strikes on the green cube at ${R.strikes.map(x => x.toFixed(2)).join(', ')} s; residual 0.5 s later ${rb.toFixed(1)} px`);
 for (const [nm, tt] of [['grip green', T.tGripG + 0.1], ['place green', T.tPlace], ['grip red', T.tGripR + 0.1]]) { const r = at(tt).residual; check(r < 2, `${nm}: residual ${r.toFixed(2)} px`); notes.push(`${nm} at t=${tt.toFixed(2)} s: residual ${r.toFixed(2)} px, reach ${(at(tt).reach * 100).toFixed(1)}% of L1+L2, lean ${(at(tt).lean * 180 / Math.PI).toFixed(1)} deg`); }
 const gp = at(T.tPlace + 0.5).green.base; check(Math.abs(gp[1] - 1268) < 1e-6, 'green does not rest on the table');
 check(gp[0] - 143 > 1654, 'green placed inside the red block');
@@ -30,5 +30,5 @@ notes.push(`analytic two-bone vs FABRIK elbow, worst difference on reachable fra
 notes.push(`order: green grip ${T.tGripG.toFixed(2)} < green placed ${T.tPlace.toFixed(2)} < green released ${T.tRelease.toFixed(2)} < red grip ${T.tGripR.toFixed(2)} < red lifted ${T.tLiftR.toFixed(2)}`);
 check(T.tGripG < T.tPlace && T.tPlace < T.tRelease && T.tRelease < T.tGripR && T.tGripR < T.tLiftR, 'stacking order broken');
 fs.writeFileSync(path.join(D, 'curves.csv'), rows.join('\n') + '\n');
-fs.writeFileSync(path.join(D, 'contacts.json'), JSON.stringify({ units: 'page-3 px, seconds', cues: R.c, tBlock: R.tBlock, grips: { green: T.tGripG, place: T.tPlace, release: T.tRelease, red: T.tGripR, redLift: T.tLiftR }, events }, null, 1));
+fs.writeFileSync(path.join(D, 'contacts.json'), JSON.stringify({ units: 'page-3 px, seconds', cues: R.c, tBlock: R.tBlock, strikes: R.strikes, grips: { green: T.tGripG, place: T.tPlace, release: T.tRelease, red: T.tGripR, redLift: T.tLiftR }, events }, null, 1));
 console.log(notes.join('\n')); console.log(fails.length ? 'FAIL\n' + [...new Set(fails)].slice(0, 20).join('\n') : `PASS ${seg.frames} frames`); process.exit(fails.length ? 1 : 0);

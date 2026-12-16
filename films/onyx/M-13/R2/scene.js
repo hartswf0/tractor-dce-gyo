@@ -19,7 +19,7 @@ function camera(t, api) {
   let [cx, cy, z] = k; const hw = 1440.5 / z, hh = 810.5 / z; cx = api.clamp(cx, hw, 2881 - hw); cy = api.clamp(cy, hh, 1621 - hh);
   // a short jolt when the claw strikes the green cube, and when it sets it down
   const j = (t0, a) => t >= t0 && t < t0 + 0.5 ? a * Math.exp(-(t - t0) * 9) * Math.sin((t - t0) * 70) : 0;
-  cy += j(R.tBlock, 7) + j(R.T.tPlace, 4); cx += j(R.tBlock, 3);
+  cy += j(R.tBlock, 7) + j(R.strikes[1] ?? -9, 4) + j(R.T.tPlace, 4); cx += j(R.tBlock, 3);
   return { cx, cy, z, s: 1280 / 2881 * z };
 }
 function shadow(ctx, x, y, w, lift, a = 0.5) {
@@ -70,7 +70,7 @@ export function draw(ctx, t, api) {
   ctx.save(); ctx.translate(Pv[0], Pv[1]); ctx.rotate(p.lean); ctx.translate(-Pv[0], -Pv[1]); ctx.drawImage(im.torso, P.torso.origin[0], P.torso.origin[1]); ctx.restore();
   // eye: dark until it whirs to life, then it breathes with the Golem's voice; red when the reach is refused
   const eye = rot(P.torso.eye, Pv, p.lean), on = api.span(t, c.wake, c.wake + 0.5, api.ease.out) * (1 - 0.25 * api.span(t, c.rest, c.rest + 1));
-  const flash = api.pulse(t, c.problem - 0.05, c.problem + 0.8, 0.1) + 0.6 * api.pulse(t, R.tBlock, R.tBlock + 0.5, 0.05);
+  const flash = api.pulse(t, c.problem - 0.05, c.problem + 0.8, 0.1) + 0.6 * api.pulse(t, R.tBlock, R.tBlock + 0.5, 0.05) + 0.4 * api.pulse(t, R.strikes[1] ?? -9, (R.strikes[1] ?? -9) + 0.4, 0.05);
   ctx.save(); ctx.globalAlpha = 1 - on; ctx.fillStyle = '#26323a'; ctx.beginPath(); ctx.arc(eye[0], eye[1], 46, 0, 7); ctx.fill(); ctx.strokeStyle = '#0c1014'; ctx.lineWidth = 6; ctx.stroke(); ctx.restore();
   { const g = ctx.createRadialGradient(eye[0], eye[1], 4, eye[0], eye[1], 150), br = on * (0.35 + 0.65 * golemTalk) + flash * 0.8;
     const col = flash > 0.05 ? `255,${Math.round(110 - 60 * Math.min(1, flash))},70` : '127,227,255';
@@ -107,7 +107,7 @@ export function draw(ctx, t, api) {
     const rA = api.pulse(t, R.tBlock, c.problem + 0.6, 0.12);
     if (rA > 0) { ctx.save(); ctx.globalAlpha = rA; ctx.strokeStyle = RED; ctx.lineWidth = 5; ctx.setLineDash([14, 12]); ctx.beginPath(); ctx.moveTo(1640, 822); ctx.lineTo(1640, T.gR[1]); ctx.stroke(); ctx.setLineDash([]);
       for (const y of [822, T.gR[1]]) { ctx.beginPath(); ctx.moveTo(1622, y); ctx.lineTo(1658, y); ctx.stroke(); } ctx.restore();
-      label(ctx, `reach residual ${Math.round(R.pose(Math.min(t, c.notice + 1.2)).residual)} px`, 1675, 935, RED, rA, 36); }
+      label(ctx, `reach residual ${Math.round(R.pose(Math.min(t, c.notice + 0.8)).residual)} px`, 1675, 935, RED, rA, 36); }
   }
   // grip readouts: zero residual at each grasp, and the order of the clearing
   const gripA = api.pulse(t, T.tGripG - 0.05, T.tGripG + 1.1, 0.12); if (gripA > 0) label(ctx, `grip  ·  residual ${Math.round(p.residual)} px`, 1240, 1000, OK, gripA, 36, "right");

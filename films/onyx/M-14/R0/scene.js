@@ -16,13 +16,38 @@ export const MAPS = {
         bounds: [0, 395, 1322, 1172], anchors: { root: [680, 825, 36], vine: [900, 660, 120], could: [190, 550, 90] },
         forest: [[[0, 400], [1322, 400], [1322, 800], [0, 800]]] },
   M3: { n: '03', page: 2, title: 'THE EDGE OF THE THICKET', purpose: 'ground level: two explorers and the vines', reliability: 'half seen',
-        bounds: [250, 230, 2632, 1452], anchors: { vine: [1000, 1060, 130], head: [465, 500, 62], tree: [1254, 626, 250], crown: [1262, 287, 140], roots: [1254, 900, 120] },
+        bounds: [240, 140, 2642, 1500], anchors: { vine: [1000, 1060, 130], head: [465, 500, 62], tree: [1254, 626, 250], crown: [1262, 287, 140], roots: [1254, 900, 120] },
         forest: [[[250, 960], [520, 925], [820, 905], [1100, 885], [1400, 905], [1650, 890], [1650, 1452], [250, 1452]], [[1640, 1085], [2632, 1085], [2632, 1452], [1640, 1452]]] },
   M4: { n: '04', page: 3, title: 'THE RULE WINDOWS', purpose: 'the same man, as his own rules see him', reliability: 'sure of itself',
         bounds: [0, 330, 1900, 1500], anchors: { head: [775, 672, 55], compass: [476, 1154, 68], S: [419, 814, 174], NP: [1239, 814, 174], VP: [1687, 814, 174], stack: [480, 1240, 130] },
         forest: [[[1880, 330], [2881, 330], [2881, 1621], [1880, 1621]]] },
 };
-export const SOURCE_STATUS = 'invented maps drawn for this film (project figure pages); not surveys of any real place';
+// ── who is drawn where (repair): identity is a working object, not a line of card text. The same person is drawn by two
+// hands (p.2 young, p.3 old); each drawing carries one name tag pinned to it in page px, so the tag travels with the figure
+// and, at E3, stays on the same screen point while the drawing under it changes. head = [x, y] page px; spine runs head→feet
+// (the tag climbs down it when the head is out of frame); side = +1 tag right of the pin, -1 left; gap = pin→tag in page px.
+// The p.3 gap is chosen so the tag lands on the same screen point at E3: 92 · 55 / (62 · 1.15) = 71.
+export const FIGURES = [
+  { who: 'THE CARTOGRAPHER', map: 'M3', drawn: 'young, robed, holding an overlay and a pocket compass', head: [465, 500], spine: [[465, 500], [470, 700], [460, 900], [450, 1150]], side: 1, gap: 92 },
+  { who: 'THE NAVIGATOR', map: 'M3', drawn: 'cutting vines through a glass grid', head: [2336, 545], spine: [[2336, 545], [2340, 760], [2330, 1000], [2330, 1300]], side: -1, gap: 90 },
+  { who: 'THE CARTOGRAPHER', map: 'M4', drawn: 'older, bearded, frock coat, book; his stack and compass beside him', head: [775, 672], spine: [[775, 672], [782, 864], [735, 1150], [730, 1358]], side: 1, gap: 71 },
+];
+export const TAG_COLOUR = { 'THE CARTOGRAPHER': '#ffb347', 'THE NAVIGATOR': '#6fc3ff' };   // as lib's PAIR gives them in R3, where both speak
+export const TAG = { h: 28, pad: 13, font: 14, charW: 8.43, top: 40, safe: [12, 12, W - 12, 575] };   // safe: tags stay inside the frame and above the subtitle band
+export function tagRect(f, cam) {                            // screen rect of a figure's tag, or null when the figure is not in frame
+  const s = W / cam[2], ox = cam[0] - cam[2] / 2, oy = cam[1] - cam[2] * H / W / 2, camB = oy + cam[2] * H / W;
+  const yMin = oy + TAG.top / s; let px, py;                     // pin: the head, or the highest spine point still in frame
+  if (f.head[1] >= yMin) [px, py] = f.head; else { const sp = f.spine; let i = 1; while (i < sp.length - 1 && sp[i][1] < yMin) i++;
+    const [a, b] = [sp[i - 1], sp[i]], u = clamp((yMin - a[1]) / (b[1] - a[1])); px = lerp(a[0], b[0], u); py = lerp(a[1], b[1], u); if (yMin > sp[sp.length - 1][1]) return null; }
+  if (f.head[1] > camB) return null;
+  const sx = (px - ox) * s, sy = (py - oy) * s, w = f.who.length * TAG.charW + 2 * TAG.pad + 4;
+  if (sx < -60 || sx > W + 60) return null;
+  let x = f.side > 0 ? sx + f.gap * s : sx - f.gap * s - w, y = sy - TAG.h / 2;
+  const [l, tp, r, b] = TAG.safe; x = clamp(x, l, r - w); y = clamp(y, tp, b - TAG.h);
+  const vis = clamp(Math.min(sx + 60, W + 60 - sx) / 60);
+  return { x, y, w, h: TAG.h, pin: [sx, sy], vis };
+}
+export const SOURCE_STATUS ='invented maps drawn for this film (project figure pages); not surveys of any real place';
 
 // ── route graph: edges = cuts. Each states the relation between departing and arriving map and the anchor it keeps. ──
 // zoom = declared scale change at the cut (1 = the anchor keeps its screen size).

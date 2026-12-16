@@ -47,7 +47,8 @@ export function targets(c) {
     [c.nothing - 0.1, [1540, 600]], [c.nothing + 0.5, [1540, 610]],                                        // hovers over the untouched stack: "moved nothing"
     [c.diagram + 0.1, [1760, 560]], [c.procedure, [1720, 520]], [c.insultEnd + 0.3, READY],
     [c.path + 0.45, READY], [c.notice - 0.15, [1453, 700]], [c.notice + 0.75, gR],                       // the planned reach: straight down onto the red grip
-    [c.notice + 1.25, gR], [c.onTop - 0.05, [1453, 760]], [c.problem + 0.05, [1453, 760]], [c.problem + 0.85, READY],
+    [c.notice + 0.85, gR], [c.notice + 1.1, [1453, 735]], [c.notice + 1.45, gR], [c.notice + 1.7, gR],   // struck, bounces off, tries again
+    [c.onTop + 0.15, [1453, 760]], [c.problem + 0.05, [1453, 760]], [c.problem + 0.85, READY],
     [c.obstacle + 0.15, READY], [c.obstacle + 0.75, [1455, 650]], [c.subgoal - 0.05, [1455, 650]], [c.clearTop + 0.5, READY],
     [c.moves + 0.05, READY], [c.moves + 0.75, [1452, 690]], [tGripG, gG],                                  // reach the green cube from above
     [tGripG + 0.25, gG], [tGripG + 0.95, [1520, 640]], [c.movesIt + 0.35, [1815, 900]], [tPlace, gP],       // lift, carry, set down
@@ -102,8 +103,9 @@ export function makeRig(seg) {
   const greenOnRed = t => t < T.tGripG;
   const constrain = (t, p) => (greenOnRed(t) && p[0] > greenSpan[0] - 60 && p[0] < greenSpan[1] + 60 && p[1] > greenTopGrip) ? [p[0], greenTopGrip] : p;
   // the moment the planned reach first meets the green cube (found by sampling the target path, once)
-  let tBlock = null; for (let t = c.notice - 0.2; t < c.notice + 1.5; t += 1 / 480) { const p = targetAt(T, t); if (p[1] >= greenTopGrip && p[0] > greenSpan[0] && p[0] < greenSpan[1]) { tBlock = t; break; } }
-  const tUnblock = c.onTop - 0.05;
+  const strikes = []; let was = false;
+  for (let t = c.notice - 0.2; t < c.onTop + 0.5; t += 1 / 480) { const p = targetAt(T, t), on = p[1] >= greenTopGrip && p[0] > greenSpan[0] && p[0] < greenSpan[1]; if (on && !was) strikes.push(t); was = on; }
+  const tBlock = strikes.length ? strikes[0] : null, tUnblock = c.onTop + 0.15;
   const smoothLean = t => {                      // lean follows the need with a short lag (a body has mass): average over 0.25 s
     let s = 0, n = 0; for (let k = -6; k <= 0; k++) { const tt = Math.max(0, t + k * 0.04); const tg = constrain(tt, targetAt(T, tt)); s += leanFor(tg, loadAt(tt)); n++; } return s / n;
   };
@@ -120,8 +122,8 @@ export function makeRig(seg) {
     // blocks
     const fa = Math.atan2(s.H[1] - s.E[1], s.H[0] - s.E[0]);
     const green = { base: SPOTS.greenOnRed.slice(), rot: 0, held: false, lift: 0 }, red = { base: SPOTS.redBase.slice(), rot: 0, held: false, lift: 0 };
-    if (blockedBy || (tBlock !== null && t >= tBlock && t < tBlock + 1.6)) {   // struck from above: the cube rocks and settles
-      const u = t - tBlock; green.rot = 0.045 * Math.exp(-u * 4.5) * Math.sin(u * 26); green.shift = 3 * Math.exp(-u * 8);
+    for (const ts of strikes) if (t >= ts && t < ts + 1.6 && t < T.tGripG) {   // struck from above: the cube rocks on the red block and settles
+      const u = t - ts; green.rot += 0.07 * Math.exp(-u * 4.5) * Math.sin(u * 26); green.shift = (green.shift || 0) + 5 * Math.exp(-u * 8);
     }
     if (t >= T.tGripG && t < T.tPlace) { green.held = true; green.base = sub(s.H, GREEN_GRIP_OFF); green.rot = 0; }
     else if (t >= T.tPlace) { green.base = SPOTS.greenPlace.slice(); const u = t - T.tPlace; green.rot = 0; green.settle = Math.exp(-u * 10) * Math.sin(u * 30) * 4; }
@@ -132,7 +134,7 @@ export function makeRig(seg) {
   }
   function contactsAt(t) {                       // contact states, the native vocabulary: touch, grip, bear, release, planted
     const k = [];
-    if (tBlock !== null && t >= tBlock && t < tUnblock) k.push(['claw', 'green', 'touch (blocked)']);
+    if (tBlock !== null && t >= tBlock && t < tUnblock) { const q = pose(t); if (Math.abs(q.H[1] - greenTopGrip) < 1 && q.asked[1] > greenTopGrip + 1) k.push(['claw', 'green', 'touch (blocked)']); }
     if (t >= T.tGripG && t < T.tRelease) k.push(['claw', 'green', t < T.tGripG + 0.25 ? 'grip' : 'grip + bear']);
     if (t >= T.tRelease && t < T.tRelease + 0.3) k.push(['claw', 'green', 'release']);
     if (t >= T.tGripR) k.push(['claw', 'red', t < T.tLiftR ? 'grip' : 'grip + bear']);
@@ -149,5 +151,5 @@ export function makeRig(seg) {
     if (t >= c.subgoal) g.push({ id: 'sub', label: 'SUB-GOAL', text: 'clear-top(RED BLOCK)', status: t >= T.tRelease ? 'done' : t >= c.moves ? 'active' : 'pushed', t0: c.subgoal, t1: T.tRelease + 0.55 });
     return g;
   }
-  return { c, T, tBlock, tUnblock, pose, contactsAt, goalsAt, shoulderAt, constants: { L1, L2, PIVOT, SHOULDER0, REACH_MAX, LIMITS, FEET, SPOTS, GREEN_GRIP_OFF, RED_GRIP_OFF } };
+  return { c, T, tBlock, tUnblock, strikes, pose, contactsAt, goalsAt, shoulderAt, constants: { L1, L2, PIVOT, SHOULDER0, REACH_MAX, LIMITS, FEET, SPOTS, GREEN_GRIP_OFF, RED_GRIP_OFF } };
 }
