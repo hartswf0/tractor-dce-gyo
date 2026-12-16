@@ -1,0 +1,54 @@
+{
+ "film": "M-29",
+ "seg": "R3",
+ "swarm": 69,
+ "swarm_title": "A Movie — Borrowed Continuity, Exposed Construction",
+ "prompt_sha1": "b6a92ad467981a60ba08839b9fe014dd124121c7",
+ "supports": [
+  67
+ ],
+ "mode": "forage",
+ "frames": 902,
+ "status": "made",
+ "thesis": "The Chronicler's chain of events is built as montage from four separate recordings, stopped by an empty interval on the Ragpicker's No!, laid out with every link marked editorial, collapsed into one pile at the angel's feet, run in reverse, thrown back by the storm until it grows sky-high, and its driving wheel is shown wide as a 1927 intertitle, 'The wheel of progress ever turning.'",
+ "primitives": [
+  "source-shot function: timeline.json shots[].fn; chainGraph(), shot chips in draw()",
+  "apparent causal edges + status: timeline.json edges[] (all editorial); chainGraph(), strip links in draw()",
+  "motion direction / action phase: shots[].motion/phase; cuts on motion; angelPose()",
+  "interruption / empty interval: timeline.json intervals[]; draw() section C, chainGraph(broken)",
+  "music-event counterpoint score: timeline.json score[]; build_sound.py -> round.wav",
+  "source dates, places, genre: timeline.json sources{}; srcLabel(), chip(), drawTile() captions, register()",
+  "montage and its undoing: drawShot(), tiles(), tileState() (reverse path + reverse clip time), stormLayer(), exposure()",
+  "voice clock: build_timeline.py voiced_groups(), word_time()"
+ ],
+ "sources": [
+  "media/ch29_THE-CHRONICLER-vs-THE-RAGPICKER/2.png: p2.jpg, klee_p2.jpg (crop)",
+  "media/ch29_THE-CHRONICLER-vs-THE-RAGPICKER/4.png: angel.png (SAM 2), p4_plate.jpg",
+  "cf0e0223-fae7-529f-b99d-a34621c75ae6 Wheels of Progress 1927, used 1.5-6.5 s (cart) and 8.0-11.0 s (intertitle)",
+  "dcc3c5bd-f293-5876-b3c4-182177f74698 San Francisco Earthquake Aftermath, Part 6, 1906, used 0.6-13.6 s",
+  "f125ae2e-fed3-553e-99c0-aed6528847d3 San Francisco Earthquake Aftermath, Part 1, 1906, used 4.0-11.0 s",
+  "3e715a85-7f0d-5329-8ec7-7779de3b270a Men, Steel and Earthquakes, 1960, used 0-7.5 s",
+  "59683b41-7cd0-506b-b86b-3b683c1c3f80 Tornado, n.d., used 0-2.4 s and 18.6-21.9 s",
+  "archive rights: Moving Image Archive records, reported public domain, not checked",
+  "voice.wav: synthetic (Kokoro-82M)",
+  "round.wav score: newly composed, synthesized in build_sound.py"
+ ],
+ "substitutions": [
+  "Remotion -> kit canvas scene compiled from timeline.json",
+  "no alpha matting needed",
+  "occlusion by draw order + drop shadows",
+  "no visemes: no speaking face on screen; cuts and gestures cued to the voice",
+  "wing closing = horizontal squeeze of the whole cut-out (no rig)",
+  "no lever footage in the index: the painting is the cue; 1906 walkers stand in for the waiting group"
+ ],
+ "gaps": [
+  "SCION 60-75 s proof adapted to a 37.6 s round; no alternate interruption cut",
+  "Ragpicker word times estimated from envelope groups + character position",
+  "house subtitle chunks timed by length",
+  "archive soft at montage crops",
+  "24-29 s pile static; only angel, wind and storm footage move",
+  "mix not listened to; sound/image disagreement in the reversal rests on construction",
+  "tornado film undated; Men, Steel and Earthquakes place not stated",
+  "independent critic pending"
+ ]
+}

@@ -60,7 +60,7 @@ function chainGraph(ctx, api, t, broken) {
     const a = api.span(t, sh.t0 - .05, sh.t0 + .2); if (a <= 0) return; const x = x0 + i * (bw + gap), s = TL.sources[sh.src];
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,10,12,.82)'; ctx.fillRect(x, yy, bw, 36); ctx.strokeStyle = amber; ctx.lineWidth = t >= sh.t0 && t < sh.t1 ? 2.5 : 1; ctx.strokeRect(x, yy, bw, 36);
     ctx.fillStyle = amber; ctx.font = '700 11px "JetBrains Mono"'; ctx.fillText(`${sh.n} ${sh.fn.toUpperCase()}`, x + 7, yy + 14);
-    ctx.fillStyle = '#ddd5c8'; ctx.font = '400 11px "JetBrains Mono"'; ctx.fillText(`${s.kind === 'drawing' ? 'drawing, 2026' : s.year + ' · ' + s.place.split(' ')[0]}`, x + 7, yy + 29);
+    ctx.fillStyle = '#ddd5c8'; ctx.font = '400 12px "JetBrains Mono"'; ctx.fillText(`${s.kind === 'drawing' ? 'drawing, 2026' : s.year + ' · ' + s.place.split(' ')[0]}`, x + 7, yy + 29);
     if (i > 0) { const ax = x - gap + 4, e = TL.edges[i - 1]; ctx.strokeStyle = amber; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, yy + 18); ctx.lineTo(x - 6, yy + 18); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(x - 6, yy + 18); ctx.lineTo(x - 13, yy + 13); ctx.lineTo(x - 13, yy + 23); ctx.fill(); ctx.font = '400 9px "JetBrains Mono"'; ctx.fillStyle = '#bfb6a6'; ctx.fillText(e.status, ax, yy + 34); }
     ctx.restore();
