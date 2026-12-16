@@ -9,7 +9,7 @@
  ],
  "mode": "cut",
  "frames": 1206,
- "status": "made",
+ "status": "repaired",
  "thesis": "One stubbed toe exists once as a master take and is told twice at exactly equal length (6.50 s each), as witchcraft by the Anthropologist and as carelessness by the Plain Man, so the same frames carry two accounts that differ only in where the seconds go and what is drawn on top.",
  "primitives": [
   "PARTICIPANTS (tellings.js): names, script self-descriptions, voice and translation status",
@@ -19,11 +19,13 @@
   "telling(): framing + shared take + the teller's own account layer (scene.js)",
   "strip(): both edit lists on one 6.5 s scale (scene.js)",
   "phrase cues from the voice envelope's pauses (setup)",
-  "fig/cam/plate/world3 puppetry with occlusion order; rain/canopy; specs; lensGlint; underline; burst; threads; card"
+  "fig/cam/plate/world3 puppetry with occlusion order; rain/canopy; specs; lensGlint; underline; burst; threads; card",
+  "world3(plain): the page's witchcraft rendering (glyph wall, glowing eyes) as the Anthropologist's account layer; plain = wall wiped to bark, boy_plain + irises() with gaze (repair)",
+  "stumpBalloon(): the Plain Man's balloon at its page place, tail on his hat, only while he is in frame (repair)"
  ],
  "sources": [
   "media/ch23_THE-PLAIN-MAN-vs-THE-ANTHROPOLOGIST/2.png: anth2, plain2, cloud, plate2 (balloon painted out)",
-  "media/ch23_THE-PLAIN-MAN-vs-THE-ANTHROPOLOGIST/3.png: boy, plain3, bal_witch, bal_stump, plate3, glyphs, wallplain",
+  "media/ch23_THE-PLAIN-MAN-vs-THE-ANTHROPOLOGIST/3.png: boy, plain3, bal_witch, bal_stump, plate3, glyphs; boy_plain and wallbark (bark from the same page's trunk) made by plain.py",
   "voice: Kokoro-82M synthetic",
   "no archive clips"
  ],
@@ -31,16 +33,19 @@
   "Remotion -> house render.mjs + edit lists as data in tellings.js",
   "alpha matting not needed (no hair/smoke edges)",
   "SCION 65 participant documentary -> chapter's drawn figures and synthetic voices, not presented as testimony",
-  "plates: OpenCV Telea inpaint, not generative fill"
+  "plates: OpenCV Telea inpaint, not generative fill",
+  "plain wall: bark transplanted from the same page (plain.py), replacing the Telea-inpainted wallplain"
  ],
  "gaps": [
   "word times inside phrases are estimated, not force-aligned",
   "Anthropologist drawn as two different bodies (page 2 hooded, page 3 spectacled figure with notebook)",
   "the toe itself never seen: pages show the boy from the waist up; contact shown by lurch, impact star, pain strokes",
   "Plain Man's balloon 'IT'S JUST A STUMP. OBVIOUS.' is page art he does not speak in this round",
-  "smeary inpainted patches behind the boy (thin strip while he walks)",
+  "smeary inpainted patches behind the boy (thin strip while he walks) and at the top of the forest plate where the balloons were",
   "telling 1's wide approach makes the boy small",
   "strip text small (10.5-12 px)",
-  "independent critique pending"
+  "two designs of each character across pages 2 and 3 not bridged",
+  "bark oval where the glyph wall was has a soft edge",
+  "independent critique done (verdict: repair); this repair has not been independently re-reviewed"
  ]
 }

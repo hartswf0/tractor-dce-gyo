@@ -26,8 +26,8 @@ Protected invariants I set and kept:
 | 28.3–34.8 | 3 | **Telling 1, the Anthropologist's (witchcraft), 6.50 s.** Approach 1.85 s (wide), toe 1.30 s (the boy close, impact star on the contact frame, pain strokes, "WITCHCRAFT! MALICE!" balloon), why 3.35 s (the stump's flank, the glyph wall flaring, "BLIND? NO.", then a dotted sight line from his eyes to the stump: "HE SEES THE STUMP"). | "But the Zande boy who stubs his toe says, 'Witchcraft!' Is he blind? No. He sees the stump." |
 | 34.8–40.5 | 3 | The sight line holds into the next sentence. "HIS COMMON SENSE": the glyph wall breathes behind him. "STUMPS DON'T HURT PEOPLE…": the camera moves to the stump. "…UNLESS THERE IS MALICE": red threads run from the wall to the stump's flank. | "But his common sense tells him that stumps don't hurt people unless there is malice involved." |
 | 40.5–42.8 | 3 | A close-up on the Plain Man (page 3). He tosses his head with a quick shake, and puff strokes come from his mouth. | "The Plain Man scoffs." |
-| 42.8–49.3 | 3 | **Telling 2, the Plain Man's (carelessness), the same 6.50 s, the same take.** Approach 2.60 s (wide, starting earlier in the take, with a sight line from the boy's eyes upward: "NOT LOOKING AT THE GROUND"). Toe 2.40 s (the boy's face close, the same impact frame, "IT'S JUST A STUMP. OBVIOUS." balloon). Why 1.50 s (wide). On "strip away the nonsense" the glyphs are wiped off the wall and the page drains to grey, but the figures keep their colour. | "Witchcraft is nonsense. It's superstition. Common sense is what's left when you strip away the nonsense." |
-| 49.3–50.25 | 3 | The closing image: the stripped clearing, both edit lists full on the strip, "CAUSE: HE WASN'T LOOKING → A FOOL". | (silence) |
+| 42.8–49.3 | 3 | **Telling 2, the Plain Man's (carelessness), the same 6.50 s, the same take.** Approach 2.60 s (wide). On "Witchcraft is nonsense" the glyph wall is wiped down to plain bark and the boy's glowing eyes become ordinary eyes (repair, see below); a sight line from his eyes upward: "NOT LOOKING AT THE GROUND". Toe 2.40 s (the boy's face close, the same impact frame; his eyes drop to his foot; no runes, no glow, no balloon because the Plain Man is off frame). Why 1.50 s (wide): "IT'S JUST A STUMP. OBVIOUS." pops with its tail on the Plain Man's hat. On "strip away the nonsense" the page drains to grey, but the figures keep their colour. | "Witchcraft is nonsense. It's superstition. Common sense is what's left when you strip away the nonsense." |
+| 49.3–50.25 | 3 | The closing image: the grey clearing with plain bark where the glyph wall was, the boy with ordinary eyes, the Plain Man's balloon on him, both edit lists full on the strip, "CAUSE: HE WASN'T LOOKING → A FOOL". | (silence) |
 
 From 28.3 s on, a strip at the top shows both edit lists on the same 6.50 s scale, each segment labelled with its length. Telling 1 reads approach 1.85 / toe 1.30 / why: malice 3.35. Telling 2 reads approach 2.60 / toe 2.40 / why: careless 1.50. With the sound off, the viewer can see the same seconds being redistributed (the SCION 93 idea). It also makes the equal length visible.
 
@@ -58,7 +58,7 @@ Earlier stills showed four more problems, also fixed:
 ## Sources
 
 - `media/ch23_THE-PLAIN-MAN-vs-THE-ANTHROPOLOGIST/2.png`: cuts `anth2.png`, `plain2.png`, `cloud.png`. `bal2_plateonly.png` is the page's balloon, cut only so it could be painted out. Plate: `plate2.jpg`.
-- `media/ch23_THE-PLAIN-MAN-vs-THE-ANTHROPOLOGIST/3.png`: cuts `boy.png`, `plain3.png`, `bal_witch.png`, `bal_stump.png`; plate `plate3.jpg`; glyph layers `glyphs.png` and `wallplain.png` (made by `glyphs.py`).
+- `media/ch23_THE-PLAIN-MAN-vs-THE-ANTHROPOLOGIST/3.png`: cuts `boy.png`, `plain3.png`, `bal_witch.png`, `bal_stump.png`; plate `plate3.jpg`; glyph layer `glyphs.png` (made by `glyphs.py`); after the repair, `boy_plain.png`, `wallbark.png` and `plain.json` (made by `plain.py`; `wallplain.png` is gone).
 - Every cut's box, prompts, predicted IoU and page are in `assets/assets.json`. SAM 2 (hiera small, ONNX, CPU) made all the cuts.
 - `plates.py` paints several cuts out of one page (Telea inpaint at half resolution).
 - No archive clips were used. `forage.py` was not run. Nothing came from outside the project.
@@ -75,7 +75,7 @@ Earlier stills showed four more problems, also fixed:
 
 - Final round.mp4 is 1206 frames, 1280×720, 24/1 fps, 50.25 s, with mean audio −24.7 dB (ffprobe/volumedetect): **watched** (measured).
 - 24-frame sheet of the final render (`sheet.jpg`): **watched**.
-- Dense sheet 29.6–33.6 s, the contact, the balloon and the start of the why-shot (`sheet_dense.jpg`): **watched**.
+- Dense sheet 29.6–33.6 s, the contact, the balloon and the start of the why-shot: **watched** (before the repair; the file `sheet_dense.jpg` now holds the post-repair dense sheet over 42.6–50.25 s, see Repair).
 - Dense frames 45.2–50.25 s (telling 2's contact, balloon and stripping, and the last frame) were read from the render just before the final one. The final change only added the balloon to the last 0.95 s, and I read that from stills of the same code at 49.6 and 50.2: **watched** (one render earlier), **rendered, not watched** in the final file.
 - Opening frame t=0 is a complete image: **watched** (still).
 - Every line of the script is on screen in the house subtitles. No subtitle covers a face or the action, and the action sits above y≈590: **watched** on the sheets.
@@ -95,3 +95,26 @@ Earlier stills showed four more problems, also fixed:
 - Telling 1's approach shot is wide and the boy is small in it, so his walk reads weakly.
 - The strip's text is small (10.5–12 px mono). It reads at 1280×720, but not on a phone.
 - SCION 65's own proof (five people, 100–120 s) and its alternative long-passage sequence were not attempted; that is out of scope for one round.
+
+## Repair
+
+**What the critic found.** Verdict: repair. The largest gap: the two tellings never look different in the picture. The carelessness toe beat (about 44.9–47.9 s) reused the witchcraft close-up unchanged: glowing white eyes, the full neon rune wall, the same starburst. The Plain Man's balloon "IT'S JUST A STUMP. OBVIOUS." floated over that close-up with its tail pointing at nobody, because he was off frame, so it read as the boy speaking. The difference between the tellings came only from labels, the strip and a late grey-out, and that grey-out left a dark blurred oval where the rune wall was, with the boy still glow-eyed at 50.2 s. Smaller: the two designs of each character, soft patches at the top of the forest plate, a thin dark strip along the top edge.
+
+**The cause.** Page 3 paints the Zande account into the picture itself: the glyph wall and the boy's glowing eyes and face marks. In `world3()` I had treated all of page 3 as the shared take, so both tellings drew the page as painted, and the Plain Man's telling inherited the Anthropologist's picture. Only the balloons, tags and strip belonged to a telling. The grey-out was a patch over that, and its layer (`wallplain.png`, a Telea inpaint of the dense glyphs) was a blurred hole. The balloon problem had the same root: it was placed by screen position in the toe shot, not by where its speaker is.
+
+**What changed.**
+- `plain.py` (new) separates the witchcraft rendering from the take. `boy_plain.png` is the same boy cut with ordinary eye whites and the glowing face marks inpainted; `plain.json` holds the two eye ellipses in page pixels. `wallbark.png` replaces the glyph wall's oval with bark taken from the plain trunk on the same page (x 700–1040, y 430–1380), feathered at the edge. `wallplain.png` was deleted and is no longer loaded.
+- `world3()` takes a new account parameter `plain` (0..1). At 0 it draws the page as painted (the Anthropologist's telling, unchanged). At 1 the glyph glow is off, the wall is bark, and the boy is `boy_plain` with irises drawn by `irises()` inside the eye ellipses, so his gaze can move. The contact (impact star, lurch, pain strokes) stays shared by both tellings: that is the fact both accounts agree on.
+- In `telling('P')` the wall is wiped from top to bottom and the eyes cross-fade to ordinary over 42.92–43.92 s, on "Witchcraft is nonsense", in the wide approach shot, where the change can be seen. The boy's gaze in this telling goes up and to the right while he walks (matching "NOT LOOKING AT THE GROUND") and drops to his foot within 0.35 s of the contact.
+- The Plain Man's balloon is removed from the toe close-up. `stumpBalloon()` draws it at its own place on page 3, lowered 80 page px so that the tail tip (page 636,554) touches his hat. It appears only in the wide why-shot (from 47.80 s) and in the closing image. The cause tags moved to the top right so the balloon does not cover them.
+- The editorial strip's background is now opaque, so the page's caption box no longer shows through as a strip along the top edge.
+- Not changed: the Anthropologist's telling, the narration section, the strip's two equal edit lists and every cue time. These are the strengths the critic listed.
+
+**What I saw afterwards** (full re-render, 1206 frames, checked with ffprobe; `sheet.jpg` of the whole round; a dense sheet over 42.6–50.25 s; single frames at 30.2, 43.0, 43.6, 44.3, 45.5, 46.5, 47.0, 47.85, 48.3, 49.0 and 50.2 s): **watched**.
+- 30.2 s (witchcraft toe) is the same as before: glowing eyes, rune wall, starburst.
+- 43.35 s on: the wall is bark and the boy's eyes are ordinary in the wide shot. 45.3–47.8 s (carelessness toe): the same close-up and the same starburst at contact, but in front of bark, with brown irises that look down at his foot, no runes, no face glow and no balloon.
+- 47.85 s (during the pop) and 49.0 s: the balloon's tail touches the Plain Man's hat.
+- 50.2 s: plain grey bark where the rune wall was, with no dark oval. The boy's eyes are ordinary. The top edge is clean.
+- Still open: the toe itself is still never seen (the page has no feet). The two designs of each character are not bridged. The top of the forest plate still has soft inpainted patches where the balloons were, visible during the two wide approach shots. The bark oval has a soft edge that can read as mist around a trunk.
+
+This repair has not been independently re-reviewed.

@@ -2,7 +2,8 @@
 """glyphs.py — two layers from the glyph wall on page 3 (x 1830-2440, y 370-1470), saved at half page resolution:
   glyphs.png     the bright glyphs alone (alpha = brightness key), drawn additively to make the wall flare;
   wallplain.png  the same wall with the glyphs inpainted away (alpha = dilated glyph key), laid over the plate to strip them.
-Box in page pixels is GLY below; the scene places both layers with it."""
+Box in page pixels is GLY below; the scene places both layers with it.
+Repair note: scene.js no longer loads wallplain.png (its inpaint left a dark blurred oval); plain.py makes wallbark.png instead."""
 import cv2, numpy as np, json
 from pathlib import Path
 HERE = Path(__file__).parent; ROOT = HERE.parents[3]
