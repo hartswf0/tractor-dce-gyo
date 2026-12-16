@@ -14,7 +14,7 @@ const EYES = [1759, 545], FEET = [1150, 1150];              // page-4 points rea
 export async function setup(api) {
   TL = await api.json('timeline.json'); C = TL.cues;
   [P2, KLEE, P4, ANGEL] = await Promise.all(['assets/p2.jpg', 'assets/klee_p2.jpg', 'assets/p4_plate.jpg', 'assets/angel.png'].map(p => api.img(p)));
-  for (const k of ['cart', 'wheelcard', 'sf_walk', 'sf_rubble', 'mse_rubble', 'tor_house', 'tor_funnel']) CL[k] = await api.clip('assets/' + k);
+  for (const k of ['cart', 'wheelcard', 'sf_walk', 'sf_rubble', 'mse_rubble', 'tor_house', 'tor_funnel', 'tacoma']) CL[k] = await api.clip('assets/' + k);
   GRAIN = document.createElement('canvas'); GRAIN.width = GRAIN.height = 256; const g = GRAIN.getContext('2d'), id = g.createImageData(256, 256), r = api.rand(29);
   for (let i = 0; i < id.data.length; i += 4) { const v = r() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } g.putImageData(id, 0, 0);
   MASK = document.createElement('canvas'); MASK.width = 1280; MASK.height = 720; MASKX = MASK.getContext('2d');
@@ -27,6 +27,7 @@ function frameOf(src, lt, mode = 'loop') {                   // a source image a
   if (mode === 'hold') return c.images[Math.max(0, Math.min(n - 1, i))];
   return c.images[((i % n) + n) % n];
 }
+function shortPlace(p) { return p === 'San Francisco' ? 'S.F.' : p.split(' ')[0]; }
 function srcLabel(k) { const s = TL.sources[k]; return s.kind === 'drawing' ? `drawing · this film · page ${k === 'klee_p2' ? 2 : 4}` : `${s.title} · ${s.year} · ${s.place}`; }
 function chip(ctx, api, x, y, txt, col = '#c9c2b8', o = {}) {   // a source/status chip: mono type on a dark slab
   ctx.save(); ctx.font = `${o.weight || 700} ${o.size || 13}px "JetBrains Mono"`; const w = ctx.measureText(txt).width + 14, h = (o.size || 13) + 9;
@@ -46,7 +47,7 @@ function drawTile(ctx, api, src, cx, cy, w, rot, lt, o = {}) {
   const im = frameOf(src, lt, o.mode || 'pingpong'), cr = o.crop || { zoom: 1, cx: .5, cy: .5 };
   api.cover(ctx, im, -w / 2, -h / 2, w, h, { zoom: cr.zoom, cx: cr.cx, cy: cr.cy });
   if (o.caption) { ctx.fillStyle = '#1b1712'; ctx.font = `700 ${Math.max(9, Math.min(12, w / 22))}px "JetBrains Mono"`; ctx.textBaseline = 'middle'; ctx.fillText(o.caption, -w / 2, h / 2 + 13, w); }
-  if (o.tag) { ctx.font = '700 12px "JetBrains Mono"'; const tw = ctx.measureText(o.tag).width + 12; ctx.fillStyle = o.tagCol || '#6fc3ff'; ctx.fillRect(-w / 2, -h / 2, tw, 18); ctx.fillStyle = '#0a0a0c'; ctx.textBaseline = 'middle'; ctx.fillText(o.tag, -w / 2 + 6, -h / 2 + 9.5); }
+  if (o.tag) { const ts = o.tagSize || 12; ctx.font = `700 ${ts}px "JetBrains Mono"`; const tw = ctx.measureText(o.tag).width + 12; ctx.fillStyle = o.tagCol || '#6fc3ff'; ctx.fillRect(-w / 2, -h / 2, tw, ts + 6); ctx.fillStyle = '#0a0a0c'; ctx.textBaseline = 'middle'; ctx.fillText(o.tag, -w / 2 + 6, -h / 2 + (ts + 6) / 2 + .5); }
   ctx.restore();
 }
 
@@ -60,7 +61,7 @@ function chainGraph(ctx, api, t, broken) {
     const a = api.span(t, sh.t0 - .05, sh.t0 + .2); if (a <= 0) return; const x = x0 + i * (bw + gap), s = TL.sources[sh.src];
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,10,12,.82)'; ctx.fillRect(x, yy, bw, 36); ctx.strokeStyle = amber; ctx.lineWidth = t >= sh.t0 && t < sh.t1 ? 2.5 : 1; ctx.strokeRect(x, yy, bw, 36);
     ctx.fillStyle = amber; ctx.font = '700 11px "JetBrains Mono"'; ctx.fillText(`${sh.n} ${sh.fn.toUpperCase()}`, x + 7, yy + 14);
-    ctx.fillStyle = '#ddd5c8'; ctx.font = '400 12px "JetBrains Mono"'; ctx.fillText(`${s.kind === 'drawing' ? 'drawing, 2026' : s.year + ' · ' + s.place.split(' ')[0]}`, x + 7, yy + 29);
+    ctx.fillStyle = '#ddd5c8'; ctx.font = '400 12px "JetBrains Mono"'; ctx.fillText(`${s.kind === 'drawing' ? 'drawing, 2026' : s.year + ' · ' + shortPlace(s.place)}`, x + 7, yy + 29);
     if (i > 0) { const ax = x - gap + 4, e = TL.edges[i - 1]; ctx.strokeStyle = amber; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, yy + 18); ctx.lineTo(x - 6, yy + 18); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(x - 6, yy + 18); ctx.lineTo(x - 13, yy + 13); ctx.lineTo(x - 13, yy + 23); ctx.fill(); ctx.font = '400 9px "JetBrains Mono"'; ctx.fillStyle = '#bfb6a6'; ctx.fillText(e.status, ax, yy + 34); }
     ctx.restore();
@@ -127,19 +128,37 @@ function tiles() {
     { k: 'cart', src: 'cart', crop: sh(2).crop, home: strip(1), slot: { x: 1095, y: 420, w: 230, r: .12 }, tIn: C.r_catastrophe + .45, chain: 2, lt0: 0 },
     { k: 'wheel', src: 'wheelcard', crop: sh(3).crop, home: strip(2), slot: { x: 1185, y: 270, w: 200, r: -.18 }, tIn: C.r_piling, chain: 3, lt0: .3 },
     { k: 'walk', src: 'sf_walk', crop: sh(4).crop, home: strip(3), slot: { x: 880, y: 455, w: 250, r: -.1 }, tIn: C.r_catastrophe, chain: 4, lt0: 7.6, widen: true },
-    { k: 'rub', src: 'sf_rubble', crop: { zoom: 1.1, cx: .5, cy: .6 }, home: sky, slot: { x: 690, y: 440, w: 380, r: .04 }, tIn: C.r_hurls, big: true },
-    { k: 'mse', src: 'mse_rubble', crop: { zoom: 1.05, cx: .5, cy: .5 }, home: sky, slot: { x: 1150, y: 480, w: 250, r: -.06 }, tIn: C.r_hurls + .45 },
+    { k: 'rub', src: 'sf_rubble', crop: { zoom: 1.1, cx: .5, cy: .6 }, home: sky, slot: { x: 690, y: 415, w: 380, r: .04 }, tIn: C.r_hurls, big: true },
+    { k: 'mse', src: 'mse_rubble', crop: { zoom: 1.05, cx: .5, cy: .5 }, home: sky, slot: { x: 1150, y: 455, w: 250, r: -.06 }, tIn: C.r_hurls + .45 },
     { k: 'house', src: 'tor_house', crop: { zoom: 1.1, cx: .5, cy: .5 }, home: sky, slot: { x: 860, y: 330, w: 230, r: .15 }, tIn: C.r_feet },
   ];
   const SKY = [['sf_rubble', 1000, 205, 230, -.1], ['mse_rubble', 1160, 165, 220, .14], ['tor_house', 880, 140, 210, .05], ['sf_walk', 1070, 95, 220, -.2], ['cart', 1215, 70, 190, .1], ['wheelcard', 1090, 52, 220, -.05]];
   SKY.forEach(([src, x, y, w, r], i) => T.push({ k: 'sky' + i, src, crop: src === 'wheelcard' ? sh(3).crop : { zoom: 1.1, cx: .5, cy: .55 }, home: { x: 1350 + i * 30, y: -240, w, r: .6 }, slot: { x, y, w, r },
     tIn: api_lerp(C.r_pile, C.r_sky, i / (SKY.length - 1)), skyTile: true, lt0: src === 'wheelcard' ? .3 : i * .7 }));
-  T.push({ k: 'front', src: 'tor_house', crop: { zoom: 1.05, cx: .5, cy: .5 }, home: { x: 1500, y: 300, w: 300, r: .3 }, slot: { x: 640, y: 420, w: 430, r: -.03 }, tIn: C.r_grows - .2, skyTile: true });
+  T.push({ k: 'front', src: 'tor_house', crop: { zoom: 1.05, cx: .5, cy: .5 }, home: { x: 1500, y: 300, w: 300, r: .3 }, slot: { x: 640, y: 400, w: 430, r: -.03 }, tIn: C.r_grows - .2, skyTile: true });
+  // the one print whose footage holds an irreversible event (a bridge deck falling into water): it lands on "feet", is lifted to
+  // the front on "He wants to stay" and is run backward there, frame by frame, while the sound plays its collapse forward
+  T.push({ k: 'bridge', src: 'tacoma', crop: { zoom: 1, cx: .5, cy: .5 }, home: { x: 1460, y: -260, w: 240, r: .5 }, slot: { x: 1010, y: 385, w: 250, r: .07 },
+    front: { x: 1052, y: 318, w: 440, r: 0 }, tIn: C.r_feet - .3, rev: true });
   return (tiles.v = T);
 }
 const api_lerp = (a, b, x) => a + (b - a) * x;
+// the reversal print: forward while it falls and lands (the deck drops, the water splashes up, peaking as it is lifted at tR0),
+// then frame by frame backward at the source's own 24 fps from tR0 until frame 1 (the deck back up), held there short of whole;
+// on the storm it plays forward again as it is thrown back on the pile. revWindow() is shared with build_sound.py's events.
+function revWindow() { const D = CL.tacoma.count / CL.tacoma.fps, tR0 = C.r_wants + .45; return { D, tR0, tR1: tR0 + D }; }
+function revState(api, T, t, hStart) {
+  const { D, tR0 } = revWindow(), eps = 1e-4;
+  let lt; if (t < tR0) lt = D - (tR0 - t); else if (t < C.r_storm) lt = D - (t - tR0); else lt = (t - C.r_storm) * 1.6;
+  lt = api.clamp(lt, 0, D - eps);
+  const p = api.span(t, T.tIn, T.tIn + .42, api.ease.in), f = api.span(t, C.r_wants, tR0, api.ease.inOut) * (1 - api.span(t, hStart, hStart + .5, api.ease.in));
+  const a = T.home, b = T.slot, F = T.front, arc = Math.sin(Math.PI * p);
+  const x = api.lerp(api.lerp(a.x, b.x, p), F.x, f), y = api.lerp(api.lerp(a.y, b.y, p) - 90 * arc, F.y, f), w = api.lerp(api.lerp(a.w, b.w, p), F.w, f), r = api.lerp(api.lerp(a.r, b.r, p) + .5 * arc, F.r, f);
+  return { p, x, y, w, r, lt, front: f, reversing: t >= tR0 && t < C.r_storm, frame: Math.floor(lt * CL.tacoma.fps) + 1 };
+}
 function tileState(api, T, i, t) {                          // p: 0 = home, 1 = on the pile; returns position + clip time
   const gStart = C.r_wants + .15, gEnd = C.r_smashed + .3, hStart = C.r_storm + .25, n = 7;
+  if (T.rev) return revState(api, T, t, hStart);
   let p = api.span(t, T.tIn, T.tIn + .42, api.ease.in);
   if (!T.skyTile) {
     const gi = gStart + (n - 1 - i) / (n - 1) * (gEnd - gStart - .7);                    // reversal runs in the reverse order of the fall
@@ -165,14 +184,14 @@ function register(ctx, api, t, t0) {
   const blue = api.colour('THE RAGPICKER'), rows = [
     ['1', 'drawing, page 2 of this film', '2026', 'the "cue"'], ['2', 'Wheels of Progress', '1927 USA', 'the cart'], ['3', 'Wheels of Progress: intertitle', '1927 USA', 'the "wheel"'],
     ['4', 'SF Earthquake Aftermath 6', '1906 S.F.', 'the "arrival"'], ['5', 'SF Earthquake Aftermath 1', '1906 S.F.', 'rubble'], ['6', 'Men, Steel and Earthquakes', '1960 n.s.', 'rubble'],
-    ['7', 'Tornado (education film)', 'n.d. USA', 'house, storm']];
+    ['7', 'Tacoma Narrows Bridge Collapse', '1940 Wash.', 'run backward'], ['8', 'Tornado (education film)', 'n.d. USA', 'house, storm']];
   const x = 800, y = 46; ctx.save(); ctx.globalAlpha = api.span(t, t0, t0 + .3); ctx.fillStyle = 'rgba(10,10,12,.88)'; ctx.fillRect(x - 14, y - 30, 470, 520);
-  ctx.fillStyle = blue; ctx.fillRect(x - 14, y - 30, 4, 520); ctx.font = '700 14px "JetBrains Mono"'; ctx.fillText('SOURCE REGISTER · 7 separate recordings', x, y - 6); ctx.restore();
-  rows.forEach((r, i) => { const a = api.span(t, t0 + .12 + i * .1, t0 + .35 + i * .1); if (a <= 0) return; const yy = y + 30 + i * 58; ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = blue; ctx.fillRect(x - 14, y - 30, 4, 520); ctx.font = '700 14px "JetBrains Mono"'; ctx.fillText('SOURCE REGISTER · 8 separate recordings', x, y - 6); ctx.restore();
+  rows.forEach((r, i) => { const a = api.span(t, t0 + .12 + i * .1, t0 + .35 + i * .1); if (a <= 0) return; const yy = y + 30 + i * 52; ctx.save(); ctx.globalAlpha = a;
     ctx.fillStyle = blue; ctx.font = '700 15px "JetBrains Mono"'; ctx.fillText(r[0], x, yy); ctx.fillStyle = '#f0ebe2'; ctx.font = '700 16px Inter'; ctx.fillText(r[1], x + 24, yy);
     ctx.fillStyle = '#bdb4a6'; ctx.font = '400 14px "JetBrains Mono"'; ctx.fillText(`${r[2]} · ${r[3]}`, x + 24, yy + 20); ctx.restore(); });
   const a = api.span(t, t0 + .9, t0 + 1.2); if (a > 0) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = blue; ctx.font = '700 15px "JetBrains Mono"';
-    ctx.fillText('every link between them: editorial', x, y + 30 + 7 * 58 + 4); ctx.fillStyle = '#bdb4a6'; ctx.font = '400 13px "JetBrains Mono"'; ctx.fillText('no one event · no common cause', x, y + 30 + 7 * 58 + 24); ctx.restore(); }
+    ctx.fillText('every link between them: editorial', x, y + 30 + 8 * 52 + 4); ctx.fillStyle = '#bdb4a6'; ctx.font = '400 13px "JetBrains Mono"'; ctx.fillText('no one event · no common cause', x, y + 30 + 8 * 52 + 24); ctx.restore(); }
 }
 
 // ---------- draw --------------------------------------------------------------------------------------------------------
@@ -238,14 +257,16 @@ export function draw(ctx, t, api) {
       ctx.save(); ctx.globalAlpha = api.clamp(vis) * api.span(t, C.r_chain, C.r_chain + .3); ctx.fillStyle = '#e8e0d0'; ctx.font = '400 12px "JetBrains Mono"'; ctx.textAlign = 'center';
       api.wrap(ctx, e.short, 150).forEach((s, j) => ctx.fillText(s, mid, y + 150 + j * 15)); ctx.restore(); });
     // tiles: draw by depth (smaller slot first so the big ones land in front)
-    const order = T.map((x, i) => i).sort((i, j) => (st[i].p > .5 ? T[i].slot.w : 0) - (st[j].p > .5 ? T[j].slot.w : 0));
+    const depth = i => st[i].front > 0 ? 1e4 : st[i].p > .5 ? T[i].slot.w : 0, order = T.map((x, i) => i).sort((i, j) => depth(i) - depth(j));
     for (const i of order) { const x = T[i], s = st[i]; const vis = x.chain ? api.span(t, C.r_where + (x.chain - 1) * .15, C.r_where + .3 + (x.chain - 1) * .15) : (s.p > 0.001 ? 1 : 0);
       if (vis <= 0 || (x.skyTile && s.p <= 0.001)) continue; let crop = x.crop;
       if (x.widen) { const w = api.span(t, C.r_catastrophe + .3, C.r_catastrophe + 1.6, api.ease.inOut); crop = { zoom: api.lerp(crop.zoom, 1, w), cx: api.lerp(crop.cx, .5, w), cy: api.lerp(crop.cy, .5, w) }; }
       const src = TL.sources[x.src], cap = `${src.kind === 'drawing' ? 'drawing 2026' : src.year + ' · ' + src.title}`;
-      drawTile(ctx, api, x.src, s.x, s.y, s.w, s.r, s.lt, { crop, alpha: vis, caption: s.w > 150 ? cap : null, tag: s.reversing && s.p > .2 ? '◀ RUN IN REVERSE' : (x.widen && t > C.r_catastrophe + .9 && t < C.r_wants ? 'WIDER: 1906 RUINS' : null), mode: 'pingpong' }); }
+      if (x.rev) { drawTile(ctx, api, x.src, s.x, s.y, s.w, s.r, s.lt, { crop, alpha: vis, caption: s.w > 400 ? `${cap} · ${src.place.split(' ').pop()}` : s.w > 150 ? cap : null, mode: 'hold', tagSize: 16,
+          tag: s.reversing ? `◀ RUN IN REVERSE · frame ${String(s.frame).padStart(2, '0')} of ${CL.tacoma.count}` : null }); continue; }
+      drawTile(ctx, api, x.src, s.x, s.y, s.w, s.r, s.lt, { crop, alpha: vis, caption: s.w > 150 ? cap : null, tag: s.reversing && s.p > .2 ? '◀ PATH REVERSED' : (x.widen && t > C.r_catastrophe + .9 && t < C.r_wants ? 'WIDER: 1906 RUINS' : null), mode: 'pingpong' }); }
     if (t >= C.r_where && t < C.r_catastrophe + .4) chip(ctx, api, 22, 18, 'THE CHAIN, LAID OUT: 4 recordings, 3 cuts', amber, { alpha: api.span(t, C.r_where, C.r_where + .3) });
-    if (t >= C.r_catastrophe + .4 && t < C.r_wants) chip(ctx, api, 22, 18, 'ONE PILE: the chain plus 1906, 1960, n.d. wreckage · no common cause', blue, { alpha: api.span(t, C.r_catastrophe + .4, C.r_catastrophe + .7) });
+    if (t >= C.r_catastrophe + .4 && t < C.r_wants) chip(ctx, api, 22, 18, 'ONE PILE: the chain plus 1906, 1940, 1960, n.d. wreckage · no common cause', blue, { alpha: api.span(t, C.r_catastrophe + .4, C.r_catastrophe + .7) });
     if (t >= C.r_wants && t < C.r_storm) chip(ctx, api, 22, 18, 'RUN IN REVERSE · editorial · the sound does not reverse', blue, { alpha: api.span(t, C.r_wants + .2, C.r_wants + .5) });
     if (t >= C.r_storm && t < C.r_propels) chip(ctx, api, 22, 18, 'STORM: Tornado, education film, n.d. · behind page 4', '#c9c2b8', { alpha: api.span(t, C.r_storm + .3, C.r_storm + .6) });
     if (t >= C.r_propels && t < C.r_this) chip(ctx, api, 22, 18, pose && t > C.r_pile ? 'THE PILE GROWS: the same recordings, again' : 'HE IS BLOWN BACKWARD: his back to the future', t > C.r_pile ? blue : amber, { alpha: 1 });

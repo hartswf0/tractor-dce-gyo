@@ -61,6 +61,7 @@ Archive clips were fetched with `forage.py`, at 10 fps and 640 px (the intertitl
 | sf_walk | dcc3c5bd-f293-5876-b3c4-182177f74698 | San Francisco Earthquake Aftermath, Part 6 | 1906 | shot 0–20.55; used 0.6–13.6 | see `assets/sf_walk/frames.json` |
 | sf_rubble | f125ae2e-fed3-553e-99c0-aed6528847d3 | San Francisco Earthquake Aftermath, Part 1 | 1906 | shot 569.04–595.90; used 4.0–11.0 | see `assets/sf_rubble/frames.json` |
 | mse_rubble | 3e715a85-7f0d-5329-8ec7-7779de3b270a | Men, Steel and Earthquakes | 1960 | shot 1067.13–1079.51; used 0–7.5 | see `assets/mse_rubble/frames.json` |
+| tacoma (added in the repair) | 28001536-1cfa-50df-bb51-1882c3795b84 | Tacoma Narrows Bridge Collapse | 1940 | shot 109.54–125.53; used 0.04–2.08 at 24 fps (frames 2–50 of the fetch) | see `assets/tacoma/frames.json` |
 | tor_house | 59683b41-7cd0-506b-b86b-3b683c1c3f80 | Tornado | n.d. | shot 123.72–145.85; used 0–2.4 | see `assets/tor_house/frames.json` |
 | tor_funnel | 59683b41-7cd0-506b-b86b-3b683c1c3f80 | Tornado | n.d. | used 18.6–21.9 | see `assets/tor_funnel/frames.json` |
 
@@ -106,3 +107,64 @@ Each `frames.json` holds the archive page URL and the reported rights.
 - The tornado film has no date. "Men, Steel and Earthquakes" gives no place, so the round says "n.s.".
 - Rights are as reported by the archive records, not checked.
 - No one has listened to the mix. The claim that sound and image disagree in the reversal rests on the code, not on a listening test.
+
+## Repair
+
+**What the critic found.** The independent critic returned **repair** (`CRITIC.md`, `critic.json`). The largest gap: at
+19.5–21.5 s five prints were tagged "◄ RUN IN REVERSE" under a header saying "the sound does not reverse", but the main
+tagged print was a slow move over still 1906 rubble, and nothing in it could be seen going backward. The reversal existed only
+as a caption. So the sound's argument (forward sound against reversed picture) was also only asserted, and the sound there was
+heard (measured) as following the picture. Repair condition: between about 19 and 22 s, a RUN IN REVERSE print at least a third
+of the frame wide shows backward motion for at least 12 consecutive frames, while the non-voice sound is an audible forward
+collapse or impact.
+
+**The cause.** The reversal was applied to the wrong material, in picture and in sound. (1) None of the pile's recordings holds
+an irreversible event: the 1906 and 1960 rubble, the walkers and the tornado still are pans and holds, which look the same either
+way. They were also drawn in ping-pong mode at 10 fps, so "backward" clip time could not be told from forward. (2) The
+`crash_forward` sound was a train of identical short crashes every 0.48 s, which has no direction in time either. A reversal
+can only be seen and heard against something that has an arrow of time. Making the tag bigger or adding more tagged prints would
+only have hidden this.
+
+**What changed.**
+- New source, foraged by subject ("building collapse"): *Tacoma Narrows Bridge Collapse*, 1940, Moving Image Archive clip
+  `28001536-1cfa-50df-bb51-1882c3795b84`, fetched at 24 fps, 480 px, 49 frames (one deck section falls into the water and
+  throws up a splash). It is engineering-failure footage. No person is seen in the frames used. It is labelled with its year
+  and place and listed in the register (now 8 recordings). I looked first at the 1996 *Demolition of W.L. Chenery Middle School*
+  clips. They fit "demolition" better, but none of the eight shots in the index shows anything falling (handheld views of
+  ruins), so they were rejected.
+- `scene.js`: `revWindow()` and `revState()`. The bridge print lands on the pile on "feet", playing forward (the deck falls). On
+  "He wants to stay" it is lifted to the front (440 px wide, right of the angel, so he faces it). From 19.83 s it runs backward
+  at the source's own 24 fps, one source frame per output frame, from frame 49 to frame 1: the splash falls back into the water
+  and the deck rises. It reaches frame 1 at 21.83 s and holds there, just short of whole, until the storm, which plays it forward
+  again as it is thrown back on the pile. Its tag counts the frames: "◀ RUN IN REVERSE · frame 31 of 49". The other prints'
+  tags now say "◀ PATH REVERSED", because only their flight is reversed, not visibly their footage.
+- `build_sound.py`: `crash_forward` is now one forward collapse, not a loop. `groan()` (steel under load) runs from 19.33 s, then
+  `collapse()` (a 48 Hz boom, a hard transient, a splash wash decaying over 0.7 s, and debris settling) hits at 19.83 s. That is
+  the frame where the picture starts to reverse. A second impact comes at 21.87 s, as the picture arrives back at whole. The times
+  come from `timeline.json` `score[].events`, which `build_timeline.py` derives from the same cue as `revWindow()`.
+- Small points from the critic, fixed in the same pass: the interruption bar now reads "1906 · S.F." (it was cut off at
+  "1906 · San"; `shortPlace()`), and three pile slots were raised so their captions clear the subtitle box.
+- Not changed: the chain bar, the cut to black on "No!", the turned FUTURE arrow, the laid-out strip, the intertitle reveal and
+  the closing register (the strengths the critic asked to keep), and all cue times.
+
+**What I saw afterwards.**
+- `round.mp4`: 902 frames, 1280×720, 24 fps (ffprobe count) — **measured**. Mix mean −24.3 dB, max −5.4 dB.
+- 19.6–22.1 s dense sheet and stills at 20.6 and 21.95 — **watched**. The bridge print is 440 px wide (more than a third of the
+  frame) with its tag and caption. The splash visibly shrinks back into the water and the deck section rises. The angel, now
+  uncovered on the left, faces the print.
+- Frame-to-frame check on the print area of the render — **measured**. Every output frame from 477 to 524 (19.88–21.83 s, 48
+  frames) differs from the one before (mean abs difference 1.6–20 of 255). From 525 the print holds (0.0). Matching the shown
+  picture against the source frames gives a sequence that runs from 49 down to 1 over 19.8–21.83 s.
+- Sound — **measured, not heard** (voice subtracted from the mix): non-voice level −35 dB at 19.4 (groan), peak −18.7 dB at
+  19.8, about −25 dB at 20.2, decaying to −40 dB by 21.3, then −27 dB at 21.9 for the second impact. Before the repair the
+  same span was a steady train of small crashes. Nobody has listened to it.
+- 24-frame sheet of the whole round (`sheet.jpg`) and stills at 10.4 and 37.54 s — **watched**. The chain, the interruption,
+  the storm, the sky-high pile, the intertitle and the closing image with the 8-row register are all intact. The register ends
+  above the subtitle band.
+
+**Still open.** The angel's head is still covered by prints flying back from about 19.4 to 20.6 s. The critic's non-blocking
+points about the Chronicler not pointing with his hand (0–4.6 s) and the 25.3–30.7 s hold were not addressed. No alternate
+interruption cut was made.
+
+This repair has not been independently re-reviewed.
+
