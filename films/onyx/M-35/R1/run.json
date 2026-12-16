@@ -1,0 +1,57 @@
+{
+ "film": "M-35",
+ "seg": "R1",
+ "swarm": 83,
+ "swarm_title": "Berlin: Symphony of a Great City — Civic Rhythm with Unequal Pulses",
+ "prompt_sha1": "bf03c58f0faf5869bf02cc28a1a9c5d77ff6deaf",
+ "supports": [
+  85
+ ],
+ "mode": "forage",
+ "frames": 426,
+ "status": "made",
+ "thesis": "The Warden's eight sentences become one constructed day of the disciplinary district, from the gate at dawn through school, pay desk, hall, drill yard, clock, street, cell and ward and back to the gate at night, with his 0.5 s count running over footage that keeps its own recorded tempo and stops on the street.",
+ "primitives": [
+  "plan.py -> plan.json: sentences from the voice envelope, shots as place/time blocks (address, phase, film and year, in-point, motion/density annotation, camera keys), beats, events, cards",
+  "sourceTime(): every archive clip at 1x, never cut or retimed to the beat",
+  "beatState() / shownCount(): the Warden's count, suspended in the pause, rolled back to zero at the night gate",
+  "drawGate(): recurring site (page 7) at dawn and night, queue cut stepping one step per beat, plate masked to its silhouette",
+  "rule() / capLine(): the recurring orange line (caps, wall, firemen's row)",
+  "brackets(): page-1 MOLD corners for INDIVIDUAL, CONCENTRATION, MOLD",
+  "drill camera: abstract zoom on the row, then pull-out to the yard (contextual shot)",
+  "hud(): day map of addresses, place/time block with recording date, constructed-day disclosure, beat counter and tick row",
+  "phraseCards(): house-style subtitles, one card per sentence",
+  "score.py -> score.wav/score.json/round.wav: clink (beat), steps (0.73 s walkers' pulse), hum, wash (pause), stamp",
+  "prep_queue.py: reproducible SAM 2 cut + hole fill"
+ ],
+ "sources": [
+  "2ce016a3-1f1d-56b8-a916-939049aeb24e Let's Be Good Citizens at School (1953) 482.28-483.74s, Moving Image Archive, reported PD",
+  "3b9d2889-affc-5d87-96b9-1576ceebdf94 Two Pay Days (Part I) (1927) 188.52-190.40s, Moving Image Archive, reported PD",
+  "f2894ed0-a7bf-53fb-ab32-c204382d6d6f Fire and Police Service (1947) 533.40-534.82s, Moving Image Archive, reported PD",
+  "a1ae303e-48f4-5f26-b72f-95387e00539a Fire and Police Service (1947) 548.91-551.12s, Moving Image Archive, reported PD",
+  "5f277d9d-4fa6-5c76-8cd2-5998da7567a4 Two Pay Days (Part I) (1927) 92.69-95.03s (source cut at 94.09), Moving Image Archive, reported PD",
+  "17819d3c-39cc-58dc-8714-33a5da0a5b5a Fire and Police Service (1947) 312.38-314.46s, Moving Image Archive, reported PD",
+  "6c8cfcf2-a785-54ab-9e31-9729557577a5 Mental Hospital (1953) 749.48-750.73s, Moving Image Archive, reported PD",
+  "media/ch35_THE-WARDEN-vs-THE-SURFER/7.png (project's own page): gate, queue cut, plate",
+  "media/ch35_THE-WARDEN-vs-THE-SURFER/2.png (project's own page): the cell with its 'Get in line.' balloon",
+  "voice.wav: synthetic (Kokoro-82M)",
+  "score.wav: newly composed synthetic sound (numpy), not a recording"
+ ],
+ "substitutions": [
+  "Remotion -> render.mjs with data-driven plan.json; rendered with --audio round.wav (voice + score)",
+  "tracker -> none: annotations placed in clip coordinates on subjects that stay put (coverMap())",
+  "alpha matting -> not needed (no hair/smoke edges)",
+  "listening tool -> none used: loudness measured with ffmpeg ebur128 only (voice -21.7, score -35.0, mix -21.6 LUFS)",
+  "location recording -> none: the pause's street sound is a composed noise band, labelled"
+ ],
+ "gaps": [
+  "pause is at 62% not the midpoint, and holds a passing crowd rather than one person waiting",
+  "no family table (casting note's first address)",
+  "sound unheard: score checked only by loudness meter",
+  "some address labels are interpretation (hall of desks purpose; the 'clock' is a 1927 office wall clock); day phases constructed, clock face reads ~8:47 under DAY",
+  "queue step uncovers a faint second edge of the page's own third man (<=10 px)",
+  "drill opens on a soft 1.7x zoom of 720 px footage for ~0.6 s",
+  "top day-map strip in 11 px mono may be hard to read small",
+  "independent critique pending"
+ ]
+}

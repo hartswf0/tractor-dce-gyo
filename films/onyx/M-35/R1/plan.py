@@ -44,7 +44,7 @@ SH = [
       cam=[[0, 1.0, .52, .45], [1, 1.22, .52, .42]]),
  dict(name='drill', t0=cut(S[4]['t0']), t1=cut(S[5]['t0']), kind='clip', src='assets/drill', inn=0.2, address='DRILL YARD', phase='MIDDAY',
       date='filmed for “Fire and Police Service” (1947)', motion='a row of firemen hold hoses on one diagonal, spray drifts right', density='high',
-      cam=[[0, 1.7, .82, .55], [.55, 1.7, .82, .55], [1, 1.0, .5, .5]]),
+      cam=[[0, 1.7, .82, .55], [.08, 1.7, .82, .55], [.42, 1.0, .5, .5], [1, 1.0, .5, .5]]),
  dict(name='clock', t0=cut(S[5]['t0']), t1=cut(S[6]['t0']), kind='clip', src='assets/clock', inn=0.6, address='THE CLOCK', phase='DAY',
       date='filmed for “Two Pay Days” (1927)', motion='a wall clock (source cut) then a man arrives and hangs his hat', density='low',
       cam=[[0, 1.0, .5, .4], [1, 1.06, .5, .4]]),
@@ -55,7 +55,7 @@ SH = [
       address='THE CELL', phase='NIGHT', date='drawn page 2 of this film', motion='eyes behind wire; the first command comes back as a balloon', density='low'),
  dict(name='hospital', t0=hospital, t1=cut(S[7]['t0']), kind='clip', src='assets/hospital', inn=0.1, address='THE WARD', phase='NIGHT',
       date='filmed for “Mental Hospital” (1953)', motion='an attendant’s hands at a patient’s head, slow', density='low',
-      cam=[[0, 1.05, .5, .42], [1, 1.12, .5, .40]]),
+      cam=[[0, 1.0, .5, .55], [1, 1.04, .5, .55]]),
  dict(name='gate_night', t0=cut(S[7]['t0']), t1=DUR, kind='gate', address='THE GATE', phase='ZERO',
       date='drawn page 7 of this film', motion='the same queue from the same place, again one step per beat', density='low'),
 ]

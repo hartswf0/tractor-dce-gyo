@@ -5,7 +5,7 @@
 // Two pulses: the Warden's beat (plan.beats: one every 0.5 s, drawn as the counter and tick row, heard as a key-clink in score.py)
 // and the source footage, which always plays at its own recorded speed (sourceTime) and is never cut to the beat.
 // The beat is suspended for the street (plan.pause). Everything timed comes from plan.json (plan.py, computed from the voice).
-let plan, page7, plate7, queue, page2, clips = {};
+let plateIn, plan, page7, plate7, queue, page2, clips = {};
 const ORANGE = '#ff6b35', INK = '#f4f1ea', DIM = '#c9c2b8';
 // page 7 framing for the gate: page pixels x 0..1440, y 500..1310 fill the 1280x720 canvas
 const GATE = { sx: 0, sy: 500, sw: 1440, sh: 810 }, GS = 1280 / 1440;
@@ -19,6 +19,9 @@ export async function setup(api) {
   page2 = await api.img('/media/ch35_THE-WARDEN-vs-THE-SURFER/2.png');
   plate7 = await api.img('assets/gate_plate.jpg');
   queue = await api.img('assets/queue.png');
+  // the plate only inside the queue's own silhouette: where a step uncovers the page, the painted-out wall shows, never a ghost
+  const q = QUEUE; plateIn = document.createElement('canvas'); plateIn.width = q.w; plateIn.height = q.h; const c = plateIn.getContext('2d');
+  c.drawImage(plate7, q.x * PLATE_S, q.y * PLATE_S, q.w * PLATE_S, q.h * PLATE_S, 0, 0, q.w, q.h); c.globalCompositeOperation = 'destination-in'; c.drawImage(queue, 0, 0);
   for (const s of plan.shots) if (s.kind === 'clip') clips[s.name] = await api.clip(s.src);
 }
 export const subtitles = false;                                       // phraseCards() sets every spoken word, one card per sentence
@@ -84,10 +87,8 @@ function capLine(ctx, p) {
 // ---------- the gate (recurring site): page 7, the queue steps on the beat ----------
 function drawGate(ctx, t, api, s, night) {
   region(ctx, page7, GATE);
-  // underlay the painted-out plate inside the queue's box, so the queue's own double never shows behind the moving cut
-  const q = QUEUE, px = PLATE_S, pad = 24;
-  ctx.drawImage(plate7, (q.x - pad) * px, (q.y - pad) * px, (q.w + 2 * pad) * px, (q.h + 2 * pad) * px,
-    (q.x - pad - GATE.sx) * GS, (q.y - pad - GATE.sy) * GS, (q.w + 2 * pad) * GS, (q.h + 2 * pad) * GS);
+  // underlay the painted-out plate inside the queue's silhouette, so the queue's own double never shows behind the moving cut
+  const q = QUEUE; ctx.drawImage(plateIn, (q.x - GATE.sx) * GS, (q.y - GATE.sy) * GS, q.w * GS, q.h * GS);
   // queue: one step per beat since the shot began (each step eases in 0.22 s), with a small rise and fall of the step
   const steps = stepsAt(t, s.t0 + .01); let k = 1, bob = 0;
   steps.forEach(b => { const x = api.clamp((t - b.t) / .22); k += .032 * api.ease.out(x); bob += -7 * Math.sin(Math.PI * x); });
