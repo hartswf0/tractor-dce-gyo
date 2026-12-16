@@ -11,15 +11,20 @@
 export const SPEAKER = 'THE SCEPTIC';
 export const GATE = 0.06;      // envelope below this is silence
 export const MIN_GAP = 3;      // frames of silence that end a phrase
-export const DIP = 0.35;       // a local minimum below this inside a phrase is a word boundary
+export const DIP = 0.5;        // a local minimum below this inside a phrase is a word boundary
 export const EDGE = 2;         // dips this close (frames) to a phrase edge are ignored
+export const PROM = 0.15;      // a dip must sit this far below the louder of its two shoulders (3 frames each side)
+export const SNAP = 0.25;      // a word's estimated onset snaps to the nearest dip within this many seconds
 
 // The script, phrase by phrase, as the gate is expected to split it (7 phrases for this voice track).
-export const PHRASE_TEXT = [
-  'Can machines think?', 'Absurd.', "Thinking is a function of man's immortal soul.",
-  'A machine cannot write a sonnet', 'because of emotions felt.',
-  'A machine cannot enjoy strawberries and cream.', 'A machine cannot make a mistake.',
-];
+// Each word carries its syllable count: a word's onset is first estimated from its share of the phrase (the last word
+// counts double, for phrase-final lengthening), then snapped to the nearest word-boundary dip in the envelope.
+export const PHRASES = [
+  'Can:1 machines:2 think?:1', 'Absurd.:2', "Thinking:2 is:1 a:1 function:2 of:1 man's:1 immortal:3 soul.:1",
+  'A:1 machine:2 cannot:2 write:1 a:1 sonnet:2', 'because:2 of:1 emotions:3 felt.:1',
+  'A:1 machine:2 cannot:2 enjoy:2 strawberries:3 and:1 cream.:1', 'A:1 machine:2 cannot:2 make:1 a:1 mis-:1 -take.:1',
+].map(s => s.split(' ').map(w => { const [word, n] = w.split(':'); return { word, syl: +n }; }));
+export const PHRASE_TEXT = PHRASES.map(p => p.map(w => w.word).join(' ').replace('mis- -take', 'mistake'));
 
 // ---- gates ---------------------------------------------------------------------------------------------------------
 export function phrases(seg, who = SPEAKER) {
@@ -32,43 +37,47 @@ export function phrases(seg, who = SPEAKER) {
   }
   return out.map((p, i) => {
     const dips = [];
-    for (let f = p.f0 + EDGE + 1; f < p.f1 - EDGE - 1; f++) if (e[f] < DIP && e[f] < e[f - 1] && e[f] <= e[f + 1]) dips.push(f / fps);
-    return { i, f0: p.f0, f1: p.f1, t0: p.f0 / fps, t1: p.f1 / fps, dips, text: PHRASE_TEXT[i] || '' };
+    for (let f = p.f0 + EDGE; f < p.f1 - EDGE; f++) {
+      if (!(e[f] < DIP && e[f] < e[f - 1] && e[f] <= e[f + 1])) continue;
+      const L = Math.max(...e.slice(Math.max(0, f - 3), f)), R = Math.max(...e.slice(f + 1, f + 4));
+      if (Math.min(L, R) - e[f] >= PROM) dips.push(f / fps);
+    }
+    const t0 = p.f0 / fps, t1 = p.f1 / fps, W = PHRASES[i] || [], wt = W.map((w, k) => w.syl * (k === W.length - 1 ? 2 : 1)), tot = wt.reduce((a, x) => a + x, 0) || 1;
+    let acc = 0; const words = W.map((w, k) => { const est = t0 + (t1 - t0) * acc / tot; acc += wt[k];
+      const near = k === 0 ? null : dips.reduce((best, d) => Math.abs(d - est) <= SNAP && (best === null || Math.abs(d - est) < Math.abs(best - est)) ? d : best, null);
+      return { word: w.word, est, t: k === 0 ? t0 : near ?? est, snapped: k === 0 || near !== null }; });
+    return { i, f0: p.f0, f1: p.f1, t0, t1, dips, words, text: PHRASE_TEXT[i] || '' };
   });
 }
 
 // ---- beats: the editable beat sheet ---------------------------------------------------------------------------------
-// at: 'start' | 'end' | 'last' (last dip) | number k (k-th dip).  Change a beat here and the whole take follows.
+// at: 'start' | 'end' | a word of that phrase.  Change a beat here and the whole take follows.
 export const BEATS = [
-  { id: 'ask',      ph: 0, at: 'start', act: 'pose:ask',        word: 'Can' },
-  { id: 'think',    ph: 0, at: 0,       act: 'cock',            word: 'think?' },
-  { id: 'absurd',   ph: 1, at: 'start', act: 'recoil+stamp',    word: 'Absurd.' },
-  { id: 'thinking', ph: 2, at: 'start', act: 'gears',           word: 'Thinking' },
-  { id: 'soul',     ph: 2, at: 'last',  act: 'pose:lofty+glow', word: 'soul.' },
-  { id: 'machine1', ph: 3, at: 'start', act: 'pose:address',    word: 'A machine' },
-  { id: 'cannot1',  ph: 3, at: 0,       act: 'jab',             word: 'cannot' },
-  { id: 'sonnet',   ph: 3, at: 2,       act: 'item:sonnet',     word: 'sonnet' },
-  { id: 'felt',     ph: 4, at: 'last',  act: 'stamp',           word: 'felt.' },
-  { id: 'machine2', ph: 5, at: 'start', act: 'pose:address',    word: 'A machine' },
-  { id: 'cannot2',  ph: 5, at: 0,       act: 'jab',             word: 'cannot' },
-  { id: 'straw',    ph: 5, at: 1,       act: 'item:strawberry', word: 'strawberries' },
-  { id: 'cream',    ph: 5, at: 'last',  act: 'item:cream+stamp',word: 'cream.' },
-  { id: 'machine3', ph: 6, at: 'start', act: 'pose:address',    word: 'A machine' },
-  { id: 'cannot3',  ph: 6, at: 0,       act: 'jab',             word: 'cannot' },
-  { id: 'mistake',  ph: 6, at: 2,       act: 'item:zero_one',   word: 'mistake' },
-  { id: 'take',     ph: 6, at: 'last',  act: 'stamp',           word: '-take.' },
-  { id: 'end',      ph: 6, at: 'end',   act: 'pose:final',      word: '(silence)' },
+  { id: 'ask',      ph: 0, at: 'start',    act: 'pose:ask' },
+  { id: 'think',    ph: 0, at: 'think?',   act: 'cock' },
+  { id: 'absurd',   ph: 1, at: 'start',    act: 'recoil+stamp' },
+  { id: 'thinking', ph: 2, at: 'start',    act: 'gears' },
+  { id: 'soul',     ph: 2, at: 'soul.',    act: 'pose:lofty+glow' },
+  { id: 'machine1', ph: 3, at: 'start',    act: 'pose:address' },
+  { id: 'cannot1',  ph: 3, at: 'cannot',   act: 'jab' },
+  { id: 'sonnet',   ph: 3, at: 'sonnet',   act: 'item:sonnet' },
+  { id: 'felt',     ph: 4, at: 'felt.',    act: 'stamp' },
+  { id: 'machine2', ph: 5, at: 'start',    act: 'pose:address' },
+  { id: 'cannot2',  ph: 5, at: 'cannot',   act: 'jab' },
+  { id: 'straw',    ph: 5, at: 'strawberries', act: 'item:strawberry' },
+  { id: 'cream',    ph: 5, at: 'cream.',   act: 'item:cream+stamp' },
+  { id: 'machine3', ph: 6, at: 'start',    act: 'pose:address' },
+  { id: 'cannot3',  ph: 6, at: 'cannot',   act: 'jab' },
+  { id: 'mistake',  ph: 6, at: 'mis-',     act: 'item:zero_one' },
+  { id: 'take',     ph: 6, at: '-take.',   act: 'stamp' },
+  { id: 'end',      ph: 6, at: 'end',      act: 'pose:final' },
 ];
 
 export function resolveBeats(ps, beats = BEATS) {
   const out = {};
   for (const b of beats) {
     const p = ps[b.ph]; if (!p) { out[b.id] = null; continue; }
-    let t;
-    if (b.at === 'start') t = p.t0; else if (b.at === 'end') t = p.t1;
-    else if (b.at === 'last') t = p.dips.length ? p.dips[p.dips.length - 1] : p.t1 - 0.3;
-    else t = p.dips[b.at] ?? p.t0 + (p.t1 - p.t0) * (b.at + 1) / (p.dips.length + 2);   // fallback: proportional place
-    out[b.id] = t;
+    out[b.id] = b.at === 'start' ? p.t0 : b.at === 'end' ? p.t1 : (p.words.find(w => w.word === b.at) || { t: p.t1 }).t;
   }
   return out;
 }
@@ -104,18 +113,19 @@ export function visemes(seg, ps, who = SPEAKER) {
     if (c !== prev && prev !== 'rest' && c !== 'M' && held < 2) c = prev;     // hysteresis: hold a shape ≥ 2 frames
     held = c === prev ? held + 1 : 1; cls[f] = c;
   }
+  for (let f = 1; f < n - 1; f++) if (cls[f] !== cls[f - 1] && cls[f] !== cls[f + 1] && cls[f] !== 'M' && cls[f] !== 'rest' && cls[f - 1] !== 'rest') cls[f] = cls[f - 1];
   return { cls, open: cls.map(c => VISEME_OPEN[c]), inPh };
 }
 
 // ---- poses (held expressions) ---------------------------------------------------------------------------------------
 // lean: screen px (+ toward the machine); pitch: radians (+ chin down); lid: 0 open .. 1 shut; gy: iris offset (− up)
-export const POSES = {
-  neutral: { lean: 0,   pitch: 0,      lid: .18, gy: 0 },
-  ask:     { lean: 7,   pitch: -.012,  lid: 0,   gy: 0 },
-  verdict: { lean: -14, pitch: -.05,   lid: .56, gy: -1 },
-  lofty:   { lean: -9,  pitch: -.065,  lid: .46, gy: -4 },
-  address: { lean: 9,   pitch: .018,   lid: .3,  gy: 2 },
-  final:   { lean: -7,  pitch: -.055,  lid: .58, gy: -2 },
+export const POSES = {        // brow: px (− raised)
+  neutral: { lean: 0,   pitch: 0,      lid: .18, gy: 0,  brow: 0 },
+  ask:     { lean: 8,   pitch: -.014,  lid: 0,   gy: 0,  brow: -7 },
+  verdict: { lean: -20, pitch: -.075,  lid: .56, gy: -1, brow: 4 },
+  lofty:   { lean: -12, pitch: -.085,  lid: .5,  gy: -4, brow: -5 },
+  address: { lean: 10,  pitch: -.01,   lid: .3,  gy: -2, brow: 4 },
+  final:   { lean: -9,  pitch: -.07,   lid: .6,  gy: -2, brow: 2 },
 };
 
 // ---- the edited take ------------------------------------------------------------------------------------------------
@@ -143,15 +153,15 @@ export function editedTake(seg) {
   return {
     mode: 'edited', ps, beats: b, vis, stamps, jabs, blinks,
     state(t) {
-      const P = pose(t); let lean = P.lean, pitch = P.pitch, lid = P.lid, gy = P.gy;
-      for (const j of jabs) { const k = impulse(t, j.t); lean += j.a * k; pitch += .04 * k; }
+      const P = pose(t); let lean = P.lean, pitch = P.pitch, lid = P.lid, gy = P.gy, brow = P.brow;
+      for (const j of jabs) { const k = impulse(t, j.t); lean += j.a * k; pitch += .045 * k; brow += 2 * k; }
       { const k = impulse(t, b.absurd, { pre: .1, rise: .06, decay: .3 }); lean -= 10 * k; pitch -= .03 * k; }
-      { const k = impulse(t, b.think, { pre: .1, rise: .12, decay: .4, anti: .2 }); pitch -= .02 * k; }
+      { const k = impulse(t, b.think, { pre: .1, rise: .12, decay: .4, anti: .2 }); pitch -= .025 * k; brow -= 3 * k; }
       for (const s of stamps.slice(1)) pitch += .02 * impulse(t, s.t, { pre: .05, rise: .06, decay: .2, anti: 0 });
       for (const tb of blinks) { const d = t - tb; if (d > 0 && d < .2) lid = Math.max(lid, d < .06 ? d / .06 : d < .1 ? 1 : 1 - (d - .1) / .1); }
       const f = Math.round(t * fps), jaw = f >= 0 && f < vis.open.length ? vis.open[f] : 0;
       const glow = t < b.soul ? 0 : t < b.soul + .15 ? (t - b.soul) / .15 : lerp(1, .45, clamp((t - b.soul - .15) / 1.5));
-      return { lean, pitch, lid: clamp(lid), gy, jaw, gear: at(gear, t), glow };
+      return { lean, pitch, lid: clamp(lid), gy, brow, jaw, gear: at(gear, t), glow };
     },
   };
 }
@@ -172,7 +182,7 @@ export function liveTake(seg) {
       let lean = 16 * v - 4 + 3 * noise(t * 6, 1), pitch = .035 * (v - .4) + .012 * noise(t * 9, 3);
       for (const tb of trig) { const k = impulse(t, tb); lean += 12 * k; pitch += .03 * k; }
       let lid = .15 + .1 * noise(t * 3, 4); const bl = noise(t * 1.3, 7); if (bl > .72) lid = 1;   // sensor blinks land anywhere
-      return { lean, pitch, lid: clamp(lid), gy: 3.2 * noise(t * 8, 5), jaw: clamp(v * 1.05 + .08 * noise(t * 20, 6)), gear: at(gear, t), glow: v };
+      return { lean, pitch, lid: clamp(lid), gy: 3.2 * noise(t * 8, 5), brow: -6 * v + 1.5 * noise(t * 7, 8), jaw: clamp(v * 1.05 + .08 * noise(t * 20, 6)), gear: at(gear, t), glow: v };
     },
   };
 }
