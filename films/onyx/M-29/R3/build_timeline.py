@@ -81,6 +81,9 @@ sources = {
                  'place': 'not stated in the record', 'genre': 'engineering film', 'interval': 'lab shot 1067.13-1079.51 s; used 0-7.5 s', 'is': 'broken concrete and steel being examined'},
   'tor_house': {'kind': 'found', 'id': '59683b41-7cd0-506b-b86b-3b683c1c3f80', 'title': 'Tornado', 'year': 'n.d.', 'place': 'USA',
                 'genre': 'weather-education film', 'interval': 'lab shot 123.72-145.85 s; used 0-2.4 s', 'is': 'a still photograph of a wrecked house'},
+  'tacoma': {'kind': 'found', 'id': '28001536-1cfa-50df-bb51-1882c3795b84', 'title': 'Tacoma Narrows Bridge Collapse', 'year': '1940',
+             'place': 'Tacoma Narrows, Washington', 'genre': 'actuality (engineering-failure footage; no person seen)', 'interval': 'lab shot 109.54-125.53 s; used 0.04-2.08 s (24 fps)',
+             'is': 'one section of the bridge deck falls into the water and throws up a splash', 'run': 'backward in the round (19.8-21.9 s)'},
   'tor_funnel': {'kind': 'found', 'id': '59683b41-7cd0-506b-b86b-3b683c1c3f80', 'title': 'Tornado', 'year': 'n.d.', 'place': 'USA',
                  'genre': 'weather-education film', 'interval': 'lab shot 123.72-145.85 s; used 18.6-21.9 s', 'is': 'a funnel cloud over a town'},
 }
@@ -102,8 +105,8 @@ edges = [  # what the cut implies, and what is actually known
   {'from': 1, 'to': 2, 'implies': 'the angel sets off', 'status': 'editorial', 'short': 'drawing (2026) | film (1927)', 'known': 'a 2026 drawing and a 1927 road film; no relation'},
   {'from': 2, 'to': 3, 'implies': "the cart's wheel turns faster", 'status': 'editorial', 'short': 'not the cart\'s wheel: an intertitle', 'known': 'the wheel is an emblem on an intertitle, not on the cart'},
   {'from': 3, 'to': 4, 'implies': 'the future arrives: people come to meet it', 'status': 'editorial', 'short': '1927 -> 1906, another city', 'known': 'San Francisco 1906: men walking through earthquake ruins, 21 years earlier'},
-  {'from': 4, 'to': 'pile', 'implies': 'progress produced this wreckage', 'status': 'editorial', 'short': 'quake 1906 | study 1960 | tornado n.d.',
-   'known': 'earthquake (1906), engineering study (1960), tornado (n.d.): no common cause; Benjamin\'s image, not a historical claim'},
+  {'from': 4, 'to': 'pile', 'implies': 'progress produced this wreckage', 'status': 'editorial', 'short': 'quake 1906 | bridge 1940 | study 1960 | tornado n.d.',
+   'known': 'earthquake (1906), bridge failure (1940), engineering study (1960), tornado (n.d.): no common cause; Benjamin\'s image, not a historical claim'},
 ]
 intervals = [
   {'kind': 'empty', 't0': C['r_no'], 't1': C['r_no'] + 0.55, 'why': "the Ragpicker's 'No!' stops the chain before the arrival; only a residual tick sounds"},
@@ -118,7 +121,8 @@ score = [  # newly composed sound (build_sound.py), and what it argues against t
   {'t0': C['r_no'], 't1': C['r_no'] + 0.55, 'cue': 'residual', 'against': 'the empty interval: the pulse is cut on No!; one ratchet keeps ticking, slowing'},
   {'t0': C['r_where'], 't1': C['r_catastrophe'], 'cue': 'links', 'against': 'one clink per chain link as the strip is laid out'},
   {'t0': C['r_catastrophe'], 't1': C['r_g1_end'], 'cue': 'crash', 'against': 'one crash per frame that lands on the pile'},
-  {'t0': C['r_wants'], 't1': C['r_g2_end'], 'cue': 'crash_forward', 'against': 'DISAGREEMENT: the picture runs backward and the pile flies up whole, but the sound keeps breaking forward. Nothing is unbroken.'},
+  {'t0': C['r_wants'], 't1': C['r_g2_end'], 'cue': 'crash_forward', 'against': 'DISAGREEMENT: the 1940 bridge film runs backward on screen (the splash falls back into the water, the deck rises) while the sound plays the same kind of event forward: a groan, one impact and splash on the frame where the picture starts to reverse, debris settling, and a second impact on the frame where the picture arrives back at whole. Nothing is unbroken.',
+   'events': {'groan': C['r_wants'] - 0.05, 'impact': C['r_wants'] + 0.45, 'impact2': C['r_wants'] + 0.45 + 49 / 24}},
   {'t0': C['r_storm'], 't1': C['r_g4_end'], 'cue': 'wind', 'against': 'the storm: wind rises; from "propels" the machine pulse returns under it, faster'},
   {'t0': C['r_this'], 't1': C['end'] - 0.15, 'cue': 'machine_phrase', 'bpm': [112, 112], 'against': 'the word progress lands on the opening machine pulse; it plays one more phrase after the voice and stops'},
 ]

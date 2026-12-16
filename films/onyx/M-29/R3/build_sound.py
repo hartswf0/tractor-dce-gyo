@@ -9,7 +9,10 @@ Every sound is synthesized here with fixed seeds (no recordings; the archive cli
   residual        cut dead on "No!"; one ratchet keeps ticking, slowing, through the empty interval
   links           a metal clink per link as the chain is laid out
   crash           a crash per frame landing on the pile
-  crash_forward   the DISAGREEMENT: the picture runs backward (the pile flies up whole), the sound keeps breaking forward
+  crash_forward   the DISAGREEMENT: the 1940 bridge film runs backward on screen; the sound is one collapse played forward
+                  (groan -> impact + splash -> debris settling -> a second impact as the picture arrives back at whole).
+                  Repair after the independent critique: the first version was a train of identical short crashes, which has
+                  no direction in time, under footage with no visible reversal; see RUN.md, Repair.
   wind            the storm; from "propels" the machine pulse returns under it, faster
   machine_phrase  the opening pulse again under "progress", one phrase past the voice, then it stops"""
 import json, wave, numpy as np
@@ -38,6 +41,20 @@ def crash(big=False):
         o = int(rng.uniform(.05, .7 if big else .45) * SR); m = int(.03 * SR)
         if o + m < n: s[o:o + m] += band(rng.standard_normal(m), 1500, 6000) * env(m, .0005, .006) * rng.uniform(.2, .5)
     return s / np.abs(s).max()
+def groan(dur):                                                  # steel under load: a slow inharmonic creak that rises, then gives
+    n = int(dur * SR); k = np.arange(n) / SR; f = 70 + 40 * (k / k[-1]) ** 1.5 + 6 * np.sin(2 * np.pi * 7 * k); ph = 2 * np.pi * np.cumsum(f) / SR
+    s = sum(np.sin(r * ph) / r for r in (1, 2.3, 3.7, 5.1)) * (k / k[-1]) ** 1.2 * (1 + .6 * band(rng.standard_normal(n), 3, 25) / .3)
+    return (s / np.abs(s).max()).astype(np.float32)
+def collapse():                                                  # impact + splash + settling debris, played forward (2.0 s)
+    n = int(2.0 * SR); k = np.arange(n) / SR
+    boom = np.sin(2 * np.pi * (48 * k - 9 * k * k)) * env(n, .003, .45) * 1.4                         # the body hitting the water
+    hit = band(rng.standard_normal(n), 120, 5000) * env(n, .001, .09) * 1.2                          # the hard transient
+    wash = band(rng.standard_normal(n), 300, 6000) * np.minimum(1, k / .04) * np.exp(-k / .7) * .8   # the splash, decaying
+    s = boom + hit + wash
+    for _ in range(22):                                          # debris settling after the hit, thinning out
+        o = int(.15 * SR + rng.exponential(.45) * SR); m = int(.03 * SR)
+        if o + m < n: s[o:o + m] += band(rng.standard_normal(m), 1200, 6000) * env(m, .0005, .008) * rng.uniform(.15, .45) * np.exp(-o / SR / .8)
+    return (s / np.abs(s).max()).astype(np.float32)
 def pulse(t0, t1, b0, b1, g=1.0, tone=True):
     t, beat = t0, 0
     while t < t1:
@@ -59,12 +76,13 @@ for c in TL['score']:
         for k in range(3): put(a + .35 + k * .15, clink(1700 + 160 * k), .16)
         put(C['r_sees'], clink(1200), .22); put(C['r_sees'] + .04, ratchet(), .3)          # the links snap
     elif c['cue'] == 'crash':
-        tiles = [C['r_catastrophe'], C['r_catastrophe'] + .45, C['r_piling'], C['r_upon'], C['r_hurls'], C['r_hurls'] + .45, C['r_feet']]
+        tiles = [C['r_catastrophe'], C['r_catastrophe'] + .45, C['r_piling'], C['r_upon'], C['r_hurls'], C['r_hurls'] + .45, C['r_feet'] - .3, C['r_feet']]
         for t in tiles: put(t + .42, crash(big=(t == C['r_hurls'])), .55 if t == C['r_hurls'] else .32)
     elif c['cue'] == 'crash_forward':                           # the picture reverses; the sound does not
-        t = a + .2
-        while t < b: put(t, crash(), .3); t += .48
-        n = int((b - a) * SR); put(a, band(rng.standard_normal(n), 30, 120) * np.minimum(1, np.arange(n) / SR / .5), .3)
+        ev = c['events']; put(ev['groan'], groan(ev['impact'] - ev['groan']), .55)
+        put(ev['impact'], collapse(), .8)                       # one forward collapse: hard attack, long decay
+        put(ev['impact2'], crash(big=True), .5)                  # the picture arrives at whole; the sound breaks again
+        n = int((b - a) * SR); k = np.arange(n) / SR; put(a, band(rng.standard_normal(n), 30, 120) * np.minimum(1, k / .5) * np.exp(-np.maximum(0, k - 2.5) / .6), .2)
     elif c['cue'] == 'wind':
         n = int((b - a + .2) * SR); k = np.arange(n) / SR; nz = rng.standard_normal(n).astype(np.float32)
         lo = band(nz, 80, 900); hi = band(nz, 900, 3000); g = np.minimum(1, k / 1.2) * (.55 + .45 * np.sin(k * 1.3) ** 2) * np.minimum(1, (n / SR - k) / .15)

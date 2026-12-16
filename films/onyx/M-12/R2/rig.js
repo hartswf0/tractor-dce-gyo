@@ -32,6 +32,8 @@ export function ik2(ax, ay, tx, ty, l1, l2, pole) {
   const ex = ax + Math.cos(a) * d, ey = ay + Math.sin(a) * d;
   return { mx, my, ex, ey, res: Math.hypot(tx - ex, ty - ey), reach: d0 / (l1 + l2) };
 }
+// pole vector: the middle joint goes to the side of the root->target line that a world-space pole point is on
+export function poleSide(ax, ay, tx, ty, px, py) { return -Math.sign((tx - ax) * (py - ay) - (ty - ay) * (px - ax)) || 1; }
 // numerical two-bone (cyclic coordinate descent), the comparison solver probe.mjs runs against ik2
 export function ccd2(ax, ay, tx, ty, l1, l2, pole, a1 = -1.2, a2 = 0.6, iters = 40) {
   for (let k = 0; k < iters; k++) {
@@ -63,16 +65,16 @@ export function makeRig(seg, R) {
   const ARM_POLE = Math.sign((elbR.x - pel.x) * (handR.y - pel.y) - (elbR.y - pel.y) * (handR.x - pel.x));      // -1 as drawn: elbow out
   const LEG_POLE = Math.sign((kneeR.x - hipR.x) * (ankR.y - hipR.y) - (kneeR.y - hipR.y) * (ankR.x - hipR.x));  // +1 as drawn: knee forward
   const mirrorAng = (a, f) => f > 0 ? a : Math.PI - a;     // a rest direction seen in a mirrored (facing-left) puppet
-  const LIM = { lean: { lo: -14 * D2R, hi: 82 * D2R }, elbow: { lo: -10 * D2R, hi: 175 * D2R }, knee: { lo: 0, hi: 150 * D2R } };
+  const LIM = { lean: { lo: -14 * D2R, hi: 100 * D2R }, elbow: { lo: -10 * D2R, hi: 175 * D2R }, knee: { lo: 0, hi: 150 * D2R } };
 
   // ---------- the slab and the wall (world objects with state) ----------
   const hull = R.slab.hull.map(p => ({ x: p[0], y: p[1] })); const GRIP = { x: 2045, y: 560 };
   const FLAT = 20.5 * D2R, CARRY = 9 * D2R;               // slab lying flat (its top face level) / carried overhead
   const hullY = rot => { let lo = 1e9, hi = -1e9; for (const p of hull) { const dx = K * (p.x - GRIP.x), dy = K * (p.y - GRIP.y), y = dx * Math.sin(rot) + dy * Math.cos(rot); lo = Math.min(lo, y); hi = Math.max(hi, y); } return { top: lo, bot: hi }; };
-  const HF = hullY(FLAT), COURSE = HF.bot - HF.top - 10 * K;   // one slab course; stones bed 10 px into each other
+  const HF = hullY(FLAT), COURSE = 0.62 * (HF.bot - HF.top);   // one slab course: each stone hides the top face of the one below
   const gripOnCourse = (cx, n) => ({ x: cx, y: G - HF.bot - n * COURSE });      // grip point of a flat slab whose bottom sits n courses up
-  const STACK_X = 1330, WALL_X = 2380;
-  const wall0 = 2;                                         // courses the wall has before the round starts
+  const STACK_X = 1330, WALL_X = 2330, PLINTH = 110;     // the museum plinth the stack is displayed on
+  const wall0 = 3;                                         // courses the wall has before the round starts
 
   // ---------- cue times (offsets from spoken lines; see seg.json) ----------
   const C = {
@@ -89,10 +91,10 @@ export function makeRig(seg, R) {
   const SW = 0.34;                                          // swing duration of one step
   const W1 = [C.march1, C.march1 + 0.33, C.march1 + 0.66, C.march1 + 0.99];
   const steps = {
-    near: [[0, 1742], [C.step1 + 0.62, 1556], [W1[0] + SW, 1690], [W1[2] + SW, 2022], [C.walkBack + 0.36 + SW, 1920], [C.walkBack + 1.0 + SW, 1590],
-      [C.march2 + SW, 1700], [C.march2 + 0.62 + SW, 2030], [C.stepBack + SW, 1955], [C.faceBoss + 0.1 + SW, 1940]],
-    far: [[0, 1836], [C.step1 + 0.30, 1650], [W1[1] + SW, 1860], [W1[3] + SW, 2140], [C.walkBack + 0.04 + SW, 2050], [C.walkBack + 0.68 + SW, 1760], [C.walkBack + 1.3 + SW, 1672],
-      [C.march2 + 0.31 + SW, 1870], [C.march2 + 0.93 + SW, 2140], [C.stepBack + 0.32 + SW, 2050]],
+    near: [[0, 1742], [C.step1 + 0.62, 1560], [W1[0] + SW, 1690], [W1[2] + SW, 2070], [C.walkBack + 0.36 + SW, 1920], [C.walkBack + 1.0 + SW, 1572],
+      [C.march2 + SW, 1700], [C.march2 + 0.62 + SW, 2070], [C.stepBack + SW, 1955], [C.faceBoss + 0.1 + SW, 1940]],
+    far: [[0, 1836], [C.step1 + 0.30, 1652], [W1[1] + SW, 1860], [W1[3] + SW, 2185], [C.walkBack + 0.04 + SW, 2050], [C.walkBack + 0.68 + SW, 1760], [C.walkBack + 1.3 + SW, 1662],
+      [C.march2 + 0.31 + SW, 1870], [C.march2 + 0.93 + SW, 2185], [C.stepBack + 0.32 + SW, 2050]],
   };
   const turns = [[-1, -1e9], [1, C.turn1], [-1, C.turnBack], [1, C.turn2], [-1, C.faceBoss]];   // [facing, start]; a turn takes 0.3 s
   const TURN = 0.3;
@@ -110,7 +112,7 @@ export function makeRig(seg, R) {
 
   // ---------- slab states ----------
   // slab A: the top of the stack -> wall course wall0;  slab B: the bottom of the stack -> wall course wall0+1
-  const A0 = gripOnCourse(STACK_X, 1), B0 = gripOnCourse(STACK_X, 0);
+  const A0 = { x: STACK_X, y: gripOnCourse(0, 1).y - PLINTH }, B0 = { x: STACK_X, y: gripOnCourse(0, 0).y - PLINTH };
   const A1w = gripOnCourse(WALL_X, wall0), B1w = gripOnCourse(WALL_X, wall0 + 1);
   function carryGrip(pose) { return { x: pose.pel.x + pose.f * K * (handR.x - pel.x), y: pose.pel.y + K * (handR.y - pel.y) }; }  // hands overhead, as drawn
 
@@ -119,10 +121,10 @@ export function makeRig(seg, R) {
     // crouch: extra pelvis drop (world px)
     let crouch = 0;
     crouch += 40 * span(t, C.inhale, C.shout) * (1 - span(t, C.shout, C.shout + .25));                       // ready
-    crouch += 118 * span(t, C.bend1, C.grip1 - .1) * (1 - span(t, C.lift1, C.shoulder1 - .3));             // squat to the top slab
+    crouch += 70 * span(t, C.bend1, C.grip1 - .1) * (1 - span(t, C.lift1, C.shoulder1 - .3));             // squat to the top slab
     crouch += 10 * Math.sin(Math.PI * span(t, C.grip1, C.lift1));                                         // the strain: he sinks as it resists
     crouch += 45 * Math.sin(Math.PI * span(t, C.place1 - .35, C.release1 + .2));                            // lower onto the wall
-    crouch += 168 * span(t, C.bend2, C.grip2 - .05) * (1 - span(t, C.lift2, C.turn2 - .15));               // deeper: the bottom slab
+    crouch += 150 * span(t, C.bend2, C.grip2 - .05) * (1 - span(t, C.lift2, C.turn2 - .15));               // deeper: the bottom slab
     crouch += 12 * Math.sin(Math.PI * span(t, C.grip2, C.lift2 + .1));
     crouch += 60 * Math.sin(Math.PI * span(t, C.place2 - .4, C.release2 + .3));
     crouch += 14 * Math.sin(Math.PI * span(t, C.malletHit - .05, C.malletHit + .45));                       // flinch at the mallet
@@ -131,9 +133,9 @@ export function makeRig(seg, R) {
                             span(t, C.bend2, C.grip2 - .2) * (1 - span(t, C.release2, C.release2 + .45)));
     // forearm when free: rest (holding up) = 0; idle = hanging (+155 deg relative)
     const idle = 155 * D2R, wipe = Math.sin(t * 9) * .25;
-    let fore = idle; const hold = Math.max(span(t, C.inhale, C.shout) * (1 - span(t, C.step1, C.step1 + .3)) * 0.0, 0);
+    let fore = idle;
     fore -= 35 * D2R * Math.sin(Math.PI * span(t, C.overThere, C.overThere + 1.2));                          // he notices: hands up a little
-    fore += hold; if (t > C.stepBack && t < C.faceBoss) fore += wipe * span(t, C.stepBack, C.stepBack + .3) * (1 - span(t, C.faceBoss - .5, C.faceBoss));
+    if (t > C.stepBack && t < C.faceBoss) fore += wipe * span(t, C.stepBack, C.stepBack + .3) * (1 - span(t, C.faceBoss - .5, C.faceBoss));
     const lean = (4 * Math.sin(Math.PI * span(t, C.inhale, C.shout + .4)) - 3 * Math.sin(Math.PI * span(t, C.shout, C.shout + .5))) * D2R;
     return { crouch, reachW, fore, lean };
   }
@@ -145,19 +147,19 @@ export function makeRig(seg, R) {
       if (t < liftT) return { x: from.x, y: from.y, rot: FLAT, state: t < gripStart ? 'rest' : 'resist', bound: t >= gripStart };
       if (t < shoulderT) {                                  // heave: ground -> chest -> overhead; the path is the plan, hands follow it
         const u = (t - liftT) / (shoulderT - liftT), c = carryGrip(poseNoSlab);
-        const chest = { x: lerp(from.x, c.x, .35), y: lerp(from.y, c.y, .5) - 10 };
+        const chest = { x: lerp(from.x, c.x, .75), y: lerp(from.y, c.y, .45) };
         const v = sm(u), p = v < .5 ? { x: lerp(from.x, chest.x, v * 2), y: lerp(from.y, chest.y, sm(v * 2)) } : { x: lerp(chest.x, c.x, (v - .5) * 2), y: lerp(chest.y, c.y, sm((v - .5) * 2)) };
         return { ...p, rot: lerp(FLAT, CARRY, v), state: 'bear', bound: true, plan: true };
       }
-      if (t < placeT - .45) { const c = carryGrip(poseNoSlab); return { x: c.x, y: c.y, rot: CARRY, state: 'carry', bound: true }; }
+      if (t < placeT - .45) { const c = carryGrip(poseNoSlab); return { x: c.x, y: c.y, rot: CARRY, state: 'carry', bound: true, rel: true }; }
       if (t < placeT) {                                     // lower onto the wall: overhead -> course top
         const u = sm((t - (placeT - .45)) / .45), c = carryGrip(poseNoSlab);
         return { x: lerp(c.x, to.x, u), y: lerp(c.y, to.y, u) - 30 * Math.sin(Math.PI * u), rot: lerp(CARRY, FLAT, u), state: 'place', bound: true, plan: true };
       }
       return { x: to.x, y: to.y, rot: FLAT, state: t < releaseT ? 'set' : 'placed', bound: t < releaseT + .35 };
     };
-    out.push({ id: 'A', ...st(C.grip1, C.lift1, C.shoulder1, C.place1, C.release1, A0, A1w, C.turn1) });
-    out.push({ id: 'B', ...st(C.grip2, C.lift2, C.turn2 - .1, C.place2, C.release2, B0, B1w, C.turn2) });
+    out.push({ id: 'A', liftT: C.lift1, ...st(C.grip1, C.lift1, C.shoulder1, C.place1, C.release1, A0, A1w, C.turn1) });
+    out.push({ id: 'B', liftT: C.lift2, ...st(C.grip2, C.lift2, C.turn2 - .1, C.place2, C.release2, B0, B1w, C.turn2) });
     return out;
   }
 
@@ -176,8 +178,9 @@ export function makeRig(seg, R) {
     const a1r = mirrorAng(A1, f), a2r = mirrorAng(A2, f);
     let torso = f * it.lean, foreAbs, elbow, hand, res = 0, reachRatio = 0;
     const fkFore = a2r + f * it.fore;
+    if (handTarget && handTarget.rel) handTarget = { x: pelv.x + f * K * (handR.x - pel.x), y: pelv.y + K * (handR.y - pel.y) };
     if (handTarget && it.reachW > 0) {
-      const s = ik2(pelv.x, pelv.y, handTarget.x, handTarget.y, L1, L2, ARM_POLE * f);
+      const s = ik2(pelv.x, pelv.y, handTarget.x, handTarget.y, L1, L2, poleSide(pelv.x, pelv.y, handTarget.x, handTarget.y, pelv.x + f * 400, pelv.y - 500));   // elbow pole: up and forward
       let tIK = wrap(ang(s.mx - pelv.x, s.my - pelv.y) - a1r);
       const leanIK = clamp(f * tIK, LIM.lean.lo, LIM.lean.hi); tIK = f * leanIK;
       torso = lerp(torso, tIK, it.reachW);
@@ -193,7 +196,7 @@ export function makeRig(seg, R) {
     // legs
     const legs = {};
     for (const [nm, hx, a, fo] of [['near', hipN(pelv.x), ank.near, fn], ['far', hipF(pelv.x), ank.far, ff]]) {
-      const hip = { x: hx, y: pelv.y }, s = ik2(hip.x, hip.y, a.x, a.y, LT, LS, LEG_POLE * f);
+      const hip = { x: hx, y: pelv.y }, s = ik2(hip.x, hip.y, a.x, a.y, LT, LS, poleSide(hip.x, hip.y, a.x, a.y, hip.x + f * 400, hip.y + 150));   // knee pole: forward
       legs[nm] = { hip, knee: { x: s.mx, y: s.my }, ankle: { x: s.ex, y: s.ey }, target: a, res: s.res, planted: fo.planted, pitch: fo.pitch * f, h: fo.h, land: fo.land };
     }
     return { pel: pelv, torso, elbow, hand, foreAbs, legs, res, reachRatio, f, a1r, a2r };
@@ -206,12 +209,13 @@ export function makeRig(seg, R) {
     // first pass without the slab, to know where "overhead" is
     let body = solveBody(t, pelX, f, { ...it, reachW: 0 }, null);
     const S = slabs(t, body); const held = S.find(s => s.bound && s.state !== 'rest');
-    const approach = S.find(s => s.bound) || (it.reachW > 0 ? S.find(s => s.state === 'rest' && Math.abs(s.x - pelX) < 500) : null);
     let target = null;
-    if (held) target = { x: held.x, y: held.y };
+    if (held) target = held.rel ? { rel: true } : { x: held.x, y: held.y };
     else if (it.reachW > 0) { const s = t < C.release1 + 1 ? S[0] : S[1]; target = { x: s.x, y: s.y }; }
     // counterbalance: shift the pelvis back so the body+slab centre of mass stays over the feet
-    const support = () => { const xs = [fn.x, ff.x]; return { lo: Math.min(...xs) - 30 * K, hi: Math.max(...xs) + 190 * K }; };
+    // the weight is his only once the slab leaves the ground: before that the stack is a support, after placing the wall is
+    const borne = !!held && ['bear', 'carry', 'place'].includes(held.state);
+    const cbW = borne ? span(t, held.liftT, held.liftT + .25) : 0;
     let shift = 0, com = 0;
     for (let k = 0; k < 3; k++) {
       body = solveBody(t, pelX + shift, f, it, target);
@@ -219,18 +223,18 @@ export function makeRig(seg, R) {
       const carried = held && held.state !== 'placed' && held.state !== 'set' && held.state !== 'rest';
       const mT = 1, mL = .6, mS = carried ? .9 : 0;
       com = (torsoC.x * mT + body.pel.x * mL + (carried ? (body.hand.x) : 0) * mS) / (mT + mL + mS);
-      const sp = support(), mid = (Math.min(fn.x, ff.x) + Math.max(fn.x, ff.x)) / 2 + f * 20;
+      const mid = (Math.min(fn.x, ff.x) + Math.max(fn.x, ff.x)) / 2 + f * 20;
       if (!fn.planted || !ff.planted) break;               // in a step the body is meant to fall forward onto the next foot
-      shift += clamp(-(com - mid) * .5, -40, 40);
+      shift += clamp(-(com - mid) * .5, -40, 40) * cbW;
     }
-    const sp = support(); const lo = Math.min(fn.x, ff.x) - 40 * K, hi = Math.max(fn.x, ff.x) + 40 * K;
+    const lo = Math.min(fn.x, ff.x) - 40 * K, hi = Math.max(fn.x, ff.x) + 40 * K;
     // the slabs drawn where they are: a held slab sits at the hand (contact is drawn, never the plan)
-    const slabsOut = S.map(s => (s.bound && s.state !== 'rest' && s.state !== 'placed') ? { ...s, x: body.hand.x, y: body.hand.y, planX: s.x, planY: s.y } : s);
-    return { t, f, fd, ...body, slabs: slabsOut, com, support: { lo, hi }, comMargin: Math.min(com - lo, hi - com), target, held: held ? held.id : null };
+    const slabsOut = S.map(s => (s.bound && s.state !== 'rest' && s.state !== 'placed' && s.state !== 'resist') ? { ...s, x: body.hand.x, y: body.hand.y, planX: s.x, planY: s.y } : s);
+    return { t, f, fd, ...body, slabs: slabsOut, com, support: { lo, hi }, comMargin: Math.min(com - lo, hi - com), borne, target, held: held ? held.id : null };
   }
 
   // wall: courses before the round + placed slabs (as they land, they are part of the wall)
   function wallTop(t) { let n = wall0; if (t >= C.place1) n++; if (t >= C.place2) n++; return G - n * COURSE; }
 
-  return { pose, facing, foot, steps, C, K, G, LT, LS, L1, L2, ANK_H, LIM, GRIP, FLAT, COURSE, HF, STACK_X, WALL_X, wall0, wallTop, gripOnCourse, LEG_POLE, ARM_POLE, A1, A2, hullY };
+  return { pose, facing, foot, steps, C, K, G, PLINTH, A0, B0, LT, LS, L1, L2, ANK_H, LIM, GRIP, FLAT, COURSE, HF, STACK_X, WALL_X, wall0, wallTop, gripOnCourse, LEG_POLE, ARM_POLE, A1, A2, hullY };
 }
