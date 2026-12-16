@@ -1,0 +1,51 @@
+{
+ "film": "M-12",
+ "seg": "R5",
+ "swarm": 83,
+ "swarm_title": "Berlin: Symphony of a Great City — Civic Rhythm with Unequal Pulses",
+ "prompt_sha1": "bf03c58f0faf5869bf02cc28a1a9c5d77ff6deaf",
+ "supports": [
+  68
+ ],
+ "mode": "forage",
+ "frames": 729,
+ "status": "made",
+ "thesis": "On 'Language is this city' the frame leaves the drawn site for a real constructed city whose places each move at their own measured tempo, one person waits while the rest moves, and one shape, the slab, is shown in three uses, so meaning appears as use at unequal pulses rather than as one calculus.",
+ "primitives": [
+  "PLACES + srcTag(): place/time blocks with declared source dates and timecodes",
+  "dayStrip(): constructed-day disclosure (8 films, 1932-2007, not one recorded day)",
+  "motion.py -> motion.json + lanes()/flowArrow()/isPeak(): measured motion energy, flow direction, density, beats",
+  "cues.py -> cues.json events: opening, flows, pause, use, closure (ENDS), bedrock, return",
+  "MATCHES + slabOutline()/relayShot(): graphic correspondences that open to context",
+  "page-7 locator map in board(): recurring contextual wide shot; page-1 slab opens and closes the round",
+  "sound.py: original score on measured peaks, score stops in the pause (synthetic street stand-in, labelled)",
+  "dive(): SCION 68 scale passage, drawn page x1 -> x5.2 -> aerial",
+  "build_assets.py: Foreman cut (SAM 2) split at the sleeve, arm plate"
+ ],
+ "sources": [
+  "MIA 80666015-48b0-5921-a853-fb25b9a9b3ae San Francisco by the Golden Gate (1932) 138.17-141.67 s",
+  "MIA d558d30e-25d3-5597-b720-05d089217984 Valley Town (1940) 158.29-160.19 s and 163.50-170.09 s",
+  "MIA b28831bb-b0f0-5bf2-b688-9536822ae66c According to Plan (1952) 440.61-444.61 s",
+  "MIA c631d1a6-494f-5144-b54e-8abf995b819d Junior High Schools in New York City (1961) 654.89-658.89 s",
+  "MIA 24ada3da-bb7c-54ce-ba29-3fcf4d33eb9d Golden Gate City (n.d.) 387.49-390.90 s",
+  "MIA 41b2d863-bd5d-5b5e-87f4-4f01476b0dc9 A Place to Live (1948) 482.18-491.18 s",
+  "MIA eb9bd367-84b4-5128-a1c4-8a5def6237d4 Builders of the Broad Highway 2 (n.d.) 360.09-364.49 s",
+  "MIA 4807ee84-b7dc-5c82-8f5b-605f3397dcf1 Another Suburban Sky (2007) 15.0-42.0 s (time-lapse, shown 12x)",
+  "film pages 1, 7, 8 (media/ch12_THE-BISHOP-vs-THE-FOREMAN), project's own",
+  "voice: Kokoro-82M, synthetic"
+ ],
+ "substitutions": [
+  "Remotion -> scene.js + render.mjs driven by cues.json",
+  "tracker/flow tool -> motion.py (OpenCV Farneback + frame differencing)",
+  "location sound/composer -> sound.py numpy synthesis, labelled; no location audio exists",
+  "listening tool (earshot not installed) -> levels measured only"
+ ],
+ "gaps": [
+  "day phases are assigned by the edit; only the dusk shot shows a time of day",
+  "board panels are small; tempo differences read mostly in the lanes",
+  "soft painted-out patch behind the lowered arm on page 7 for ~0.6 s",
+  "two sources undated (n.d.); cities not given for every shot",
+  "dusk clip holds its last frame ~0.2 s during the tilt, unmarked",
+  "the mix has not been listened to"
+ ]
+}

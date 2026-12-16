@@ -107,7 +107,7 @@ function flowArrow(ctx, k, i, x, y) {   // measured mean optical flow over the l
 }
 
 // ---------- 1. the site: page 1, tight on the slab, pulling out ----------
-const SLAB_C = [1440, 1262], SLAB_Z = 3.6;
+const SLAB_C = [1440, 1215], SLAB_Z = 3.6;
 function site(ctx, t, api, grade = 0) {
   const k = sp(t, 0, E.whip, api.ease.inOut), z = lerp(SLAB_Z, 1.45, k), v = view(lerp(SLAB_C[0], 1560, k), lerp(SLAB_C[1], 820, k), z);
   drawPage(ctx, P1, v); dust(ctx, t, v, 1 - grade * .7); return v;
@@ -325,12 +325,13 @@ function bedrock(ctx, t, api) {
 // ---------- 11. the return: the opening frame, evening, the slab marked with its uses ----------
 function ret(ctx, t, api) {
   const v = view(SLAB_C[0], SLAB_C[1], SLAB_Z); drawPage(ctx, P1, v);
-  const g = sp(t, E.ret0, E.ret0 + .4); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(70,80,140,${.55 * g})`; ctx.fillRect(0, 0, 1280, 720);
-  ctx.globalCompositeOperation = 'screen'; const lg = ctx.createRadialGradient(980, 300, 20, 980, 300, 700); lg.addColorStop(0, `rgba(255,170,90,${.35 * g})`); lg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, 1280, 720); ctx.restore();
+  const g = sp(t, E.ret0, E.ret0 + .4); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(${lerp(255, 72, g)},${lerp(255, 84, g)},${lerp(255, 150, g)},1)`; ctx.fillRect(0, 0, 1280, 720);
+  ctx.globalCompositeOperation = 'screen'; const lg = ctx.createRadialGradient(980, 300, 20, 980, 300, 700); lg.addColorStop(0, `rgba(255,170,90,${.28 * g})`); lg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, 1280, 720); ctx.restore();
+  api.vignette(ctx, .5 * g);
   // chalk on the slab: the uses the round showed, written in perspective on its top face
   const words = ['poured', 'driven on', 'written on', 'carted'];
-  ctx.save(); ctx.translate(v.x(1430), v.y(1300)); ctx.transform(1, -.08, -.55, .42, 0, 0);
-  words.forEach((w, n) => { const a = sp(t, E.ret0 + .15 + n * .12, E.ret0 + .35 + n * .12); ctx.globalAlpha = a; ctx.font = 'italic 700 60px "Merriweather"'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(30,25,40,.55)'; ctx.fillStyle = '#fbf7ee'; ctx.textAlign = 'center'; const X0 = (n % 2 ? 260 : -230), Y0 = -70 + Math.floor(n / 2) * 150 + (n % 2) * 40; ctx.strokeText(w, X0, Y0); ctx.fillText(w, X0, Y0); });
+  ctx.save(); ctx.translate(v.x(1440), v.y(1265)); ctx.transform(1, -.08, -.55, .5, 0, 0);
+  words.forEach((w, n) => { const a = sp(t, E.ret0 + .15 + n * .12, E.ret0 + .35 + n * .12); ctx.globalAlpha = a; ctx.font = 'italic 700 74px "Merriweather"'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(30,25,40,.55)'; ctx.fillStyle = '#fbf7ee'; ctx.textAlign = 'center'; const X0 = (n % 2 ? 300 : -260), Y0 = -110 + Math.floor(n / 2) * 190 + (n % 2) * 30; ctx.strokeText(w, X0, Y0); ctx.fillText(w, X0, Y0); });
   ctx.restore();
 }
 
