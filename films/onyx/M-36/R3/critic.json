@@ -1,0 +1,33 @@
+{
+  "film": "M-36",
+  "seg": "R3",
+  "verdict": "repair",
+  "evidence": [
+    {"t": 0.0, "saw": "First frame: storyboard page with the Functionary holding a glowing print of the running deer, Hunter behind, a live deer at left; top-left EVENT TIME 06:27:04.5 / PLAYBACK 00:00.00 / '1x event clock runs with playback'. Lower fifth is an empty dark band reserved for subtitles. Reads as a complete image."},
+    {"t": 0.5, "saw": "NARRATOR subtitle 'The Functionary snaps a picture. Click.' appears on the line; the page drifts slowly, the event clock runs at 1x until the click."},
+    {"t": 2.62, "saw": "Click: page tilts into a rotated polygon and the event clock freezes at 06:27:07.0 with 'HOLD event clock stopped' while playback keeps counting, which is the elapsed-vs-playback distinction made visible."},
+    {"t": 2.79, "saw": "Transitional frame: the page is cropped to a box and a half-cut line of page lettering ('...OF SIGNIFICANCE...') shows at its lower edge for a frame or two. Minor stray fragment."},
+    {"t": 3.33, "saw": "On 'You see?': the print becomes the hero frame above a 12-frame contact strip; #10 (deer runs) is ringed in orange as CHOSEN; a 06:10-06:30 event-time axis with leader lines from each frame and '?' marks between captures; density bars labelled 'SELECTED-SAMPLE DENSITY - frames on this roll per 2 min - no capture log, so an empty bin is UNKNOWN, not silence' with hatched '? unknown' bins."},
+    {"t": 4.5, "saw": "On 'I did not capture the deer': a deer filter fires. Strip dims all but #07, #10, #11 (tagged DEER), axis shows only their ticks, clock label reads 'FILTER jumps between source times', hero cuts to #07 06:26:40 'the deer stands'. The right readout 'FILTER deer - 3 of 12 - times ke' runs off the right edge of frame and is cut."},
+    {"t": 5.63, "saw": "Filter still on, hero back on #10 'the deer runs (the picture)'; the clipped 'times ke' label is still cut at the frame edge."},
+    {"t": 9.0, "saw": "Filter off, full roll shown; hero #10 labelled 'REALIZED - one possibility of the program' surrounded by dashed boxes of untaken exposures (f/5.6 1/125, f/22 2s, f/8 1/1000...) that come and go; legend adds 'dashed = possible, never taken'. Something changes every few frames; not a dead hold."},
+    {"t": 10.0, "saw": "On 'The camera has millions of potential images': an 'IN THE PROGRAM' counter climbs (407 -> 1,058 -> 4,637 possible) and playback steps through the roll at '202x SOURCE INTERVALS', a playhead walking the event axis with the matching density bin lit orange."},
+    {"t": 12.63, "saw": "Hero #03 06:16:40 'a camera waits on a crate', counter 755,803 possible, playhead at 06:17. Right readout 'POLICY replay at source interval' is cut at the right edge of frame (last letter lost); this clip persists roughly 10.3-16.4 s."},
+    {"t": 15.0, "saw": "On 'My job is to exhaust the program': counter pinned at 1,000,000+ possible; the replay crosses the dense 06:27 bin (5 frames) quickly while sparse bins pass slowly, so capture rhythm shows as playback rhythm."},
+    {"t": 16.6, "saw": "'SCAN even steps, back along the roll': hero flicks #09 spear, #08, #07 deer, #06 Hunter listens in reverse order."},
+    {"t": 17.3, "saw": "On 'find the improbable image': ring jumps to #05 'the spearhead reflects the Hunter and a lens', title 'CHOSEN - the improbable image', all eleven other frames get orange X marks and stay visible; readout 'CHOSEN #05 (11 marked not)'; a red leader line runs from #05 to 06:21 on the axis; event clock HOLD at 06:21:15.0."},
+    {"t": 20.04, "saw": "Last frame: same chosen-#05 layout, subtitle gone, everything in frame. Hold from about 17.4 s is roughly 2.7 s, under four seconds. Stands as a complete image."}
+  ],
+  "largest_gap": "Two lines in the right-hand readout run off the right edge of the frame and are cut: 'FILTER deer - 3 of 12 - times ke[pt]' from about 4.5 to 6.3 s, which is the very label that explains the filtered substory, and 'POLICY replay at source interva[l]' from about 10.3 to 16.4 s. That is about eight of twenty seconds with visibly truncated text in the evidence panel, an unfinished look in an otherwise finished round.",
+  "repair_condition": "In frames at 5.0 s and 12.6 s, the full right-column readout text ('deer - 3 of 12 - times kept' and 'replay at source interval', or shorter equivalents) ends at least 24 px inside the right edge of the 1280 px frame, and no other readout or label touches the frame edge anywhere in the round. Optional: remove the half-cut page lettering visible under the cropped page at about 2.79 s.",
+  "strengths_to_keep": [
+    "Two labelled clocks: EVENT TIME runs at 1x, freezes on HOLD at the click, jumps on FILTER and runs at 202x on replay while PLAYBACK always counts steadily; a viewer can tell elapsed event time from playback duration.",
+    "The density label is honest: 'SELECTED-SAMPLE DENSITY ... no capture log, so an empty bin is UNKNOWN, not silence', with hatched '? unknown' bins and 'CAPTURE LOG none - gaps unknown'; no fabricated events fill the quiet stretches.",
+    "Deer filter on 'I did not capture the deer' dims the non-deer frames but leaves them on the strip, distinct from the hatched unknown bins.",
+    "Ending carries the round's job exactly: #05 ringed as CHOSEN, the other eleven stay visible with X marks as the ones it was not.",
+    "Every motion lands on its line: strip assembles on 'You see?', filter on 'I did not capture', counter on 'millions of potential images', choice on 'improbable image'.",
+    "Participant tags (H, S, C, D) on each frame with leader lines to the event axis keep Hunter, Functionary-side, camera and deer situated in the documented 20 minutes.",
+    "Subtitles are large, high-contrast and sit in their own band below the density bars, hiding nothing."
+  ],
+  "sheets_read": 6
+}
