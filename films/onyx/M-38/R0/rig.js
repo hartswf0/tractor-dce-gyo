@@ -218,7 +218,6 @@ export function paraPose(t, X) {
     const s = ik(hipP[0], hipP[1], ax, ay, d.LTH * d.S, d.LSH * d.S, -1);
     const ta = link(sa + Math.PI, s.a1, lim.hip, log, `p.${side}.hip`); const kn = fk(hipP[0], hipP[1], ta.a, d.LTH * d.S);
     const sh = link(ta.a, Math.atan2(ay - kn[1], ax - kn[0]), lim.knee, log, `p.${side}.knee`); const an = fk(kn[0], kn[1], sh.a, d.LSH * d.S);
-    const fa = link(sh.a, lerp(0.0, -0.15, fp.h) + k * 0.0 + (k > 0.5 ? Math.PI : 0) * 0, lim.ankle, log, `p.${side}.ankle`);
     const footA = k > 0.5 ? Math.PI + 0.05 : 0.02 + 0.3 * fp.h;
     const fA = link(sh.a, footA, [-2.6, 2.6], log, `p.${side}.foot`).a; const toe = fk(an[0], an[1], fA, d.LF * d.S);
     return { hip: hipP, kn, an, toe, ta: ta.a, sa: sh.a, fa: fA, target: [ax, ay], miss: Math.hypot(an[0] - ax, an[1] - ay), stance: fp.stance && kneel < 1e-3, lift: fp.h };
@@ -255,7 +254,7 @@ export function contactEvents(X, fps = 24, frames = 644) {
   }
   const c = X.cue;
   ev.push({ t: c.slam, kind: 'slam', x: ROCK.x1, y: ground(ROCK.x1), size: 2.6 });
-  ev.push({ t: c.collapse, kind: 'collapse', x: 300, y: ground(300), size: 2.0 });
+  ev.push({ t: c.collapse, kind: 'collapse', x: 250, y: ground(250), size: 2.0 });
   ev.push({ t: c.trip, kind: 'trip', x: PX0 - 215, y: ground(PX0 - 215), size: 0.8 });
   ev.push({ t: X.T(24.42), kind: 'kneel', x: PX0 - 250, y: ground(PX0 - 250), size: 0.9 });
   return ev.filter(e => e.t < frames / fps).sort((a, b) => a.t - b.t);

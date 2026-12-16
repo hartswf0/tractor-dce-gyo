@@ -83,7 +83,7 @@ for r in json.load(open(A / 'assets.json')):
         al = cv2.resize(al, (x1 - x0, y1 - y0)); hand[y0:y1, x0:x1] = np.maximum(hand[y0:y1, x0:x1], (al > 20).astype(np.uint8))
 hand = cv2.dilate(hand, np.ones((21, 21), np.uint8))
 cap = np.zeros((H, W), np.uint8); x0, y0, x1, y1 = CAPTION
-g = cv2.cvtColor(plate[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY); cap[y0:y1, x0:x1] = cv2.dilate((g > 170).astype(np.uint8), np.ones((9, 9), np.uint8))
+g = cv2.cvtColor(plate[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY); cap[y0:y1, x0:x1] = cv2.dilate((g > 150).astype(np.uint8), np.ones((19, 19), np.uint8))
 s2 = .5; ps = cv2.resize(plate, None, fx=s2, fy=s2, interpolation=cv2.INTER_AREA)
 holes = cv2.resize(np.maximum(hand, cap), (ps.shape[1], ps.shape[0]), interpolation=cv2.INTER_NEAREST)
 fill = cv2.resize(cv2.inpaint(ps, holes, 6, cv2.INPAINT_TELEA), (W, H), interpolation=cv2.INTER_CUBIC)

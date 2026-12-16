@@ -117,8 +117,8 @@ function shotA(ctx, t, api, c) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // name tag in the Parasite's colour (THE HOST is #ffb347, THE PARASITE #6fc3ff across the film)
   const tag = api.span(t, wordAt(0, 'Parasite') - .05, wordAt(0, 'Parasite') + .35, api.ease.out);
-  if (tag > 0) { ctx.save(); ctx.globalAlpha = tag; ctx.strokeStyle = '#6fc3ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(905, 168); ctx.lineTo(960 - 30 * (1 - tag), 205); ctx.stroke();
-    api.text(ctx, 'THE PARASITE', 900, 160, { font: 'JetBrains Mono', weight: 700, size: 17, color: '#6fc3ff', align: 'right', stroke: 'rgba(0,0,0,.7)', strokeW: 4 }); ctx.restore(); }
+  if (tag > 0) { ctx.save(); ctx.globalAlpha = tag; ctx.strokeStyle = '#6fc3ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(728, 132); ctx.lineTo(775 - 30 * (1 - tag), 160); ctx.stroke();
+    api.text(ctx, 'THE PARASITE', 722, 128, { font: 'JetBrains Mono', weight: 700, size: 17, color: '#6fc3ff', align: 'right', stroke: 'rgba(0,0,0,.7)', strokeW: 4 }); ctx.restore(); }
 }
 
 // ───────────────────────── page 2: the steam (the performance) ─────────────────────────
@@ -135,8 +135,8 @@ function drawSteam(ctx, t, api, bend, strength) {
   for (let sy = 0; sy < STEAM.height; sy++) {
     const y = by0 + sy / sc, h = Math.max(0, Math.min(1, (rim - y) / (rim - by0)));
     const sway = (11 * h + 2) * api.noise(y / 75 - t * 1.25, 3) + 5 * h * api.noise(y / 31 - t * 2.1, 9);
-    const push = bend * 300 * Math.pow(h, 1.3), flat = 1 - .32 * bend * h, stretch = 1 + .55 * bend * h;
-    const row = q => { const yq = by0 + q / sc, hq = Math.max(0, Math.min(1, (rim - yq) / (rim - by0))); return Math.round((rim - (rim - yq) * (1 - .32 * bend * hq) - by0) * sc); };
+    const push = bend * 380 * Math.pow(h, 1.3), flat = 1 - .4 * bend * h, stretch = 1 + .55 * bend * h;
+    const row = q => { const yq = by0 + q / sc, hq = Math.max(0, Math.min(1, (rim - yq) / (rim - by0))); return Math.round((rim - (rim - yq) * (1 - .4 * bend * hq) - by0) * sc); };
     const yy = row(sy), y2 = row(sy + 1);
     const hh = Math.max(1, y2 - yy), w = STEAM.width * stretch, x = (sway + push) * sc - (stretch - 1) * STEAM.width * .15;
     g.clearRect(0, yy, cv.steam.width, hh); g.globalAlpha = Math.max(0, 1 - .45 * bend * h);
@@ -173,7 +173,7 @@ function drawPlume(ctx, t, api) {
     const front = (lx - bx0) * sc + ex * cv.plume.width * (b.amp > .8 ? 1.05 : .7), gr = g.createLinearGradient(front - 90, 0, front + 60, 0);
     gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, cv.plume.width, cv.plume.height);
     g.globalCompositeOperation = 'source-over';
-    ctx.save(); ctx.translate(lx, ly); ctx.rotate(.30 + .04 * rel); const s = (b.amp > .8 ? 1 : .8) * (1 + .18 * rel);
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(.36 + .04 * rel); const s = (b.amp > .8 ? 1.1 : .85) * (1 + .18 * rel);
     ctx.translate(60 * rel, -25 * rel); ctx.scale(s / sc, s / sc); ctx.globalAlpha = .9 * (1 - easeInOut(rel)) * Math.min(1, b.amp + .2);
     ctx.drawImage(cv.plume, -(lx - bx0) * sc, -(ly - by0) * sc); ctx.restore(); }
 }
@@ -184,9 +184,9 @@ function warmth(t, api) { let w = 0; for (const b of BREATHS) if (b.target === '
 function drawHandPiece(ctx, im, c, cf, box, pivot, rot, cold, flush) {
   const g = c.getContext('2d'), f = cf.getContext('2d'), W = im.width, H = im.height;
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.drawImage(im, 0, 0);
-  if (flush > .01) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(255,120,70,${.2 * flush})`; g.fillRect(0, 0, W, H); }
+  if (flush > .01) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(255,125,75,${.13 * flush})`; g.fillRect(0, 0, W, H); }
   f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, W, H);
-  if (cold > .01) { f.drawImage(im, 0, 0); f.globalCompositeOperation = 'source-atop'; f.fillStyle = 'rgba(165,205,255,.30)'; f.fillRect(0, 0, W, H);
+  if (cold > .01) { f.drawImage(im, 0, 0); f.globalCompositeOperation = 'source-atop'; f.fillStyle = 'rgba(175,210,255,.15)'; f.fillRect(0, 0, W, H);
     f.fillStyle = 'rgba(240,248,255,.9)'; for (const [u, v, r, a] of RIME) { f.globalAlpha = a; f.beginPath(); f.arc(u * W, v * H, r, 0, 7); f.fill(); } f.globalAlpha = 1;
     f.globalCompositeOperation = 'destination-in'; const m = f.createLinearGradient(0, 0, W, 0), e = 1 - cold;  // melt sweeps tip → base
     m.addColorStop(0, `rgba(0,0,0,${Math.max(0, 1 - e * 1.8)})`); m.addColorStop(1, `rgba(0,0,0,${Math.max(0, 1 - e * 1.1)})`); f.fillStyle = m; f.fillRect(0, 0, W, H);
@@ -213,10 +213,10 @@ function drawPaths(ctx, t, api) {
 }
 function drawLabels(ctx, t, api) {
   const hot = wordAt(3, 'hot'), cold = wordAt(3, 'cold'), yes = wordAt(4, 'Yes'), no = wordAt(4, 'No'), end = PH5[4].t1;
-  const lab = (x, y, a, b, sw, col, t0) => { const v = api.span(t, t0, t0 + .3, api.ease.out); if (v <= 0) return; const k = api.span(t, sw, sw + .18);
+  const lab = (x, y, a, b, sw, col, t0) => { const v = api.span(t, t0, t0 + .3, api.ease.out); if (v <= 0) return; const k = api.span(t, sw, sw + .14);
     const dim = 1 - .35 * api.span(t, end + .2, end + .7);
-    if (k < 1) api.text(ctx, a, x, y - 8 * k, { font: 'JetBrains Mono', weight: 700, size: 22, color: col, align: 'center', alpha: v * (1 - k) * dim, stroke: 'rgba(0,0,0,.75)', strokeW: 5 });
-    if (k > 0) api.text(ctx, b, x, y + 8 * (1 - k), { font: 'JetBrains Mono', weight: 700, size: 30, color: col, align: 'center', alpha: k * dim, stroke: 'rgba(0,0,0,.75)', strokeW: 6 }); };
+    if (k < 1) api.text(ctx, a, x, y - 8 * k, { font: 'JetBrains Mono', weight: 700, size: 22, color: col, align: 'center', alpha: v * Math.pow(1 - k, 3) * dim, stroke: 'rgba(0,0,0,.75)', strokeW: 5 });
+    if (k > 0) api.text(ctx, b, x, y + 8 * (1 - k), { font: 'JetBrains Mono', weight: 700, size: 30, color: col, align: 'center', alpha: k * k * dim, stroke: 'rgba(0,0,0,.75)', strokeW: 6 }); };
   const c = camera(t), s = 1280 / PW * c.z, sp = (x, y) => [640 + (x - c.cx) * s, 360 + (y - c.cy) * s];
   const [ax, ay] = sp(1590, 1045), [bx, by] = sp(2330, 925);
   lab(ax, ay, 'COOLS', 'YES', yes, '#9fd3ff', hot + .1);
@@ -231,7 +231,7 @@ export function draw(ctx, t, api) {
   ctx.drawImage(P2, 0, 0, PW, PH);
   // soup steam: breath response with a short travel lag; strength drops after each blow on the soup (it is cooling)
   const bend = effect('soup', t, .07);
-  let strength = 1.25; for (const b of BREATHS) if (b.target === 'soup') strength -= .16 * b.amp * api.span(t, b.hold, b.recover + .4, api.ease.inOut);
+  let strength = 1.4; for (const b of BREATHS) if (b.target === 'soup') strength -= .16 * b.amp * api.span(t, b.hold, b.recover + .4, api.ease.inOut);
   drawSteam(ctx, t, api, bend, Math.max(.7, strength));
   drawTorn(ctx, t, BREATHS[0], api);
   drawRipple(ctx, t, effect('soup', t, .12));
