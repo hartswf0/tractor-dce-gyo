@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>ONYX stage</title>
+<style>html,body{margin:0;background:#0a0a0c;color:#ccc;font:14px system-ui}canvas{display:block;width:1280px;height:720px;max-width:100vw;height:auto}#bar{padding:8px 12px}</style>
+<canvas id="c" width="1280" height="720"></canvas><div id="bar"></div>
+<script type="module">
+// tools/onyx/stage.html?seg=/films/onyx/M-12/R2&scene=/films/onyx/M-12/R2/scene.js[&play=1]
+// render.mjs drives this page frame by frame; with play=1 it plays in the browser with the voice track.
+import { makeApi } from './lib.js';
+const q = new URLSearchParams(location.search), c = document.getElementById('c'), ctx = c.getContext('2d');
+try {
+  const segPath = q.get('seg'), seg = await (await fetch(segPath + '/seg.json')).json(), api = await makeApi(seg, segPath, c);
+  const scene = await import(q.get('scene') || '/tools/onyx/baseline.js'); if (scene.setup) await scene.setup(api);
+  const frame = i => { const t = i / seg.fps; ctx.save(); ctx.fillStyle = '#0a0a0c'; ctx.fillRect(0, 0, c.width, c.height); scene.draw(ctx, t, api); ctx.restore(); if (scene.subtitles !== false) api.subtitles(ctx, t); };
+  window.__frame = (i, fmt = 'image/jpeg') => { frame(i); return c.toDataURL(fmt, .93); };
+  window.__seg = seg; frame(0); window.__ready = true;
+  if (q.get('play')) { const a = new Audio(segPath + '/voice.m4a'); const b = document.getElementById('bar'); b.innerHTML = '<button>play / pause</button> ' + seg.film + ' · ' + seg.seg + ' · ' + seg.name;
+    b.firstChild.onclick = () => a.paused ? a.play() : a.pause(); const loop = () => { frame(Math.min(seg.frames - 1, Math.floor(a.currentTime * seg.fps))); requestAnimationFrame(loop); }; loop(); }
+} catch (e) { window.__error = String(e && e.stack || e); document.getElementById('bar').textContent = window.__error; }
+</script>
