@@ -1376,6 +1376,7 @@
             </div>
             <div class="top-actions">
                 <button class="btn-icon" id="theme-toggle" title="Toggle Light/Dark Mode"><i class="fas fa-sun"></i></button>
+                <a class="btn-icon" id="scion-link" href="onyx-scion.html" title="SCION casting: the swarms chosen to animate each round of this film" aria-label="SCION casting for this film" style="text-decoration:none;"><i class="fas fa-clapperboard"></i></a>
                 <button class="btn-icon" id="export-btn" style="color:var(--accent); border-color:var(--accent);" title="Download all chapters as JSON (parsed data, scores, verdicts)"><i class="fas fa-download"></i></button>
             </div>
         </div>
@@ -2265,6 +2266,7 @@
             history.replaceState(history.state, '', url);
             document.title = source.id + ' · ' + (source.subtitle || source.title) + ' · ONYX';
             document.getElementById('crumb-id').textContent = source.id;
+            document.getElementById('scion-link').href = 'onyx-scion.html#' + source.id;
             document.getElementById('doc-id').textContent = source.id;
             document.getElementById('doc-title').textContent = source.title || source.id;
             document.getElementById('doc-sub').textContent = 'Loading chapter…';

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCION casting · ONYX · Tractor DC</title>
+<meta name="description" content="For each ONYX film and each round of its debate, the SCION swarms chosen to animate it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#09090b; --panel:#121214; --surface:#1c1c1f; --border:#27272a; --border-hi:#3f3f46;
+  --text:#e4e4e7; --muted:#a1a1aa; --dim:#71717a;
+  --accent:#f97316; --accent-glow:rgba(249,115,22,.14);
+  --cut:#fb923c; --board:#60a5fa; --forage:#34d399; --make:#c4b5fd;
+  --ui:'JetBrains Mono',ui-monospace,monospace; --sans:'Inter',system-ui,sans-serif; --body:'Merriweather',Georgia,serif;
+  --side:300px; --nav:50px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55}
+a{color:inherit}
+a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+
+.top{position:sticky;top:0;z-index:20;height:var(--nav);display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--border);font-family:var(--ui);font-size:12px}
+.top .crumb{color:var(--muted);text-decoration:none;white-space:nowrap}
+.top .crumb:hover{color:var(--text)}
+.top h1{font:600 12px var(--ui);letter-spacing:.08em;margin:0;color:var(--accent);white-space:nowrap}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tab{background:none;border:1px solid transparent;border-radius:4px;padding:6px 10px;color:var(--muted);font-size:11px;letter-spacing:.06em}
+.tab:hover{background:var(--surface);color:var(--text)}
+.tab[aria-selected=true]{color:var(--accent);background:var(--accent-glow);border-color:var(--accent)}
+
+.shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:calc(100vh - var(--nav))}
+.side{border-right:1px solid var(--border);background:var(--panel);position:sticky;top:var(--nav);height:calc(100vh - var(--nav));overflow-y:auto}
+.side-head{padding:12px 14px 8px;font:600 10px var(--ui);letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.film-link{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:baseline;padding:8px 14px;border-left:3px solid transparent;text-decoration:none;border-bottom:1px solid var(--border)}
+.film-link:hover{background:var(--surface)}
+.film-link[aria-current=true]{background:var(--accent-glow);border-left-color:var(--accent)}
+.film-link .id{font:600 11px var(--ui);color:var(--accent)}
+.film-link .who{font-size:12px;line-height:1.35}
+.film-link .who small{display:block;color:var(--dim);font-size:11px}
+.film-link .n{font:500 10px var(--ui);color:var(--muted)}
+.pick{display:none}
+
+main{padding:22px 28px 80px;max-width:1040px;width:100%}
+.note{font-family:var(--ui);font-size:12px;color:var(--muted)}
+.err{margin:40px 0;padding:16px;border:1px solid var(--border-hi);border-radius:6px;background:var(--surface)}
+
+.film-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:4px}
+.film-head .id{font:600 13px var(--ui);color:var(--accent)}
+.film-head h2{font:700 26px/1.2 var(--body);margin:0;text-wrap:balance;min-width:0;overflow-wrap:anywhere}
+.sub{font:italic 300 15px var(--body);color:var(--muted);margin:0 0 10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:12px var(--ui);color:var(--muted);margin-bottom:18px}
+.meta b{color:var(--text);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--border-hi);border-radius:4px;background:var(--surface);text-decoration:none;font:500 11px var(--ui);letter-spacing:.04em;color:var(--text)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
+
+.block{border:1px solid var(--border);border-radius:6px;background:var(--panel);padding:14px 16px;margin-bottom:14px}
+.label{font:600 10px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+.lead{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start}
+.lead .num{font:600 30px/1 var(--ui);color:var(--accent)}
+.lead h3{margin:0;font:600 16px var(--sans)}
+.lead p{margin:4px 0 0;color:var(--text)}
+.lead .fam{font:11px var(--ui);color:var(--muted)}
+
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-top:10px;scrollbar-width:thin}
+.strip a{flex:0 0 auto;display:block;border:1px solid var(--border);border-radius:4px;overflow:hidden;background:var(--surface);position:relative}
+.strip img{display:block;height:112px;width:199px;object-fit:cover}
+.strip span{position:absolute;left:4px;bottom:4px;font:600 10px var(--ui);background:rgba(0,0,0,.72);color:#fff;padding:1px 5px;border-radius:3px}
+
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:20px 0 10px}
+.chip{border:1px solid var(--border-hi);background:none;border-radius:999px;padding:4px 10px;font:500 11px var(--ui);color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=true]{color:var(--text);background:var(--surface);border-color:var(--text)}
+
+.round{display:grid;grid-template-columns:74px minmax(0,1fr);gap:0 14px;border:1px solid var(--border);border-left-width:3px;border-radius:6px;background:var(--panel);padding:12px 14px;margin-bottom:10px}
+.round[data-mode=cut]{border-left-color:var(--cut)} .round[data-mode=board]{border-left-color:var(--board)}
+.round[data-mode=forage]{border-left-color:var(--forage)} .round[data-mode=make]{border-left-color:var(--make)}
+.round .rn{font:600 18px/1.1 var(--ui)}
+.mode{display:block;margin-top:6px;font:600 10px var(--ui);letter-spacing:.08em;text-transform:uppercase}
+.mode.cut{color:var(--cut)} .mode.board{color:var(--board)} .mode.forage{color:var(--forage)} .mode.make{color:var(--make)}
+.round .len{display:block;margin-top:6px;font:10px var(--ui);color:var(--dim)}
+.round h4{margin:0 0 2px;font:600 16px/1.3 var(--sans)}
+.quote{margin:2px 0 8px;font:300 13px/1.5 var(--body);color:var(--muted);font-style:italic}
+.swarms{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sw{display:inline-flex;align-items:baseline;gap:6px;padding:3px 8px;border:1px solid var(--border-hi);border-radius:4px;background:var(--surface);text-decoration:none;font-size:12px;max-width:100%}
+.sw b{font:600 11px var(--ui);color:var(--muted)}
+.sw.is-lead{border-color:var(--accent)} .sw.is-lead b{color:var(--accent)}
+.sw:hover{border-color:var(--text)}
+.why{margin:6px 0 0}
+.fq{margin:8px 0 0;padding:8px 10px;border-radius:4px;background:rgba(52,211,153,.07);border:1px dashed rgba(52,211,153,.35);font-size:13px}
+.fq .k{font:600 10px var(--ui);letter-spacing:.08em;color:var(--forage);text-transform:uppercase;margin-right:6px}
+.fq a{color:var(--forage)}
+
+details{border:1px solid var(--border);border-radius:6px;background:var(--panel);margin-bottom:14px}
+summary{padding:10px 14px;cursor:pointer;font:600 11px var(--ui);letter-spacing:.06em;color:var(--muted)}
+details[open] summary{border-bottom:1px solid var(--border);color:var(--text)}
+details .in{padding:12px 16px}
+details p{margin:0 0 10px;max-width:70ch}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+dt{font:600 11px var(--ui)} dd{margin:0}
+.pn{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+
+.ledger{width:100%;border-collapse:collapse;font-size:13px}
+.ledger th{text-align:left;font:600 10px var(--ui);letter-spacing:.08em;color:var(--dim);text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border-hi)}
+.ledger td{padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+.ledger td.num{font:600 12px var(--ui);color:var(--accent);white-space:nowrap}
+.ledger td.ct{font:12px var(--ui);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ledger .fam{display:block;font:11px var(--ui);color:var(--dim)}
+.uses{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.use{font:11px var(--ui);padding:2px 6px;border:1px solid var(--border);border-radius:3px;text-decoration:none;color:var(--muted)}
+.use:hover{color:var(--accent);border-color:var(--accent)}
+.use.l{color:var(--text);border-color:var(--border-hi)}
+tr:target td{background:var(--accent-glow)}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr)} .side{display:none}
+  .pick{display:block;width:100%;margin-bottom:16px;padding:10px;background:var(--surface);color:var(--text);border:1px solid var(--border-hi);border-radius:4px;font:12px var(--ui)}
+  main{padding:16px 14px 60px}
+  .film-head h2{font-size:21px}
+  .round{grid-template-columns:minmax(0,1fr);gap:6px} .round .rn{display:inline} .round .mode{display:inline;margin:0 0 0 8px} .round .len{display:inline;margin-left:8px}
+  .top h1{display:none}
+  .ledger .hide-s{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="crumb" href="./?section=onyx" aria-label="Back to ONYX on the Tractor DC board">← ONYX</a>
+  <h1>SCION CASTING</h1>
+  <div class="tabs" role="tablist" aria-label="View">
+    <button class="tab" role="tab" id="tab-films" aria-selected="true">FILMS</button>
+    <button class="tab" role="tab" id="tab-swarms" aria-selected="false">SWARMS</button>
+  </div>
+</header>
+<div class="shell">
+  <nav class="side" id="side" aria-label="Films"></nav>
+  <main id="main"><p class="note" role="status">Loading the casting…</p></main>
+</div>
+
+<script>
+(async function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const main = $('#main'), side = $('#side');
+  let D;
+  try {
+    const r = await fetch('onyx-scion.json');
+    if (!r.ok) throw new Error(r.status);
+    D = await r.json();
+  } catch (e) {
+    main.innerHTML = '<div class="err"><b>The casting did not load.</b><p>This page reads <code>onyx-scion.json</code> from the same folder, so it has to be opened from the site or a local server, not as a single file.</p></div>';
+    return;
+  }
+  const SW = D.swarms, films = D.films, byId = Object.fromEntries(films.map(f => [f.id, f]));
+  const MODES = ['cut', 'board', 'forage', 'make'];
+  const scripts = new Map();
+  let modeFilter = null;
+
+  const swTitle = id => (SW[id] ? SW[id].title : 'SCION ' + id);
+  const pad = id => String(id).padStart(3, '0');
+  const swChip = (id, lead) => `<a class="sw${lead ? ' is-lead' : ''}" href="#swarm-${id}" title="${esc(SW[id]?.theorem || '')}"><b>${pad(id)}</b>${esc(swTitle(id))}</a>`;
+  const secs = w => { const s = Math.round(w / 2.6); return s >= 60 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s' : s + ' s'; };
+
+  side.innerHTML = '<div class="side-head">41 films · lead swarm</div>' + films.map(f =>
+    `<a class="film-link" href="#${f.id}" data-id="${f.id}"><span class="id">${f.id}</span><span class="who">${esc(f.fighters[0])} <span style="color:var(--dim)">vs</span> ${esc(f.fighters[1])}<small>${esc(f.subtitle)}</small></span><span class="n" title="${esc(swTitle(f.lead.swarm))}">${pad(f.lead.swarm)}</span></a>`).join('');
+
+  function about() {
+    return `<details><summary>HOW TO READ THIS SHEET</summary><div class="in">
+      <p>${esc(D.about)}</p>
+      <dl>${MODES.map(m => `<dt class="mode ${m}" style="margin:2px 0 0">${m}</dt><dd>${esc(D.modes[m])}</dd>`).join('')}</dl>
+      <p style="margin-top:12px">The first swarm on a round leads it; the others support. Decisions are cast from four swarms by the shape of the verdict: a rout (060), a paired comparison (056), a close call (093), a join or a tie (081).</p>
+      <p class="note">${esc(D.words_note)}</p>
+    </div></details>
+    <details><summary>BASE CREW ON EVERY ROUND (${D.base_crew.length})</summary><div class="in"><dl>${D.base_crew.map(b =>
+      `<dt>${swChip(b.swarm)}</dt><dd>${esc(b.why)}</dd>`).join('')}</dl></div></details>`;
+  }
+
+  async function loadScript(f) {
+    if (!scripts.has(f.id)) {
+      scripts.set(f.id, fetch(`chapters/${f.folder}/script.json`).then(r => r.ok ? r.json() : null).then(j => j ? j.script : null).catch(() => null));
+    }
+    return scripts.get(f.id);
+  }
+  function excerpt(script, r) {
+    if (!script || !r.lines) return '';
+    const lines = script.slice(r.lines[0], r.lines[1] + 1);
+    const l = lines.find(x => x.type !== 'narration' && x.text.split(' ').length > 3) || lines[0];
+    if (!l) return '';
+    const t = l.text.length > 170 ? l.text.slice(0, 168).replace(/\s+\S*$/, '') + '…' : l.text;
+    // script.json speaker labels are unreliable, so the line is quoted without one
+    return `<p class="quote">${l.type === 'narration' ? '' : '\u201c'}${esc(t)}${l.type === 'narration' ? '' : '\u201d'}</p>`;
+  }
+  function roundCard(f, r, script) {
+    const lab = D.sources.lab, arc = D.sources.archive;
+    const fo = r.forage ? `<p class="fq"><span class="k">Forage</span>${esc(r.forage.query)}${r.forage.sign ? ` · sign <a href="https://hartswf0.github.io/cineosis-lab/periodic-table.html" target="_blank" rel="noopener">${esc(r.forage.sign)}</a>` : ''} · <a href="${lab}" target="_blank" rel="noopener">Cineosis Lab</a> · <a href="${arc}" target="_blank" rel="noopener">Moving Image Archive</a></p>` : '';
+    const len = r.lines ? `<span class="len">lines ${r.lines[0]}–${r.lines[1]} · ≈ ${secs(r.words)}</span>` : '<span class="len">no voiced lines</span>';
+    return `<article class="round" data-mode="${r.mode}"${modeFilter && modeFilter !== r.mode ? ' hidden' : ''}>
+      <div><span class="rn">${r.n === 'D' ? 'DEC' : r.n}</span><span class="mode ${r.mode}">${r.mode}</span>${len}</div>
+      <div><h4>${esc(r.name)}</h4>${excerpt(script, r)}
+        <div class="swarms">${r.swarms.map((s, i) => swChip(s, i === 0)).join('')}</div>
+        <p class="why">${esc(r.why)}</p>${fo}</div></article>`;
+  }
+
+  async function showFilm(id) {
+    const f = byId[id] || films[0], i = films.indexOf(f);
+    setTab('films');
+    side.querySelectorAll('.film-link').forEach(a => a.setAttribute('aria-current', a.dataset.id === f.id));
+    side.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' });
+    document.title = `${f.id} · ${f.fighters.join(' vs ')} · SCION casting`;
+    const script = await loadScript(f);
+    let figs = '';
+    if (f.figures.count) {
+      let files = [];
+      try { files = (await (await fetch(f.figures.path + '/manifest.json')).json()).files; } catch (e) {}
+      figs = `<div class="strip">${files.map(x => { const fn = x.file || x; return `<a href="${f.figures.path}/${encodeURIComponent(fn)}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="${f.figures.path}/${encodeURIComponent(fn)}" alt="${esc(f.id)} page ${esc(x.name || fn)}"><span>${esc(x.name || fn)}</span></a>`; }).join('')}</div>`;
+    }
+    const score = f.score2 == null ? `<b>${esc(f.p1)}</b> ${f.score1}` :
+      `${f.winner === f.p1 ? '<b>' : ''}${esc(f.p1)} ${f.score1}${f.winner === f.p1 ? '</b>' : ''} · ${f.winner === f.p2 ? '<b>' : ''}${esc(f.p2)} ${f.score2}${f.winner === f.p2 ? '</b>' : ''}${f.winner === 'TIE' ? ' · <b>tie</b>' : ''}`;
+    const counts = MODES.map(m => [m, f.rounds.filter(r => r.mode === m).length]).filter(x => x[1]);
+    const L = f.lead.swarm, prev = films[i - 1], next = films[i + 1];
+    main.innerHTML = `
+      <select class="pick" id="pick" aria-label="Choose a film">${films.map(x => `<option value="${x.id}"${x === f ? ' selected' : ''}>${x.id} · ${esc(x.fighters.join(' vs '))}</option>`).join('')}</select>
+      <div class="film-head"><span class="id">${f.id}</span><h2>${esc(f.fighters[0])} <span style="color:var(--dim);font-weight:300">vs</span> ${esc(f.fighters[1])}</h2></div>
+      <p class="sub">${esc(f.subtitle)}</p>
+      <div class="meta"><span>${score}</span><span>${f.rounds.length} rounds</span>
+        <a class="btn primary" href="onyx-thumb.html?chapter=${f.id}">▶ Play in ONYX</a></div>
+      ${about()}
+      <section class="block"><p class="label">Lead swarm for the film</p>
+        <div class="lead"><span class="num">${pad(L)}</span><div><h3><a href="#swarm-${L}">${esc(swTitle(L))}</a></h3>
+        <span class="fam">${esc(SW[L].family)} · <a href="${SW[L].url}" target="_blank" rel="noopener">open the prompt</a></span>
+        <p>${esc(f.lead.why)}</p></div></div></section>
+      <section class="block"><p class="label">Figures · ${f.figures.count ? f.figures.count + ' pages' : 'none yet'}</p>
+        <p style="margin:0">${esc(f.figures.note)}</p>${figs}</section>
+      <div class="filters" role="group" aria-label="Filter rounds by treatment">
+        ${counts.map(([m, n]) => `<button class="chip" data-mode="${m}" aria-pressed="${modeFilter === m}"><i style="background:var(--${m})"></i>${m} ${n}</button>`).join('')}
+      </div>
+      <section id="rounds" aria-label="Rounds">${f.rounds.map(r => roundCard(f, r, script)).join('')}</section>
+      <div class="pn">${prev ? `<a class="btn" href="#${prev.id}">← ${prev.id} ${esc(prev.fighters.join(' vs '))}</a>` : '<span></span>'}
+        ${next ? `<a class="btn" href="#${next.id}">${next.id} ${esc(next.fighters.join(' vs '))} →</a>` : '<span></span>'}</div>`;
+    $('#pick').onchange = e => { location.hash = e.target.value; };
+    main.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+      modeFilter = modeFilter === b.dataset.mode ? null : b.dataset.mode;
+      main.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.mode === modeFilter));
+      main.querySelectorAll('.round').forEach(a => { a.hidden = !!modeFilter && a.dataset.mode !== modeFilter; });
+    });
+  }
+
+  function showSwarms(target) {
+    setTab('swarms');
+    side.querySelectorAll('.film-link').forEach(a => a.setAttribute('aria-current', 'false'));
+    document.title = 'Swarm ledger · SCION casting';
+    const uses = {};
+    const add = (s, f, r, lead) => (uses[s] ||= []).push({ f, r, lead });
+    films.forEach(f => { add(f.lead.swarm, f, null, true); f.rounds.forEach(r => r.swarms.forEach((s, i) => add(s, f, r, i === 0))); });
+    const base = new Set(D.base_crew.map(b => b.swarm));
+    const rows = Object.keys(SW).map(Number).sort((a, b) => (uses[b]?.length || 0) - (uses[a]?.length || 0) || a - b);
+    const nRounds = films.reduce((n, f) => n + f.rounds.length, 0);
+    main.innerHTML = `
+      <div class="film-head"><h2>Swarm ledger</h2></div>
+      <p class="sub">${rows.length} of 114 swarms are cast across ${films.length} films and ${nRounds} rounds.</p>
+      ${about()}
+      <table class="ledger"><thead><tr><th>No.</th><th>Swarm and where it works</th><th class="hide-s">Leads</th><th>Uses</th></tr></thead><tbody>
+      ${rows.map(s => { const u = uses[s] || []; return `<tr id="swarm-${s}"><td class="num">${pad(s)}</td>
+        <td><a href="${SW[s].url}" target="_blank" rel="noopener"><b>${esc(SW[s].title)}</b></a><span class="fam">${esc(SW[s].family)}${base.has(s) ? ' · base crew on every round' : ''}</span>
+          <span style="display:block;margin-top:4px;color:var(--muted)">${esc(SW[s].theorem)}</span>
+          <div class="uses">${u.map(x => `<a class="use${x.lead ? ' l' : ''}" href="#${x.f.id}" title="${esc(x.r ? x.r.name : 'lead swarm for the film')}">${x.f.id}${x.r ? ' ' + (x.r.n === 'D' ? 'DEC' : x.r.n) : ' film'}</a>`).join('')}</div></td>
+        <td class="ct hide-s">${u.filter(x => x.lead).length}</td><td class="ct">${u.length}</td></tr>`; }).join('')}
+      </tbody></table>`;
+    if (target) { const el = document.getElementById(target); if (el) el.scrollIntoView({ block: 'center' }); }
+  }
+
+  function setTab(t) {
+    $('#tab-films').setAttribute('aria-selected', t === 'films');
+    $('#tab-swarms').setAttribute('aria-selected', t === 'swarms');
+  }
+  let lastFilm = films[0].id;
+  function route() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h === 'swarms' || /^swarm-\d+$/.test(h)) return showSwarms(h === 'swarms' ? null : h);
+    const id = h.toUpperCase();
+    if (byId[id]) lastFilm = id;
+    window.scrollTo(0, 0);
+    return showFilm(byId[id] ? id : lastFilm);
+  }
+  $('#tab-films').onclick = () => { location.hash = lastFilm; };
+  $('#tab-swarms').onclick = () => { location.hash = 'swarms'; };
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>

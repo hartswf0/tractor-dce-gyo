@@ -102,6 +102,7 @@ Each chapter displays two participant panels showing:
 
 - `onyx-thumb.html` — Main player application
 - `onyx-abs.html` — Abstract grid view
+- `onyx-scion.html` — SCION casting: for each film and each round, the bolas swarms chosen to animate it (data in `onyx-scion.json`); the clapperboard button in the player opens the current film's sheet
 - `research-index.html` — One-line verdict log
 - `chapter-manifest.json` — Chapter metadata
 - `chapter-final-decisions.json` — Winner/comparison data
