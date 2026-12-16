@@ -2,7 +2,8 @@
 """films/onyx/M-15/R1/build_layers.py — builds the layered dancer puppet and its stage from the chapter's own pages.
 
 Run from the repository root:  python3 films/onyx/M-15/R1/build_layers.py [stage ...]
-Stages: masks (SAM 2 proposals -> tmp/masks), layers (assets/*.png, assets/assets.json, assets/manifest.json).
+Stages: masks (SAM 2 proposals -> tmp/masks), layers (assets/*.png, assets/assets.json, assets/manifest.json; snapshot in layers_src/),
+split (repair after critique: her skin -> L0_skin, cloth -> L3_cultural, bedrock/plate/Anatomist fixes; reads layers_src/, writes assets/).
 
 Template frame = page 1 pixel coordinates (2881x1621). Every layer PNG is saved cropped, with its offset (x, y) in that frame
 and a scale, so scene.js can place it exactly. Sources:

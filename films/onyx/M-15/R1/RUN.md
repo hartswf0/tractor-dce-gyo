@@ -124,3 +124,108 @@ Occlusion and staging (SCION 45):
 - The Architect is silent and almost still for the whole round (breathing only). His finger stays on the head, which is staging, not acting.
 - No sound design beyond the voice.
 - Rebuilding the assets needs the masks stage first (`build_layers.py masks layers`), because the SAM masks lived in tmp/, which was deleted before saving.
+
+## Repair
+
+This section was added after the independent critique (`CRITIC.md`, `critic.json`, verdict **repair**). Where it disagrees with the sections above, it supersedes them.
+
+### What the critic found
+
+- **Largest gap.** The Cultural layer was not a layer of the dancer. At 31.8–32.5 s the Anatomist pulled the whole dancer (face, hair, arms, bare feet and costume) off the chair as one cut-out and threw her on the heap. A blank white mannequin was already sitting underneath. From then on the dancer existed twice. The SOCIETY and PSYCHOLOGY veils appeared only on the mannequin and had never been seen on her.
+- **Smaller defects.**
+  - A dark rectangular band left of the Anatomist.
+  - Broken vertical bars on the chair's right edge.
+  - A grey rectangular seam across the mannequin's lap at 37–46 s.
+  - A loose fragment of batik lap, wrist and bangles floating in the exploded diagram.
+- **Repair condition.**
+  - From 31.5 to 38.0 s the seated figure keeps her own face and head.
+  - Cultural, social and psychological come off that same body, in order.
+  - After 31.8 s no second figure with her face appears anywhere in frame.
+  - The social and psychological layers are visible on her before they are removed.
+  - The band, the bars and the seam are gone.
+
+### The cause
+
+The fault was in the decomposition, not the animation. In `build_layers.py`, the `layers` stage cut L3 CULTURAL as the dancer's whole SAM silhouette (`cult = body & (1 - head) | cap`), so face, skin and limbs belonged to the layer that gets peeled. The p2 mannequin was then the only body in L0. Peeling "culture" therefore removed the person and swapped in a different one. No change of timing or mesh in `scene.js` could fix that.
+
+Three of the smaller defects came from cuts the same stage made:
+
+- **Dark band.** The p2 name label "THE ANATOMIST" (page 360–790 × 890–975) was masked out of the plate as a flat fill. It also left a rectangular bite in the Anatomist's silhouette.
+- **Lap seam.** The chair under the veil was inferred as a flat grey Telea fill.
+- **Chair-edge bars.** Thin shadow strips of p2 between the drapes were kept.
+
+The floating fragment had two sources: the mirrored drape patch under the title, which had mirrored her wrist and bangles too, and small islands of the veil mask.
+
+### What changed
+
+There is a new stage, `split()` in `build_layers.py` (run: `python3 films/onyx/M-15/R1/build_layers.py split`). It reads a snapshot of the `layers` output in `layers_src/`, because the SAM masks and models are not on this machine. It writes `assets/`.
+
+- **The dancer's drawing is re-decomposed.** Inside hand-placed regions (`SKIN_POLYS`: head, near arm, far arm, feet), GrabCut separates skin from cloth. Teal, blue and red-sash colours are excluded, and gold is excluded with `JEWEL_POLYS` and `GOLD_OFF`.
+  - **`L0_skin.png` (new).** Her own skin as p1 and p5 draw it: head and face, neck, shoulders, arms, hands and feet. It is part of BIOLOGICAL and never leaves. Inferred parts are flagged in `L0_skin_conf.png` (inferred fraction 0.32):
+    - skin under the armlet, armband and bangles, filled along each limb's axis;
+    - the hair under the crown, a rounded cap where the page had cut the head flat.
+  - **`L3_cultural.png`.** Now cloth and gold only, with no face, hair or skin. The mirrored drape patch is dropped and p2's chair shows there.
+- **The bedrock is her body.**
+  - The mannequin's own head is removed from `L0_biological(_worn).png` (`MANNEQUIN_HEAD`), and her head sits there.
+  - The white body is toned to her skin, keeping lightness and ink.
+  - Her near forearm was never drawn because the sash hid it. It is inferred (`NEAR_FOREARM`), hangs from the elbow behind her thigh, and is flagged in the conf map.
+- **The seam.** The flat grey under the lap is now a shadow between her thighs, fading to the floor.
+- **The bars.** Dark strips at the chair's right edge are removed (zone x 1818–1882).
+- **The dark band.** The plate's label hole is refilled with a vertical gradient plus texture from above. The bite in the Anatomist is closed, with the coat tail and trouser continued (inferred).
+- **The veils.** Islands under 800 px are dropped from `L1_psychological.png` and `L2_social.png`. The worn veils are re-clipped to the new silhouette.
+- **`scene.js`.**
+  - A draw order `DRAW` puts `L0_skin` over the veils and under the cloth, as p1 draws her (`STACK`, the removal order, is unchanged).
+  - The exploded view keeps her skin with the body.
+  - The x-ray lens and the bedrock hatch draw `L0_biological` + `L0_skin`.
+  - The BIOLOGICAL thumbnail in the column includes her skin.
+- **`test_layers.mjs`.** Three new numeric checks:
+  - L0_skin is never removed;
+  - no face pixels are in the peeled CULTURAL layer (measured 0.0 of the face box);
+  - her face is carried by L0_skin (0.91 of the face box).
+
+  All 14 checks pass (`test_result.json`).
+- **Unchanged.** Timing, cues, camera, the peel mechanics and the strengths the critic listed:
+  - the calipers taking the crown on the narrator's line;
+  - the panel striking CULTURAL, SOCIAL and PSYCHOLOGICAL in spoken order;
+  - the hatch and the "LOW CONFIDENCE → FLAG FOR HUMAN CORRECTION" tag;
+  - the lens reveal;
+  - subtitles, and the first and last frames.
+
+### What I saw afterwards
+
+Re-rendered `round.mp4`: 1112 frames (ffprobe count), 1280×720, 24 fps, H.264 + AAC. Voice mean −24.4 dB, max −7.6 dB. `assets/` is 6.4 MB.
+
+**watched** (frames of the final render: a 24-frame sheet `sheet.jpg`, a dense 24-frame sheet over 30.5–38.5 s, and full-size frames at 2.0, 14.5, 32.2, 32.5, 37.5 and 46.29 s, with zooms on the defect areas):
+
+- **31.5–38.0 s.** The seated figure is her throughout, with her face, her bare head after the crown, her arms and feet.
+  - **32.0–32.4.** The costume alone is dragged up and off, headless and armless.
+  - **32.6–33.7.** The SOCIETY and PSYCHOLOGY veils lie on her body, under her arms, with her head above them. Then the SOCIETY veil comes off.
+  - **34.6–35.6.** The PSYCHOLOGY veil comes off.
+  - **36 s on.** Her skin-toned bedrock body.
+- **Heap.** The crown, an empty costume and two veils. No face appears anywhere after 31.8 s, including the final frame.
+- **Defect areas.**
+  - Left of the Anatomist at 2.0 and 14.5 s there is no dark rectangle, only the blurred background.
+  - At the chair's right edge there are no broken bars, only one hanging drape and the dark gap behind the chair.
+  - At the lap from 37.5 to 46.3 s there is no grey seam, only a shadow between her thighs.
+  - In the exploded view at 12.5 s, the costume flies out without her. The batik and wrist fragment is gone.
+- **Lens.** On "naked reasoner" the lens now shows her bare head (no crown) inside the ring.
+
+**Still visible** (perceptually judged by me, not by a critic):
+
+- The inferred skin under the armband and bangles reads as slightly flatter patches.
+- The inferred near forearm is a plain shape.
+- The bedrock torso under the veil is flat, hand-authored colour, flagged by the hatch.
+- There is a straight hairline at the top of her forehead.
+- The closed bite in the Anatomist's trousers is a flat, vertically streaked patch.
+- The costume still bends toward his hand as a mesh while it is pulled.
+
+**rendered, not watched:** frames between those sampled. I did not play the file in real time.
+
+**Updated gaps.** These replace the corresponding lines in "Gaps I know about":
+
+- The costume peel bends the cloth, no longer the dancer.
+- The mirrored drape is gone.
+- The plate band and the chair fringe are gone.
+- New inferred regions are flagged in `L0_skin_conf.png` and `L0_biological_conf.png`: skin under gold, the rounded hair cap, the near forearm, and the Anatomist's trouser patch (the last not flagged on screen).
+
+This repair has not been independently re-reviewed.
