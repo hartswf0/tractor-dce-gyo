@@ -338,6 +338,9 @@ small,#hint,#info,#aim,#action,#tip,.read,.tag{font:11px/1.35 Mono,monospace}
 #axes svg{width:25px;height:25px}
 #pockets{gap:9px;justify-content:center}
 #hint{text-align:center;margin:0 0 9px;color:#b2c3c6;font-size:12px;white-space:nowrap}
+#hint[data-timing]{font-size:0}
+#hint[data-timing]::after{content:attr(data-timing);color:var(--lime);font-size:clamp(9px,1.2vw,11px)}
+@media(max-height:560px){#hint[data-timing]::after{font-size:8px}}
 #hint b{color:var(--lime)}.moving #hint{color:var(--lime)}
 .pocket{position:relative;width:clamp(49px,4.65vw,78px);height:clamp(40px,6.6vh,68px);border:1px dashed #53666b;background:#a0c4cb05;border-radius:7px}
 .pocket:before{content:'';height:4px;width:4px;background:#556568;border-radius:50%}
@@ -461,6 +464,13 @@ small,#hint,#info,#aim,#action,#tip,.read,.tag{font:11px/1.35 Mono,monospace}
  .pocket{width:37px}
 }
 
+#sensors #both{border-color:#99bf58;color:var(--lime)}
+#sensors #both[aria-pressed=true]{color:#11201a}
+#sensors:has(#both[aria-pressed=true]) button:not(#both):not(.loading){background:#1c2b2fcc;color:var(--lime);border-color:#435d48}
+@media(max-width:700px){#sensors{gap:2px}#sensors button{min-width:42px}#brand img{display:none}}
+@media(max-width:385px){#sensors button{min-width:40px}#system button{width:30px}#brand h1{font-size:15px}}
+@media(max-width:333px){#sensors button{min-width:36px}#system button{width:27px}#brand h1{font-size:13px}#brand small{letter-spacing:.5px}}
+
 </style>
 </head>
 <body>
@@ -505,9 +515,11 @@ Pull the blue square onto the red brick. Grab the red brick by its exposed end. 
 
 ## Camera
 
-Head and Hands work independently. Allow camera access when you want either. Face the screen, lean to look behind a piece and use the crosshair to recenter. For Hands, start with your hand open. Point with your index finger, pinch your thumb to it, move, then open to place. Raise or lower your other palm for height, or pinch and sweep sideways with that hand for a quarter turn. The figure follows the two hands. Losing a grip cancels the move. Pause releases the camera. Resume starts in manual mode.
+Choose **Both** for one camera session that tracks the head and both hands. Head and Hands are also available independently. Allow camera access when you want either. Face the screen, lean to look behind a piece and use the crosshair to recenter. For Hands, start with your hand open. Point with your index finger, pinch your thumb to it, move, then open to place. Raise or lower your other palm for height, or pinch and sweep sideways with that hand for a quarter turn. The figure follows the two hands. Losing a grip cancels the move. Pause releases the camera. Resume starts in manual mode.
 
 The page embeds the grid, type, parts, rig, credits and Three.js. Camera tools load MediaPipe and the selected models on demand over the network. Use HTTPS or localhost for tracking. Images and landmarks stay in memory on the device. Ordinary building works without a camera.
+
+[Open with timing](https://hartswf0.github.io/tractor-dce-gyo/head-butter/?timing=1) and tap **Both**. While tracking, three timings appear above the parking spaces. **Move** measures the latest video sample to drawing its pose. **Check** measures sampling to receiving corrected landmarks. Both show the median over the last reporting interval. **Pinch** shows the most recent confirmed closing gesture, from sampling the confirming frame to submitting the draw. These numbers exclude time waiting for a usable frame, camera exposure and physical display delay. The readout stays on your device.
 
 ## Keys
 
@@ -521,7 +533,7 @@ The page embeds the grid, type, parts, rig, credits and Three.js. Camera tools l
 | Page up / down | Adjust height or depth during a grip |
 | Z / Y | Undo or redo |
 | Esc | Cancel a grip or clear the selection |
-| V / H | Toggle head or hand tracking |
+| B / V / H | Track both, head alone or hands alone |
 | 0 / Space | Center or pause |
 | T | Run the four projection checks |
 
@@ -531,7 +543,7 @@ The original Hand Butter room spans 800 × 800 LDraw units. A square is one stud
 
 An off-axis projection holds the display plane fixed while a single viewer moves. The inverse of that same projection locates a grip on the plate. Looking alone never edits a piece. A held assembly turns and changes scale as it passes between the glass and the room. The preview video uses a scripted eye path and actual pointer moves.
 
-One worker processes one reduced camera frame at a time. When both tools are enabled, a short-range face detector and a two-hand landmark model take turns. The browser draws independently, skips unchanged frames and lowers resolution and shadow detail when tracking lags. Eye spacing gives relative distance. Sideways head turns and poor lighting can affect the estimate.
+The camera feeds a single motion pass for the eyes, wrists and fingertips. Each frame gets one three-level grayscale pyramid. Matching small patches across successive frames moves the view and grips together. A worker runs the face detector and hand model on the same occasional frame. At most one frame is in flight for those corrections. A late result is moved forward to the latest frame before use. Only a measured thumb-to-index distance can commit a pinch or release. The browser skips unchanged frames and lowers resolution and shadow detail when tracking lags. Eye spacing gives relative distance. Sideways head turns and poor lighting can affect the estimate.
 
 Hand Butter 07, 11 and 18 supply the stage, pointing code, LDraw parts and minifigure rig. Beacon Island inspired the edge interaction. Credits and license notices are included in the HTML.
 </script>
@@ -649,22 +661,27 @@ async function prepare(k){
  models[k]=model
 }
 let startup=Promise.resolve();
-onmessage=({data:{type,k,frame,time}})=>{
+onmessage=({data:m})=>{
+ const {type,k,time}=m;
  if(type==='load'){
   startup=startup.then(()=>prepare(k)).then(()=>postMessage({k,ready:true})).catch(err=>postMessage({k,error:err.message||String(err)}));
   return
  }
- try{
-  const t=performance.now();
-  const r=models[k].detectForVideo(frame,time);
-  let data=null;
-  if(k==='head'){
-   const p=r.detections?.[0]?.keypoints;
-   if(p?.length>=2)data={l:p[0],r:p[1]}
-  }else data=r.landmarks;
-  postMessage({k,time,data,duration:performance.now()-t})
- }catch(err){postMessage({k,error:String(err),time})}
- finally{frame.close()}
+ // Both corrections are measured on exactly the same capture.
+ const frame=new ImageData(new Uint8ClampedArray(m.pixels),m.width,m.height);
+ const result={time,head:null,hands:[],cost:{},fault:{}};
+ for(const key of ['head','hands'])if(m[key]){
+  const start=performance.now();
+  try{
+   const x=models[key].detectForVideo(frame,time);
+   if(key==='head'){
+    const pts=x.detections?.[0]?.keypoints;
+    if(pts?.length>=2)result.head={l:pts[0],r:pts[1]}
+   }else result.hands=x.landmarks||[]
+  }catch(e){result.fault[key]=String(e)}
+  result.cost[key]=performance.now()-start
+ }
+ postMessage(result)
 };
 
 </script>
@@ -1054,7 +1071,8 @@ function draw(){
  renderer.setClearColor(0x0,0);renderer.clear();renderer.shadowMap.needsUpdate=shadowDirty;
  renderer.setScissor(work.x,H-work.base,W-2*work.x,work.base-work.y);
  renderer.setScissorTest(true);renderer.render(scene,cam);renderer.setScissorTest(false);shadowDirty=false;
- renderer.clearDepth();renderer.render(overlay,glass);dirty=false
+ renderer.clearDepth();renderer.render(overlay,glass);dirty=false;
+ if(timing&&live())showTiming()
 }
 
 const original=()=>({angle:0,edges:Array(6).fill(null),park:Array(6).fill(null),parts:[
@@ -1491,6 +1509,7 @@ function walkHere(x,y){
 }
 
 const signs={
+ both:'M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4M8 10a4 4 0 1 0 8 0a4 4 0 1 0-8 0M6 17q6-6 12 0',
  head:'M4 7V4h4m8 0h4v3m0 10v3h-4m-8 0H4v-3M8 10a4 4 0 1 1 8 0v2c0 2.2-2.2 5-4 5s-4-2.8-4-5z',
  hands:'M7 12V5a1.4 1.4 0 0 1 2.8 0v5-7a1.45 1.45 0 0 1 2.9 0v7-5.6a1.45 1.45 0 0 1 2.9 0V11 7a1.45 1.45 0 0 1 2.9 0v8c0 4-2.5 6.5-6.5 6.5-3 0-4.7-1.6-6-3.7l-3.1-5.6c-.9-1.8 1.1-3 2.4-1.6L7 13z',
  center:'M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M12 6v12M6 12h12',
@@ -1517,6 +1536,7 @@ function control(node,id,title,icon=id,label=''){
 }
 const pressed=(id,b)=>$(id).setAttribute('aria-pressed',!!b);
 function buildUI(){
+ control('sensors','both','Track head and hands together (B)','both','Both');
  for(let id of ['head','hands']){
   control('sensors',id,id==='head'?'Head tracking · Look around with the camera':'Hand tracking · Pinch to pick up',id,id==='head'?'Head':'Hands');
   pressed(id,false)
@@ -1542,6 +1562,7 @@ function buildUI(){
  control('editing','done','Done (Esc)','done');
 }
 function refresh(){
+ pressed('both',wants.head&&wants.hands);
  const row=selected(),actor=row.length===1&&row[0].part==='actor';
  $('undo').disabled=!undo.length&&!hold;$('redo').disabled=!redo.length||!!hold;
  $('mpd').disabled=!doc.parts.length;
@@ -1624,6 +1645,12 @@ function runChecks(){
 }
 function action(k){
  if(paused&&k!=='stop')return;
+ if(k==='both'){
+  if(wants.head&&wants.hands){shutdown();return}
+  if(!wants.head)toggleSensor('head');
+  if(!wants.hands&&wants.head)toggleSensor('hands');
+  return
+ }
  if(k==='head'||k==='hands'){toggleSensor(k);return}
  if(k==='stop'){stopOrResume();return}
  if(k==='center'){center();if(hold)preview(hold.x,hold.y);return}
@@ -1799,8 +1826,8 @@ addEventListener('keydown',e=>{
  if(k==='escape'){cancelInput();select([]);return}
  if((k===' '||k==='enter')&&e.target.closest('button'))return;
  if(e.ctrlKey||e.metaKey){if(k!=='z'&&k!=='y')return}
- const cmd={q:'leftward',e:'rightward',r:'turnPiece',c:'copy',z:e.shiftKey?'redo':'undo',y:'redo',delete:'del',backspace:'del',f:'axes','0':'center',' ':'stop',v:'head',h:'hands',s:'save'}[k];
- if(cmd){e.preventDefault();if(!e.repeat||!['stop','head','hands','save','copy'].includes(cmd))action(cmd);return}
+ const cmd={q:'leftward',e:'rightward',r:'turnPiece',c:'copy',z:e.shiftKey?'redo':'undo',y:'redo',delete:'del',backspace:'del',f:'axes','0':'center',' ':'stop',b:'both',v:'head',h:'hands',s:'save'}[k];
+ if(cmd){e.preventDefault();if(!e.repeat||!['stop','both','head','hands','save','copy'].includes(cmd))action(cmd);return}
  if(paused)return;
  if(k==='t')runChecks();
  if(k==='='||k==='+')zoomPlate(1.12);if(k==='-')zoomPlate(.89);
@@ -1821,8 +1848,26 @@ addEventListener('keydown',e=>{
 const wants={head:false,hands:false},ready={head:false,hands:false};
 const elapsed={head:0,hands:0},received={head:0,hands:0},watchdog={};
 const video=$('video'),dots=$('dots').getContext('2d');
-let stream=null,worker=null,starting=false,inFlight=false,session=0,lastTime=-1,sendAt=0,previous='',latency=0;
+let stream=null,worker=null,starting=false,inFlight=false,session=0,lastTime=-1,sendAt=0,latency=0;
 let lag=0;
+// Optional local timing. Measure the age of a sample when its draw is submitted.
+// A camera's exposure and the display's scanout are outside these time spans.
+const timing=new URLSearchParams(location.search).get('timing')==='1';
+let motionStamp=0,confirmStamp=0,pinchStamp=0,reportedAt=0,lastPinch=0;
+const drawAges=[],checkAges=[];
+function showTiming(){
+ const now=performance.now();
+ if(motionStamp)drawAges.push(now-motionStamp);
+ if(pinchStamp){lastPinch=now-pinchStamp;pinchStamp=0}
+ motionStamp=0;
+ if(now-reportedAt<1000)return;
+ reportedAt=now;
+ const median=arr=>{
+  const values=arr.splice(0).sort((a,b)=>a-b);
+  return values.length?Math.round(values[values.length>>1])+'ms':'–'
+ };
+ $('hint').dataset.timing='Move '+median(drawAges)+' · Check '+median(checkAges)+' · Pinch '+(lastPinch?Math.round(lastPinch)+'ms':'–')
+}
 let baseline=null,measurement=null,lastFace=-1,coast=false,lead=null,lastFrame=0;
 const tracks=[null,null],live=()=>wants.head||wants.hands;
 // Allow a slower device to keep the room responsive without building a queue.
@@ -1842,8 +1887,13 @@ function disable(k){
   session++;starting=false;inFlight=false;
   stream?.getTracks().forEach(t=>t.stop());stream=null;
   video.srcObject=null;$('pip').hidden=true;
-  worker?.terminate();worker=null;ready.head=ready.hands=false;
-  sendAt=0;lastTime=-1;latency=0;lag=0;constrained=false;previous='';retune();
+  if(timing){
+   drawAges.length=checkAges.length=0;
+   motionStamp=confirmStamp=pinchStamp=reportedAt=lastPinch=0;
+   delete $('hint').dataset.timing
+  }
+  worker?.terminate();worker=null;resetFlow();ready.head=ready.hands=false;
+  sendAt=0;lastTime=-1;latency=0;lag=0;constrained=false;retune();
  }
  previewDots();refresh()
 }
@@ -1885,7 +1935,7 @@ async function startVideo(){
  }
 }
 function receive(msg){
- const {k,data,error,duration,time}=msg,now=performance.now();
+ const {k,error,time}=msg,now=performance.now();
  if(time!=null)inFlight=false;
  if(error){
   console.warn(snapShot[k]+' tracker',error);ready[k]=false;
@@ -1896,42 +1946,149 @@ function receive(msg){
   if(wants[k])notice(k==='hands'?'Point and pinch · Open to release':'Look at the center to start',2900);
   return
  }
- if(!wants[k])return;
- received[k]++;elapsed[k]=duration;latency=latency*.78+Math.min(now-time,140)*.22;
- // Several slow frames trigger a lower raster budget. Holding this until
- // the camera stops prevents repeated buffer allocation around a threshold.
- lag=latency>67?lag+1:Math.max(0,lag-1);
- if(!constrained&&lag>=3){constrained=true;retune();shadowDirty=dirty=true}
- if(k==='head'){
-  measurement=data&&measure(data,video.videoWidth/video.videoHeight);
+ if(!msg.cost)return;
+ for(const name of Object.keys(msg.cost)){
+  if(msg.fault[name]){ready[name]=false;failSensor(name,'Tracking interrupted');continue}
+  received[name]++;elapsed[name]=msg.cost[name]
+ }
+ if(!live())return;
+ latency=latency*.72+Math.min(now-time,350)*.28;
+ lag=latency>78?lag+1:Math.max(0,lag-1);
+ if(!constrained&&lag>=2){constrained=true;retune();shadowDirty=dirty=true}
+ if(now-time>450){anchorImage=null;return}
+ // Keep confirmed distances separate from the moving points. A patch
+ // drifting off a finger may move the cursor, but cannot release a brick.
+ if(timing){confirmStamp=time;checkAges.push(now-time)}
+ const multi=msg.hands||[];
+ for(const f of multi)f.pinch=ratioOf(f);
+ const fresh=transport(anchorImage,currentImage,msg);
+ anchorImage=null;lastAnchor=now;pose=fresh;staged=true
+}
+// Every camera frame contributes one shared grayscale pyramid. Match the
+// eye and joint patches at three scales, coarse to fine. Only model anchors
+// can introduce a new viewer or hand. Raw frames are not saved.
+const feedCanvas=document.createElement('canvas'),feedCtx=feedCanvas.getContext('2d',{alpha:false,willReadFrequently:true});
+let currentImage=null,anchorImage=null,pose=null,motionTicks=0,lastAnchor=-1,lastMotion=0,staged=false;
+function pyramid(image){
+ const {width:w,height:h,data}=image;
+ const first=new Uint8Array(w*h);
+ for(let i=0,k=0;i<first.length;i++,k+=4)first[i]=(data[k]+data[k+1]*2+data[k+2])>>2;
+ let levels=[{w,h,a:first}];
+ for(let k=1;k<=2;k++){
+  const prev=levels[k-1],w=prev.w>>1,h=prev.h>>1,a=new Uint8Array(w*h),p=prev.a;
+  for(let y=0,i=0;y<h;y++)for(let x=0,j=2*y*prev.w;x<w;x++,j+=2)a[i++]=(p[j]+p[j+1]+p[j+prev.w]+p[j+prev.w+1])>>2;
+  levels.push({w,h,a})
+ }
+ return levels
+}
+function movement(prev,next,p){
+ let dx=0,dy=0;
+ for(let k=2;k>=0;k--){
+  const {w,h,a}=prev[k],b=next[k].a;
+  const x=Math.round(p.x*w),y=Math.round(p.y*h);
+  const rad=k===2?3:4,range=k===2?7:2;
+  if(x<=rad||x>=w-rad||y<=rad||y>=h-rad)return null;
+  const at=y*w+x;
+  let best=Infinity,ix=0,iy=0,lo=255,hi=0;
+  for(let j=-rad;j<=rad;j+=2)for(let i=-rad;i<=rad;i+=2){
+   const v=a[at+j*w+i];lo=Math.min(v,lo);hi=Math.max(v,hi);
+  }
+  if(hi-lo<12)return null;
+  const x1=Math.max(2*dx-range,rad-x),x2=Math.min(2*dx+range,w-rad-1-x);
+  const y1=Math.max(2*dy-range,rad-y),y2=Math.min(2*dy+range,h-rad-1-y);
+  for(let v=y1;v<=y2;v++)for(let u=x1;u<=x2;u++){
+   let err=Math.abs(u)*.75+Math.abs(v)*.75;
+   const step=v*w+u;
+   for(let j=-rad;j<=rad&&err<best;j++){
+    const off=at+j*w;
+    for(let i=off-rad;i<=off+rad;i++)err+=Math.abs(a[i]-b[i+step])
+   }
+   if(err<best){best=err;ix=u;iy=v}
+  }
+  if(best>34*(2*rad+1)**2)return null;
+  dx=ix;dy=iy
+ }
+ return {x:dx/prev[0].w,y:dy/prev[0].h}
+}
+const addShift=(p,d)=>({...p,x:bound(p.x+d.x,0,1),y:bound(p.y+d.y,0,1)});
+function medianDelta(ds){
+ const points=ds.filter(Boolean);
+ const nth=k=>points.map(p=>p[k]).sort((a,b)=>a-b)[points.length>>1]||0;
+ return {x:nth('x'),y:nth('y')}
+}
+function transport(prev,next,base){
+ if(!prev||!next||prev===next||prev[0].w!==next[0].w||prev[0].h!==next[0].h)return base;
+ let head=base.head;
+ if(head){
+  const l=movement(prev,next,head.l),r=movement(prev,next,head.r);
+  const nose=movement(prev,next,{x:(head.l.x+head.r.x)/2,y:(head.l.y+head.r.y)/2+.037});
+  const mid=medianDelta([l,r,nose]);
+  const match=d=>d&&Math.hypot(d.x-mid.x,d.y-mid.y)<.015?d:mid;
+  head={l:addShift(head.l,match(l)),r:addShift(head.r,match(r))}
+ }
+ const hands=(base.hands||[]).map(f=>{
+  const offsets={};
+  for(const i of [0,4,5,8,9,12,17])offsets[i]=movement(prev,next,f[i]);
+  const mid=medianDelta(Object.values(offsets));
+  const moved=f.map((p,i)=>{
+   const d=offsets[i];
+   return addShift(p,d&&Math.hypot(d.x-mid.x,d.y-mid.y)<.046?d:mid)
+  });
+  moved.pinch=f.pinch;
+  return moved
+ });
+ return {head,hands}
+}
+function paintPose(p,now,confirmed){
+ if(timing&&(p.head||p.hands?.length))motionStamp=lastFrame;
+ if(wants.head&&ready.head){
+  measurement=p.head&&measure(p.head,video.videoWidth/video.videoHeight);
   if(measurement){
    if(!baseline){baseline=measurement;notice('Head centered · Lean to look')}
-   const pose=estimate(measurement,baseline,1.12);
-   // A small deadband keeps the grid from breathing under a resting hand.
-   pose.x=bound(pose.x,-Math.min(1.5,.75*w),Math.min(1.5,.75*w));
-   pose.y=bound(pose.y,-.95,1.15);pose.z=bound(pose.z,1,5.5);
-   for(const axis of ['x','y','z'])if(Math.abs(pose[axis]-target[axis])>(axis==='z'?.021:.004))target[axis]=pose[axis];
+   const eyePose=estimate(measurement,baseline,1.12);
+   eyePose.x=bound(eyePose.x,-Math.min(1.5,.75*w),Math.min(1.5,.75*w));
+   eyePose.y=bound(eyePose.y,-.95,1.15);eyePose.z=bound(eyePose.z,1,5.5);
+   for(const axis of ['x','y','z'])if(Math.abs(eyePose[axis]-target[axis])>(axis==='z'?.023:.004))target[axis]=eyePose[axis];
    lastFace=now;
    if(coast){coast=false;notice('Head tracked',1050)}
   }
- }else hands(data||[],now);
+ }
+ if(wants.hands&&ready.hands)hands(p.hands||[],now,confirmed);
  previewDots()
 }
-async function sendFrame(t){
- if(!worker||!stream||inFlight||video.readyState<2||lastTime===video.currentTime||t<sendAt)return;
+function resetFlow(){
+ currentImage=anchorImage=pose=null;lastAnchor=-1;lastMotion=0;staged=false;
+ feedCanvas.width=1;feedCanvas.height=1;
+}
+function sendFrame(t){
+ if(!worker||!stream||video.readyState<2)return;
  const h=wants.head&&ready.head,a=wants.hands&&ready.hands;
  if(!h&&!a)return;
- const k=h&&(!a||previous!=='head')?'head':'hands',tag=session;
- inFlight=true;previous=k;lastTime=video.currentTime;lastFrame=performance.now();
- sendAt=t+(h&&a?27:k==='head'?45:32);
+ const now=performance.now();
+ if(lastTime===video.currentTime){
+  if(staged&&pose){paintPose(pose,now,true);staged=false}
+  return
+ }
+ lastTime=video.currentTime;lastFrame=now;
+ const ratio=video.videoHeight/video.videoWidth;
+ const width=4*Math.round((a?352:256)/Math.max(1,ratio)/4),height=4*Math.round(width*ratio/4);
+ if(feedCanvas.width!==width||feedCanvas.height!==height){
+  feedCanvas.width=width;feedCanvas.height=height;currentImage=null
+ }
  try{
-  const ratio=video.videoHeight/video.videoWidth;
-  const width=Math.round((k==='head'?256:latency>60?352:448)/Math.max(1,ratio));
-  const bitmap=await createImageBitmap(video,{resizeWidth:width,resizeHeight:Math.round(width*video.videoHeight/video.videoWidth),resizeQuality:'low'});
-  if(tag!==session){bitmap.close();return}
-  if(!wants[k]){bitmap.close();inFlight=false;return}
-  worker.postMessage({k,time:t,frame:bitmap},[bitmap])
- }catch(e){if(tag===session){inFlight=false;failSensor(k,'Camera frame unavailable')}}
+  feedCtx.drawImage(video,0,0,width,height);
+  const rgba=feedCtx.getImageData(0,0,width,height);
+  const next=pyramid(rgba);
+  if(pose&&now-lastAnchor<420&&now-lastMotion<235){
+   pose=transport(currentImage,next,pose);
+   paintPose(pose,now,staged);motionTicks++
+  }else if(staged&&pose)paintPose(pose,now,true);
+  staged=false;currentImage=next;lastMotion=now;
+  if(!inFlight&&now>=sendAt){
+   anchorImage=next;inFlight=true;sendAt=now+(a?(hold||tracks.some(t=>t?.aim)?50:86):100);
+   worker.postMessage({type:'anchor',head:h,hands:a,time:now,width,height,pixels:rgba.data.buffer},[rgba.data.buffer])
+  }
+ }catch(e){console.warn(e);failSession('Camera frame unavailable')}
 }
 function previewDots(){
  const g=dots;g.clearRect(0,0,192,144);
@@ -1973,7 +2130,11 @@ function dropTrack(i){
  if(lead===i){if(hold?.owner==='hand'){unhook();notice('Grip lost · Piece returned',1200)}lead=null}
  tracks[i]=null;hideGrip(i)
 }
-function hands(list,now){
+function ratioOf(f){
+ const length=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*(video.videoHeight||480)/(video.videoWidth||640));
+ return length(f[8],f[4])/Math.max(.03,length(f[5],f[17]),length(f[0],f[9])*.8)
+}
+function hands(list,now,confirmed=true){
  const available=new Set([0,1]),assigned=[];
  const length=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*(video.videoHeight||480)/(video.videoWidth||640));
  // Match both wrists together so a second hand arriving near the lead
@@ -1984,20 +2145,23 @@ function hands(list,now){
  for(const [j,f] of list.entries()){
   const i=pair?pair[j]:[...available].sort((a,b)=>cost(a,f)-cost(b,f))[0];if(i==null)continue;available.delete(i);
   const t=tracks[i]??={closed:false};
-  const r=length(f[8],f[4])/Math.max(.03,length(f[5],f[17]),length(f[0],f[9])*.8);
+  const instant=ratioOf(f),r=confirmed?(f.pinch??instant):instant;
+  if(!confirmed&&(t.closed?instant>.54:instant<.35))sendAt=0;
   const fingertip=spatial.inspectionPoint(f[8]);
   // At low sample rates, dragging toward an old point adds a full frame of lag.
-  const ease=t.point?bound(1-Math.exp(-(now-t.last)/(t.closed?48:35)),t.closed?.58:.72,.96):1;
+  const ease=t.point?bound(1-Math.exp(-(now-t.last)/(t.closed?16:11)),t.closed?.58:.72,.96):1;
   const x=bound((t.point?.x||0)*(1-ease)+ease*fingertip.x,0.004,.996),y=bound((t.point?.y||0)*(1-ease)+ease*fingertip.y,.004,.996);
   t.point={x,y};t.palm={x:1-f[9].x,y:f[9].y};t.last=now;t.pts=f;t.absent=false;
   const u=x*W,v=y*H;
   const key=hold?null:spatial.pinchTarget(t,targetAt(u,v,6),r,now);
-  const closed=t.closed?r<.55:r<.31;
+  // A grip follows every frame. Only fresh landmarks can commit an edit.
+  const closed=confirmed?(t.closed?r<.55:r<.31):t.closed;
   const start=closed&&!t.closed,end=!closed&&t.closed;
+  if(timing&&start&&t.opened)pinchStamp=confirmStamp;
   if(!closed)t.opened=true;
   t.closed=closed;
   assigned.push({i,t,key,start,end,u,v});
-  showGrip(i,u,v,closed,(f[9].x-f[0].x)*1.8);
+  showGrip(i,u,v,closed||!confirmed&&instant<.29,(f[9].x-f[0].x)*1.8);
  }
  for(const i of available)if(tracks[i])tracks[i].absent=true;
  for(const {i,t,key,start,end,u,v} of assigned){
@@ -2016,6 +2180,9 @@ function hands(list,now){
    }else releaseAt(t.dropX??u,t.dropY??v);
    t.dropX=t.dropY=null;lead=null;continue
   }
+  // Opening the hand can fling the index away from the intended stud.
+  // Hold that landing until the next measured finger distance arrives.
+  if(!confirmed&&ratioOf(t.pts)>.54)continue;
   const second=tracks[1-i];
   if(second&&!second.absent){
    if(!t.aux||t.aux.closed!==second.closed)t.aux={...second.palm,closed:second.closed,shift:hold.shift};
@@ -2034,7 +2201,10 @@ function updateSensors(t,dt){
  if(!live())return;
  sendFrame(t);
  // A slow inference is not a missing face. Only coast on a negative result or a stalled stream.
- const stale=stream&&t-lastFrame>Math.max(900,4*latency);
+ const stale=stream&&(t-lastFrame>600||lastAnchor>0&&t-lastAnchor>500);
+ if(inFlight&&stream&&t-lastFrame<500&&lastAnchor>0&&performance.now()-lastAnchor>3500){
+  failSession('Tracking paused · Try again');return
+ }
  if(wants.head&&lastFace>0&&(!measurement||stale)&&t-lastFace>C.grace){
   if(!coast){coast=true;measurement=null;notice('Head out of view · Returning to center');previewDots()}
   const a=1-Math.exp(-C.decay*dt);target.x*=1-a;target.y*=1-a;target.z+=(C.z0-target.z)*a
@@ -2108,6 +2278,13 @@ function frame(t){
   shadowDirty=dirty=true
  }
  const next=filter(target,t*.001);
+ if(wants.head&&measurement){
+  // Make deliberate lateral movement visible on the next draw.
+  for(const axis of ['x','y']){
+   const v=target[axis]-eye[axis];
+   next[axis]=eye[axis]+v*(Math.abs(v)>.009?bound(1-Math.exp(-dt*85),.66,.98):1-Math.exp(-dt*28))
+  }
+ }
  if(Math.abs(next.x-eye.x)+Math.abs(next.y-eye.y)+Math.abs(next.z-eye.z)>.00035){
   eye=next;aperture(cam,eye,w);shift=dirty=true;
  }
