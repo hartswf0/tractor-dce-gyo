@@ -31,5 +31,8 @@ const miss = Object.entries(A.pieces).filter(([k, v]) => !v.page || !v.rights).m
 const bad = graphAt(9, { ...c, five: c.hit + .1, two: c.two }); test('negative control: exit refused when the verdict comes after the impact', bad.violations.some(v => v.rule === 'exit'), bad.violations.map(v => v.rule));
 // 8. score cues land on the words they belong to (the measured onsets lie inside the spoken line)
 test('number cues inside the spoken line', [c.two, c.five].every(x => x > line.t0 && x < line.t1), { two: c.two, five: c.five });
+// graph trace: the graph after every contract (what exists, what each node is, what it says)
+const snap = g => Object.fromEntries(Object.entries(g).map(([k, v]) => [k, { type: v.type, ...(v.text ? { text: v.text } : {}), ...(v.holds ? { holds: v.holds } : {}), ...(v.on !== undefined ? { on: v.on } : {}), ...(v.loose !== undefined ? { loose: v.loose } : {}), ...(v.owner ? { owner: v.owner } : {}) }]));
+fs.writeFileSync(path.join(HERE, 'trace.json'), JSON.stringify([...events(c)].sort((a, b) => a.t - b.t).map(e => ({ t: +e.t.toFixed(3), cause: e.cause, rule: e.rule, kind: e.rule ? RULES[e.rule].kind : null, graph: snap(graphAt(e.t, c).g) })), null, 1));
 fs.writeFileSync(path.join(HERE, 'check.json'), JSON.stringify(out, null, 1)); fs.writeFileSync(path.join(HERE, 'cues.json'), JSON.stringify(c, null, 1));
 console.log(out.tests.every(t => t.ok) ? 'ALL PASS' : 'SOME FAILED'); process.exit(out.tests.every(t => t.ok) ? 0 : 1);

@@ -1,0 +1,48 @@
+{
+ "film": "M-12",
+ "seg": "DEC",
+ "swarm": 43,
+ "swarm_title": "Collage Graph Rewriting — Identity Change Swarm",
+ "prompt_sha1": "eb04ba9d0190b824d4e3795664ffbca7f61cb2fb",
+ "supports": [],
+ "mode": "board",
+ "frames": 216,
+ "status": "made",
+ "thesis": "The decision is shown as a cause: the Bishop's FAIL loosens his plaque 'SLAB: A THING', the Foreman's footfall knocks it off its stone, it splits into noun and predicate, the predicate crumbles, and the noun is retyped 'SLAB!', takes a handle and drops into the Foreman's toolbox as a tool.",
+ "primitives": [
+  "typed entity graph: ENTITIES() in graph.js (typed nodes with page, anchor, src, tags, rights)",
+  "rewrite rules: RULES in graph.js — verdict (replace), exit, split, rubble (exit), retype (replace), merge, enter; each pre(g)/apply(g)",
+  "semantic motif tags: entity tags + slabCarrier(g)",
+  "visual anchors: page-px boxes/quads in assets.json, PB/QUAD (graph.js), JOINT/HC + camera() page->screen transform (scene.js)",
+  "scene-event contracts: events(c) + cues(line) + graphAt(t, c) in graph.js",
+  "graph traces: trace.json; rule verifier: check.mjs -> check.json (11 tests pass, incl. negative control)",
+  "rule captions on screen: caption() in scene.js",
+  "sound on the contracts: sound.py reads cues.json"
+ ],
+ "sources": [
+  "film page 9 (scores, ink-colour matte + inpainted plate), project-owned",
+  "film page 12 (plaque quad split into head + 7 chunks; Foreman SAM 2 cut; recess invented), project-owned",
+  "film page 11 (plate + front-plank occluder), project-owned",
+  "voice: Kokoro-82M, synthetic",
+  "effects: numpy synthesis in sound.py; no recorded sound; no archive clips"
+ ],
+ "substitutions": [
+  "Remotion -> scene.js + render.mjs driven by cues()",
+  "graph-rewriting engine -> graph.js (plain JS typed graph + rules + event replay)",
+  "compositor/matting -> OpenCV colour mattes, Telea inpaint, polygon cuts + kit SAM 2",
+  "rig/tracker -> page-px anchors, whole-figure stride bob",
+  "sound library -> sound.py numpy synthesis",
+  "listening tool -> levels measured only"
+ ],
+ "gaps": [
+  "mix not listened to, only measured",
+  "plaque-on-a-handle may read as a sign rather than a tool without the rule captions",
+  "the Bishop does not react on page 12",
+  "the Foreman's step is a whole-figure bob, no leg motion",
+  "recess on the stone is invented and plainer than the page",
+  "page title letters cut at frame top during page-9 pans (~1.1-1.5 s)",
+  "92 punch and 35 stamp are modest scale moves",
+  "soft inpainted strip at the Foreman's trailing edge",
+  "no real-time playback viewed; no independent critique yet"
+ ]
+}

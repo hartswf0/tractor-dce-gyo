@@ -4,7 +4,7 @@
 // the Bishop's plaque; the Foreman's footfall knocks it off its stone; it breaks into noun and predicate, the predicate
 // crumbles, the noun is retyped from 'SLAB:' to 'SLAB!', takes a handle, and drops into the toolbox as a tool.
 // The graph, the rules and the event contracts live in graph.js; this file only stages and draws them.
-import { cues, events, graphAt, RULES, PB } from './graph.js';
+import { cues, events, graphAt, RULES, PB, QUAD } from './graph.js';
 
 const PW = 2881, PH = 1621, COVER = Math.max(1280 / PW, 720 / PH);
 const BISHOP_C = '#ffb347', FOREMAN_C = '#6fc3ff', ORANGE = '#ff6b35';   // the film's pair colours (R3, R4) and the house orange
@@ -143,6 +143,9 @@ function shot12(ctx, t, api) {
     piece(ctx, P.head, bx + jit, py, rot, 1, lyS, pv[0], pv[1]); for (const im of P.chunks) piece(ctx, im, bx + jit, py, rot, 1, lyS, pv[0], pv[1]);
     if (t >= c.hit && t < c.hit + .3) glow(ctx, 2470, 1150, 300, .5 * (1 - api.span(t, c.hit, c.hit + .3)), '255,150,80');
   }
+  // the precondition carried across the cut: the FAIL verdict's red marks the Bishop's plaque as loose until it goes
+  if (t < c.hit + .06) { ctx.save(); ctx.strokeStyle = `rgba(255,59,47,${(.6 + .3 * Math.sin(t * 16)) * api.span(t, c.cut12, c.cut12 + .2)})`; ctx.lineWidth = 14; ctx.setLineDash([30, 16]);
+    ctx.beginPath(); QUAD.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
   dust(ctx, api, 2330, GROUND, t, c.land, 12, 260, 23, '210,180,130', .8);
   if (t >= c.split) {
     // the predicate breaks up and crumbles; each chunk goes its own way and fades to dust
