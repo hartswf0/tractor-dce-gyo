@@ -17,14 +17,14 @@ export const SHOTS = [
     grade: 'brightness(1.28) contrast(1.08)', frame: { cx: .5, cy: .5, z0: 1.00, z1: 1.00 }, words: 'and the hum of high-voltage wires',
     tag: 'ARCHIVE · Singing Wires · 1951' },
   { id: 'C', clip: 'bank_reeds',   src0: 0.0, kind: 'archive', scale: 'environmental', horizon: .55, density: .55,
-    frame: { cx: .5, cy: .5, z0: 1.00, z1: 1.00 }, words: 'Two figures stand on the bank. One is The Engineer',
+    frame: { cx: .5, cy: .5, z0: 1.04, z1: 1.04 }, words: 'Two figures stand on the bank. One is The Engineer',   // 1.04: crops the source's own 12-px side bars
     tag: 'ARCHIVE · Parker River National Wildlife Refuge · 2006 · the bank, empty' },
   { id: 'D', clip: 'pylon',        src0: 0.3, kind: 'archive', scale: 'human-made',    horizon: .78, density: .35,
     frame: { cx: .5, cy: .42, z0: 1.00, z1: 1.00 }, words: '(representing Instrumental, Modern Technology)',
     tag: 'ARCHIVE · Singing Wires · 1951' },
   { id: 'E', img: 'blueprint',                kind: 'drawn',   scale: 'paper',         horizon: .27, density: .2,
     frame: { cx0: .22, cx1: .78, cy: .40, z0: 1.14, z1: 1.22 }, words: 'He wears a hard hat and holds a blueprint of a hydroelectric dam.',
-    tag: 'DRAWN · this film’s page 10 · not a real plan' },
+    tag: 'DRAWN · this film’s page 10, lettering re-set · not a real plan' },
   { id: 'F', clip: 'river_return', src0: 0.0, kind: 'archive+drawn', scale: 'environmental under measure', horizon: .5, density: .25,
     frame: { cx: .5, cy: .5, z0: 1.00, z1: 1.02 }, words: 'He sees the river as a source of energy potential.',
     tag: 'ARCHIVE · Winter River 2 · 2006 · with the page-10 drawing laid over it' },
@@ -46,6 +46,7 @@ export function narratorPauses(api) {
 }
 export async function setup(api) {
   for (const s of SHOTS) if (s.clip && !clips[s.clip]) clips[s.clip] = await api.clip('assets/' + s.clip);
+  // both made by build_plate.py from page 10 with its pseudo-lettering painted out and real words set (repair, see RUN.md)
   blueprint = await api.img('assets/blueprint.jpg'); lines = await api.img('assets/blueprint_lines.png');
   // pauses of 0.2 s or more: 0 after "river", 1 after "pine", 2 after "wires", 3 after "bank", 4 after "Engineer",
   // 5 after "Technology)", 6 after "dam" (the breath after "Instrumental," is shorter). Cuts sit in the middle of 1, 2, 4, 5, 6.

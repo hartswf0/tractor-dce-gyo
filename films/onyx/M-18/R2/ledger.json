@@ -1,0 +1,45 @@
+{
+  "about": "M-18 R2 'Define this' - sample, action and transformation ledger (SCION 61 native state). Cue times are [script line index, seconds after that line's t0 in seg.json]; offsets inside a line were placed on pauses measured in voice.wav (10 ms RMS, -45 dB) and on character proportion between them. Every material response in this round is DRAWN and SIMULATED in scene.js: nothing here was filmed, weighed or measured.",
+  "cues": {
+    "wadeEnd": [4, 2.5], "press": [4, 3.1], "pressUp": [4, 3.95], "name": [4, 4.82],
+    "scoop": [4, 5.2], "slap": [4, 6.1], "pat1": [4, 6.9], "pat2": [4, 7.7], "pat3": [4, 8.5],
+    "belt": [4, 9.85], "toolbelt": [4, 10.65], "subr": [4, 11.7], "spec": [4, 12.65], "point": [4, 13.5],
+    "camOut": [4, 14.25], "site": [4, 15.75],
+    "L5": [5, 0.0], "burns": [5, 2.3],
+    "L6": [6, 0.0], "word": [6, 0.4], "label": [6, 1.14], "program": [6, 3.97], "run": [6, 4.5],
+    "grasp": [7, 0.64], "snap": [7, 1.34], "up": [7, 1.9],
+    "define": [8, 0.03],
+    "easy": [10, 0.04],
+    "k1": [11, 0.04], "k2": [11, 0.5], "k3": [11, 1.65], "k4": [11, 2.41], "k5": [11, 2.97],
+    "flick": [12, 0.04], "splat": [12, 0.31],
+    "data": [13, 0.03], "here": [13, 0.95], "drop": [13, 2.05], "ng": [13, 2.67], "search": [13, 4.43],
+    "scan": [13, 6.04], "block": [13, 8.13], "filter": [13, 8.59], "red": [13, 9.43], "assign": [13, 9.87], "x1": [13, 10.73],
+    "found": [13, 11.4], "grab2": [13, 11.83], "snap2": [13, 12.28], "carry0": [13, 12.38], "ifnot": [13, 12.61],
+    "dontund": [13, 13.3], "carry1": [13, 13.68], "set": [13, 13.85], "end": [13, 14.93]
+  },
+  "samples": [
+    { "id": "M1", "material": "bog mud, the plane she wades in", "status": "simulated (drawn heightless plane, dents and holes as time functions)" },
+    { "id": "M2", "material": "a lump of M1 scooped and patted into a block", "status": "simulated" },
+    { "id": "C1", "material": "red cube, rigid painted block", "status": "simulated" },
+    { "id": "B1", "material": "green block, half-sunk", "status": "drawn prop (no response)" },
+    { "id": "B2", "material": "blue block, half-sunk", "status": "drawn prop (no response)" },
+    { "id": "Y1", "material": "blue pyramid, half-sunk", "status": "drawn prop (no response)" },
+    { "id": "S1", "material": "yellow ball, half-sunk", "status": "drawn prop (no response)" },
+    { "id": "K0", "material": "word tag 'red cube' with a stuck-on label", "status": "simulated (dry paper, adhesion)" },
+    { "id": "K1-K5", "material": "index cards NOUN / PHYSICAL OBJECT / INANIMATE / RED / RECTANGULAR", "status": "simulated (dry paper; K4, K5 wetted)" },
+    { "id": "W1", "material": "dry plank platform of THE TAXONOMIST", "status": "simulated" }
+  ],
+  "actions": [
+    { "id": "A01", "cue": "press", "sample": "M1", "action": "right palm pressed into mud, held 0.85 s, lifted", "before": "flat", "contact": "hand sinks 10 px", "after": "handprint dent: 100% at lift, slumps to 70% in ~3 s and holds to the end", "status": "simulated", "sound": "squelch, suck on lift" },
+    { "id": "A02", "cue": "scoop", "sample": "M1->M2", "action": "scoop a lump, slap it down, pat three times", "before": "lump", "contact": "each pat flattens the top and squares the sides", "after": "block that slowly slumps (corners round, height -20%) but never returns to a lump", "status": "simulated", "sound": "suck, wet slap, three pats" },
+    { "id": "A03", "cue": "label", "sample": "K0", "action": "label card flies from his stack and sticks to the word tag", "before": "word alone", "contact": "flat adhesion", "after": "label stays, word unchanged", "status": "simulated", "sound": "paper slap" },
+    { "id": "A04", "cue": "run", "sample": "M1", "action": "left hand plunged into mud and groping", "before": "flat", "contact": "a bulge travels over the hand", "after": "-", "status": "simulated", "sound": "plunge, muffled squish" },
+    { "id": "A05", "cue": "grasp", "sample": "C1/M1", "action": "grasp and pull C1 up out of M1", "before": "C1 buried", "contact": "mud strands stretch between cube and surface (adhesion), break at 'mud' (release)", "after": "hole H1 in M1 partly refills with water, stays a dark pool; C1 carries a mud coat and drips", "status": "simulated", "sound": "suction pop, drips" },
+    { "id": "A06", "cue": "k1", "sample": "K1-K5", "action": "one card per spoken word, clipped to his pole", "before": "stack", "contact": "clip", "after": "dry list hanging beside the cube", "status": "simulated", "sound": "paper snap + clip per card" },
+    { "id": "A07", "cue": "flick", "sample": "C1->K4,K5", "action": "wrist flick on 'Useless.' throws mud from the cube", "before": "dry cards", "contact": "two blobs hit RED and RECTANGULAR", "after": "stains spread with a dark tide-line edge; wet cards droop and curl; dry cards stay flat", "status": "simulated", "sound": "two wet splats on paper" },
+    { "id": "A08", "cue": "drop", "sample": "C1/M1", "action": "C1 dropped back into mud at the drop site", "before": "held", "contact": "splash ring and droplets", "after": "C1 half sunk", "status": "simulated", "sound": "plop + splash" },
+    { "id": "A09", "cue": "scan", "sample": "B1,Y1,C1,M2,S1,B2", "action": "pointer hops over every object; brackets on #BLOCK, filter #RED, tag X1", "before": "-", "contact": "none (a search, not a touch)", "after": "only C1 keeps its bracket", "status": "constructed association (graphic overlay, not a material event)", "sound": "soft tick per hop, bracket clicks" },
+    { "id": "A10", "cue": "grab2", "sample": "C1/M1/W1", "action": "grasp, pull, wade, set C1 down on the dry plank", "before": "C1 in mud, plank dry", "contact": "strands break; drips on the plank; wet base on wood", "after": "hole H2 in mud; a mud print around C1 on W1 and drip spots", "status": "simulated", "sound": "suction pop, wade, wood knock" }
+  ],
+  "drips": { "after_snap": [0.15, 0.5, 0.95, 1.5, 2.1, 2.8, 3.6, 4.5, 5.5, 6.6], "after_flick": [0.6, 1.6], "after_snap2": [0.08, 0.35, 0.7, 1.05, 1.5, 1.95, 2.6], "fall_s": 0.3 }
+}

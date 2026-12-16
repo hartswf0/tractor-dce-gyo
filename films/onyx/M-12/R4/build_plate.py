@@ -49,28 +49,24 @@ for y in range(H):
         k = np.ones(2 * r + 1, np.uint8); inner = (np.convolve(1 - row.astype(np.int32), k, 'same') == 0)   # pixel whose +-r row neighbours are all body
         lean_cover[y] = inner
 dontcare = lean_cover & (1 - far) & (1 - near) & (1 - mallet)
-# the page's white speed arcs (thin): near-white, low-saturation strokes inside the arc band, plus their ink edge
-band = poly([(1655, 700), (1760, 610), (1900, 560), (2010, 560), (2010, 700), (1880, 760), (1820, 900), (1790, 1040), (1700, 1060), (1660, 900)])
-hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV); L = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-white = ((img.min(axis=2) > 200) & (hsv[..., 1] < 60)).astype(np.uint8) & band
-white = cv2.morphologyEx(white, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
-n, lab, st, _ = cv2.connectedComponentsWithStats(white)
-arcs = np.zeros_like(white)
-for i in range(1, n):   # keep elongated strokes, drop compact blobs (windows, dust highlights)
-    w_, h_, a_ = st[i, cv2.CC_STAT_WIDTH], st[i, cv2.CC_STAT_HEIGHT], st[i, cv2.CC_STAT_AREA]
-    if max(w_, h_) >= 18 and a_ / float(w_ * h_) < 0.45: arcs[lab == i] = 1
-arcs = dil(arcs, 3) & band
+# the page's white speed arcs: a curved band drawn by hand around all of them (page pixels, read off a 2x crop); the
+# arcs are semi-transparent white swooshes with dark outlines laid over the column, scaffolding and dust, so the band is
+# filled with the exemplar fill below (which carries the column and the dust clouds through it), not with a blur
+ARC_OUT = [(1995, 628), (1900, 638), (1830, 688), (1760, 750), (1705, 830), (1676, 910), (1660, 1000), (1655, 1066)]
+ARC_IN = [(1830, 1066), (1830, 975), (1842, 910), (1866, 848), (1910, 778), (1998, 688)]
+arcs = poly(ARC_OUT + ARC_IN)
+arcs = dil(arcs, 4)
 # the page's impact splash around the resting mallet head (dark radiating strokes) and the head's own shadow
 splash = poly([(1650, 1120), (1700, 1060), (1830, 1080), (1900, 1150), (1900, 1215), (1640, 1220)])
 
-moving = body | far | near | mallet | bup | barm
-hole_big = (dil(moving, 6) | splash) & (1 - legs)          # legs are static: keep them as drawn
+foreman = cv2.morphologyEx(body | far | near | mallet, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41)))
+moving = foreman | bup | barm
+hole_big = (dil(moving, 6) | splash | arcs) & (1 - legs)          # legs are static: keep them as drawn
 hole_big = (hole_big & (1 - dontcare)).astype(np.uint8)
-hole_thin = (arcs & (1 - hole_big)).astype(np.uint8)
+hole_thin = np.zeros((H, W), np.uint8)   # (kept for the record: no thin-stroke fill is needed now)
 unknown = (hole_big | dontcare).astype(np.uint8)
 
-# ------------------------------------------------------------------ 1. thin arcs: full-size, small-radius Telea
-work = cv2.inpaint(img, hole_thin * 255, 4, cv2.INPAINT_TELEA)
+work = img.copy()
 
 # ------------------------------------------------------------------ 2. exemplar inpainting (Criminisi-style), per panel
 PATCH = 15; R = PATCH // 2; SEARCH = 170
@@ -82,6 +78,9 @@ def exemplar(work, fill, nofill, xlim):
     src_ok = cv2.erode(known, np.ones((PATCH, PATCH), np.uint8))       # patch centres whose whole patch is known
     src_ok[:, :xlim[0] + R] = 0; src_ok[:, xlim[1] - R:] = 0; src_ok[:R + 2] = 0; src_ok[-R - 2:] = 0
     gray = cv2.cvtColor(work, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    # ink density of every candidate source patch: a target whose known part is (nearly) ink-free (open dust, sky) may only
+    # take ink-free sources, so no stub of scaffolding, column or brickwork is dropped into open dust
+    ink_src = cv2.boxFilter((gray < 95).astype(np.float32), -1, (PATCH, PATCH), normalize=True)
     gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
     kn_e = cv2.erode(known, np.ones((3, 3), np.uint8)).astype(np.float32); gx *= kn_e; gy *= kn_e
     it = 0
@@ -98,7 +97,7 @@ def exemplar(work, fill, nofill, xlim):
         gxm = cv2.dilate(np.abs(gx), np.ones((PATCH, PATCH), np.uint8))[ys, xs]; gym = cv2.dilate(np.abs(gy), np.ones((PATCH, PATCH), np.uint8))[ys, xs]
         D = np.abs(-gym * nx + gxm * ny) / 255.0 + 0.001
         # take a batch of well-separated high-priority points per pass (speed)
-        order = np.argsort(-(C * D))
+        order = np.argsort(-(C * (0.5 + 0.5 * np.clip(D / 2, 0, 1))))   # confidence first: an onion peel that still leans toward lines
         taken = []
         for j in order[:400]:
             y, x = ys[j], xs[j]
@@ -115,6 +114,10 @@ def exemplar(work, fill, nofill, xlim):
             res = cv2.matchTemplate(region, tp, cv2.TM_SQDIFF, mask=np.repeat(tm[..., None], 3, 2))
             ok = src_ok[sy0 + R:sy1 - R, sx0 + R:sx1 - R][:res.shape[0], :res.shape[1]]
             res = np.where(ok > 0, res, np.inf)
+            ink_t = float(((tp.mean(axis=2) < 95) * tm).sum() / tm.sum())
+            if ink_t < 0.10:
+                quiet = ink_src[sy0 + R:sy1 - R, sx0 + R:sx1 - R][:res.shape[0], :res.shape[1]] < 0.06
+                if np.isfinite(np.where(quiet, res, np.inf)).any(): res = np.where(quiet, res, np.inf)
             if not np.isfinite(res).any(): continue
             by, bx = np.unravel_index(np.argmin(res), res.shape)
             sp = img[sy0 + by:sy0 + by + PATCH, sx0 + bx:sx0 + bx + PATCH]
