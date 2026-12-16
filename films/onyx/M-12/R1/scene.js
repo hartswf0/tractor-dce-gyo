@@ -169,6 +169,9 @@ export function draw(ctx, t, api) {
   ctx.drawImage(plate, 300, 385, 1930, 1086);
   const eyes = drawChild(ctx, t, api);
   ctx.drawImage(slab, SLAB_AT[0], SLAB_AT[1]);                                       // matte layer: the slab is in front of the child
+  // The arm is the tool, the names are what it makes: the puppet goes UNDER the semantic layer (threads, plaques), so a
+  // landed name can never be hidden by the arm that made it, however far the forearm telescopes or however long it holds.
+  const tip = drawArm(ctx, armPose(t, api));
   const bumpOf = (n, tt) => { if (n.id !== 'slab') return 0; let b = 0; for (const tl of TL.lands) { const d = tt - tl; if (d > 0 && d < 0.35 && tl > n.t + 0.5) b = Math.max(b, 26 * Math.sin(Math.PI * d / 0.35)); } return b; };
   // mouth: a ring each time a sound is made into a name
   for (const tp of TL.mouthPings) { const d = t - tp + 0.05; if (d > 0 && d < 0.35) { ctx.save(); ctx.strokeStyle = `rgba(255,214,110,${1 - d / 0.35})`; ctx.lineWidth = 5; ctx.shadowColor = '#ffcc44'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(TL.mouth[0], TL.mouth[1], 12 + 70 * d, 0, 7); ctx.stroke(); ctx.restore(); } }
@@ -176,7 +179,6 @@ export function draw(ctx, t, api) {
   drawEyes(ctx, t, api, eyes);
   for (const n of TL.names) drawPlaque(ctx, n, t, api, bumpOf(n, t));
   for (const n of TL.names) impactLines(ctx, n.plaque, t, n.t, 70, 10);
-  const tip = drawArm(ctx, armPose(t, api));
   for (const tl of TL.lands) impactLines(ctx, tip, t, tl, 14, 6, '#1a0d04');
   for (const b of TL.toks) tok(ctx, b, t, api, b === TL.toks[TL.toks.length - 1] ? 'TOK!' : 'TOK!');
   ctx.restore();
