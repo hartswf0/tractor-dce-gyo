@@ -9,7 +9,7 @@
  ],
  "mode": "cut",
  "frames": 1255,
- "status": "made",
+ "status": "repaired",
  "thesis": "On the Foreman's \"Slab!\" the page-5 builder, a paper puppet on a two-bone IK rig with locked feet and real grip contacts, bends, strains, heaves a stone overhead and marches it onto the wall on \"Now.\", while the Bishop's museum case shatters and the brass name plaques fall off everything the work touches.",
  "primitives": [
   "world-space targets: page-5 pixel space; gripOnCourse(), STACK_X/WALL_X/wallTop, slabs() lift path via() ground->heave->overhead, carryAt(pelvis) (rig.js)",
@@ -25,6 +25,7 @@
  ],
  "sources": [
   "media/ch12_THE-BISHOP-vs-THE-FOREMAN/5.png (plate, Builder B cards, stones, Foreman, balloon, streak, FX, CLANK, lever inset)",
+  "media/ch12_THE-BISHOP-vs-THE-FOREMAN/7.png (Foreman's pointing forearm, f_point.png, repair pass)",
   "media/ch12_THE-BISHOP-vs-THE-FOREMAN/6.png (thought cloud, mallet)",
   "voice.wav (synthetic voices, Kokoro-82M)",
   "sound effects synthesized in build_sound.py (no recordings)",
@@ -45,10 +46,21 @@
   "fallen plaques and glass shards sit in the subtitle band (non-essential)",
   "wall close to the right frame edge in wide shots; second bend puts the head low",
   "lever inset small at 720p",
-  "Foreman is one card: only mouth and fist arm move",
   "word cues estimated; landings may be a few frames off",
   "sound measured, never heard",
   "'onto his shoulder' played as an overhead carry",
-  "no independent critic yet; no interactive constraint scene; operator page not made"
- ]
+  "Foreman body is one card: the arm is now a two-bone chain with a page-7 pointing forearm, but no head turn",
+  "Builder B's idle elbow seam (critic's minor note) not repaired",
+  "repair not independently re-reviewed; no interactive constraint scene; operator page not made"
+ ],
+ "repair": {
+  "critic_gap": "15.5-21.5 s: the Foreman never gestures on 'gestures to a subordinate'; ~4.4 s near-still",
+  "cause": "the Foreman's arm was one rigid fist card on a shoulder pivot: no elbow and no open hand, so the 'gesture' was a few degrees of fist rotation; camera also had him half out of frame until 17.2 s",
+  "changed": [
+   "build_point.py: page-7 pointing forearm cut (SAM 2) and colour-matched; page-5 arm split at the elbow (f_upper, f_fore5)",
+   "scene.js gestureTrack()/foreman(): two-card arm chain aimed every frame at Builder B's chest (world-space target), point 15.5-18.1, jab on 'Builder B', withdraw, cocked fist, 7 deg lean back and chest swell 18.7-21.3, punch on the shout",
+   "scene.js camera(): pull to the wide yard starts at 15.58 s; slight push on the wind-up, snap back on the shout",
+   "rig.js facing(): paper turn narrows to 50 % then flips (was 6 %): no edge-on sliver of the slab"
+  ]
+ }
 }

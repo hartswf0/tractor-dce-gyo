@@ -8,7 +8,7 @@ let I = {}, R, rig, rnd;
 export async function setup(api) {
   R = await api.json('assets/rig.json'); rig = makeRig(api.seg, R);
   for (const n of ['plate.jpg', 'b_torso.png', 'b_fore.png', 'b_thigh.png', 'b_shin.png', 'b_foot.png', 'b_thigh_far.png', 'b_shin_far.png', 'b_foot_far.png',
-    'slab.png', 'f_body.png', 'f_mouth.png', 'f_arm.png', 'fx_balloon.png', 'fx_slab.png', 'fx_clank.png', 'fx_streak.png', 'inset_lever.png', 'cloud.png', 'mallet.png'])
+    'slab.png', 'f_body.png', 'f_mouth.png', 'f_arm.png', 'f_upper.png', 'f_fore5.png', 'f_point.png', 'fx_balloon.png', 'fx_slab.png', 'fx_clank.png', 'fx_streak.png', 'inset_lever.png', 'cloud.png', 'mallet.png'])
     I[n.split('.')[0]] = await api.img('assets/' + n);
   rnd = api.rand(33);
   shards = Array.from({ length: 30 }, () => ({ u: rnd(), v: rnd(), vx: (rnd() - .5) * 900, vy: -300 - rnd() * 700, w: 14 + rnd() * 26, r: rnd() * 6, vr: (rnd() - .5) * 18, z: rnd() * 40, side: rnd() < .5 ? -1 : 1 }));
@@ -25,7 +25,9 @@ function camera(t, api) {
   let s = .655 + .02 * k(0.5, 13), cx = 1395 - 60 * k(0.5, 13), cy = 1010;
   const toward = (s2, cx2, cy2, a, b) => { const u = k(a, b); s = api.lerp(s, s2, u); cx = api.lerp(cx, cx2, u); cy = api.lerp(cy, cy2, u); };
   toward(.72, 1760, 1040, C.overThere - .5, C.overThere + .6);           // "my assistant over there"
-  toward(.6128, 1590, 968, C.gesture + .4, C.gesture + 1.6);              // the yard: Foreman, stack, Builder B, wall
+  toward(.6128, 1590, 968, C.gesture - .05, C.gesture + 1.0);             // the yard: Foreman pointing, stack, Builder B, wall
+  toward(.63, 1450, 975, C.inhale + .1, C.shout - .16);                   // he fills his chest: the frame leans in with him
+  toward(.6128, 1590, 968, C.shout - .14, C.shout + .1);                  // and snaps back on the shout
   toward(.80, 1380, 1105, C.turnBack, C.turnBack + 1.1);                  // "Where ... was the naming?": the label on the ground
   toward(.655, 1240, 1010, C.turnBack + 2.6, C.turnBack + 3.6);          // the Foreman and the man he commands
   toward(.86, 1270, 1130, C.label - .6, C.label + .3);                    // "not a label stuck to the rock"
@@ -109,20 +111,45 @@ function drawFore(ctx, p) {                                             // forea
   bone(ctx, I.b_fore, R.builder.b_fore.box, R.joints.elbow, R.joints.hand, p.elbow, p.hand, p.f); ctx.restore();
 }
 
-// ---------- the Foreman: the page's own figure, mouth on the voice, one arm that commands ----------
-function foreman(ctx, t, api) {
-  const C = rig.C, FJ = R.foreman_joints, e = api.env('THE FOREMAN', t), k = (a, b, ea = api.ease.inOut) => api.span(t, a, b, ea);
+// ---------- the Foreman: the page's own figure, mouth on the voice, an arm that commands ----------
+// Repair (after independent critique): the page-5 arm was one rigid fist card, so "The Foreman gestures to a subordinate"
+// had no hand to gesture with and the 15.5-21.5 s window held still. The arm is now a two-card chain (f_upper: shoulder->elbow,
+// f_fore5: elbow->fist, both the page-5 arm split at the elbow) and, for the point, page 7's own pointing forearm (f_point),
+// aimed every frame at a world-space target: Builder B's chest from rig.pose(t). gestureTrack() keys the chain; outside its
+// window the old rigid arm is drawn exactly as before.
+const AU0 = Math.atan2(885 - 795, 868 - 805), AF0 = Math.atan2(790 - 885, 985 - 868), LU = Math.hypot(868 - 805, 885 - 795), LF = Math.hypot(985 - 868, 790 - 885);
+function gestureTrack(t, api) {                                           // -> {w, au, af (null = aim), mix, ext, lean, chest}
+  const C = rig.C, T5 = api.lineAt(5).t0, sp = (a, b, e = api.ease.inOut) => api.span(t, a, b, e), bump = (a, d) => Math.sin(Math.PI * api.clamp((t - a) / d));
+  const w = sp(T5 - .02, T5 + .4) * (1 - sp(C.shout + .6, C.shout + 1.4));
+  // the point: raise and open (15.5-16.1, "The Foreman gestures"), hold on B, jab on "Builder B" (17.5, 17.7), withdraw (18.1-18.55)
+  const pt = sp(T5 + .05, T5 + .6, api.ease.out) * (1 - sp(T5 + 2.62, T5 + 3.07));
+  const mix = api.clamp((t - (T5 + .27)) / .12) * (1 - api.clamp((t - (T5 + 2.74)) / .1));
+  const jab = bump(T5 + 1.98, .22) + .6 * bump(T5 + 2.2, .2);
+  // the wind-up: fist cocked by the shoulder (18.3-18.7), then drawn further back while the chest fills (18.7-21.3)
+  const ck = sp(T5 + 2.77, T5 + 3.22), deep = sp(T5 + 3.22, C.shout - .18, api.ease.inOut), punch = sp(C.shout - .14, C.shout + .02, api.ease.out);
+  let au = 8 * D2R - jab * 6 * D2R, af = 'aim';
+  if (pt < 1 || ck > 0) {                                                    // blend from the drawn fist to the point and on to the cocked fist
+    const a0 = AU0 - 20 * D2R, f0 = AF0 - 20 * D2R;                         // where the rigid arm is when the gesture starts (pointing at him)
+    au = api.lerp(a0, au, pt); af = { from: f0, to: 'aim', u: pt };
+    if (ck > 0) { const auC = api.lerp(70, 86, deep) * D2R, afC = api.lerp(-96, -118, deep) * D2R; au = api.lerp(au, auC, ck); af = { from: af, to: afC, u: ck }; }
+  }
+  if (punch > 0) { au = api.lerp(au, -4 * D2R, punch); af = { from: af, to: -24 * D2R, u: punch }; }
+  const lean = (2.6 * pt + 1.1 * jab) * D2R * (1 - ck) - 7 * D2R * deep * (1 - punch);
+  const chest = deep * (1 - punch) + .35 * bump(T5 + 3.62, .9);                // a breath on "shouts
+  return { w, au, af, mix, ext: 16 * jab, lean, chest, pt };
+}
+function foreman(ctx, t, api, p) {
+  const C = rig.C, FJ = R.foreman_joints, FR = R.foreman, e = api.env('THE FOREMAN', t), k = (a, b, ea = api.ease.inOut) => api.span(t, a, b, ea);
   const bump = (a, d = .35) => Math.sin(Math.PI * api.clamp((t - a) / d));
-  // body sway about the feet: breathe, rear back to inhale, throw the shout
-  let lean = .35 * Math.sin(t * 1.7) * D2R + 1.2 * D2R * e * Math.sin(t * 5.3);
-  lean += -2.2 * D2R * k(C.inhale, C.shout - .1) * (1 - k(C.shout - .1, C.shout + .05)) + 2.4 * D2R * bump(C.shout - .05, .6) + 1.6 * D2R * bump(C.shout2 - .05, .5);
+  const g = gestureTrack(t, api);
+  // body sway about the feet: breathe, point into it, rear back to fill the chest, throw the shout
+  let lean = .35 * Math.sin(t * 1.7) * D2R + 1.2 * D2R * e * Math.sin(t * 5.3) + g.lean;
+  lean += 2.4 * D2R * bump(C.shout - .05, .6) + 1.6 * D2R * bump(C.shout2 - .05, .5);
   lean += 1.4 * D2R * bump(C.malletHit - .1, .5);
   // arm (radians about the shoulder; + = down/back, - = up/forward)
   let arm = -6 * D2R * e;                                                   // stress beats on the voice
   arm += 12 * D2R * bump(0.55, .8);                                         // "My dear Bishop,"
-  arm += -20 * D2R * k(C.overThere - .3, C.overThere + .25) * (1 - k(C.gesture + 1.6, C.gesture + 2.2));  // point at him
-  arm += 22 * D2R * Math.sin(Math.PI * k(C.gesture + .1, C.gesture + 1.5)) * Math.sin(t * 7);          // beckon
-  arm += 40 * D2R * k(C.inhale, C.shout - .12) * (1 - k(C.shout - .12, C.shout));                      // cock it
+  arm += -20 * D2R * k(C.overThere - .3, C.overThere + .25) * (1 - k(C.gesture + 1.6, C.gesture + 2.2));  // point at him (the chain takes over at 15.5)
   arm += -34 * D2R * k(C.shout - .12, C.shout) * (1 - k(C.shout + .5, C.shout + 1.4));                // the shout: punch
   arm += 18 * D2R * k(C.place1 + .05, C.place1 + .4) * (1 - k(C.turnBack + .8, C.turnBack + 1.6));     // "Now." presents the wall
   arm += 14 * D2R * Math.sin(Math.PI * k(C.cloudIn - 2.1, C.cloudIn - .45)) * Math.sin((t - 32) * 15);   // "I did not offer him a definition": wag
@@ -130,18 +157,38 @@ function foreman(ctx, t, api) {
   arm += -32 * D2R * k(C.mallet - .2, C.mallet + .3) * (1 - k(C.malletHit - .2, C.malletHit)) + 40 * D2R * k(C.malletHit - .12, C.malletHit, api.ease.in) * (1 - k(C.malletHit + .5, C.malletHit + 1.3));
   arm += -34 * D2R * k(C.shout2 - .12, C.shout2) * (1 - k(C.shout2 + .4, C.shout2 + 1.2));
   arm += -14 * D2R * k(48.2, 48.6) * (1 - k(49.9, 50.4)) + 10 * D2R * bump(50.9, .35);
-  const [fx, fy] = FJ.feet;
-  ctx.save(); ctx.translate(fx, fy); ctx.rotate(lean); ctx.translate(-fx, -fy);
-  ctx.drawImage(I.f_body, R.foreman.f_body.box[0], R.foreman.f_body.box[1]);
-  const open = api.clamp((e - .06) * 3.2); if (open > 0) { ctx.save(); ctx.globalAlpha = open; ctx.drawImage(I.f_mouth, R.foreman.f_mouth.box[0], R.foreman.f_mouth.box[1]); ctx.restore(); }
-  const [sx, sy] = FJ.shoulder; ctx.save(); ctx.translate(sx, sy); ctx.rotate(arm); ctx.translate(-sx, -sy);
-  if (t > C.mallet - .15) {                                                 // the mallet in his fist, head down: a tool held up
-    const M = R.mallet, [gx, gy] = M.grip, a = api.clamp((t - (C.mallet - .15)) / .15);
-    ctx.save(); ctx.translate(FJ.fist[0] - 8, FJ.fist[1] + 10); ctx.rotate(-1.25); ctx.scale(.9 * a, .9 * a); ctx.drawImage(I.mallet, M.box[0] - gx, M.box[1] - gy); ctx.restore();
+  const [fx, fy] = FJ.feet, sy = 1 + .028 * g.chest, sx = 1 + .012 * g.chest;   // the chest fills: the card swells a little about the feet
+  ctx.save(); ctx.translate(fx, fy); ctx.rotate(lean); ctx.scale(sx, sy); ctx.translate(-fx, -fy);
+  ctx.drawImage(I.f_body, FR.f_body.box[0], FR.f_body.box[1]);
+  const open = api.clamp((e - .06) * 3.2); if (open > 0) { ctx.save(); ctx.globalAlpha = open; ctx.drawImage(I.f_mouth, FR.f_mouth.box[0], FR.f_mouth.box[1]); ctx.restore(); }
+  const [sx0, sy0] = FJ.shoulder;
+  let fist;
+  if (g.w <= 0) {                                                           // the drawn arm, one card, as before
+    ctx.save(); ctx.translate(sx0, sy0); ctx.rotate(arm); ctx.translate(-sx0, -sy0);
+    if (t > C.mallet - .15) {                                               // the mallet in his fist, head down: a tool held up
+      const M = R.mallet, [gx, gy] = M.grip, a = api.clamp((t - (C.mallet - .15)) / .15);
+      ctx.save(); ctx.translate(FJ.fist[0] - 8, FJ.fist[1] + 10); ctx.rotate(-1.25); ctx.scale(.9 * a, .9 * a); ctx.drawImage(I.mallet, M.box[0] - gx, M.box[1] - gy); ctx.restore();
+    }
+    ctx.drawImage(I.f_arm, FR.f_arm.box[0], FR.f_arm.box[1]);
+    ctx.restore();
+    fist = { x: sx0 + Math.cos(arm) * (FJ.fist[0] - sx0) - Math.sin(arm) * (FJ.fist[1] - sy0), y: sy0 + Math.sin(arm) * (FJ.fist[0] - sx0) + Math.cos(arm) * (FJ.fist[1] - sy0) };
+  } else {                                                                  // the chain: upper arm about the shoulder, forearm about the elbow
+    const au = api.lerp(AU0 + arm, g.au, g.w);
+    const E = { x: sx0 + Math.cos(au) * LU, y: sy0 + Math.sin(au) * LU };
+    // world-space target -> this card's frame (undo the lean and the swell about the feet)
+    const Tw = { x: p.pel.x + 20, y: p.pel.y - 230 }, dx = Tw.x - fx, dy = Tw.y - fy, c = Math.cos(-lean), s = Math.sin(-lean);
+    const Tl = { x: fx + (dx * c - dy * s) / sx, y: fy + (dx * s + dy * c) / sy };
+    const aim = Math.atan2(Tl.y - E.y, Tl.x - E.x);
+    const res = v => v === 'aim' ? aim : typeof v === 'number' ? v : api.lerp(res(v.from), res(v.to), v.u);
+    const afg = res(g.af), af = api.lerp(AF0 + arm, afg, g.w);
+    const fore = (img, box, pv, axis, scl, alpha, ext) => { if (alpha <= 0) return; ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(E.x + Math.cos(af) * ext, E.y + Math.sin(af) * ext); ctx.rotate(af - axis); ctx.scale(scl, scl); ctx.drawImage(img, box[0] - pv[0], box[1] - pv[1]); ctx.restore(); };
+    const P = FR.f_point, axP = Math.atan2(P.tip[1] - P.elbow[1], P.tip[0] - P.elbow[0]);
+    fore(I.f_fore5, FR.f_fore5.box, FR.f_fore5.elbow, AF0, 1, 1 - g.mix, g.ext);
+    fore(I.f_point, P.box, P.elbow, axP, 1.12, g.mix, g.ext);
+    ctx.save(); ctx.translate(sx0, sy0); ctx.rotate(au - AU0); ctx.drawImage(I.f_upper, FR.f_upper.box[0] - sx0, FR.f_upper.box[1] - sy0); ctx.restore();
+    fist = { x: E.x + Math.cos(af) * LF, y: E.y + Math.sin(af) * LF };
   }
-  ctx.drawImage(I.f_arm, R.foreman.f_arm.box[0], R.foreman.f_arm.box[1]);
-  const fist = { x: sx + Math.cos(arm) * (FJ.fist[0] - sx) - Math.sin(arm) * (FJ.fist[1] - sy), y: sy + Math.sin(arm) * (FJ.fist[0] - sx) + Math.cos(arm) * (FJ.fist[1] - sy) };
-  ctx.restore(); ctx.restore();
+  ctx.restore();
   return { fist, lean };
 }
 
@@ -222,7 +269,7 @@ export function draw(ctx, t, api) {
   }
 
   // the Foreman (foreground, page scale) and his effects
-  const fm = foreman(ctx, t, api);
+  const fm = foreman(ctx, t, api, p);
   // "Slab!": the page's own balloon, the streak of the word crossing the yard, the impact letters landing on the man it moves
   const bl = pop(t, C.shout - .04, C.shout + 1.7, .14) + .8 * pop(t, C.shout2 - .04, C.shout2 + 1.0, .12);
   piece(ctx, I.fx_balloon, R.fx_balloon.box, 905, 625, bl, 1, -.04 * Math.sin(t * 40) * Math.exp(-(t - C.shout) * 6));

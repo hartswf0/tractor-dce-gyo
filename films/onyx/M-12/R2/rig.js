@@ -102,7 +102,8 @@ export function makeRig(seg, R) {
   function facing(t) {
     let f = -1, fd = -1;
     for (const [nf, t0] of turns) if (t >= t0) { const u = (t - t0) / TURN; if (u >= 1) { f = nf; fd = nf; } else { f = u < .5 ? -nf : nf; fd = -nf * Math.cos(Math.PI * sm(u)); } }
-    return { f, fd: Math.sign(fd || 1) * Math.max(0.06, Math.abs(fd)) };
+    // repair: the card used to narrow to 6 % (an edge-on sliver, the stone paper-thin); it now narrows to half, flips, and widens
+    return { f, fd: Math.sign(fd || 1) * (0.5 + 0.5 * Math.abs(fd)) };
   }
   function foot(name, t) {                                  // ankle x, lift height, pitch, planted?
     const S = steps[name]; let i = 0; while (i + 1 < S.length && S[i + 1][0] - SW <= t) i++;
