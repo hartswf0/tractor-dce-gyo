@@ -396,6 +396,7 @@
     const worldHome=one('source').querySelector('.visit').href;
     const printNames={...names,odyssey:'The Odyssey',production:'Monkey Business',mento:'Mento cameras',swiss:'Swiss, Frank & Grace'};
     const edition={
+        'head-butter/':['Head Butter','Build on the 40 × 40 grid. Park a stack at the edge and pull it back.','head-butter/preview.webp','head-butter/preview.mp4'],
         'legomorph-butter/':['LegoMorph Butter Headtrack','Lean to see behind the lighthouse. Pinch or drag a brick to move it.','legomorph-butter/preview.webp','legomorph-butter/preview.mp4'],
         'odyssey/watch/index.html':['Watch in order','Books 1 to 24','films/odyssey/OD-B01-S03-performed.jpg','films/odyssey/OD-B01-S03-performed.mp4'],
         'odyssey/kits/index.html':['The Odyssey kits','Browse sets and models','odyssey/kits/wooden-horse/hero.jpg'],
