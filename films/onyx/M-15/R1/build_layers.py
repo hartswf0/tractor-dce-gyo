@@ -62,6 +62,16 @@ def preview(rgb, m, name):
     cv2.imwrite(str(TMP / f'{name}.jpg'), cv2.resize(out, None, fx=s, fy=s), [cv2.IMWRITE_JPEG_QUALITY, 80])
 
 PROMPTS = {}
+def pushpull(img, valid, levels=9):
+    """smooth hole fill: mask-weighted image pyramid, holes take the coarser level (no smearing streaks)."""
+    im = img.astype(np.float32) * valid[..., None]; wv = valid.astype(np.float32); stack = []
+    for _ in range(levels):
+        stack.append((im, wv)); im = cv2.pyrDown(im); wv = cv2.pyrDown(wv)
+    fill = im / np.maximum(wv, 1e-4)[..., None]
+    for im_, w_ in reversed(stack):
+        up = cv2.resize(fill, (im_.shape[1], im_.shape[0]), interpolation=cv2.INTER_LINEAR); a = np.clip(w_ * 1.0, 0, 1)[..., None]
+        fill = (im_ / np.maximum(w_, 1e-4)[..., None]) * a + up * (1 - a)
+    return fill
 def masks(only=None):
     T5, st5 = register_p5(); p1, p2, p5 = page(1), page(2), page(5); p5w = cv2.warpAffine(p5, T5, (W, H), flags=cv2.INTER_CUBIC)
     np.save(MK / 'T5.npy', T5); json.dump(dict(p5_to_p1=st5, p2_to_p1=register_p2()), open(MK / 'reg.json', 'w'), indent=1)
@@ -80,7 +90,7 @@ def masks(only=None):
     go('bedrock', p2, (1050, 600, 2100, 1600), [(1750, 770), (1650, 930), (1900, 1000), (1700, 1380), (1110, 1480), (1350, 1170), (1600, 1150)], [(1430, 810), (1150, 750), (1950, 700)], box=(1080, 680, 2000, 1590))
     go('veil', p2, (1050, 600, 2100, 1600), [(1430, 810), (1490, 870), (1300, 1150), (1350, 1370), (1550, 980)], [(1650, 930), (1750, 770), (1900, 1000), (1720, 1380)], box=(1080, 680, 1700, 1560))
     # the fighters (p2 has no title type over their legs)
-    go('anatomist_p2', p2, (450, 300, 1550, 1621), [(1090, 420), (1000, 700), (900, 1000), (700, 1400), (1050, 1350), (1300, 700)], [(1430, 900), (500, 600)], box=(500, 330, 1500, 1500))
+    go('anatomist_p2', p2, (450, 300, 1550, 1621), [(1090, 420), (1000, 700), (870, 1000), (700, 1400), (1050, 1350), (1300, 700), (760, 820)], [(1430, 900), (500, 600), (915, 1050), (640, 980)], box=(500, 330, 1500, 1500))
     go('hand_p1', p1, (1250, 560, 1650, 900), [(1480, 680), (1510, 700), (1400, 800), (1420, 770), (1400, 735)], [(1550, 800), (1330, 650)], box=(1340, 645, 1535, 830), largest=False)
     go('architect', p2, (1750, 300, 2700, 1621), [(2140, 450), (2200, 800), (2300, 1100), (2350, 1400), (1900, 760), (2450, 830), (2400, 1150), (2450, 1000), (2350, 860), (2470, 900)], [(1740, 780), (2640, 700), (2660, 950)], box=(1800, 320, 2660, 1560))
     go('chair_p1', p1, (1500, 600, 2100, 1300), [(1880, 900), (1910, 1050), (1920, 1150), (1850, 1200), (1810, 1050)], [(1700, 770), (1650, 970), (1740, 980), (1600, 1150)], box=(1600, 700, 2000, 1300))
@@ -145,17 +155,17 @@ def layers():
     band = (yy > 1255) & (yy < 1480)
     cream = (Lp > 175) & (np.abs(ap) < 14) & (bp > 4) & (bp < 40); navy = (Lp < 95) & (bp < 2)
     letters = (band & (cream | navy)).astype(np.uint8); letters = cv2.morphologyEx(letters, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); letters = cv2.dilate(letters, np.ones((7, 7), np.uint8))
-    src = rgb.copy(); src[patch > 0] = p1[patch > 0]
-    rgb_f = cv2.inpaint(src, (letters & patch) * 255, 7, cv2.INPAINT_TELEA)
-    shadowed = (cv2.GaussianBlur(rgb_f, (0, 0), 10).astype(np.float32) * 0.55).astype(np.uint8)
-    pw = cv2.GaussianBlur((letters & patch).astype(np.float32), (0, 0), 8)[..., None]
-    rgb_f = (rgb_f * (1 - pw) + shadowed * pw).astype(np.uint8); body = body | patch; body = fill_holes(keep_largest(body))
+    # the drape and sash hang vertically: the patch is the band above the seam mirrored down, darkening toward the floor (flagged)
+    mir = p5w.copy(); ys_ = np.arange(SEAM, H); src_rows = np.clip(2 * SEAM - ys_, 0, H - 1); mir[SEAM:] = p5w[src_rows]
+    dark = np.clip(1 - (yy - SEAM) / 420.0, 0.45, 1)[..., None]; mir = (mir * dark).astype(np.uint8)
+    rgb_f = np.where(patch[..., None] > 0, mir, rgb); body = body | patch; body = fill_holes(keep_largest(body))
+    letters = patch
     # under the headdress: the skull was never drawn; a hair cap is inferred inside an ellipse, the rest leaves with the crown
     skull = np.zeros((H, W), np.uint8); cv2.ellipse(skull, (1765, 750), (62, 44), 20, 0, 360, 1, -1)
     cap = head & skull; hair = rgb_f.copy(); hair[cap > 0] = (30, 26, 34)
     hair = np.where(cap[..., None] > 0, cv2.GaussianBlur(hair, (0, 0), 1.2), rgb_f)
-    cult = (body & (1 - head)) | cap; cult = keep_largest(cult)
-    conf = np.ones((H, W), np.float32); conf[(patch & letters) > 0] = 0.2; conf[cap > 0] = 0.25
+    cult = (body & (1 - head)) | cap; cult = keep_largest(cult & (1 - poly([(1740, 1120), (1900, 1120), (1900, 1400), (1740, 1400)])))
+    conf = np.ones((H, W), np.float32); conf[patch > 0] = 0.2; conf[cap > 0] = 0.25
     save_layer('L3_cultural', hair, cult, [S1, S5], 'dancer: p1 above y=%d, p5 (SIFT affine, %s) below; chair removed; patch under title/close-up inpainted (conf 0.2); hair cap under headdress inferred (conf 0.25)' % (SEAM, reg['p5_to_p1']), conf=conf,
                extra=dict(prompts=dict(p1=P['dancer_p1'], p5=P['dancer_p5'], chair=P['chair_p1'])))
     save_layer('L3h_headdress', p5w, head, [S5], 'headdress from p5 (clean: no Architect finger over it), registered to p1', extra=dict(prompts=P['headdress'], predicted_iou=P['headdress']['predicted_iou']))
@@ -168,7 +178,7 @@ def layers():
     np.save(MK / 'veilsplit.npy', np.stack([soc, psy]))
     # ---------- L0 BIOLOGICAL bedrock: p2 mannequin + chair; under the veil it was never drawn -> inferred ----------
     bed = m('bedrock') | (veil & (1 - (soc & poly([(1300, 640), (1640, 640), (1560, 900), (1300, 900)]))))   # the hanging corner is not body
-    bed = fill_holes(keep_largest(bed & (1 - poly([(1300, 640), (1600, 640), (1560, 880), (1300, 880)]))))
+    bed = fill_holes(keep_largest(cv2.morphologyEx(bed & (1 - poly([(1300, 640), (1600, 640), (1560, 880), (1300, 880)])), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))))
     img = p2.copy(); lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB); L = lab[..., 0].astype(np.float32)
     words = np.zeros((H, W), np.uint8)
     for c, ax, ang in [((1483, 870), (95, 22), 72), ((1365, 1385), (125, 24), -62)]: cv2.ellipse(words, c, ax, ang, 0, 360, 1, -1)
@@ -190,13 +200,13 @@ def layers():
     cs = [cv2.approxPolyDP(c, 2.0, True) for c in cs]; cv2.polylines(out, cs, True, (24, 22, 26), 4, cv2.LINE_AA)
     model = np.where(cv2.erode(bed, np.ones((3, 3), np.uint8))[..., None] > 0, out, img)
     # corrected: under the veil, the chair is inpainted everywhere, then the hand-authored body is painted in
-    out = img.copy(); out[under > 0] = (fillc[under > 0] * 0.5).astype(np.uint8)   # the chair under the lap: inferred, kept in shadow
+    out = img.copy(); out[under > 0] = (fillc[under > 0] * 0.78).astype(np.uint8)   # the chair under the lap: inferred, kept in shadow
     lim = cv2.dilate(under, np.ones((7, 7), np.uint8)); paint = out.copy()
     for k in ('leg_b', 'leg_a', 'torso'):
         pts = chaikin(BEDROCK_CORRECTION[k]); mk = poly(pts)
         paint[mk > 0] = skin[mk > 0]; cv2.polylines(paint, [np.int32(pts)], True, (24, 22, 26), 4, cv2.LINE_AA)
     out = np.where(lim[..., None] > 0, paint, out)
-    keep = poly([(1330, 1160), (1470, 1150), (1565, 1190), (1570, 1510), (1380, 1510), (1330, 1400)])
+    keep = poly([(1400, 1160), (1470, 1150), (1565, 1190), (1570, 1510), (1420, 1510), (1400, 1400)])
     for k in BEDROCK_CORRECTION: keep |= cv2.dilate(poly(chaikin(BEDROCK_CORRECTION[k])), np.ones((5, 5), np.uint8))
     bed = keep_largest((bed & (1 - under)) | (bed & under & keep)); under = under & bed
     out = np.where(cv2.erode(bed, np.ones((3, 3), np.uint8))[..., None] > 0, out, img)
@@ -217,29 +227,30 @@ def layers():
     json.dump(cont, open(A / 'contours.json', 'w'))
     # ---------- fighters ----------
     armpoly = poly([(1085, 545), (1200, 520), (1580, 600), (1580, 880), (1280, 830), (1120, 725), (1095, 690)])
-    an = fill_holes(keep_largest(m('anatomist_p2') | (armpoly & m('anatomist_p2'))))
+    an = m('anatomist_p2'); an = cv2.morphologyEx(cv2.morphologyEx(an, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)); an = fill_holes(keep_largest(an))
     arm2 = an & armpoly; bodyA = an & (1 - (armpoly & (yy > 0) & poly([(1150, 500), (1600, 500), (1600, 900), (1150, 900)])))
     save_layer('anatomist_body', p2, bodyA, [S2], 'the Anatomist from p2 (no title type over his legs), forearm removed at x>1150')
     save_layer('anatomist_arm_grasp', p2, arm2, [S2], 'arm from p2: the hand that holds the veil corner; pivot at the shoulder (1115,600)')
     arm1 = (m('anatomist_p2') & armpoly & (1 - poly([(1330, 640), (1600, 640), (1600, 880), (1330, 880)]))) | m('hand_p1')
     save_layer('anatomist_arm_calipers', np.where(poly([(1330, 640), (1600, 640), (1600, 880), (1330, 880)])[..., None] > 0, p1, p2), arm1, [S1, S2], 'arm: sleeve from p2, hand and calipers from p1; pivot at the shoulder (1115,600)', extra=dict(prompts=P['hand_p1']))
     label = poly([(2255, 1000), (2690, 1000), (2690, 1098), (2255, 1098)]); ar = m('architect') & (1 - label) & (yy > 0)
-    ar = ar & (1 - poly([(2545, 300), (2800, 300), (2800, 1300), (2545, 1300)]))
-    tunic = cv2.morphologyEx(ar, cv2.MORPH_CLOSE, np.ones((61, 61), np.uint8)) & label; arc = p2.copy()
-    arc = cv2.inpaint(arc, (tunic | (label & ar)) * 255, 9, cv2.INPAINT_TELEA) if tunic.any() else arc
+    ar = ar & (1 - poly([(2545, 300), (2800, 300), (2800, 1300), (2545, 1300)])) & (1 - poly([(2478, 300), (2600, 300), (2600, 872), (2478, 872)])) & (1 - poly([(2500, 945), (2600, 945), (2600, 1300), (2500, 1300)]))
+    tunic = label & poly([(2255, 990), (2415, 990), (2405, 1110), (2255, 1110)]); arc = p2.copy()
+    arc = cv2.inpaint(arc, (tunic | label) * 255, 9, cv2.INPAINT_TELEA) if tunic.any() else arc
     conf = np.ones((H, W), np.float32); conf[tunic > 0] = 0.3
     save_layer('architect', arc, keep_largest(fill_holes(ar | tunic)), [S2], 'the Architect from p2; his name label covered his tunic: that strip inpainted (conf 0.3)', conf=conf, extra=dict(prompts=P['architect']))
     # ---------- plate: p1 above the title band, p2 below; figures, balloons, labels painted out; blurred and darkened ----------
     w = np.clip((yy - 1230) / 30.0, 0, 1)[..., None]; pl = (p1 * (1 - w) + p2 * w).astype(np.uint8)
     hole = m('dancer_p1') | m('dancer_p5') | m('chair_p1') | m('bedrock') | m('veil') | m('anatomist_p2') | m('hand_p1') | m('architect') | head | label
-    for r in [(1165, 105, 1690, 485), (2255, 125, 2725, 455), (25, 35, 910, 520), (365, 890, 800, 985), (1830, 1490, 2881, 1621), (1580, 500, 1890, 740)]:
+    for r in [(1160, 100, 1745, 505), (2225, 115, 2775, 465), (25, 35, 910, 520), (365, 890, 800, 985), (1830, 1490, 2881, 1621), (1580, 500, 1890, 740)]:
         hole[r[1]:r[3], r[0]:r[2]] = 1
-    hole = cv2.dilate(hole, np.ones((25, 25), np.uint8))
-    s = 0.25; small = cv2.resize(pl, None, fx=s, fy=s, interpolation=cv2.INTER_AREA); hs = (cv2.resize(hole, (small.shape[1], small.shape[0]), interpolation=cv2.INTER_NEAREST) > 0).astype(np.uint8)
-    small = cv2.inpaint(small, hs * 255, 9, cv2.INPAINT_TELEA)
-    big = cv2.resize(small, (W // 2, H // 2), interpolation=cv2.INTER_CUBIC); pl2 = cv2.resize(pl, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
-    hb = cv2.GaussianBlur(cv2.resize(hole, (W // 2, H // 2), interpolation=cv2.INTER_NEAREST).astype(np.float32), (0, 0), 6)[..., None]
-    plate = (pl2 * (1 - hb) + big * hb); plate = cv2.GaussianBlur(plate, (0, 0), 2.2)
+    hole = cv2.dilate(hole, np.ones((25, 25), np.uint8)); B = 46
+    hole[:B, :] = 1; hole[-B:, :] = 1; hole[:, :B] = 1; hole[:, -B:] = 1      # the page's cream border goes too
+    q = 0.25; small = cv2.resize(pl, None, fx=q, fy=q, interpolation=cv2.INTER_AREA); hs = (cv2.resize(hole, (small.shape[1], small.shape[0]), interpolation=cv2.INTER_AREA) > 0.01).astype(np.uint8)
+    fs = pushpull(small, 1 - hs); fs = cv2.GaussianBlur(fs, (0, 0), 3)
+    big = cv2.resize(fs, (W // 2, H // 2), interpolation=cv2.INTER_CUBIC); pl2 = cv2.resize(pl, (W // 2, H // 2), interpolation=cv2.INTER_AREA).astype(np.float32)
+    hb = cv2.GaussianBlur(cv2.resize(hole, (W // 2, H // 2), interpolation=cv2.INTER_NEAREST).astype(np.float32), (0, 0), 5)[..., None]
+    plate = (pl2 * (1 - hb) + big * hb); plate = cv2.GaussianBlur(plate, (0, 0), 2.0)
     g = plate.mean(2, keepdims=True); plate = (g + (plate - g) * 0.75) * 0.62
     cv2.imwrite(str(A / 'plate.jpg'), np.clip(plate, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 86])
     REC.append(dict(file='plate.jpg', source=[S1, S2], method='composite p1 (y<1230) / p2 (y>1260), figures + balloons + labels + title painted out (Telea at 1/4 res), blurred, darkened', page_size=[W, H], figure_box=[0, 0, W, H], saved_size=[W // 2, H // 2], scale=0.5))

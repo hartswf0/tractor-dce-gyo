@@ -29,6 +29,11 @@ const T5 = ['My method is Stratigraphic.', 'I shall remove the Cultural layer,',
   'Only when he is naked', 'will we see the Consensus Gentium—', 'the common denominator of humanity.'];
 const TN = ['The Anatomist reaches out', "to remove the dancer's headdress."];
 
+export function phrasesFor(seg) {   // the same cues without the renderer's api (used by test_layers.mjs)
+  const a = { seg, lineAt: i => seg.lines.find(l => l.i === i) };
+  return { P3: phrases(a, 3, T3), P5: phrases(a, 5, T5), PN: phrases(a, 4, TN) };
+}
+
 // ---------------------------------------------------------------- removal events (the working state over time)
 // each: grab point G on the layer (page px), tReach, tGrab, tPull (end of pull), tToss (release), tLand, pull target, heap pose
 export function events(P3, P5, PN) {
@@ -254,7 +259,8 @@ export function draw(ctx, t, api) {
   // bedrock revealed: its uncertainty map shows where the body was guessed, and asks for a human
   const bA = span(t, P5[5].at('bedrock') - 0.2, P5[5].at('bedrock') + 0.4) * (1 - span(t, P5[6].t1 + 0.6, P5[7].t0 + 0.6));
   if (bA > 0) { drawL(ctx, 'L0_biological', bA * (0.55 + 0.25 * Math.sin(t * 5)), HATCH.L0_biological);
-    tag(ctx, `BEDROCK · ${Math.round(MAN.low_confidence['L0_biological.png'] * 100)}% NOT DRAWN, INFERRED · FLAG FOR HUMAN CORRECTION`, 1070, 1000, bA, lw, 'right', true); }
+    tag(ctx, `BEDROCK · ${Math.round(MAN.low_confidence['L0_biological.png'] * 100)}% NEVER DRAWN · INFERRED`, 1110, 1040, bA, lw, 'left');
+    tag(ctx, 'LOW CONFIDENCE → FLAG FOR HUMAN CORRECTION', 1110, 1040 + lw(30), bA * span(t, P5[5].at('bedrock') + 0.3, P5[5].at('bedrock') + 0.7), lw, 'left'); }
 
   // ---------------- screen space
   ctx.setTransform(1, 0, 0, 1, 0, 0);
