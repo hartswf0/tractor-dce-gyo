@@ -86,7 +86,7 @@ export const CAMERA = [
 
 // Sound cues written into round.wav by sound.py (newly composed, synthetic; the voice is untouched).
 export const SOUND = [
-  { at: 'birthing', dt: 0.10, kind: 'winch', dur: 0.95 },
+  { at: 'god', dt: -0.95, kind: 'winch', dur: 0.95 },          // exactly the apex's travel on the flies
   { at: 'god', dt: 0.00, kind: 'lock', gain: 0.9 },
   { at: 'values', dt: -0.85, kind: 'rail', dur: 0.85 },
   { at: 'values', dt: 0.00, kind: 'lock', gain: 0.8 },
