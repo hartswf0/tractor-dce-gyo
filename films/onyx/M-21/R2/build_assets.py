@@ -67,10 +67,9 @@ qq = full.copy(); qq[..., 3] = (cv2.GaussianBlur(qm.astype(np.float32), (0, 0), 
 ARM = [(0, 790), (150, 790), (232, 840), (232, 884), (300, 918), (334, 962), (348, 1004), (352, 1118), (296, 1124), (0, 1000)]
 armm = poly_mask(ch.shape, ARM)
 body = full.copy(); arm = full.copy()
-rm = ((hexm & (1 - fingm)) | qm).astype(np.uint8)
 body[..., :3] = cv2.inpaint(body[..., :3], (qbody * 255).astype(np.uint8), 7, cv2.INPAINT_TELEA)      # paint the ? out of the cloud
-body[..., 3] = np.where(qbody > 0, cv2.inpaint(full[..., 3], (qbody * 255).astype(np.uint8), 7, cv2.INPAINT_TELEA) * 0.5, body[..., 3]).astype(np.uint8)
-body[..., 3] = (body[..., 3] * (1 - armm)).astype(np.uint8)
+body[..., 3] = np.where(qbody > 0, cv2.inpaint(full[..., 3], (qbody * 255).astype(np.uint8), 7, cv2.INPAINT_TELEA) * 0.15, body[..., 3]).astype(np.uint8)
+body[..., 3] = (body[..., 3] * (1 - armm) * (1 - cv2.dilate(hexm & (1 - fingm), np.ones((5, 5), np.uint8)))).astype(np.uint8)   # no block left behind
 arm[..., 3] = (arm[..., 3] * armm * (1 - (cv2.dilate(hexm, np.ones((7, 7), np.uint8)) & (1 - fingm)))).astype(np.uint8)
 rig = {'size': [W, H], 'eyes': [[549, 514], [708, 507]], 'elbow': [330, 1062], 'palm': [128, 842], 'qpalm': [1240, 880]}
 rig['body'] = save('body.png', body, crop=False); rig['arm'] = save('arm.png', arm); rig['fingers'] = save('fingers.png', fing)
@@ -84,7 +83,7 @@ def outline(alpha, close=25, eps=1.5, thr=60):
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(cs, key=cv2.contourArea)
     c = cv2.approxPolyDP(c, eps, True)[:, 0, :]; return c.astype(int).tolist()
 silh = full[..., 3].copy()
-con = {'child': outline(silh, 31, 2.0, 70), 'qmark': None, 'butterfly': None}
+con = {'child': outline(silh, 91, 6, 70), 'qmark': None, 'butterfly': None}
 q0 = rig['qmark']; con['qmark'] = [[x - q0[0], y - q0[1]] for x, y in outline(qq[..., 3], 3, 1.0, 90)]
 bf = cv2.imread(str(A / 'butterfly.png'), cv2.IMREAD_UNCHANGED); con['butterfly'] = outline(bf[..., 3], 9, 1.0, 90)
 rig['butterfly'] = [0, 0, bf.shape[1], bf.shape[0]]

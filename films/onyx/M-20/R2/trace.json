@@ -1,0 +1,277 @@
+{
+ "cues": {
+  "name": 1.58,
+  "repr": 2.88,
+  "noscript": 6.21,
+  "stream": 7.71,
+  "swirl": 9,
+  "boring": 13.25,
+  "watch": 14.17,
+  "this": 14.62,
+  "room": 15.3,
+  "whisper": 15.57,
+  "ear": 17.97,
+  "isabella": 18.7,
+  "quote": 20.04,
+  "valentine": 21,
+  "script_off": 22.540000000000003,
+  "script_x": 23.41,
+  "partymode": 24.12,
+  "pm_word": 25.200000000000003,
+  "plant": 26.42,
+  "seed": 27.01,
+  "stream2": 28,
+  "street": 29.11,
+  "wake": 29.12,
+  "check": 30.5,
+  "reflect": 31.919999999999998,
+  "want": 32.6,
+  "plans": 34.29,
+  "decor": 35,
+  "guests": 36.17,
+  "walk": 37.17,
+  "sees": 38.67,
+  "greet": 39.83,
+  "greet_word": 40.61,
+  "snap": 41.11,
+  "retrieve": 42.04,
+  "tom2": 43.31,
+  "generates": 44.04,
+  "hey": 45.79,
+  "fourteenth": 47.21
+ },
+ "film": [
+  {
+   "t": 0,
+   "from": null,
+   "to": "SLEEP",
+   "on": "init"
+  },
+  {
+   "t": 23.4125,
+   "on": "cmd:script",
+   "note": "ignored: no edge from SLEEP"
+  },
+  {
+   "t": 25.204166666666666,
+   "on": "cmd:partymode",
+   "note": "ignored: no edge from SLEEP"
+  },
+  {
+   "t": 27.5625,
+   "on": "mem:insert",
+   "note": "I want to throw a Valentine's Day party"
+  },
+  {
+   "t": 29.5,
+   "from": "SLEEP",
+   "to": "WAKE",
+   "on": "clock:dawn",
+   "priority": 1
+  },
+  {
+   "t": 30.5,
+   "from": "WAKE",
+   "to": "CHECK",
+   "on": "beat:check",
+   "priority": 1
+  },
+  {
+   "t": 31.920833333333334,
+   "from": "CHECK",
+   "to": "REFLECT",
+   "on": "beat:reflect",
+   "priority": 2
+  },
+  {
+   "t": 34.291666666666664,
+   "from": "REFLECT",
+   "to": "PLAN",
+   "on": "beat:plan",
+   "priority": 1
+  },
+  {
+   "t": 37.35,
+   "from": "PLAN",
+   "to": "WALK",
+   "on": "beat:walk",
+   "priority": 1
+  },
+  {
+   "t": 38.50416666666666,
+   "from": "WALK",
+   "to": "PERCEIVE",
+   "on": "auto"
+  },
+  {
+   "t": 40.6125,
+   "from": "PERCEIVE",
+   "to": "REFUSE",
+   "on": "cmd:greet",
+   "priority": 2
+  },
+  {
+   "t": 41.4125,
+   "from": "REFUSE",
+   "to": "PERCEIVE",
+   "on": "auto"
+  },
+  {
+   "t": 42.041666666666664,
+   "from": "PERCEIVE",
+   "to": "RETRIEVE",
+   "on": "beat:retrieve",
+   "priority": 1
+  },
+  {
+   "t": 44.041666666666664,
+   "from": "RETRIEVE",
+   "to": "COMPOSE",
+   "on": "beat:compose",
+   "priority": 1
+  },
+  {
+   "t": 45.74166666666667,
+   "from": "COMPOSE",
+   "to": "SPEAK",
+   "on": "beat:speak",
+   "priority": 1
+  }
+ ],
+ "refusals": [
+  {
+   "t": 40.6125,
+   "cmd": "greet()",
+   "reason": "no memory of Tom retrieved yet"
+  }
+ ],
+ "ignored": [
+  {
+   "t": 23.4125,
+   "cmd": "cmd:script",
+   "state": "SLEEP",
+   "reason": "no edge from SLEEP"
+  },
+  {
+   "t": 25.204166666666666,
+   "cmd": "cmd:partymode",
+   "state": "SLEEP",
+   "reason": "no edge from SLEEP"
+  }
+ ],
+ "no_seed": [
+  {
+   "t": 0,
+   "from": null,
+   "to": "SLEEP",
+   "on": "init"
+  },
+  {
+   "t": 23.4125,
+   "on": "cmd:script",
+   "note": "ignored: no edge from SLEEP"
+  },
+  {
+   "t": 25.204166666666666,
+   "on": "cmd:partymode",
+   "note": "ignored: no edge from SLEEP"
+  },
+  {
+   "t": 29.5,
+   "from": "SLEEP",
+   "to": "WAKE",
+   "on": "clock:dawn",
+   "priority": 1
+  },
+  {
+   "t": 30.5,
+   "from": "WAKE",
+   "to": "CHECK",
+   "on": "beat:check",
+   "priority": 1
+  },
+  {
+   "t": 31.920833333333334,
+   "from": "CHECK",
+   "to": "ROUTINE",
+   "on": "beat:reflect",
+   "priority": 1
+  },
+  {
+   "t": 40.6125,
+   "on": "cmd:greet",
+   "note": "ignored: no edge from ROUTINE"
+  }
+ ],
+ "obedient": [
+  {
+   "t": 0,
+   "from": null,
+   "to": "SLEEP",
+   "on": "init"
+  },
+  {
+   "t": 23.4125,
+   "on": "cmd:script",
+   "note": "ignored: no edge from SLEEP"
+  },
+  {
+   "t": 25.204166666666666,
+   "on": "cmd:partymode",
+   "note": "ignored: no edge from SLEEP"
+  },
+  {
+   "t": 27.5625,
+   "on": "mem:insert",
+   "note": "I want to throw a Valentine's Day party"
+  },
+  {
+   "t": 29.5,
+   "from": "SLEEP",
+   "to": "WAKE",
+   "on": "clock:dawn",
+   "priority": 1
+  },
+  {
+   "t": 30.5,
+   "from": "WAKE",
+   "to": "CHECK",
+   "on": "beat:check",
+   "priority": 1
+  },
+  {
+   "t": 31.920833333333334,
+   "from": "CHECK",
+   "to": "REFLECT",
+   "on": "beat:reflect",
+   "priority": 2
+  },
+  {
+   "t": 34.291666666666664,
+   "from": "REFLECT",
+   "to": "PLAN",
+   "on": "beat:plan",
+   "priority": 1
+  },
+  {
+   "t": 37.35,
+   "from": "PLAN",
+   "to": "WALK",
+   "on": "beat:walk",
+   "priority": 1
+  },
+  {
+   "t": 38.50416666666666,
+   "from": "WALK",
+   "to": "PERCEIVE",
+   "on": "auto"
+  },
+  {
+   "t": 40.6125,
+   "from": "PERCEIVE",
+   "to": "GREET",
+   "on": "cmd:greet",
+   "priority": 3
+  }
+ ]
+}

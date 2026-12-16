@@ -28,28 +28,34 @@ def ell(shape, *es):
 def runs(v):
     d = np.diff(np.concatenate([[0], v.astype(np.int8), [0]])); return list(zip(np.where(d == 1)[0], np.where(d == -1)[0]))
 def fill_rows(img, hole, m, split=None, split_y=0):
-    H, W = hole.shape
+    """Bridge each row of the hole from clean pixels only: a side that touches another unfilled hole is not used; a mirrored
+    pixel that would land in a hole or off the page is replaced by that side's edge colour."""
+    H, W = hole.shape; done = np.zeros_like(hole)
     for y in np.where(m.any(1))[0]:
         for a, b in runs(m[y]):
-            while a > 0 and hole[y, a - 1]: a -= 1
-            while b < W and hole[y, b]: b += 1
-            if a == 0 and b == W: continue
-            xs = np.arange(a, b)
-            if split is None or y < split_y or a == 0 or b == W:
-                l = img[y, a - 1] if a > 0 else img[y, b]; r = img[y, b] if b < W else img[y, a - 1]
-                w = ((xs - a + 1) / (b - a + 1))[:, None]; img[y, a:b] = l * (1 - w) + r * w
+            okL = a > 0 and not hole[y, a - 1]; okR = b < W and not hole[y, b]; xs = np.arange(a, b)
+            if not (okL or okR): continue
+            def side(left):
+                src = 2 * a - 1 - xs if left else 2 * b - 1 - xs; edge = img[y, a - 1] if left else img[y, b]
+                bad = (src < 0) | (src >= W); src = np.clip(src, 0, W - 1); bad |= hole[y, src] > 0
+                v = img[y, src].copy(); v[bad] = edge; return v
+            if split is None or y < split_y or not (okL and okR):
+                if okL and okR: w = ((xs - a + 1) / (b - a + 1))[:, None]; img[y, a:b] = img[y, a - 1] * (1 - w) + img[y, b] * w
+                else: img[y, a:b] = side(okL)
             else:
-                L = np.clip(2 * a - 1 - xs, 0, W - 1); R = np.clip(2 * b - 1 - xs, 0, W - 1)
-                img[y, a:b] = np.where((xs < split)[:, None], img[y, L], img[y, R])
-            hole[y, a:b] = 0
+                img[y, a:b] = np.where((xs < split)[:, None], side(True), side(False))
+            done[y, a:b] = 1
+    hole[done > 0] = 0
 def fill_cols(img, hole, m):
-    H, W = hole.shape
+    H, W = hole.shape; done = np.zeros_like(hole)
     for x in np.where(m.any(0))[0]:
         for a, b in runs(m[:, x]):
-            while a > 0 and hole[a - 1, x]: a -= 1
-            while b < H and hole[b, x]: b += 1
-            if a == 0 or b == H: continue
-            w = ((np.arange(a, b) - a + 1) / (b - a + 1))[:, None]; img[a:b, x] = img[a - 1, x] * (1 - w) + img[b, x] * w; hole[a:b, x] = 0
+            okT = a > 0 and not hole[a - 1, x]; okB = b < H and not hole[b, x]
+            if okT and okB: w = ((np.arange(a, b) - a + 1) / (b - a + 1))[:, None]; img[a:b, x] = img[a - 1, x] * (1 - w) + img[b, x] * w
+            elif okT or okB: img[a:b, x] = img[a - 1, x] if okT else img[b, x]
+            else: continue
+            done[a:b, x] = 1
+    hole[done > 0] = 0
 def fill_telea(img, hole, m):
     u = np.clip(img, 0, 255).astype(np.uint8); f = cv2.inpaint(u, (m & hole) * 255, 5, cv2.INPAINT_TELEA).astype(np.float32)
     sel = (m & hole) > 0; img[sel] = f[sel]; hole[sel] = 0
@@ -59,6 +65,7 @@ def build(img, steps):
     for mode, m, *arg in steps:
         m = m & hole
         {'rows': lambda: fill_rows(img, hole, m, *arg), 'cols': lambda: fill_cols(img, hole, m), 'telea': lambda: fill_telea(img, hole, m)}[mode]()
+    if hole.any(): fill_telea(img, hole, hole.copy())                          # whatever no rule could reach
     return np.clip(img, 0, 255).astype(np.uint8)
 # ---- street, page 4
 p4 = page(4); S = p4.shape[:2]
@@ -71,6 +78,7 @@ street = build(p4, [
     ('cols', rect(S, (1176, 866, 1411, 978), (1674, 866, 1906, 978))),                                       # arrows over the cafe
     ('cols', rect(S, (658, 860, 894, 978))),                                                                  # arrow over the open street
     ('rows', alpha_mask(S, 'balloon_heytom.png', 15), 1092, 545),                                           # split only below the cafe roof line
+    ('rows', alpha_mask(S, 'simulacrum.png', 25) | ell(S, (470, 1120, 160, 34), (663, 788, 80, 80)), 342),  # split at the left building's edge
     ('rows', alpha_mask(S, 'isabella.png', 21) | ell(S, (1010, 1150, 130, 34)), 1092),                     # split at the cafe's left wall
 ])
 clean = page(4).astype(np.uint8)                                        # the balloon tail hid 'LL' of VILLE on the sign:
@@ -81,8 +89,8 @@ cv2.imwrite(str(A / 'street.jpg'), street[Y0:Y1, X0:X1], [cv2.IMWRITE_JPEG_QUALI
 # ---- room, page 3
 p3 = page(3); S = p3.shape[:2]
 room = build(p3, [
-    ('rows', alpha_mask(S, 'w_valentine.png', 15)),
     ('rows', alpha_mask(S, 'w_orb.png', 31) | ell(S, (1425, 810, 260, 230)) | alpha_mask(S, 'w_isabella.png', 41) | alpha_mask(S, 'w_simulacrum.png', 41)),
+    ('cols', alpha_mask(S, 'w_valentine.png', 15)),                                                          # keeps the picture frame's edge upright
 ])
 X0, Y0, X1, Y1 = 148, 58, 2733, 1301
 out = cv2.resize(room[Y0:Y1, X0:X1], None, fx=0.62, fy=0.62, interpolation=cv2.INTER_AREA)

@@ -56,10 +56,11 @@ export function timing(seg) {
   T.breath = [T.cut[3], N[1][0] + 0.22];                 // the Jovial Man holds the laugh in, then it escapes on his name
   T.drift = N[2][0]; T.lock = L(N[2], 0.8);               // "a random fluctuation aligns their frequencies"
   T.stopD = N[3][0] + 0.05;                               // "They stop shouting": the Doctrine Man stops first
-  T.turnJ = [T.stopD + 0.22, T.stopD + 0.72];             // the Jovial Man turns because the other paused …
-  T.stopJ = T.stopD + 0.33;                               // … and his laugh breaks off mid-cycle
-  T.turnD = [T.stopJ + 0.3, N[4][0] + 0.05];              // the Doctrine Man turns because the laugh paused
-  T.listen = N[4][0];                                     // "They listen": the '?' appears
+  T.stopJ = T.stopD + 0.40;                               // the Jovial Man's laugh breaks off because the other paused: his mouth shuts
+  T.shut = [T.stopJ, T.stopJ + 0.2];
+  T.turnJ = [T.shut[1] + 0.25, T.shut[1] + 0.8];          // repair: he then turns his head toward the silence (>= 6 frames after the shut) …
+  T.turnD = [T.turnJ[0] + 0.55, T.turnJ[0] + 1.15];       // … and the Doctrine Man turns toward him because the laugh paused
+  T.listen = N[4][0];                                     // "They listen" (no '?' balloon any more: the turns carry it)
   T.rest = [N[4][1], G[0][0]];                            // the quiet interval kept between the narration and the whisper
   T.agree = G[1][0];
   T.born = [L(N[5], 0.55), L(N[5], 0.97)];
@@ -91,7 +92,7 @@ export function score(seg) {
   let inO = false, o0 = 0;
   for (let i = 0; i <= seg.frames; i++) { const t = i / seg.fps, o = overlapAt(L, t) > 0.35; if (o && !inO) { o0 = t; inO = true; } if (!o && inO) { ev.push({ t: +o0.toFixed(3), t1: +t.toFixed(3), kind: 'overlap', loops: ['HA', 'DOCTRINE'], where: 'meeting point, page 7 (1482,700)' }); inO = false; } }
   ev.push({ t: T.lock, kind: 'lock', note: 'phase error between HA and DOCTRINE reaches 0' });
-  ev.push({ t: T.stopD, kind: 'stop', loop: 'DOCTRINE' }, { t: T.stopJ, kind: 'stop', loop: 'HA', note: 'breaks off mid-cycle after the other paused' });
+  ev.push({ t: T.stopD, kind: 'stop', loop: 'DOCTRINE' }, { t: T.stopJ, t1: T.shut[1], kind: 'stop', loop: 'HA', note: 'breaks off mid-cycle after the other paused; the mouth shuts (jovial_shut.png)' });
   ev.push({ t: T.turnJ[0], t1: T.turnJ[1], kind: 'turn', who: 'THE JOVIAL MAN', because: 'DOCTRINE stopped at ' + T.stopD.toFixed(2) });
   ev.push({ t: T.turnD[0], t1: T.turnD[1], kind: 'turn', who: 'THE DOCTRINE MAN', because: 'HA stopped at ' + T.stopJ.toFixed(2) });
   ev.push({ t: T.rest[0], t1: T.rest[1], kind: 'rest', note: 'no voice, no loop: the quiet interval before the whisper' });
