@@ -24,11 +24,11 @@ export function rand(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () =
 export function noise(x, seed = 0) { const i = Math.floor(x), f = x - i, h = n => { const v = Math.sin((n + seed * 57.3) * 127.1) * 43758.5453; return v - Math.floor(v); }; const u = f * f * (3 - 2 * f); return lerp(h(i), h(i + 1), u) * 2 - 1; }
 
 export async function makeApi(seg, segPath, canvas) {
-  const root = '/', W = canvas.width, H = canvas.height, fonts = root + 'tools/onyx/fonts/';
+  const root = new URL('../../', import.meta.url).pathname, W = canvas.width, H = canvas.height, fonts = root + 'tools/onyx/fonts/';
   const faces = [['Inter', 'fontsource-inter/inter-latin'], ['JetBrains Mono', 'fontsource-jetbrains-mono/jetbrains-mono-latin'], ['Merriweather', 'fontsource-merriweather/merriweather-latin']];
   await Promise.all(faces.flatMap(([fam, p]) => [['400', 'normal'], ['700', 'normal'], ['400', 'italic'], ['700', 'italic']].map(async ([w, s]) => {
     const f = new FontFace(fam, `url(${fonts}${p}-${w}-${s}.woff2)`, { weight: w, style: s }); await f.load(); document.fonts.add(f); })));
-  const url = p => p.startsWith('/') || p.startsWith('http') ? p : segPath + '/' + p;      // 'assets/x.png' is in the segment; '/media/...' is from the repo root
+  const url = p => p.startsWith('http') ? p : p.startsWith('/') ? (p.startsWith(root) ? p : root + p.slice(1)) : segPath + '/' + p;      // 'assets/x.png' is in the segment; '/media/...' is from the repo root
   const speakers = seg.speakers.filter(s => !COL[s]); const colour = s => COL[s] || PAIR[Math.max(0, speakers.indexOf(s)) % PAIR.length];
   const api = {
     W, H, fps: seg.fps, dur: seg.duration, frames: seg.frames, seg, segPath, ease, clamp, lerp, span, pulse, key, rand, noise, colour,
