@@ -1,0 +1,46 @@
+{
+ "film": "M-18",
+ "seg": "R2",
+ "swarm": 61,
+ "swarm_title": "Matter — Material Affordance Chain [Provisional Reference]",
+ "prompt_sha1": "841880c47c66e24a44744fb4992e48076411cf23",
+ "supports": [
+  33
+ ],
+ "mode": "make",
+ "frames": 1255,
+ "status": "made",
+ "thesis": "His definition is a list of dry cards that leave the cube unchanged; her meaning is a chain of contacts (press, pull, flick, drop, grasp, set down) whose residues on mud, paper and wood are all still visible at the end.",
+ "primitives": [
+  "sample ids in ledger.json samples (M1 M2 C1 B1 B2 Y1 S1 K0 K1-K5 W1)",
+  "before/contact/after per action in ledger.json actions A01-A10",
+  "dent(), holeState(), mudBlock(), cardState(), cubeState() as time functions of each sample's state",
+  "deformation landmarks: mudMarks(), hole(), siteMarks(), platform() print and drip spots, card() stain and curl",
+  "contact-sound records: sfx.py reads ledger.json, writes sfx_events.json (86 events)",
+  "status per sample/action: all simulated (drawn); search overlay A09 marked constructed association",
+  "SCION 33: body() two-bone IK per arm, lean() counterbalance, cube follows solved hand, strands() adhesion, submerged-hand clipping in arms()"
+ ],
+ "sources": [
+  "seg.json and voice.wav (synthetic Kokoro-82M voices)",
+  "scene.js drawings (no pages, no cut-outs, no archive clips)",
+  "sfx.py synthesized contact sounds mixed into round.wav"
+ ],
+ "substitutions": [
+  "real tabletop experiments and recorded contact sounds -> drawn simulated responses and numpy-synthesized sounds, labelled",
+  "Remotion -> tools/onyx/render.mjs with ledger.json cue table",
+  "SAM 2/GrabCut/matting -> not needed: everything drawn as vector shapes",
+  "IK rig -> api.ik plus a torso lean term",
+  "render command adds --audio round.wav so contact sounds are in round.mp4"
+ ],
+ "gaps": [
+  "all material responses are drawn, not filmed or measured",
+  "synthesized sounds not listened to",
+  "word timings inside long lines estimated from pauses, not forced alignment",
+  "simple figures: tube arms, mitten hands, jaw-only lip sync; Taxonomist mostly static",
+  "hole H1 hidden behind her body at the end",
+  "burning building and survey stakes are small",
+  "api.colour makes the Taxonomist blue here but amber in R1",
+  "no analogical cut: one continuous shot; only the search overlay is a constructed association",
+  "independent critic pending"
+ ]
+}

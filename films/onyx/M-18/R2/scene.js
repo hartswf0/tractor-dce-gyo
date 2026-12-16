@@ -162,12 +162,12 @@ function fire(ctx, t) {   // "while the building burns": flames from the far bui
 function stakes(ctx, t) {   // "the world is a construction site": survey stakes rise out of the bog, strung with orange line
   const { span, ease } = API, P = [[540, 418], [700, 404], [1050, 408], [1215, 422]];
   const h = P.map((_, i) => span(t, C.site + 0.12 * i, C.site + 0.12 * i + 0.35, ease.back));
-  if (h[0] <= 0) return; ctx.save(); ctx.lineCap = 'round';
+  if (h[0] <= 0.01) return; ctx.save(); ctx.lineCap = 'round';
   ctx.strokeStyle = ORANGE; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.85;
-  for (let i = 0; i < 3; i++) { const s = span(t, C.site + 0.3 + 0.15 * i, C.site + 0.6 + 0.15 * i); if (s <= 0) continue; const [x0, y0] = P[i], [x1, y1] = P[i + 1];
+  for (let i = 0; i < 3; i++) { const s = span(t, C.site + 0.3 + 0.15 * i, C.site + 0.6 + 0.15 * i); if (s <= 0.01) continue; const [x0, y0] = P[i], [x1, y1] = P[i + 1];
     ctx.beginPath(); ctx.moveTo(x0, y0 - 34 * h[i]); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 26, x0 + (x1 - x0) * s, y0 + (y1 - y0) * s - 34 * h[i + 1]); ctx.stroke(); }
   ctx.globalAlpha = 1;
-  P.forEach(([x, y], i) => { const hh = 40 * h[i]; if (hh <= 0) return; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - hh); ctx.stroke();
+  P.forEach(([x, y], i) => { const hh = 40 * h[i]; if (hh <= 0.5) return; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - hh); ctx.stroke();
     ctx.strokeStyle = '#b89464'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - hh); ctx.stroke();
     ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.moveTo(x, y - hh); ctx.lineTo(x + 14 + 2 * Math.sin(t * 4 + i), y - hh + 4); ctx.lineTo(x, y - hh + 9); ctx.fill();
     ctx.fillStyle = 'rgba(20,15,10,.6)'; ctx.beginPath(); ctx.ellipse(x, y, 7, 2, 0, 0, 7); ctx.fill(); });
