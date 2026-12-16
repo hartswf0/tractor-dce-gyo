@@ -9,7 +9,7 @@
 //      matching card is № 0001 from the riffle, and the schema gains a field only the missing entry could fill.
 // Native SCION 74 state is in directory.json (made by directory.py): cases, schema v1/v2, cards, xrefs, missing register, cues.
 // Primitives by name: case identifiers -> caseRecord(), notFiled(); schema -> schemaStrip(); biography fields with sources ->
-// fieldRows(); cross-reference graph -> XREF use in answerCard()/orbSpark(); portraits and evidence objects -> scholarsCard(),
+// fieldRows(); cross-reference graph -> the match block and the orb spark in boardC(); portraits and evidence objects -> scholarsCard(),
 // orbOn(); narration register and room cues -> C (cues) here and sound.py.
 let P1, P4, ORB, DIR, C, ORBBOX;
 const INK = '#2a2118', PAPER = '#f1e8d2', RULE_R = 'rgba(196,58,48,.75)', RULE_B = 'rgba(70,110,170,.28)', OR = '#ff6b35';
@@ -76,7 +76,7 @@ function drawerCard(ctx, k, x, y, w, h, api) {      // the face of card k of the
 }
 function tab(ctx, k, x, y) {   // the index tab on top of a standing card
   const no = k === 0 ? 'v1' : k <= 9 ? DIR.cards.drawer[k - 1].no : '0010';
-  ctx.save(); ctx.fillStyle = '#e6dbc0'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; const tx = x + 40 + (k % 5) * 108;
+  ctx.save(); ctx.fillStyle = '#e6dbc0'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; const tx = x + 40 + (k % 5) * 108 + (k % 10 >= 5 ? 54 : 0);
   ctx.fillRect(tx, y - 18, 92, 20); ctx.strokeRect(tx, y - 18, 92, 20); T(ctx, no, tx + 46, y - 3, { font: 'JetBrains Mono', size: 12, align: 'center' }); ctx.restore();
 }
 function scholarsCard(ctx, t, api, cm, paperA, clipK) {
@@ -290,8 +290,8 @@ function boardC(ctx, t, api) {
 export function draw(ctx, t, api) {
   if (t < C.one) boardA(ctx, t, api);
   if (t >= C.scholars - .02 && t < C.one) {
-    const s0 = 620 / 2400, u = api.span(t, C.shelves - .45, C.one - .2, api.ease.inOut), s = api.lerp(s0, .4443, u);
-    const cx = api.lerp(640, 640 + (1450 - 1440.5) * .4443, u), cy = api.lerp(DRW.bottom - DRW.h / 2 - 80 * api.span(t, C.scholars, C.scholars + .6, api.ease.out), 360 + (880 - 810.5) * .4443, u);
+    const s0 = 620 / 2400 * (1 + .22 * api.span(t, C.scholars + .4, C.shelves - .45, api.ease.inOut)), u = api.span(t, C.shelves - .45, C.one - .2, api.ease.inOut), s = api.lerp(s0, .4443, u);
+    const cx = api.lerp(640, 640 + (1450 - 1440.5) * .4443, u), cy = api.lerp(DRW.bottom - DRW.h / 2 - 30 * api.span(t, C.scholars, C.scholars + .6, api.ease.out), 360 + (880 - 810.5) * .4443, u);
     const cm = { s, X: px => cx + (px - 1450) * s, Y: py => cy + (py - 880) * s };
     scholarsCard(ctx, t, api, cm, 1 - api.span(t, C.shelves - .25, C.one - .25), api.span(t, C.shelves - .4, C.one - .25, api.ease.inOut));
   }
