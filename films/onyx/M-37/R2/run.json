@@ -1,0 +1,47 @@
+{
+ "film": "M-37",
+ "seg": "R2",
+ "swarm": 63,
+ "swarm_title": "Breath — Invisible Force, Visible Consequence",
+ "prompt_sha1": "be5ec997da879e3aaf12987e7092dee5cbc78c71",
+ "supports": [
+  31
+ ],
+ "mode": "cut",
+ "frames": 254,
+ "status": "made",
+ "thesis": "The Parasite's breath is never drawn as a thing of its own: it is seen only in the soup's steam bending away and thinning (cooled) and in the frost melting off his hand as the fingers flex (warmed), so one mouth visibly makes hot and cold.",
+ "primitives": [
+  "breath ledger BREATHS / breathEvent(): cause, target, onset-expand-hold-release-recover markers, amplitude (7 events, from voice word times via phrases()/wordAt())",
+  "breathAmount()/effect(): per-surface response with travel lag and slower recovery",
+  "surface response regions REGIONS: lips, soup steam box + rim, plume box, thumb, fingers",
+  "drawSteam(): row-wise warp of the matted soup steam (push, flatten, thin; strength drops = cooling); drawTorn(); drawRipple()",
+  "drawPlume(): page-drawn breath vapour revealed from the lips toward the cold hand, then released",
+  "drawHandPiece()/warmth()/flex(): frost tint + rime melting tip-to-base, warm flush, thumb and finger flex about knuckle pivots",
+  "cause labels: human breath on every event; environmental (heat) sway of steam; no mechanical cause in this round",
+  "camera()/pageTransform(): shot list in page pixels; drawPaths()/drawLabels(): one mouth, two effects, COOLS/WARMS -> YES/NO"
+ ],
+ "sources": [
+  "media/ch37_THE-HOST-vs-THE-PARASITE/2.png (project figure page: mouth, bowl, steam, breath vapour, hand)",
+  "media/ch37_THE-HOST-vs-THE-PARASITE/5.png (project figure page: the table, the Parasite cut out)",
+  "voice.wav / seg.json: synthetic narration, Kokoro-82M af_heart, unedited; no other audio"
+ ],
+ "substitutions": [
+  "Remotion -> tools/onyx/render.mjs in Chromium",
+  "alpha-matting model -> difference matte in build_steam.py (column-wise wall estimate + grey opening, colour un-mixing)",
+  "fluid/particle steam simulation -> row-wise displacement warp of the matted drawn steam plus torn-wisp patches",
+  "rig/mesh deformation -> thumb and finger cut pieces rotating about knuckle pivots",
+  "breath/contact recordings -> none; the breath is silent"
+ ],
+ "gaps": [
+  "no mechanical (fan) comparison: not in this round's script, so SCION 63's mechanical-comparison criterion is not met here",
+  "no source-recorded breath or contact sound; only the synthetic narration",
+  "the steam is a warp of a drawing, not a simulation; at the strongest bend it smears more than it curls",
+  "the plate is an estimate behind the painted-out breath cloud and has an inpaint smudge where the printed caption was (visible only in the last 0.7 s, low on the bowl)",
+  "frost and warm flush are colour overlays with uniform rime dots",
+  "the page-5 Parasite and the page-2 bearded man are drawn differently",
+  "the house subtitles show the second half of the line as one card from about 4.0 s",
+  "the lower finger piece is partly under the subtitle band; the flex reads mainly in the thumb",
+  "independent critic review pending; normal-speed playback not watched (sheets and stills only)"
+ ]
+}
