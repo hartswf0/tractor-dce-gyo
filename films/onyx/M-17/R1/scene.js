@@ -13,15 +13,16 @@ const ARM = { box: [2016, 464, 2210, 917], pivot: [0.69, 0.92] };
 
 export async function setup(api) {
   G = build(api.seg);
-  const files = { p1: 'assets/p1.jpg', plate: 'assets/p1_plate.jpg', arm: 'assets/mech_arm.png', hall: 'assets/hall.jpg', machine: 'assets/machine.png',
+  const files = { p1: 'assets/p1.jpg', arm: 'assets/mech_arm.png', hall: 'assets/hall.jpg', machine: 'assets/machine.png',
     disc: 'assets/gear_disc.png', ghost: 'assets/ghost.png', inset_p8: INSET.p8.file, inset_p4: INSET.p4.file, tale: 'assets/tale_strip.png' };
   for (const n of TOKENS) files[n.id] = n.file;
   await Promise.all(Object.entries(files).map(async ([k, f]) => { IM[k] = await api.img(f); }));
-  // the hole the arm leaves when it lifts: plate pixels under the arm's rest silhouette (grown by 3 px so no old outline shows)
-  const a = IM.arm, k = IM.plate.width / 2881; armHole = document.createElement('canvas'); armHole.width = a.width; armHole.height = a.height;
+  // the hole the arm leaves when it lifts, under the arm's rest silhouette (grown by 3 px so no old outline shows)
+  const a = IM.arm, k = IM.p1.width / 2881; armHole = document.createElement('canvas'); armHole.width = a.width; armHole.height = a.height;
   const mask = document.createElement('canvas'); mask.width = a.width; mask.height = a.height; const mx = mask.getContext('2d');
   for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (dx * dx + dy * dy <= 9) mx.drawImage(a, dx, dy);
-  const hx = armHole.getContext('2d'); hx.drawImage(IM.plate, ARM.box[0] * k, ARM.box[1] * k, a.width * k, a.height * k, 0, 0, a.width, a.height);
+  // fill: the server rack just left of her arm on page 1 (150 page px over), which matches what stands behind the card better than the inpainted plate
+  const hx = armHole.getContext('2d'); hx.drawImage(IM.p1, (ARM.box[0] - 150) * k, ARM.box[1] * k, a.width * k, a.height * k, 0, 0, a.width, a.height);
   hx.globalCompositeOperation = 'destination-in'; hx.drawImage(mask, 0, 0);
   // the machine cut ends in a straight line where its box ended on page 10: fade the last 8% of its height so it stands in shadow
   const m = IM.machine; machineFaded = document.createElement('canvas'); machineFaded.width = m.width; machineFaded.height = m.height; const mf = machineFaded.getContext('2d');
@@ -42,7 +43,8 @@ function shotA(ctx, t, api, C) {
   fx = clamp(fx, 640 / z, 1280 - 640 / z); fy = clamp(fy, 360 / z, 720 - 360 / z);     // the page always covers the frame
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, api.W, api.H);
   ctx.translate(640, 360); ctx.scale(z, z); ctx.translate(-fx, -fy);
-  ctx.drawImage(IM.p1, 0, 0, 1280, 720);
+  // the page itself, with the Mechanic's chin block (p1.jpg px) dropping with her voice on "Behold." (SCION 47)
+  api.sprite(ctx, IM.p1, { x: 0, y: 0, pivot: [0, 0], scale: 1280 / IM.p1.width, jaw: { x0: 1260, y0: 274, x1: 1298, y1: 298, open: 2.0 * api.env('THE MECHANIC', t), colour: '#4a1a16' } });
   // the machine wakes under her gesture
   const glow = span(t, C.behold, C.behold + 0.5) * (0.6 + 0.4 * api.env('THE MECHANIC', t)) + push;
   if (glow > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(655, 300, 10, 655, 300, 230);
