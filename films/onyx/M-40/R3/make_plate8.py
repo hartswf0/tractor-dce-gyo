@@ -7,7 +7,7 @@ S = 'films/onyx/M-40/R3/'; page = cv2.imread('media/ch40_THE-MONAD-vs-THE-CACOPH
 recs = {r['file']: r for r in json.load(open(S + 'assets/assets.json'))}
 r = recs['paper_bird.png']; x0, y0, x1, y1 = r['figure_box']; a = cv2.imread(S + 'assets/paper_bird.png', cv2.IMREAD_UNCHANGED)[..., 3]
 bird = np.zeros((H, W), np.uint8); bird[y0:y1, x0:x1] = (cv2.resize(a, (x1 - x0, y1 - y0)) > 20); bird = cv2.dilate(bird, np.ones((31, 31), np.uint8))
-c = cv2.imread(S + 'tmp/cheese.png', cv2.IMREAD_UNCHANGED); rc = [q for q in json.load(open(S + 'tmp/assets.json')) if q['file'] == 'cheese.png'][-1]
+c = cv2.imread(S + 'assets/cheese_mask.png', cv2.IMREAD_UNCHANGED); rc = recs['cheese_mask.png']   # cheese_mask.png: cut.py, not drawn by the scene
 cx0, cy0, cx1, cy1 = rc['figure_box']; cheese = np.zeros((H, W), np.uint8); cheese[cy0:cy1, cx0:cx1] = cv2.resize(c[..., 3], (cx1 - cx0, cy1 - cy0)) > 127
 # the bird hid part of the far rim: inside the bird's hole the rim is redrawn as a line through the visible rim on either side
 rim = np.array([[1000, 835], [1170, 838], [1300, 872], [1440, 932], [1560, 975]], np.float32)
