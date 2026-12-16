@@ -6,7 +6,7 @@
 //   9.8–14.3  the cloud: "Slab!" is set as the last word of a sentence with three empty slots; "Bring me a" fill them on the words
 //   14.5–18.7 PLAYBACK  cut B  (each command word rides one retained interval)
 //   19.3      "Nonsense!": the Foreman's own '!' balloon
-//   22.4–29.4 PLAYBACK  the source take, uncut, 7.0 s (the pool both cuts came from)
+//   22.2–29.4 PLAYBACK  the source take, uncut, 7.0 s (the pool both cuts came from), entered on a hard cut
 //   29.8–40   DIAGNOSTIC (dark, mono, labelled): source-time map, both EDLs, a synchronized sweep of both cuts over source time
 //   40–42.6   one original question, no verdict
 //   43–47.25  REPLAY of source 2.45–6.70 on the whole page; the cloud's words fall into the actions they name; the cloud is left empty
@@ -161,7 +161,8 @@ function monitor(ctx, name, S, t, api, live) {
     ctx.font = '700 17px "JetBrains Mono"'; ctx.fillStyle = '#d8d2c6'; ctx.textAlign = 'center'; ctx.fillText(`OMITTED IN ${name}`, x + w / 2, y + h / 2 + 6); }
   ctx.strokeStyle = name === 'A' ? '#e8e2d6' : '#e8e2d6'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
   ctx.font = '700 15px "JetBrains Mono"'; ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.fillText(`${name} · ${EDL[name].title} · ${edlDur(e).toFixed(1)} s`, x, y + h + 20);
-  if (live) { ctx.textAlign = 'right'; ctx.fillStyle = omitted ? '#8a857c' : ORANGE; ctx.fillText(omitted ? '—' : `out ${out.toFixed(2)}`, x + w, y + h + 20); }
+  if (live) { const rd = omitted ? '—' : `out ${out.toFixed(2)}`, rw = ctx.measureText(rd).width;   // readout inside the monitor's corner, clear of the title
+    ctx.fillStyle = 'rgba(10,10,12,.85)'; ctx.fillRect(x + w - rw - 16, y + h - 28, rw + 12, 24); ctx.textAlign = 'right'; ctx.fillStyle = omitted ? '#8a857c' : ORANGE; ctx.fillText(rd, x + w - 10, y + h - 10); }
   ctx.restore();
 }
 function drawDiagnostic(ctx, t, api) {
@@ -207,13 +208,15 @@ function drawDiagnostic(ctx, t, api) {
     ctx.restore(); }
   // sweep: playhead on the source axis and the output cursors
   if (sweeping) { const X = sx(S); ctx.strokeStyle = ORANGE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X, MAP.yS - 14); ctx.lineTo(X, MAP.yS + 116); ctx.stroke();
-    ctx.fillStyle = ORANGE; ctx.font = '700 13px "JetBrains Mono"'; ctx.textAlign = X > 1000 ? 'right' : 'left'; ctx.fillText(`src ${S.toFixed(2)} · sync ×${(TAKE.dur / (T.sweep1 - T.sweep0)).toFixed(1)}`, X + (X > 1000 ? -6 : 6), MAP.yS - 26); ctx.textAlign = 'left';
+    // the playhead readout sits in the free column right of the source axis (it used to ride the playhead and ran into the monitor labels)
+    ctx.fillStyle = ORANGE; ctx.font = '700 13px "JetBrains Mono"'; ctx.textAlign = 'left'; ctx.fillText(`src ${S.toFixed(2)}`, MAP.x1 + 14, MAP.yS + 15); ctx.fillText(`sync ×${(TAKE.dur / (T.sweep1 - T.sweep0)).toFixed(1)}`, MAP.x1 + 14, MAP.yS + 41);
     for (const [name, , , yo] of rows) { const out = edlOut(EDL[name], S); if (out === null) continue; const O = MAP.x0 + (MAP.x1 - MAP.x0) * out / TAKE.dur; ctx.beginPath(); ctx.moveTo(O, yo - 4); ctx.lineTo(O, yo + 24); ctx.stroke(); } }
   // the shared interval: same frames in both cuts
-  const shared = api.span(t, T.sameWork - 0.5, T.sameWork + 0.1);
+  const shared = api.span(t, T.sameWork - 0.6, T.sameWork - 0.3);
   if (shared > 0) { const X0 = sx(4.40), X1 = sx(5.30); ctx.save(); ctx.globalAlpha *= shared; ctx.strokeStyle = ORANGE; ctx.lineWidth = 3;
     ctx.strokeRect(X0 - 3, MAP.yS + 58, X1 - X0 + 6, 58); for (const n of ['A', 'B']) { const [x, y, w, h] = MON[n]; ctx.strokeRect(x - 4, y - 4, w + 8, h + 8); }
-    ctx.fillStyle = ORANGE; ctx.font = '700 15px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.fillText('shared by A and B: source 4.40–5.30 s, the same frames', 640, 60); ctx.restore(); }
+    ctx.font = '700 17px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.fillStyle = DARK; ctx.fillRect(640 - ctx.measureText('shared by A and B: source 4.40–5.30 s, the same frames').width / 2 - 10, 44, ctx.measureText('shared by A and B: source 4.40–5.30 s, the same frames').width + 20, 24);
+    ctx.fillStyle = ORANGE; ctx.fillText('shared by A and B: source 4.40–5.30 s, the same frames', 640, 62); ctx.restore(); }
   ctx.restore();
   // the one question (no verdict)
   if (q > 0) { ctx.save(); ctx.globalAlpha = q * fout; ctx.fillStyle = 'rgba(13,13,16,.85)'; ctx.fillRect(120, 180, 1040, 200); ctx.textAlign = 'center';
@@ -241,11 +244,11 @@ export function draw(ctx, t, api) {
     const [cx, cy, z] = cam, tx = 640 + (SLOTS[3].x - cx) * z, ty = 360 + (SLOT_Y - cy) * z;
     ctx.save(); ctx.font = '800 62px "Inter"'; ctx.lineJoin = 'round'; const x = api.lerp(64, tx, u), y = api.lerp(118, ty, u), sc = api.lerp(1, 0.82, u);
     ctx.translate(x, y); ctx.scale(sc, sc); ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(12,10,10,.9)'; ctx.strokeText('SLAB!', 0, 0); ctx.fillStyle = ORANGE; ctx.fillText('SLAB!', 0, 0); ctx.restore(); } }
-  // labels: the playback slates (small, top right), a dip between playbacks
-  if (st.mode === 'slate' || (t >= T.srcStart && t < T.srcStart + 0.12)) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1280, 720); }
+  // labels: the playback slates (small, top right)
+  // (repair: the 6-frame dip to black that stood here read as a dropout mid-sentence; the source take now enters on a hard cut)
   if (st.mode === 'A') slate(ctx, 'CUT A · 1.9 s');
   if (st.mode === 'B') slate(ctx, 'CUT B · 4.2 s');
-  if (st.mode === 'source') slate(ctx, `SOURCE TAKE · uncut · ${st.s.toFixed(1)} / 7.0 s`);
+  if (st.mode === 'source' || st.mode === 'slate') slate(ctx, `SOURCE TAKE · uncut · ${st.s.toFixed(1)} / 7.0 s`);
   if (st.mode === 'replay') slate(ctx, 'REPLAY · source 2.45–6.70 s', 1 - api.span(t, 46.6, 47.0));
   if (st.mode === 'diag') drawDiagnostic(ctx, t, api);
 }

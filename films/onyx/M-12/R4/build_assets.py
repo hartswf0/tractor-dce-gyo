@@ -6,7 +6,7 @@ Source pool: media/ch12_THE-BISHOP-vs-THE-FOREMAN/6.png ("Bloated command vs bar
 Masks come from SAM 2 through tools/onyx/cut.py's own model function (box + point prompts); hand-placed split
 polygons divide the Foreman into body / far arm / near arm / mallet and Builder B into legs / upper body (with his slab).
 Everything is saved at page scale 1.0, so a card's page position is its figure_box origin.
-The plate is the page with every moving piece painted out (OpenCV Telea inpainting; rough, mostly covered by the cards)."""
+The plate (the page with every moving piece painted out) is made afterwards by build_plate.py from these cards."""
 import sys, json, os
 from pathlib import Path
 import numpy as np, cv2
@@ -124,28 +124,8 @@ L = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 cl_rgb = cv2.inpaint(img, text * 255, 15, cv2.INPAINT_TELEA)
 save('cloud_blank.png', cl, rgb=cl_rgb, prompts=pc, method='sam2; the page lettering inpainted (Telea) so new words can be set in it', pivots={'centre': [1030, 430]})
 
-# ---------------------------------------------------------------- plate: the page with every moving piece painted out
-lum = L.astype(np.int16)
-streak_zone = poly([(1650, 660), (2010, 520), (2010, 1030), (1650, 1060)])
-th = cv2.morphologyEx(L, cv2.MORPH_TOPHAT, np.ones((11, 11), np.uint8))
-streak = ((th > 20) & (streak_zone > 0)).astype(np.uint8)
-impact = poly([(1640, 1030), (1990, 1030), (1990, 1235), (1640, 1235)]) & (1 - fore)
-holes = [fore | mal, bm_, arm, impact, cv2.dilate(streak, np.ones((5, 5), np.uint8))]
-hole = np.zeros((H, W), np.uint8)
-for h in holes: hole |= h
-hole = cv2.dilate(hole, np.ones((9, 9), np.uint8))
-# Telea at full size streaks ink into the hole; fill at 1/6 size instead (soft haze, like the page's dust), then add back paper grain
-src = img.copy(); ring = (cv2.dilate(hole, np.ones((61, 61), np.uint8)) > 0) & (L < 135)    # dark ink next to a hole would smear into it
-src[ring] = (150, 196, 228)                                                                 # the page's dust colour (BGR), sampled
-q = 6; sm = cv2.resize(src, (W // q, H // q), interpolation=cv2.INTER_AREA); hs = (cv2.resize(hole, (W // q, H // q), interpolation=cv2.INTER_AREA) > 0).astype(np.uint8)
-fill = cv2.resize(cv2.inpaint(sm, cv2.dilate(hs, np.ones((3, 3), np.uint8)) * 255, 5, cv2.INPAINT_TELEA), (W, H), interpolation=cv2.INTER_CUBIC)
-rng = np.random.default_rng(3); grain = cv2.GaussianBlur(rng.normal(0, 7, (H, W)).astype(np.float32), (0, 0), 1.2)[..., None]
-fill = np.clip(fill.astype(np.float32) + grain, 0, 255)
-soft = cv2.GaussianBlur(hole.astype(np.float32), (0, 0), 4)[..., None]; soft = np.clip(soft * 1.5, 0, 1)
-plate = (img * (1 - soft) + fill * soft).astype(np.uint8)
-cv2.imwrite(str(OUT / 'plate.jpg'), plate, [cv2.IMWRITE_JPEG_QUALITY, 86])
-cv2.imwrite(str(CHK / 'chk_plate.jpg'), cv2.resize(plate, (1440, 810)), [cv2.IMWRITE_JPEG_QUALITY, 85])
-recs.append(dict(file='plate.jpg', source=PAGE, method='OpenCV Telea inpainting of the Foreman, mallet, swing streaks, impact splash, Builder B and the Bishop\'s arm',
-                 page_size=[W, H], figure_box=[0, 0, W, H], saved_size=[W, H], scale=1.0, rights='project-owned figure page'))
+# ---------------------------------------------------------------- plate: made by build_plate.py (run it after this script)
+# (repair after the independent critique: the first plate, a 1/6-size blur of a polygon-bounded hole, left a hard-edged haze
+#  rectangle with smeared column stubs beside the mason and a pale square by Builder B's feet; see RUN.md, Repair)
 json.dump(recs, open(OUT / 'assets.json', 'w'), indent=1)
 print('assets', sum(f.stat().st_size for f in OUT.iterdir()) / 1e6, 'MB')

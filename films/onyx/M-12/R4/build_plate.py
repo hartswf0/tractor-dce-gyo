@@ -15,10 +15,12 @@ This plate fixes the two causes:
     mallet, Builder B's upper body, the Bishop's arm), the page's own white speed arcs, and the page's impact splash.
     Builder B's legs are static, so they stay on the plate as drawn and no slab is cut away. The Foreman's torso
     interior, which no pose ever uncovers, is left out of the search (never used as source, never visible).
- 2. The fill continues the page's own drawing: thin speed arcs are filled at full size with a small-radius Telea (they
-    are 3-8 px wide, so nothing smears); the larger holes use exemplar (patch) inpainting at full size, copying 15 px
-    patches of the page's own ink-and-colour from the same panel, filled in order of confidence x edge strength so
-    lines such as the steel column, the scaffolding and the slab edge are carried into the hole before flat areas.
+ 2. The fill continues the page's own drawing: every hole is filled at full size by exemplar (patch) inpainting, copying
+    15 px patches of the page's own ink-and-colour from the same panel (never across the gutter), in an onion-peel order
+    weighted toward strong edges. A target patch whose known part is nearly free of ink (open dust, sky) may only take
+    nearly ink-free sources, so no stub of scaffolding, column or brickwork is dropped into open dust. The speed arcs
+    (semi-transparent white swooshes with dark outlines over the column and dust) are a hand-drawn curved band, filled
+    the same way; the scene draws its own speed arcs during the strike.
 """
 import json, time
 from pathlib import Path
@@ -144,7 +146,7 @@ cv2.imwrite(str(CHK / 'chk_plate_holes.jpg'), cv2.resize(np.dstack([hole_big * 2
 cv2.imwrite(str(CHK / 'chk_plate.jpg'), cv2.resize(work, (1440, 810)), [cv2.IMWRITE_JPEG_QUALITY, 85])
 recs.append(dict(file='plate.jpg', source=PAGE, page_size=[W, H], figure_box=[0, 0, W, H], saved_size=[W, H], scale=1.0, rights='project-owned figure page',
                  method='build_plate.py: hole = moving cards (Foreman body by its lean, arms, mallet; Builder B upper body; Bishop arm) + the page\'s white speed arcs + the impact splash; '
-                        'arcs filled by full-size Telea (r=4); the rest by exemplar (15 px patch) inpainting from the same panel; torso interior never uncovered (Telea)',
+                        'all filled by full-size exemplar (15 px patch) inpainting from the same panel, ink-free targets take only ink-free sources; torso interior never uncovered (Telea)',
                  hole_px={'exemplar': int(hole_big.sum()), 'thin_arcs': int(hole_thin.sum()), 'never_uncovered': int(dontcare.sum())}))
 json.dump(recs, open(OUT / 'assets.json', 'w'), indent=1)
 print('plate written; assets', round(sum(f.stat().st_size for f in OUT.iterdir()) / 1e6, 2), 'MB')

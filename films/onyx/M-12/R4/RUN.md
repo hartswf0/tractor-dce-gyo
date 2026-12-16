@@ -1,7 +1,7 @@
 # M-12 R4 "The bloated command" · SCION 93 What Is Neorealism? — Counterfactual Cuts from Shared Material
 
 Supporting swarm: 94 (Chuck Jones: a constraint that changes the performance). Treatment: cut. Prompt SHA-1 `06584de841ed742068077fcda9e388a48bdf2ec4`.
-Output: `round.mp4`, 1280×720, 24 fps, 1134 frames (measured with ffprobe -count_frames), H.264 + AAC, 47.25 s, 8.2 MB.
+Output: `round.mp4`, 1280×720, 24 fps, 1134 frames (measured with ffprobe -count_frames), H.264 + AAC, 47.25 s, 8.6 MB (after the repair render).
 One agent played the maker roles in turn: comparative researcher, the paired editors, alignment engineer, sound/narration editor.
 No critic role was played here. An independent critic reviews the file after this.
 
@@ -30,13 +30,13 @@ spells it out.
 ## What is on screen and why (round seconds)
 | t | words | picture |
 |---|---|---|
-| 0–0.5 | — | page 6 whole, exactly as drawn: the Bishop's view and the Foreman's view, a complete image |
+| 0–0.5 | — | page 6 whole, as drawn except for the page's own white speed arcs, which the plate no longer carries (the scene draws its own during the strike): the Bishop's view and the Foreman's view, a complete image |
 | 0.5–7.8 | "You reduce… signaling. Like a train signalman pulling levers. But what of the sentence?" | slow push to the Bishop; his jaw follows his voice; the Foreman's "!" flicks on "signaling" (3.0); the Bishop's pointing arm pulls down twice like a lever on "pulling" (5.2) and "levers" (5.6); his thought-cloud swells on "sentence" (7.2) |
 | 8.06–9.96 | "If you shout 'Slab!'" | **cut A** plays in the shared frame (Builder B left, the mason right): raise, a jump cut to the top of the swing, the blow, crack, chips and dust, then B's slab coming down. The blow lands on the spoken "Slab!" (8.82), and **SLAB!** appears on that frame |
 | 10.0–14.1 | "it is merely a degenerate, broken fragment of the true thought: 'Bring me a slab'" | camera to the Bishop's cloud, now empty. The orange SLAB! from cut A flies into the last of four dashed slots on "broken" (11.1); "Bring", "me", "a" fill the slots on the words (13.2–13.9); SLAB! becomes "slab" on the word (14.1) |
 | 14.5–18.7 | "The mind must surely reconstruct the full grammar for the logic to hold" | **cut B** plays: BRING (lift), ME (B lifting his slab), A (the held raise, B waiting), SLAB (the same blow, 17.35), then B setting down. Same blow, 4.2 s instead of 1.9 s |
 | 19.3 | "Nonsense!" | close on the Foreman; his own "!" balloon pops |
-| 22.3–29.3 | "Does the stone mason need to think '…' every time he swings his arm? No." | a dip to black, then **the source take uncut** (7.0 s, with a running source clock in the slate): the raise, a long hold under the quoted sentence, the blow on "swings" (27.05) |
+| 22.2–29.3 | "Does the stone mason need to think '…' every time he swings his arm? No." | a hard cut (repair: this was a 6-frame dip to black) to **the source take uncut** (7.0 s, with a running source clock in the slate): the raise, a long hold under the quoted sentence, the blow on "swings" (27.05) |
 | 29.6–35.5 | "The action is the thought. You call 'Slab!' a degenerate sentence? I call 'Bring me a slab' a bloated command." | **diagnostic**: two monitors, a source-time axis with the annotated intervals (mason: rest/lift/hold/strike/impact/settle; Builder B: grips/lifts/waits/sets down/done); cut A's three retained pieces fly down to a 1.9 s output bar on "You call" (30.0); cut B's five pieces with their words fly down to a 4.2 s bar on "I call" (32.8) |
 | 35.5–39.5 | "To say they have the same 'sense' is simply to say they do the same work." | synchronized sweep of source time (×1.7): each monitor plays its cut where the cut retains the frame and goes dark, hatched "OMITTED IN A/B", where it does not; cursors run on both output bars. On "same work" (39.0) the shared blow interval (source 4.40–5.30) and both monitors are framed in orange |
 | 40.0–42.5 | "In the heat of the work, the language is the labor." | the one original question over the dimmed diagnostic: *"With the same blow in both cuts, whose work did each cut make the event: the mason's swing, or the carrying and waiting around it?"* |
@@ -100,11 +100,57 @@ overlapped; they are now laid out from measured widths.
 
 ## Known gaps
 - The equal-duration variant A= is defined and length-checked but never played, so the main claim (attention moves, not just length) is not yet tested at equal runtime.
-- The plate holes are filled with a soft dust haze. A pale, hazy column is visible left of the "!" balloon and above the mason, where the page's speed streaks were, in every page shot including the first and last frames. Smaller haze patches appear where Builder B and the Bishop's arm move.
+- The plate is now an exemplar fill (see Repair). Up close it has a few blocky patch seams in the dust beside the mason and a slightly abrupt end to the steel column where the dust now covers it; the page's own white speed arcs are gone from the plate, so the first and last frames are not the page exactly as drawn.
 - The mason's arms are rigid cards that rotate and stretch at the shoulders. In the raised hold the far arm is shortened by about 13% (read as foreshortening) and the joints at the sleeves are visible on close viewing. The torso behind the near arm is a hand-painted patch.
 - Builder B only lifts, holds and sets his slab down in place; he does not walk or bring it anywhere.
 - Word cues are estimated from the voice envelope and may be a few frames off.
 - Text in the diagnostic is small (13–15 px mono) and dense; the A/B monitors are 427×240.
 - The cloud and command words are set in house type (Merriweather / Inter), not the page's comic lettering.
 - The sound was never listened to; there is no ambience between blows.
-- No independent critic has seen it yet.
+- The independent critic's verdict was "repair"; the repair below has not been independently re-reviewed.
+
+## Repair (after the independent critique)
+**What the critic found.** Verdict "repair". Largest gap: the holes left by cutting the figures out were never cleaned. A
+hard-edged, blurred rectangle with dark vertical smear strokes sat beside the mason in almost every frame that shows him
+(first frame, cut A, cut B, the uncut take, the replay, the last frame), and a pale square sat by Builder B's feet. In the
+close cuts it was the biggest flat area in the shot. Second: the picture dropped to full black for 6 frames (22.17–22.42 s)
+in the middle of the Foreman's sentence. Minor: on the diagnostic, "src 5.20 · sync ×1.7" overlapped "out 3.30" beside
+the B label, and the "shared by A and B" line was too faint.
+
+**The cause.** Not the cards: the plate. The first `build_assets.py` built one big hole (every SAM figure mask, all of
+Builder B including a piece of the ground slab, an impact box, and a top-hat "streak" mask inside a straight-edged polygon
+that also caught windows and buildings), dilated it, replaced all dark ink within 30 px of it with dust colour, and filled it
+with a Telea fill made at 1/6 size and scaled back up. That erased the steel column, the scaffolding and the slab edge,
+left the polygon's straight edge visible as a rectangle, left stubs of the column as vertical smears, and put a pale fill
+where Builder B's mask had taken part of the slab although his legs never move, so no card ever covers it. The black dip
+was a deliberate `fillRect('#000')` in `scene.js` for the 0.27 s before the uncut take.
+
+**What changed.**
+- New `build_plate.py` makes the plate from the saved cards (their alpha is the mask), so the hole is only what moves: the
+  Foreman (body, closed with the arms so the gap between arm and torso goes too), the mallet, Builder B's upper body and
+  the Bishop's arm, plus the page's speed-arc band (hand-drawn curve) and its impact splash. Builder B's legs are static
+  and stay as drawn, so the slab by his feet is no longer cut. The Foreman's torso interior that no lean ever uncovers is
+  kept out of the fill and out of the source.
+- The fill is exemplar inpainting at full size: 15 px patches of the page's own drawing, from the same panel only, in an
+  onion-peel order weighted to strong edges; a target with almost no ink may only take almost ink-free sources, so no
+  bricks or scaffolding are dropped into open dust. No blur, no dust-colour wash. `build_assets.py` no longer makes the plate.
+  Three settings were tried and looked at as plate crops: 15 px with a strong edge term (dark brick blocks copied from the
+  Foreman's own vest, because the arm–torso gap was still "known"), 21 px (more brick fragments), and the kept one.
+- `scene.js`: the black dip is gone; the uncut take enters on a hard cut (the pose at source 6.8 and 0.0 is the same rest,
+  so it reads as the slate appearing). The playhead readout moved to the free column right of the source axis, the
+  "out" readouts sit inside each monitor's corner, and the "shared by A and B" line is larger, on a dark backing, and fully
+  up about 0.3 s before "same work".
+- Timing is untouched: `check.mjs` writes an identical `edl.json` (blows at 8.816, 17.351, 27.045, 45.3 s), and
+  `round.wav` was reused.
+
+**What I saw afterwards.** **Watched** on the new render: exact frames 0, 221 (9.2 s), 384 (16.0 s), 480 (20.0 s), 600
+(25.0 s) and 1133 (47.2 s). Left of the mason there is continuous dust, scaffolding and city with no rectangular edge and
+no vertical smear strokes; the slab by Builder B's feet is drawn as on the page. Up close (full-size frame at 16.0 s) a few
+blocky patch seams remain in the dust, and the steel column stops where the fill's dust begins; neither reads as a hole at
+playback size. The hand-painted torso patch on the mason's side (a card, not the plate) is still visible in the raised
+hold. **Measured**: `blackdetect` (d=0.04, pix_th=0.08) finds no black interval in 0–47.25 s; ffprobe counts 1134 frames.
+**Watched**: a dense sheet 21.4–23.0 s shows the cut into the source take with no black frame; the diagnostic at 36.6 and
+38.5 s has no overlapping labels; the new 24-frame `sheet.jpg` shows every beat of the table in order. Cut A's blow still
+lands at 8.82 s and cut B's at 17.35 s (same EDL and cue output as before).
+
+This repair has not been independently re-reviewed.
