@@ -9,27 +9,28 @@
  ],
  "mode": "forage",
  "frames": 426,
- "status": "made",
- "thesis": "The Warden's eight sentences become one constructed day of the disciplinary district, from the gate at dawn through school, pay desk, hall, drill yard, clock, street, cell and ward and back to the gate at night, with his 0.5 s count running over footage that keeps its own recorded tempo and stops on the street.",
+ "status": "repaired",
+ "thesis": "The Warden's eight sentences become one constructed day of the disciplinary district, from the gate at dawn through school, pay desk, family table, drill yard, clock, street, cell and ward and back to the gate at night, with his 0.5 s count running over footage that keeps its own recorded tempo, waiting at the clock on one man's own action, and stopping on the street.",
  "primitives": [
-  "plan.py -> plan.json: sentences from the voice envelope, shots as place/time blocks (address, phase, film and year, in-point, motion/density annotation, camera keys), beats, events, cards",
+  "plan.py -> plan.json: sentences from the voice envelope, shots as place/time blocks (address, phase, film and year, in-point, motion/density annotation, camera keys), beats, missed beats and the hold, events, cards",
   "sourceTime(): every archive clip at 1x, never cut or retimed to the beat",
-  "beatState() / shownCount(): the Warden's count, suspended in the pause, rolled back to zero at the night gate",
+  "beatState() / shownCount(): the Warden's count, held on one man's action at the clock (plan.hold; missed beats drawn as hollow notches, counted in off the grid), suspended in the pause, rolled back to zero at the night gate",
+  "clock shot (drawClip 'clock'): HIS OWN PACE bar filling with the man's measured action against the Warden's missed beats; COUNTED IN",
   "drawGate(): recurring site (page 7) at dawn and night, queue cut stepping one step per beat, plate masked to its silhouette",
   "rule() / capLine(): the recurring orange line (caps, wall, firemen's row)",
-  "brackets(): page-1 MOLD corners for INDIVIDUAL, CONCENTRATION, MOLD",
+  "brackets(): page-1 MOLD corners for INDIVIDUAL, CONCENTRATION (on the family table), MOLD",
   "drill camera: abstract zoom on the row, then pull-out to the yard (contextual shot)",
   "hud(): day map of addresses, place/time block with recording date, constructed-day disclosure, beat counter and tick row",
   "phraseCards(): house-style subtitles, one card per sentence",
-  "score.py -> score.wav/score.json/round.wav: clink (beat), steps (0.73 s walkers' pulse), hum, wash (pause), stamp",
+  "score.py -> score.wav/score.json/round.wav: clink (beat, off the grid when the man is counted in), steps (0.73 s walkers' pulse), hum, wash (pause), stamp, demand (muffled knocks on the missed beats)",
   "prep_queue.py: reproducible SAM 2 cut + hole fill"
  ],
  "sources": [
   "2ce016a3-1f1d-56b8-a916-939049aeb24e Let's Be Good Citizens at School (1953) 482.28-483.74s, Moving Image Archive, reported PD",
   "3b9d2889-affc-5d87-96b9-1576ceebdf94 Two Pay Days (Part I) (1927) 188.52-190.40s, Moving Image Archive, reported PD",
-  "f2894ed0-a7bf-53fb-ab32-c204382d6d6f Fire and Police Service (1947) 533.40-534.82s, Moving Image Archive, reported PD",
+  "39fbba74-3fa5-5711-9d61-7ec5d96aaca0 Family Life (1949) 222.48-223.90s, Moving Image Archive, reported PD",
   "a1ae303e-48f4-5f26-b72f-95387e00539a Fire and Police Service (1947) 548.91-551.12s, Moving Image Archive, reported PD",
-  "5f277d9d-4fa6-5c76-8cd2-5998da7567a4 Two Pay Days (Part I) (1927) 92.69-95.03s (source cut at 94.09), Moving Image Archive, reported PD",
+  "5f277d9d-4fa6-5c76-8cd2-5998da7567a4 Two Pay Days (Part I) (1927) 93.43-95.76s (source cut at 94.09), Moving Image Archive, reported PD",
   "17819d3c-39cc-58dc-8714-33a5da0a5b5a Fire and Police Service (1947) 312.38-314.46s, Moving Image Archive, reported PD",
   "6c8cfcf2-a785-54ab-9e31-9729557577a5 Mental Hospital (1953) 749.48-750.73s, Moving Image Archive, reported PD",
   "media/ch35_THE-WARDEN-vs-THE-SURFER/7.png (project's own page): gate, queue cut, plate",
@@ -41,17 +42,32 @@
   "Remotion -> render.mjs with data-driven plan.json; rendered with --audio round.wav (voice + score)",
   "tracker -> none: annotations placed in clip coordinates on subjects that stay put (coverMap())",
   "alpha matting -> not needed (no hair/smoke edges)",
-  "listening tool -> none used: loudness measured with ffmpeg ebur128 only (voice -21.7, score -35.0, mix -21.6 LUFS)",
+  "listening tool -> none used: loudness measured with ffmpeg ebur128 only (mix -21.6, score -35.3 LUFS, peak -4.9 dBFS)",
   "location recording -> none: the pause's street sound is a composed noise band, labelled"
  ],
  "gaps": [
-  "pause is at 62% not the midpoint, and holds a passing crowd rather than one person waiting",
-  "no family table (casting note's first address)",
+  "street pause is at 62% not the midpoint and holds a passing crowd; the clock hold (9.4-10.8 s) is a counter-tempo under continuous speech, not a silence",
   "sound unheard: score checked only by loudness meter",
-  "some address labels are interpretation (hall of desks purpose; the 'clock' is a 1927 office wall clock); day phases constructed, clock face reads ~8:47 under DAY",
+  "some labels are interpretation (the 'clock' is a 1927 office wall clock; what the man looks at in his palm is not visible; day phases constructed, clock face reads ~8:47 under SHIFT)",
   "queue step uncovers a faint second edge of the page's own third man (<=10 px)",
   "drill opens on a soft 1.7x zoom of 720 px footage for ~0.6 s",
   "top day-map strip in 11 px mono may be hard to read small",
-  "independent critique pending"
- ]
+  "clock face now on screen only 0.67 s",
+  "critic's minor notes (cropped 'TH' at the gate's corner, 0.6 s cell) not addressed",
+  "repair not independently re-reviewed"
+ ],
+ "repair": {
+  "critic_verdict": "repair",
+  "largest_gap": "no unequal pulses: one metronome everywhere; no family table",
+  "cause": "plan.py had a single uniform beat grid (on/suspended) that no body could act on; the people's tempo was only the absence of retiming, invisible; the clock shot used the static face and 0.9 s of the moving man; the family table search used the wrong words",
+  "changed": [
+   "plan.py hold/missed/off_grid count, placed from measured clip frames",
+   "clock re-fetched longer and re-cut (in-point 1.336 s)",
+   "scene.js HUD and in-frame HIS OWN PACE bar",
+   "score.py demand layer",
+   "family table (Family Life 1949) replaces hall of desks on 'I concentrate you'"
+  ],
+  "observed": "count Nº 0018 on frames 216-259 (44 frames, 35 on the moving man); family table 5.083-6.5 s with FAMILY TABLE on the rail; 426 frames",
+  "re_reviewed": false
+ }
 }

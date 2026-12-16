@@ -221,7 +221,8 @@ records for "Family Life" (1949) match on their search-query notes ("couple eati
   FAMILY TABLE › … with FAMILY TABLE in orange, the father settling at the left, the corners closing to CONCENTRATION on the
   family's heads; no face under the subtitle band.
 - The 24-frame sheet of the whole round (`sheet.jpg`): the order and the rest of the round are as before.
-- The first frame (dawn gate, count 0000) and the last frame (night gate, ZERO, FROM ZERO, Nº 0006) as before.
+- The first frame (dawn gate, count 0000) and the last frame (night gate, ZERO, FROM ZERO, Nº 0006) as before, except
+  that the top rail now names FAMILY TABLE where it named HALL OF DESKS and the disclosure line adds 1949.
 - **rendered, not watched**: the sound, again only metered; nobody has listened.
 
 This repair has not been independently re-reviewed.
