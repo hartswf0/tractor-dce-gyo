@@ -28,7 +28,7 @@ d = rgba('domino.png'); d[700:, 536:, 3] = 0; Image.fromarray(d, 'RGBA').save(A 
 # ---------- BODY PLATE: Amphitryon, page 7 top panel, 1110x758 px frame ----------
 amph = rgba('amph.png'); H, W = amph.shape[:2]
 HEAD_POLY = [(230, 120), (490, 120), (490, 322), (458, 345), (432, 334), (405, 314), (370, 302), (330, 299), (290, 305), (250, 318), (230, 322)]
-FORE_POLY = [(612, 372), (832, 366), (1046, -10), (1125, -10), (1125, 530), (612, 530)]
+FORE_POLY = [(612, 372), (790, 368), (805, 290), (1046, -10), (1125, -10), (1125, 530), (612, 530)]
 UPPER_POLY = [(395, 330), (402, 345), (500, 402), (645, 380), (645, 530), (395, 530)]
 head_m = poly_mask(amph.shape, HEAD_POLY, 1.2); fore_m = poly_mask(amph.shape, FORE_POLY, 0.8); upper_m = poly_mask(amph.shape, UPPER_POLY, 0.8)
 arm_only = poly_mask(amph.shape, [(433, 330), (1125, -10), (1125, 530), (433, 530)], 0.8)   # what moves with the arm and must leave the torso
@@ -51,13 +51,13 @@ spec = {
                lm=dict(crown=(365, 172), eye=(420, 266), chin=(430, 338)), fix=dict(rot=0, dx=0, dy=0, s=1)),
   'jup':  dict(src='jup.png', title='Jupiter, the god', page=7, view='three-quarter front, facing left in the page; mirrored to face right', flip=True,
                poly=[(250, 0), (530, 0), (530, 135), (485, 150), (445, 192), (432, 262), (345, 262), (322, 214), (250, 214)],
-               lm=dict(crown=(375, 8), eye=(327, 90), chin=(335, 205)), fix=dict(rot=0.0, dx=0, dy=0, s=1)),
+               lm=dict(crown=(375, 8), eye=(327, 90), chin=(335, 205)), fix=dict(rot=0.0, dx=-4, dy=0, s=1)),
   'tart': dict(src='tart.png', title='The Parasite (Tartuffe, spoon in mouth)', page=2, view='frontal; squeezed to read three-quarter', flip=False,
                poly=[(300, 0), (532, 0), (532, 300), (480, 336), (330, 336), (302, 282)],
-               lm=dict(crown=(385, 15), eye=(390, 151), chin=(385, 290)), fix=dict(rot=-0.22, dx=0, dy=0, s=1, sx=0.86)),
+               lm=dict(crown=(385, 15), eye=(390, 151), chin=(385, 290)), fix=dict(rot=0.30, dx=-28, dy=0, s=1.0, sx=0.86), grade='saturate(.6) brightness(.8) contrast(1.05)'),
   'dom':  dict(src='domino.png', title='The White Domino (masked knight)', page=6, view='frontal mask', flip=False,
                poly=[(296, 0), (452, 0), (452, 172), (430, 205), (322, 205), (306, 172)],
-               lm=dict(crown=(372, 8), eye=(362, 88), chin=(365, 157)), fix=dict(rot=-0.22, dx=0, dy=0, s=1, sx=0.9)),
+               lm=dict(crown=(372, 8), eye=(362, 88), chin=(365, 157)), fix=dict(rot=0.33, dx=-22, dy=4, s=0.85, sx=0.9), grade='saturate(.55) brightness(.9)'),
 }
 prov = {e['file']: e for e in json.load(open(A / 'assets.json'))}
 # the host head has no neck in the page (the pauldron hides it): give it a painted neck stub below the seam, in the
@@ -74,7 +74,7 @@ def host_head():
     save(out[y0:y1, x0:x1], 'head_amph.png'); return dict(file='head_amph.png', crop=[int(x0), int(y0), int(x1), int(y1)], flip=False, size=[int(x1 - x0), int(y1 - y0)], neck_tone=tone.round().tolist())
 for k, s in spec.items():
     info = host_head() if k == 'amph' else head(s['src'], s['poly'], f'head_{k}.png', s['flip'])
-    info.update(title=s['title'], view=s['view'], landmarks={n: to_crop(info, p) for n, p in s['lm'].items()}, fix=s['fix'],
+    info.update(title=s['title'], view=s['view'], grade=s.get('grade'), landmarks={n: to_crop(info, p) for n, p in s['lm'].items()}, fix=s['fix'],
                 source=dict(cut=s['src'], page=f"media/ch43_THE-SPECTATOR-vs-THE-PARASITE/{s['page']}.png", figure_box=prov[s['src']]['figure_box'],
                             rights="this project's own figure page; the figure is a drawn character, not a real person's likeness",
                             consent='no real performer: the authorization recorded is the project owning the page'))
@@ -110,7 +110,12 @@ for k, inf in casts.items():
     hm = np.array(Image.open(A / inf['file']))[..., 3] > 128; ys, xs = np.nonzero(hm)
     bottom = {}                             # lowest opaque pixel of each head column = the cut seam
     for x, y in zip(xs, ys): bottom[x] = max(bottom.get(x, -1), y)
-    seam = [s * R @ np.array([x, y - 4]) + t for x, y in bottom.items() if y > hm.shape[0] * .75]
+    f = inf['fix']; cd = np.array(inf['landmarks']['chin'], float); ch = np.array(host['chin'], float); th = f.get('rot', 0)
+    Rf = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+    def full(p):                            # = headMatrix() in scene.js: squeeze about donor chin, similarity, view fix about host chin
+        q = cd + np.array([f.get('sx', 1), 1]) * (np.array(p, float) - cd); q = s * R @ q + t
+        return ch + np.array([f.get('dx', 0), f.get('dy', 0)]) + f.get('s', 1) * Rf @ (q - ch)
+    seam = [full([x, y - 4]) for x, y in bottom.items() if y > hm.shape[0] * .75]
     cov = np.mean([torso[int(round(p[1])), int(round(p[0]))] > .8 if 0 <= p[1] < H and 0 <= p[0] < W else False for p in seam]) if seam else 0
     print(f'  {k:5s} scale {s:.3f} rot {np.degrees(np.arctan2(R[1,0], R[0,0])):6.1f} deg  landmark rms {res:5.1f} px  seam covered {cov*100:5.1f}%  ({len(seam)} seam px)')
     inf['fit'] = dict(scale=round(float(s), 4), rot_deg=round(float(np.degrees(np.arctan2(R[1, 0], R[0, 0]))), 2), rms_px=round(float(res), 2), seam_covered=round(float(cov), 3))

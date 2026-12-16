@@ -77,19 +77,19 @@ export function grip(t, c) {                                           // 0 = ha
 }
 // where the animator puts the hand when it is not holding the knob (page px): the ONLY hand-authored path
 export function freeGoal(t, c) {
-  const base = [1372, 742];                                           // hovering at the board edge, below the knob
+  const base = [1305, 700];                                           // resting at the board's edge, clear of the knob
   let gx = base[0], gy = base[1];
   const point = (tc, dx, dy, d = 0.9) => { const k = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - tc + 0.15) / d))); gx += dx * k; gy += dy * k; };
-  point(c.scopeV, 18, -8); point(c.scopeR, 30, -70); point(c.scopeC, 40, -30);      // she gestures toward each graph as it grows
-  point(c.look - 0.1, 22, -44, 0.8);                                                  // "Look."
-  point(c.see, 26, -60, 1.0);                                                         // "You can see it."
+  point(c.scopeV, 40, 10); point(c.scopeR, 55, -60); point(c.scopeC, 70, -10);      // she gestures toward each graph as it grows
+  point(c.look - 0.1, 50, -40, 0.8);                                                  // "Look."
+  point(c.see, 55, -55, 0.9);                                                         // "You can see it."
   gx += 6 * Math.sin(t * 0.9) ; gy += 5 * Math.sin(t * 1.3 + 1);                    // breath-level drift, never still
   return [gx, gy];
 }
 export function handGoal(t, c) {
   const g = grip(t, c), k = [TRACK.x - 8, knobY(sliderU(t, c)) - 2], f = freeGoal(t, c);
   // approach: from the free goal to the knob just before contact ("grab")
-  const a = sm((t - (c.grab - 0.35)) / (c.slider - c.grab + 0.3)) * (1 - sm((t - c.picture - 0.15) / 0.6));
+  const a = sm((t - (c.grab - 0.35)) / (c.slider - c.grab + 0.3)) * (1 - sm((t - c.picture - 0.15) / 1.1));   // the return is slower than the reach: the test caught a 17 px/frame jump at 0.6 s
   const goal = [f[0] + (k[0] - f[0]) * a, f[1] + (k[1] - f[1]) * a];
   return { goal: g > 0.999 ? k : goal, knob: k, grip: g };
 }
@@ -135,11 +135,11 @@ const FDISP = 0.85;                                                    // displa
 export function phaseAt(t, c) { let ph = 0; const dt = 1 / 96; for (let s = 0; s < t; s += dt) ph += 2 * Math.PI * FDISP * ratioOf(sliderU(s, c)) * Math.min(dt, t - s); return ph; }
 export function circuitAt(t, c, ph) {
   const r = ratioOf(sliderU(t, c)), mag = 1 / Math.sqrt(1 + r * r), lag = -Math.atan(r);
-  const glitch = t > c.glitch - 0.15 && t < c.understanding + 0.4;
+  const glitch = t > c.glitch - 0.9 && t < c.understanding + 0.4;
   // v_s = sin φ ; v_C = |H| sin(φ + lag) ; i = (v_s − v_C)/R ; v_R = i·R. Values normalised to the source amplitude.
   const at = (phi, dtau = 0) => {
     const vs = Math.sin(phi), vc = mag * Math.sin(phi + lag), i = vs - vc;
-    let g = 0; if (glitch) { const k = ((phi / (2 * Math.PI)) % 1 + 1) % 1; g = Math.exp(-((k - 0.62) ** 2) / 0.0006) * 0.9; }
+    let g = 0; if (glitch) { const k = ((phi / (2 * Math.PI)) % 1 + 1) % 1; g = Math.exp(-((k - 0.62) ** 2) / 0.0012) * 1.25; }
     return { V: { v: vs, i }, R: { v: i, i }, C: { v: vc + g, i: i + 0 * g }, glitch: g };
   };
   return { r, mag, lag, glitch, at, f: FDISP * r };

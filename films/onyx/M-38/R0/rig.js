@@ -73,15 +73,17 @@ export function xsheet(lines) {
     rise: K([[9.72, 0], [10.25, 1, ease.out], [10.42, 0.92, io], [10.56, -0.12, ease.quadIn], [10.7, 0.03, o], [10.85, 0, io]]),
     shUp: K([[0, 0], [8.5, 0], [8.8, 24], [9.4, 34], [9.6, 4], [12.9, 0], [13.6, 26], [14.1, 36], [14.5, 30], [15.0, 0], [26.9, 0]]),
     sag: K([[0, 0], [12.1, 0], [12.8, 1], [13.1, 0.3], [14.4, 0.2], [14.9, 1], [15.5, 0.35], [26.9, 0.35]]),
-    head: K([[0, 0.5], [3.9, 0.55], [4.3, 0.02], [5.2, 0.0], [8.2, 0.08], [8.6, 0.15], [9.3, -0.25], [9.66, 0.35, o], [10.3, 0.1], [10.6, 0.85, i_], [11.0, 0.8], [11.6, -0.4], [12.2, -0.25],
-      [12.8, 0.55], [13.1, 0.3], [13.9, -0.55], [14.3, -0.6], [14.7, 0.95], [15.05, 0.9], [15.6, 0.05], [16.8, 0.12], [17.3, 0.1], [20.1, 0.15], [22.2, 0.12], [23.0, 0.02],
+    head: K([[0, 0.5], [3.9, 0.55], [4.3, 0.02], [5.2, 0.0], [8.2, 0.08], [8.6, 0.15], [9.0, -0.5], [9.3, -1.0], [9.52, -1.0], [9.66, 0.35, o], [10.3, 0.1], [10.6, 0.85, i_], [11.0, 0.8], [11.6, -0.4], [12.2, -0.25],
+      [12.8, 0.55], [13.1, 0.3], [13.4, -0.5], [13.9, -0.75], [14.12, -0.8], [14.4, -0.98], [14.6, -0.72], [14.95, 0.85, i_], [15.1, 0.85], [15.6, 0.05], [16.8, 0.12], [17.3, 0.1], [20.1, 0.15], [22.2, 0.12], [23.0, 0.02],
       [24.0, 0.2], [24.5, 0.32], [25.3, 0.34], [25.65, 0.0], [26.1, 0.05], [26.9, 0.08]]),
     jaw: K([[0, 0], [12.15, 0], [12.35, 0.5], [12.55, 0.1], [12.7, 0.55], [12.95, 0.05], [14.2, 0.0], [14.4, 0.45], [14.9, 0.15], [15.2, 0], [25.55, 0], [25.75, 0.35], [26.3, 0.25], [26.9, 0.2]]),
     // near (camera-side) hand: weight of the keyed target against the gait plant, the wrist target, the hand's world angle
-    nearW: K([[0, 0], [8.42, 0], [8.72, 1], [9.66, 1], [9.95, 0], [12.85, 0], [13.25, 1], [14.6, 1], [15.0, 0], [26.9, 0]]),
-    nearT: K([[0, [596, 446, 0.35]], [8.42, [596, 446, 0.35]], [8.72, [596, 446, 0.35]], [9.0, [660, 372, -0.4], io], [9.35, [575, 205, -1.75], o], [9.52, [562, 198, -1.75]], [9.66, [629, 445, 0.35], ease.quadIn],
-      [9.95, [600, 470, 0.2]], [12.85, [600, 470, 0.05]], [13.4, [640, 300, -0.75]], [13.95, [668, 266, -0.62]], [14.15, [700, 246, -0.6]], [14.45, [690, 255, -0.4]], [15.0, [560, 520, 0.1]]]),
-    nearShape: K([[0, 'flat'], [8.6, 'grip'], [9.7, 'open'], [9.95, 'flat'], [13.1, 'reach'], [14.36, 'claw'], [14.46, 'fist'], [14.95, 'flat']]),
+    nearW: K([[0, 0], [8.42, 0], [8.72, 1], [9.66, 1], [9.95, 0], [12.85, 0], [13.25, 1], [14.82, 1], [14.88, 0], [26.9, 0]]),
+    nearT: K([[0, [596, 446, 0.35]], [8.42, [596, 446, 0.35]], [8.72, [596, 446, 0.35]], [9.0, [660, 372, -0.4], io], [9.35, [628, 208, -1.6], o], [9.52, [618, 200, -1.6]], [9.66, [629, 445, 0.35], ease.quadIn],
+      [9.95, [600, 470, 0.2]], [12.85, [600, 470, 0.05]], [13.4, [640, 300, -0.75]], [13.95, [668, 266, -0.62]], [14.15, [700, 246, -0.6]], [14.42, [694, 252, -0.45]],
+      // recoil (repair): the empty fist is pulled down in front of the chest and lands on its own plant before the head drops
+      [14.62, [640, 372, -0.1], ease.quadIn], [14.82, [488, 541, 0.02], ease.quadIn]]),
+    nearShape: K([[0, 'flat'], [8.6, 'grip'], [9.7, 'open'], [9.95, 'flat'], [13.1, 'reach'], [14.3, 'claw'], [14.4, 'fist'], [14.84, 'flat']]),
   };
   const P = {
     // body position along his own forward axis (he walks right-to-left; world x = PX0 - u)
@@ -114,6 +116,7 @@ export const val = (t, ks) => typeof ks[0][1] === 'string' ? stepKey(t, ks) : ke
 export const GD = { LT: 240, LUA: 118, LFA: 108, LH: 46, LTH: 124, LSH: 116, LF: 42, NECK: 28 };
 const G_GAIT = { P: 1.9, D: 0.74, hand: 250, knee: 8 };
 export const ROCK = { r: 46, x0: 607, x1: 640 };
+export const G_PIN = { neck: [18, -20], near: [-24, 30], far: [-36, 20] };   // hinge sites on the torso, relative to its front end (LT, 0)
 export function giantPose(t, X) {
   const g = X.G, d = GD, lim = LIMITS.giant, log = [];
   const r = key(t, g.rise), sx = tt => key(tt, g.x);
@@ -129,8 +132,12 @@ export function giantPose(t, X) {
   const th = Math.asin(clamp((sy - hy) / d.LT, -0.95, 0.95));
   const [sxx, syy] = fk(hx, hy, th, d.LT);
   const J = { hip: [hx, hy], shoulder: [sxx, syy], torsoA: th, r, sag, breath };
+  // hinge sites on the torso card, in its own frame (u along the spine, v toward the belly). Repair after critique: the neck and
+  // the shoulders used to be pinned at almost the same point (22 px apart on one line), so a raised arm crossed the jaw and a
+  // dropped head buried the arm's root. The neck now sits at the top of the chest, the shoulders at its bottom.
+  const onTorso = (u, v) => [hx + Math.cos(th) * u - Math.sin(th) * v, hy + Math.sin(th) * u + Math.cos(th) * v];
   // head and hinged jaw
-  const neck = fk(sxx, syy, th, d.NECK - 6);
+  const neck = onTorso(d.LT + G_PIN.neck[0], G_PIN.neck[1]);
   const head = link(th, th + key(t, g.head) + 0.04 * breath, lim.neck, log, 'g.neck');
   const jaw = link(head.a, head.a + key(t, g.jaw), lim.jaw, log, 'g.jaw');
   J.neck = neck; J.headA = head.a; J.jawA = jaw.a; J.jawRel = jaw.rel;
@@ -145,8 +152,8 @@ export function giantPose(t, X) {
     return { sh, e, wr, tip, ua: ua.a, fa: fa.a, ha: ha.a, target: [tx, ty], miss: Math.hypot(wr[0] - tx, wr[1] - ty), stance: gp.stance && w < 1e-3, shape: w > 0.5 ? shape : (gp.h > 0.15 ? 'open' : 'flat'), lift: gp.h };
   };
   const nT = key(t, g.nearT), nW = key(t, g.nearW), nS = val(t, g.nearShape);
-  J.near = arm('near', nh, [sxx + 4, syy + 6], nT, nW, nT[2], nS);
-  J.far = arm('far', fh, [sxx - 12, syy - 4], [0, 0, 0], 0, 0, 'flat');
+  J.near = arm('near', nh, onTorso(d.LT + G_PIN.near[0], G_PIN.near[1]), nT, nW, nT[2], nS);
+  J.far = arm('far', fh, onTorso(d.LT + G_PIN.far[0], G_PIN.far[1]), [0, 0, 0], 0, 0, 'flat');
   // legs: knees on the road, shins trailing, feet lying on the road; when he tries to stand the feet stay and the knees lift
   const leg = (side, kp, hipP) => {
     const kx = kp.x, ky = kneeY(kx) - 22 * kp.h, ax = kx - Math.sqrt(d.LSH * d.LSH - 14 * 14), ay = ground(ax) - 9 - 10 * kp.h;

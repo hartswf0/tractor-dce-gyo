@@ -1,6 +1,7 @@
 // M-38 R0 "Bell: the dusty road" — SCION 2 Lotte Reiniger, Articulated Shadow Theater (support: SCION 5 Norstein multiplane haze).
 // A backlit glass-table stage: black cut-paper puppets with pinned joints (rig.js), stacked glass planes of haze, the voice as clock.
 import * as R from './rig.js';
+import { GHAND, TORSO, GHEAD, GJAW, JAW_PIN, LIMB } from './shapes.js';
 
 let X, EV, sky, farPlane, midPlane, LG, LP, LX, motes;
 const W = 1280, H = 720;
@@ -22,16 +23,7 @@ function gapAt(c, x, y, a, fn, w = 5) {      // a thin negative-space cut around
   c.save(); c.translate(x, y); c.rotate(a); c.globalCompositeOperation = 'destination-out'; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); fn(c); c.stroke(); c.restore();
 }
 
-// ---------- replacement profiles: the giant's hands (wrist at 0,0, fingers along +x, palm side +y) ----------
-const GHAND = {
-  flat: { palm: [[-4, -14], [14, -16], [34, -14], [52, -9], [66, -3], [70, 3], [64, 8], [44, 9], [24, 9], [4, 10], [-8, 4]], thumb: [[6, -12], [20, -24], [32, -33], [39, -30], [31, -19], [20, -12]] },
-  open: { palm: [[-4, -14], [18, -16], [40, -12], [56, -4], [62, 8], [58, 18], [50, 14], [48, 6], [36, 8], [20, 10], [2, 10], [-8, 4]], thumb: [[6, -12], [22, -22], [34, -25], [37, -18], [24, -10]] },
-  reach: { palm: [[-4, -12], [20, -14], [36, -9], [40, 6], [20, 12], [-4, 10]],
-    fingers: [[[30, -10], [54, -30], [62, -31], [60, -24], [38, -2]], [[34, -5], [70, -8], [73, -1], [38, 3]], [[32, 3], [62, 16], [60, 23], [30, 10]]], thumb: [[8, -11], [18, -34], [25, -38], [27, -30], [18, -8]] },
-  claw: { palm: [[-4, -12], [24, -14], [44, -8], [56, 2], [56, 16], [48, 22], [44, 18], [46, 8], [36, 6], [20, 10], [-4, 10]], thumb: [[8, -11], [26, -24], [38, -20], [42, -10], [35, -10], [26, -13]] },
-  fist: { palm: [[-4, -13], [22, -16], [40, -12], [49, -2], [47, 12], [34, 19], [14, 16], [-4, 10]], thumb: [[14, -15], [33, -14], [44, -4], [38, 2], [28, -6], [16, -6]] },
-  grip: { palm: [[-6, -10], [20, -14], [44, -12], [64, -2], [78, 14], [86, 34], [86, 52], [80, 60], [74, 54], [76, 38], [68, 22], [52, 10], [30, 6], [8, 8], [-6, 6]], thumb: [[4, 2], [-6, 14], [-14, 30], [-14, 44], [-6, 41], [-4, 28], [6, 14]] },
-};
+// the giant's cut pieces (hand profiles, torso, head, jaw) live in shapes.js, so the silhouette test measures what is drawn here
 function giantHand(c, x, y, a, shape, gap) {
   const h = GHAND[shape] || GHAND.flat, parts = [h.palm, ...(h.fingers || [])];
   if (gap) { gapAt(c, x, y, a, cc => smooth(cc, h.thumb), 5); parts.forEach(p => gapAt(c, x, y, a, cc => smooth(cc, p), 4)); }
@@ -39,11 +31,6 @@ function giantHand(c, x, y, a, shape, gap) {
 }
 
 // ---------- THE PRODUCER (giant) ----------
-const TORSO = [[-38, 10], [-42, -18], [-24, -46], [6, -62], [22, -70], [30, -64], [44, -80], [54, -74], [70, -90], [80, -84], [100, -98], [112, -92], [134, -104], [148, -98], [170, -104],
-  [182, -96], [204, -94], [214, -86], [236, -78], [262, -52], [276, -26], [276, 6], [266, 32], [244, 48], [200, 58], [150, 66], [104, 62], [64, 56], [24, 50],
-  [14, 56], [6, 74], [-4, 56], [-14, 76], [-22, 54], [-32, 68], [-38, 46], [-44, 30]];
-const GHEAD = [[-14, 14], [-24, -14], [-16, -44], [6, -60], [36, -64], [62, -54], [80, -38], [92, -28], [90, -20], [96, -10], [114, 6], [110, 14], [98, 16], [96, 22], [84, 24], [44, 24], [24, 34], [-6, 30]];
-const GJAW = [[-6, -4], [40, 0], [52, 2], [56, 12], [50, 22], [46, 34], [40, 26], [34, 42], [28, 30], [20, 40], [14, 28], [4, 30], [-6, 14]];
 function drawGiant(c, g, t) {
   const d = R.GD;
   const legPieces = (L, ink) => { c.fillStyle = ink;
@@ -51,8 +38,8 @@ function drawGiant(c, g, t) {
     at(c, L.an[0], L.an[1], L.fa, cc => smooth(cc, [[-10, -12], [10, -15], [34, -10], [46, -3], [44, 6], [22, 12], [0, 14], [-12, 6]]));
     at(c, L.hip[0], L.hip[1], L.ta, cc => limb(cc, d.LTH, 30, 21, 4, 4)); };
   const armPieces = (A, ink, gap) => { c.fillStyle = ink;
-    at(c, A.sh[0], A.sh[1], A.ua, cc => limb(cc, d.LUA, 26, 19, 8, 3));
-    at(c, A.e[0], A.e[1], A.fa, cc => limb(cc, d.LFA, 19, 13, 5, 2));
+    at(c, A.sh[0], A.sh[1], A.ua, cc => limb(cc, d.LUA, ...LIMB.gUA));
+    at(c, A.e[0], A.e[1], A.fa, cc => limb(cc, d.LFA, ...LIMB.gFA));
     giantHand(c, A.wr[0], A.wr[1], A.ha, A.shape, gap); };
   legPieces(g.farLeg, FAR_INK); armPieces(g.far, FAR_INK, false);
   // the boulder (a shadow object: separated from hands by a cut gap)
@@ -62,7 +49,7 @@ function drawGiant(c, g, t) {
   // head on its neck pin, jaw on its own pin
   const [nx, ny] = g.neck;
   at(c, nx, ny, g.headA, cc => smooth(cc, GHEAD));
-  c.save(); c.translate(nx, ny); c.rotate(g.headA); c.translate(40, 18); c.rotate(g.jawRel); c.beginPath(); smooth(c, GJAW); c.fill(); c.restore();
+  c.save(); c.translate(nx, ny); c.rotate(g.headA); c.translate(JAW_PIN[0], JAW_PIN[1]); c.rotate(g.jawRel); c.beginPath(); smooth(c, GJAW); c.fill(); c.restore();
   armPieces(g.near, INK, true);
   // eye: a cut hole the backlight comes through
   c.save(); c.translate(nx, ny); c.rotate(g.headA); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.ellipse(76, -14, 7, 3.2, 0.15, 0, Math.PI * 2); c.fill(); c.restore();
