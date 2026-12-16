@@ -4,8 +4,8 @@
 Makes the two plates the scene stands on, from the film's own pages, and records what was painted out:
   assets/hall_plate.jpg  page 3 panel interior (page px 412,266 - 2468,1208), with the R1 speech balloon and the five
                          cut puppets (troublemaker, glass, drinker, bowtie, rightman) inpainted (OpenCV Telea) so they can move.
-  assets/shot2_plate.jpg page 2 panel (page px 0,122 - 2881,1495) with the balloon's printed words whited out; the
-                         scene letters the words actually spoken into that balloon, on their cue.
+  assets/warrior_plate.jpg page 6 panel interior (page px 650,60 - 2780,1385) with the Warrior and its printed balloon
+                         painted out: shot 2 (repair) draws the same warrior.png on it, so the speaker is the man from shot 1.
 It also fills the see-through wine-glass hole in troublemaker.png so the inpainted plate does not show through it.
 Writes assets/plates.json (source page, crop box, what was painted out, method)."""
 import json, cv2, numpy as np
@@ -46,22 +46,27 @@ hs = cv2.resize(hc, (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_NEAREST)
 plate = cv2.inpaint(sm, hs, 9, cv2.INPAINT_TELEA)
 cv2.imwrite(str(A / 'hall_plate.jpg'), plate, [cv2.IMWRITE_JPEG_QUALITY, 88])
 
-# 3 · shot 2 plate from page 2: white out the printed balloon words
-pg2 = cv2.imread(str(M / '2.png')); c0, r0, c1, r1 = 0, 122, 2881, 1495
-bx0, by0, bx1, by1 = 1740, 195, 2535, 585
-reg = pg2[by0:by1, bx0:bx1]; bright = (reg.min(axis=2) > 185).astype(np.uint8)
+# 3 · shot 2 plate from page 6 (repair): the same panel the shot-1 Warrior was cut from, so the close-up shows the same
+#     bare-headed face, grey armour and ink line. The Warrior and the 'What are you doing?' balloon are painted out, so the
+#     scene can draw warrior.png on top (it may lean and speak) and letter its own balloon away from his sword grip.
+pg6 = cv2.imread(str(M / '6.png')); H6, W6 = pg6.shape[:2]; c0, r0, c1, r1 = 650, 60, 2780, 1385     # inside the panel border
+hole6 = np.zeros((H6, W6), np.uint8); c = cuts['warrior.png']; fx0, fy0, fx1, fy1 = c['figure_box']
+al = cv2.imread(str(A / 'warrior.png'), cv2.IMREAD_UNCHANGED)[..., 3]; hole6[fy0:fy1, fx0:fx1] = (al > 30).astype(np.uint8)
+hole6 = cv2.dilate(hole6, np.ones((13, 13), np.uint8))
+bx0, by0, bx1, by1 = 1340, 200, 1960, 430                                              # the printed balloon and its tail
+reg = pg6[by0:by1, bx0:bx1]; bright = (reg.min(axis=2) > 200).astype(np.uint8)
 n, lab, st, _ = cv2.connectedComponentsWithStats(bright); k = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
-inner = fill_holes(lab == k); inner = cv2.erode(inner, np.ones((5, 5), np.uint8))   # stay inside the black outline
-inner = cv2.erode(inner, np.ones((9, 9), np.uint8)); reg[inner.astype(bool)] = np.median(reg[(lab == k)], axis=0).astype(np.uint8)
-pg2[by0:by1, bx0:bx1] = reg
-sh = pg2[r0:r1, c0:c1]; s2 = 2200 / sh.shape[1]; sh = cv2.resize(sh, None, fx=s2, fy=s2, interpolation=cv2.INTER_AREA)
-cv2.imwrite(str(A / 'shot2_plate.jpg'), sh, [cv2.IMWRITE_JPEG_QUALITY, 88])
-# balloon interior box in shot2_plate px, for lettering
-ys, xs = np.where(inner > 0)
+bal6 = cv2.dilate(fill_holes(lab == k), np.ones((27, 27), np.uint8)); hole6[by0:by1, bx0:bx1] |= bal6
+crop6 = pg6[r0:r1, c0:c1]; s6 = 1600 / crop6.shape[1]; sm6 = cv2.resize(crop6, None, fx=s6, fy=s6, interpolation=cv2.INTER_AREA)
+hs6 = cv2.resize(hole6[r0:r1, c0:c1], (sm6.shape[1], sm6.shape[0]), interpolation=cv2.INTER_NEAREST)
+wp = cv2.inpaint(sm6, hs6, 9, cv2.INPAINT_TELEA)
+cv2.imwrite(str(A / 'warrior_plate.jpg'), wp, [cv2.IMWRITE_JPEG_QUALITY, 88])
+old = A / 'shot2_plate.jpg'
+if old.exists(): old.unlink()                     # the page-2 helmeted board is no longer used (repair: one Warrior across the cut)
 json.dump({
   'hall_plate.jpg': dict(source=str(M / '3.png'), crop=[x0, y0, x1, y1], scale=round(s, 5), size=[plate.shape[1], plate.shape[0]], method='OpenCV inpaint TELEA r=9',
                          painted_out=['speech balloon (R1 line) page px ~1520,290-2140,600', 'troublemaker.png', 'glass.png', 'drinker.png', 'bowtie.png', 'rightman.png', 'redwoman.png', 'suitman.png']),
-  'shot2_plate.jpg': dict(source=str(M / '2.png'), crop=[c0, r0, c1, r1], scale=round(s2, 5), size=[sh.shape[1], sh.shape[0]], method='balloon interior whited out (printed text removed); scene letters the spoken line',
-                          balloon_inner_page_px=[int(bx0 + xs.min()), int(by0 + ys.min()), int(bx0 + xs.max()), int(by0 + ys.max())]),
+  'warrior_plate.jpg': dict(source=str(M / '6.png'), crop=[c0, r0, c1, r1], scale=round(s6, 5), size=[wp.shape[1], wp.shape[0]], method='OpenCV inpaint TELEA r=9',
+                            painted_out=['warrior.png (drawn back on top by the scene)', "speech balloon 'What are you doing?' page px ~1340,200-1960,430"]),
 }, open(A / 'plates.json', 'w'), indent=1)
 print(open(A / 'plates.json').read())

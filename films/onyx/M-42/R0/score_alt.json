@@ -224,7 +224,8 @@
    "who": "warrior",
    "what": "step",
    "sound": "armor",
-   "advance": 16
+   "advance": 16,
+   "label": "struggle"
   },
   {
    "t": 14.945,
@@ -232,21 +233,55 @@
    "who": "glass",
    "what": "jolt",
    "sound": "glass_rattle",
-   "strength": 1.6
+   "strength": 1.6,
+   "cause": "struggle"
   },
   {
    "t": 15.105,
    "plane": "MG",
    "who": "rightman",
-   "what": "turn",
-   "sound": null
+   "what": "look",
+   "sound": null,
+   "cause": "struggle",
+   "hold": 2.4
   },
   {
-   "t": 15.3,
+   "t": 15.105,
+   "plane": "MG",
+   "who": "rightman",
+   "what": "flinch",
+   "sound": null,
+   "cause": "struggle",
+   "tl": -0.06,
+   "hold": 2.2
+  },
+  {
+   "t": 15.205,
    "plane": "BG",
    "who": "bowtie",
-   "what": "bite",
-   "sound": "clink_far"
+   "what": "stop",
+   "sound": null,
+   "cause": "struggle"
+  },
+  {
+   "t": 15.205,
+   "plane": "BG",
+   "who": "bowtie",
+   "what": "flinch",
+   "sound": null,
+   "cause": "struggle",
+   "lean": -0.1
+  },
+  {
+   "t": 15.255,
+   "plane": "BG",
+   "who": "redwoman",
+   "what": "flinch",
+   "sound": "chair_far",
+   "cause": "struggle",
+   "dx": 10,
+   "lean": 0.02,
+   "hop": 2
   },
   {
    "t": 15.4,
@@ -261,7 +296,8 @@
    "who": "warrior",
    "what": "stamp",
    "sound": "armor",
-   "advance": 10
+   "advance": 10,
+   "label": "force1"
   },
   {
    "t": 16.048,
@@ -269,7 +305,79 @@
    "who": "glass",
    "what": "jolt",
    "sound": "glass_rattle",
-   "strength": 1.0
+   "strength": 1.0,
+   "cause": "force1"
+  },
+  {
+   "t": 16.058,
+   "plane": "BG",
+   "who": "bowtie",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force1",
+   "hop": 4
+  },
+  {
+   "t": 16.088,
+   "plane": "BG",
+   "who": "redwoman",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force1",
+   "hop": 4
+  },
+  {
+   "t": 16.118,
+   "plane": "MG",
+   "who": "suitman",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force1",
+   "hop": 4
+  },
+  {
+   "t": 16.148,
+   "plane": "BG",
+   "who": "drinker",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force1",
+   "hop": 4
+  },
+  {
+   "t": 16.158,
+   "plane": "MG",
+   "who": "suitman",
+   "what": "stop",
+   "sound": null,
+   "cause": "force1"
+  },
+  {
+   "t": 16.158,
+   "plane": "MG",
+   "who": "suitman",
+   "what": "look",
+   "sound": null,
+   "cause": "force1",
+   "hold": null
+  },
+  {
+   "t": 16.158,
+   "plane": "MG",
+   "who": "suitman",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force1",
+   "lean": 0.04
+  },
+  {
+   "t": 16.178,
+   "plane": "MG",
+   "who": "rightman",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force1",
+   "hop": 4
   },
   {
    "t": 16.208,
@@ -279,19 +387,13 @@
    "sound": "tink_far"
   },
   {
-   "t": 16.6,
-   "plane": "MG",
-   "who": "suitman",
-   "what": "talk",
-   "sound": null
-  },
-  {
    "t": 16.708,
    "plane": "FG",
    "who": "warrior",
    "what": "stamp",
    "sound": "armor",
-   "advance": 10
+   "advance": 10,
+   "label": "force2"
   },
   {
    "t": 16.748,
@@ -299,7 +401,71 @@
    "who": "glass",
    "what": "jolt",
    "sound": "glass_rattle",
-   "strength": 1.0
+   "strength": 1.0,
+   "cause": "force2"
+  },
+  {
+   "t": 16.758,
+   "plane": "BG",
+   "who": "bowtie",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force2",
+   "hop": 4
+  },
+  {
+   "t": 16.788,
+   "plane": "BG",
+   "who": "redwoman",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force2",
+   "hop": 4
+  },
+  {
+   "t": 16.818,
+   "plane": "MG",
+   "who": "suitman",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force2",
+   "hop": 4
+  },
+  {
+   "t": 16.848,
+   "plane": "BG",
+   "who": "drinker",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force2",
+   "hop": 4
+  },
+  {
+   "t": 16.878,
+   "plane": "MG",
+   "who": "rightman",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force2",
+   "hop": 4
+  },
+  {
+   "t": 16.908,
+   "plane": "BG",
+   "who": "drinker",
+   "what": "stop",
+   "sound": null,
+   "cause": "force2"
+  },
+  {
+   "t": 16.908,
+   "plane": "BG",
+   "who": "drinker",
+   "what": "flinch",
+   "sound": null,
+   "cause": "force2",
+   "lean": 0.11,
+   "dx": 6
   },
   {
    "t": 16.958,
@@ -309,11 +475,14 @@
    "sound": null
   },
   {
-   "t": 17.608,
-   "plane": "MG",
-   "who": "rightman",
-   "what": "back",
-   "sound": null
+   "t": 17.008,
+   "plane": "BG",
+   "who": "redwoman",
+   "what": "flinch",
+   "sound": "chair_far",
+   "cause": "force2",
+   "dx": 10,
+   "lean": 0.02
   },
   {
    "t": 17.625,
@@ -323,24 +492,10 @@
    "sound": null
   },
   {
-   "t": 18.9,
-   "plane": "BG",
-   "who": "bowtie",
-   "what": "bite",
-   "sound": "clink_far"
-  },
-  {
    "t": 19.097,
    "plane": "FLOOR",
    "who": "divisions",
    "what": "block_right",
-   "sound": null
-  },
-  {
-   "t": 19.3,
-   "plane": "MG",
-   "who": "suitman",
-   "what": "talk",
    "sound": null
   }
  ],

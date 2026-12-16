@@ -65,14 +65,42 @@ for s in sips:
 E(cue['two_figures'] + 0.3, 'MG', 'troublemaker', 'sip', None)
 E(cue['force2'] + 0.25, 'MG', 'troublemaker', 'sip', None)
 # FG: the Warrior's force, and its consequence on the front table (same rule every time).
-force = [('set', cue['conflict'], 3), ('settle', cue['armor'] - 0.15, 4), ('grip', cue['sword'], 6), ('step', cue['struggle'], 16), ('stamp', cue['force1'] + 0.05, 10),
-         ('stamp', cue['force2'], 10), ('set', cue['div1'] + 0.1, 6), ('set', cue['div2'], 6)]
+force = [('shift', 'apart', cue['two_figures'] + 0.35, 2), ('set', 'conflict', cue['conflict'], 3), ('settle', 'armor', cue['armor'] - 0.15, 4),
+         ('grip', 'sword', cue['sword'], 6), ('step', 'struggle', cue['struggle'], 16), ('stamp', 'force1', cue['force1'] + 0.05, 10),
+         ('stamp', 'force2', cue['force2'], 10), ('set', 'div1', cue['div1'] + 0.1, 6), ('set', 'div2', cue['div2'], 6)]
 if ALT: force = [f for f in force if f[0] in ('step', 'stamp')]   # comparison: only the three big beats, no small ones
-for what, tt, adv in force:
-    E(tt, 'FG', 'warrior', what, 'armor' if what in ('step', 'stamp') else 'armor_small', advance=adv)
-    E(tt + 0.04, 'FG', 'glass', 'jolt', 'glass_rattle' if what in ('step', 'stamp') else 'glass_tick', strength=adv / 10)
-# MG-right: the man with his back to us is the only guest who turns, and turns back to his plate (the rule wins).
-E(cue['struggle'] + 0.2, 'MG', 'rightman', 'turn', None); E(cue['force2'] + 0.9, 'MG', 'rightman', 'back', None)
+for what, label, tt, adv in force:
+    E(tt, 'FG', 'warrior', what, 'armor' if what in ('step', 'stamp') else 'armor_small', advance=adv, label=label)
+    E(tt + 0.04, 'FG', 'glass', 'jolt', 'glass_rattle' if what in ('step', 'stamp') else 'glass_tick', strength=adv / 10, cause=label)
+# ---- repair (after independent critique): the room answers the same force --------------------------------------------
+# Each Warrior force event (the jolt that the glass records) also reaches the guests, nearest first, a beat after it.
+# A guest either LOOKS (head turns toward him: a cut-out head substitution, then back to the plate, which is the rule) or
+# FLINCHES (a hop, a transient lean, and a persistent lean/shift of the chair away from him that never goes back).
+# As the force grows, looks stop returning and eating stops: the dinner keeps its rule less and less, and the crowd
+# at the cut is arranged differently from the crowd at the start. Every reaction names its cause.
+GUESTS = ['bowtie', 'redwoman', 'suitman', 'drinker', 'rightman']
+hop = lambda d: [(g, 'flinch', d + 0.03 * i, dict(hop=4)) for i, g in enumerate(GUESTS)]
+REACT = {
+    'apart':    [('suitman', 'look', .35, dict(hold=1.3)), ('bowtie', 'flinch', .25, dict(tl=-.16, hold=1.0))],
+    'conflict': [('redwoman', 'flinch', .25, dict(lean=.035, dx=5, tl=.05, hold=.6, hop=2)), ('drinker', 'flinch', .5, dict(tl=-.08, hold=.8))],
+    'armor':    [('bowtie', 'flinch', .3, dict(tl=-.14, hold=.9))],
+    'sword':    [('suitman', 'look', .3, dict(hold=1.7)), ('drinker', 'flinch', .45, dict(lean=-.05, dx=-3, hold=.5))],
+    'struggle': [('rightman', 'look', .2, dict(hold=2.4)), ('rightman', 'flinch', .2, dict(tl=-.06, hold=2.2)),
+                 ('redwoman', 'flinch', .35, dict(dx=10, lean=.02, hop=2, sound='chair_far')), ('bowtie', 'stop', .3, {}), ('bowtie', 'flinch', .3, dict(lean=-.10))],
+    'force1':   hop(.05) + [('suitman', 'stop', .15, {}), ('suitman', 'look', .15, dict(hold=None)), ('suitman', 'flinch', .15, dict(lean=.04))],
+    'force2':   hop(.05) + [('drinker', 'stop', .2, {}), ('drinker', 'flinch', .2, dict(lean=.11, dx=6)),
+                 ('redwoman', 'flinch', .3, dict(dx=10, lean=.02, sound='chair_far'))],
+    'div1':     [('redwoman', 'flinch', .4, dict(dx=9, lean=.03, sound='chair_far')), ('bowtie', 'flinch', .4, dict(lean=-.06, dx=-3))],
+    'div2':     [('rightman', 'look', .25, dict(hold=None)), ('rightman', 'flinch', .25, dict(lean=-.05)),
+                 ('suitman', 'flinch', .35, dict(lean=.04, dx=4)), ('drinker', 'flinch', .45, dict(lean=.04, dx=4))],
+}
+for what, label, tt, adv in force:
+    for who, kind, d, k in REACT.get(label, []):
+        k = dict(k); snd = k.pop('sound', 'chair_far' if kind == 'flinch' and k.get('dx', 0) >= 8 else None)
+        E(tt + d, 'BG' if who in ('bowtie', 'drinker', 'redwoman') else 'MG', who, kind, snd, cause=label, **k)
+# a guest who has stopped no longer eats: drop clock events after the stop (the rule gives way)
+stops = {e['who']: e['t'] for e in ev if e['what'] == 'stop'}
+ev[:] = [e for e in ev if not (e['what'] in ('bite', 'sip', 'talk') and e['who'] in stops and e['t'] > stops[e['who']])]
 # the plan he states: two blocks of a hundred on the floor, the Troublemaker between them
 E(cue['div1'], 'FLOOR', 'divisions', 'block_left', None); E(cue['div2'], 'FLOOR', 'divisions', 'block_right', None)
 ev.sort(key=lambda e: e['t'])

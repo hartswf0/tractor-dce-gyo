@@ -5,10 +5,10 @@ let A = {}, SC, REC = {};
 const PX = 30, PY = 34, PW = 1220, K = PW / 2056, PH = 942 * K;            // shot-1 panel: page-3 panel interior (412,266)-(2468,1208)
 const S = (px, py) => [PX + (px - 412) * K, PY + (py - 266) * K];          // page-3 pixel → screen
 const WS = 0.47, WX = -40, WY = 48;                                        // the Warrior (page-6 cut) at the frame's left edge
-const SH2 = { s: 0.76362, oy: 122, w: 2200, h: 1048 };                     // shot-2 plate: page-2 (0,122)-(2881,1495) at 0.76362
+const WPL = { x0: 650, y0: 60, s: 0.75117 };                               // shot-2 plate: page-6 panel (650,60)-(2780,1385) at 0.75117 (repair)
 
 export async function setup(api) {
-  for (const n of ['hall_plate.jpg', 'shot2_plate.jpg', 'warrior.png', 'troublemaker.png', 'glass.png', 'drinker.png', 'bowtie.png', 'rightman.png', 'redwoman.png', 'suitman.png'])
+  for (const n of ['hall_plate.jpg', 'warrior_plate.jpg', 'warrior.png', 'troublemaker.png', 'glass.png', 'drinker.png', 'bowtie.png', 'rightman.png', 'redwoman.png', 'suitman.png'])
     A[n.split('.')[0]] = await api.img('assets/' + n);
   SC = await api.json('score.json');
   for (const r of await api.json('assets/assets.json')) REC[r.file.split('.')[0]] = r;
@@ -39,9 +39,34 @@ function warriorState(t, api) {                    // actor route: he only ever 
     if (e.what === 'step') dy += 6 * Math.sin(Math.PI * api.clamp((t - e.t) / .35));
     if (e.what === 'settle') sy -= .008 * act(t, e.t, .2, .3, .5);
     if (e.what === 'grip') rot -= .012 * act(t, e.t, .2, 1.2, .8);
+    if (e.what === 'shift') { dy += 2.5 * Math.max(0, ring(t, e.t, 3, 9)); rot += .008 * act(t, e.t, .15, .3, .5); }
     if (e.what === 'set') { sy += .006 * act(t, e.t, .15, .4, .6); dy += 2 * Math.max(0, ring(t, e.t, 3, 9)); }
   }
   return { x: WX + adv, dy, rot, sy };
+}
+// ---- repair: the guests answer the same force (reaction events in score.json, each with its cause) --------------------
+// look: the head turns toward the Warrior (cut-out head substitution: the head is mirrored on its own axis), and turns
+// back to the plate after `hold` (the rule) or stays (hold = null). flinch: a hop, a transient lean `tl`, and a persistent
+// lean / chair shift (`lean`, `dx`) that is accrued and never goes back. stop: the guest's eating clock ends.
+function guestState(t, api, who) {
+  const E = ev(who), F = E.filter(e => e.what === 'flinch'), L = E.filter(e => e.what === 'look');
+  const lean = accrue(t, F, e => e.lean || 0, .5, api), dx = accrue(t, F, e => e.dx || 0, .5, api);
+  let tl = 0, hop = 0, look = 0;
+  for (const e of F) { if (e.tl) tl += e.tl * act(t, e.t, .22, e.hold || 0, .45); if (e.hop) hop += e.hop * Math.max(0, ring(t, e.t, 3.2, 7)); }
+  for (const e of L) look = Math.max(look, e.hold == null ? api.ease.inOut(api.clamp((t - e.t) / .22)) : act(t, e.t, .22, e.hold, .3));
+  return { lean, dx, tl, hop, look };
+}
+const HEADS = { suitman: { yn: 116, cx: 113.5 }, rightman: { yn: 142, cx: 193 } };   // neck row and head axis, in cut px
+function puppet(ctx, api, name, pvx, pvy, o = {}) {
+  const r = REC[name], im = A[name], [fx0, fy0] = r.figure_box, [x, y] = S(pvx, pvy), s = K / r.scale, h = HEADS[name];
+  ctx.save(); ctx.translate(x + (o.dx || 0), y + (o.dy || 0)); ctx.rotate(o.rot || 0); ctx.scale(s, s * (o.sy || 1)); ctx.translate(-(pvx - fx0), -(pvy - fy0));
+  if (!h || !o.look) ctx.drawImage(im, 0, 0);
+  else {
+    const W = im.width, H = im.height, c = Math.cos(Math.PI * o.look), hs = Math.sign(c || 1) * Math.max(.28, Math.abs(c));
+    ctx.drawImage(im, 0, h.yn, W, H - h.yn, 0, h.yn, W, H - h.yn);
+    ctx.save(); ctx.translate(h.cx, h.yn); ctx.scale(hs, 1); ctx.translate(-h.cx, -h.yn); ctx.drawImage(im, 0, 0, W, h.yn + 3, 0, 0, W, h.yn + 3); ctx.restore();
+  }
+  ctx.restore();
 }
 function lightDip(t) { let d = 0; for (const e of ev('glass', 'jolt')) d += .5 * e.strength * act(t, e.t, .04, .05, .35); return Math.min(.7, d); }
 
@@ -96,18 +121,17 @@ function shot1(ctx, t, api) {
     const f = a * dip * (1 + .18 * api.noise(t * 3.1 + i * 7, i)); const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(255,214,150,${f})`); g.addColorStop(1, 'rgba(255,214,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); });
   ctx.restore();
-  // BG: the dinner goes on (the rule)
-  let nod = 0, ndy = 0; for (const e of ev('bowtie', 'bite')) { const a = act(t, e.t, .25, .15, .35); nod += .09 * a; ndy += 3 * a; }
-  put(ctx, api, 'bowtie', 998, 780, { rot: nod, dy: ndy });
-  let rb = 0; for (const e of ev('redwoman', 'bite')) rb += act(t, e.t, .35, .3, .45);
-  put(ctx, api, 'redwoman', 1095, 1040, { rot: -.05 * rb, dx: -1.5 * rb });
-  let tk = 0; for (const e of ev('suitman', 'talk')) tk += act(t, e.t, .4, .5, .6);
-  put(ctx, api, 'suitman', 1985, 1150, { rot: -.022 * tk + .004 * Math.sin(t * 2.3), dx: -2 * tk });
-  let sip = 0; for (const e of ev('drinker', 'sip')) sip += act(t, e.t, .4, .7, .5);
-  put(ctx, api, 'drinker', 2126, 823, { rot: -.07 * sip, dy: -2 * sip });
-  // MG-right: the one guest who turns toward the Warrior, and turns back to his plate
-  const turn = api.clamp(act(t, ev('rightman', 'turn')[0].t, .5, ev('rightman', 'back')[0].t - ev('rightman', 'turn')[0].t - .5, .6));
-  put(ctx, api, 'rightman', 2345, 1219, { rot: -.03 * turn + .003 * Math.sin(t * 1.7), dx: -4 * turn });
+  // BG/MG guests: the dinner goes on (the rule: eating clocks), and every Warrior force reaches them (repair)
+  { const g = guestState(t, api, 'bowtie'); let nod = 0, ndy = 0; for (const e of ev('bowtie', 'bite')) { const a = act(t, e.t, .25, .2, .35); nod += .15 * a; ndy += 4 * a; }
+    puppet(ctx, api, 'bowtie', 998, 780, { rot: nod + g.lean + g.tl, dy: ndy - g.hop, dx: g.dx * K }); }
+  { const g = guestState(t, api, 'redwoman'); let rb = 0; for (const e of ev('redwoman', 'bite')) rb += act(t, e.t, .35, .3, .45);
+    puppet(ctx, api, 'redwoman', 1095, 1040, { rot: -.07 * rb + g.lean + g.tl, dx: -2 * rb + g.dx * K, dy: -g.hop }); }
+  { const g = guestState(t, api, 'suitman'); let tk = 0; for (const e of ev('suitman', 'talk')) tk += act(t, e.t, .4, .5, .6);
+    puppet(ctx, api, 'suitman', 1985, 1150, { rot: -.03 * tk + .004 * Math.sin(t * 2.3) + g.lean + g.tl, dx: -2 * tk + g.dx * K, dy: -g.hop, look: g.look }); }
+  { const g = guestState(t, api, 'drinker'); let sip = 0; for (const e of ev('drinker', 'sip')) sip += act(t, e.t, .4, .7, .5);
+    puppet(ctx, api, 'drinker', 2126, 823, { rot: -.09 * sip + g.lean + g.tl, dy: -3 * sip - g.hop, dx: g.dx * K }); }
+  { const g = guestState(t, api, 'rightman');
+    puppet(ctx, api, 'rightman', 2345, 1219, { rot: .003 * Math.sin(t * 1.7) + g.lean + g.tl, dx: g.dx * K - 6 * g.look, dy: -g.hop, look: g.look }); }
   // FLOOR: the stated plan, behind the standing figure
   divisions(ctx, t, api);
   // MG: the Troublemaker stands apart and does nothing but drink
@@ -139,22 +163,36 @@ function shot1(ctx, t, api) {
   header(ctx, api, 'SHOT 1 — THE GRAND HALL');
 }
 
+// Shot 2 (repair): close on the same Warrior. Page 6's panel with him painted out, and warrior.png (the shot-1 cut, same
+// filter) drawn back in place: same bare head, grey armour and ink line across the cut. Camera keys are in page-6 px.
+function balloon(ctx, x0, y0, x1, y1, tx, ty) {                  // a comic balloon in page px, its tail to (tx, ty)
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#141212'; ctx.fillStyle = '#fbf8f1';
+  const body = () => { ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 48); }, tail = () => { ctx.beginPath(); ctx.moveTo(x0 + 50, y1 - 70); ctx.lineTo(tx, ty); ctx.lineTo(x0 + 150, y1 - 20); ctx.closePath(); };
+  body(); ctx.stroke(); tail(); ctx.stroke(); body(); ctx.fill(); tail(); ctx.fill(); ctx.restore();
+}
 function shot2(ctx, t, api) {
-  const c = SC.cue, cam = api.key(t, [[c.cut, [1100, 524, 2150]], [c.w_conquer + .2, [1110, 520, 2120]], [c.w_defeat, [1300, 455, 1760]],
-    [c.w_impose, [1310, 450, 1740]], [c.w_impose + .45, [1400, 405, 1520], api.ease.out], [c.w_blood, [1410, 400, 1500]], [SC.duration, [1435, 382, 1400], api.ease.inOut]]);
-  const [cx, cy, vw] = cam, sc = PW / vw, ox = PX - (cx - vw / 2) * sc, oy = PY + PH / 2 - cy * sc;
-  const talk = api.env('THE WARRIOR', t);
+  const c = SC.cue, cam = api.key(t, [[c.cut, [1620, 545, 1900]], [c.w_conquer + .2, [1610, 535, 1860]], [c.w_defeat, [1600, 490, 1680]],
+    [c.w_impose, [1590, 470, 1600]], [c.w_impose + .45, [1570, 430, 1420], api.ease.out], [c.w_blood, [1560, 410, 1360]], [SC.duration, [1550, 400, 1300], api.ease.inOut]]);
+  const [cx, cy, vw] = cam, sc = PW / vw, ox = PX + PW / 2 - cx * sc, oy = PY + PH / 2 - cy * sc;
+  const talk = api.env('THE WARRIOR', t), r = REC.warrior, [fx0, fy0, fx1, fy1] = r.figure_box;
   ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip(); ctx.translate(ox, oy); ctx.scale(sc, sc);
-  ctx.drawImage(A.shot2_plate, 0, 0);
-  // jaw: the chin block under the mouth line drops with the voice (viseme clock)
-  const J = { x0: 1085, y0: 341, x1: 1195, y1: 420 }, d = 6 * talk;
-  if (d > .4) { const w = J.x1 - J.x0, h = J.y1 - J.y0; ctx.fillStyle = '#1a0c0a'; ctx.fillRect(J.x0 + w * .2, J.y0 - 1, w * .6, d + 2); ctx.drawImage(A.shot2_plate, J.x0, J.y0, w, h, J.x0, J.y0 + d, w, h); }
-  // the balloon carries the words he actually says, word by word, on their phrase
+  ctx.drawImage(A.warrior_plate, WPL.x0, WPL.y0, A.warrior_plate.width / WPL.s, A.warrior_plate.height / WPL.s);
+  // pose: he leans in on "conquer", squares up on "impose", and sets his weight on "blood"; breath throughout; jaw on the voice
+  const lean = .006 * api.span(t, c.w_conquer, c.w_conquer + .6, api.ease.inOut) + .012 * api.span(t, c.w_impose, c.w_impose + .35, api.ease.out)
+    - .004 * api.span(t, c.w_blood, c.w_blood + .5, api.ease.inOut);
+  const sy = 1 + .004 * Math.sin((t - c.cut) * 6.283 / 3.2) + .008 * act(t, c.w_impose, .2, .6, .8);
+  ctx.save(); ctx.filter = 'sepia(.22) saturate(.85) brightness(.97)';
+  api.sprite(ctx, A.warrior, { x: 1170, y: fy1, pivot: [(1170 - fx0) / (fx1 - fx0), 1], rot: lean, sy, shadow: 18,
+    jaw: { x0: 301, y0: 204, x1: 378, y1: 240, open: 5 * talk, colour: '#1b1719' } });
+  ctx.restore();
+  // the balloon carries the words he actually says, word by word, on their phrase; it sits above and right of his head,
+  // well clear of the sword grip (page px ~1140-1240, 780-900)
+  const B = [1330, 150, 2180, 440]; balloon(ctx, B[0], B[1], B[2], B[3], 1258, 448);
   const ph = SC.warrior_phrases.filter(p => t >= p.t0 - .05).slice(-1)[0] || SC.warrior_phrases[0];
   const words = ph.text.split(' '), shown = t < ph.t0 ? 1 : Math.max(1, Math.ceil(words.length * api.clamp((t - ph.t0) / ((ph.t1 - ph.t0) * .8)) + .001));
-  ctx.font = '600 50px "Inter"'; const lines = api.wrap(ctx, ph.text, 540), lh = 58, top = 197 - (lines.length - 1) * lh / 2 + 14;
+  ctx.font = '600 66px "Inter"'; const lines = api.wrap(ctx, ph.text, B[2] - B[0] - 90), lh = 78, top = (B[1] + B[3]) / 2 - (lines.length - 1) * lh / 2 + 22;
   let wi = 0; ctx.textBaseline = 'alphabetic';
-  lines.forEach((ln, li) => { const lw = ctx.measureText(ln).width; let x = 1640 - lw / 2;
+  lines.forEach((ln, li) => { const lw = ctx.measureText(ln).width; let x = (B[0] + B[2]) / 2 - lw / 2;
     for (const wd of ln.split(' ')) { const vis = wi < shown; const blood = /blood/.test(wd);
       if (vis) { ctx.fillStyle = blood ? '#8e1410' : '#151212'; ctx.fillText(wd, x, top + li * lh); }
       x += ctx.measureText(wd + ' ').width; wi++; } });
