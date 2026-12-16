@@ -10,7 +10,7 @@ pts = {}
 for line in out.splitlines():
     if 'anchor screen point' in line:
         eid = line.split()[1]; a = line.split('point ')[1].split(' ')[0]; pts[eid] = tuple(map(float, a.split(',')))
-tiles = []
+(H / 'tmp').mkdir(exist_ok=True); tiles = []
 for e in R['edges']:
     n = math.ceil(e['t'] * fps - 1e-9)   # first frame drawn from the arriving map
     for f in (n - 1, n):
