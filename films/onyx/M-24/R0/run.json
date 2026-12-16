@@ -1,0 +1,46 @@
+{
+ "film": "M-24",
+ "seg": "R0",
+ "swarm": 76,
+ "swarm_title": "Sacred — Distributed Witness, Local Ritual Logic",
+ "prompt_sha1": "290a765622924209db8c38eed6f986e5ae7b5a4b",
+ "supports": [
+  44
+ ],
+ "mode": "board",
+ "frames": 508,
+ "status": "made",
+ "thesis": "A Balinese rite with its own order (torches, bells, performance) is shown first as a place and only then through the two outsiders at its edges, ending inside the Functionalist, whose clipboard, stopwatch and grid are laid over a crowd that was there first.",
+ "primitives": [
+  "BRIEFS: per-page location/witness/access briefs",
+  "RITE: ordered ritual phases with an order check in setup()",
+  "CUE_FRAC -> C: action-and-sound units, each cue a word of the voice as a fraction of its line",
+  "cam()/drawPage(clip): permitted camera windows, page 2 restricted to its bottom panel",
+  "source()/tag(): page provenance and situated-witness labels (OBSERVER 1 / OBSERVER 2) as the bridge marks",
+  "cutAt()/patchAt(): SCION 44 layers (bells, CLANG!, balloons) at their own page coordinates over painted-out plates",
+  "grid light layer (grid5.png + offscreen canvas) lighting only drawn strokes"
+ ],
+ "sources": [
+  "media/ch24_THE-FUNCTIONALIST-vs-THE-SYMBOLIST/4.png (whole page)",
+  "media/ch24_THE-FUNCTIONALIST-vs-THE-SYMBOLIST/2.png (bottom panel; cuts bell1-3, clang; plate2_bells)",
+  "media/ch24_THE-FUNCTIONALIST-vs-THE-SYMBOLIST/5.png (cuts bal_cohesion/order/hierarchy; grid5 mask)",
+  "voice.wav (synthetic, Kokoro-82M)",
+  "no archive clips, no music, no sound effects"
+ ],
+ "substitutions": [
+  "Remotion -> scene.js on the kit canvas renderer, cues as data",
+  "multiplane camera -> cam()+cutAt()+patchAt() in canvas 2D",
+  "word alignment -> cue times read from the seg.json loudness envelope",
+  "api.colour() per-segment numbering -> FILM_COL hard-coded to the R4/R5 assignment"
+ ],
+ "gaps": [
+  "the page draws western hanging bells for 'gamelan bells'; kettle gongs lit on 'gamelan' but no local context review exists",
+  "~8 frames of inpaint smear where CLANG! sits before it arrives (4.08-4.4 s)",
+  "later rounds' captions/balloons on p.4 and p.2 are readable here as page art",
+  "unlit p.5 balloons are legible before their words",
+  "bridges marked only by page tags and observer labels",
+  "word timing estimated from the envelope, not aligned, not checked by ear",
+  "no sound design beyond the voice",
+  "independent critique pending"
+ ]
+}
