@@ -17,7 +17,8 @@ let A = {}, TL = null, C = null, UNITS = [], ARM = null;
 const ORANGE = '#ff6b35', INK = '#0d0d10', PAPER = '#f4ecd8';
 const PAGE_W = 2881, PLATE_S = 1600 / 2881;
 const SHOULDER = [600, 640];                                    // page px: the forearm piece rotates about the shoulder seam
-const CHIN = [418, 498, 535, 548];                              // page px: chin block under the mouth line (y0 = mouth line)
+const CHIN = [[395, 506], [538, 506], [538, 553], [409, 553]];   // page px: the chin below the lower lip, outline included (read off a 4x crop)
+const MOUTH = [455, 501, 506];                                // page px: mouth x0, x1 and the top of the dark gap
 const KEY_TIP = [905, 935];                                     // page px: where the fingers meet the key
 const BOLT = [[930, 755], [1250, 640], [1420, 600], [1640, 570], [1812, 548]];   // page px: the page's own lightning bolt, tail → head
 const BUBBLE = [1505, 95, 1880, 445];                           // page px: the "$ PORK PRICE WIRE" thought
@@ -87,17 +88,21 @@ const pageToScreen = (cam, x, y) => [(x - cam.x0) * cam.s, (y - cam.y0) * cam.s]
 function press(t) {                                             // 0..1 key-down, quick down, slower release
   let v = 0; for (const k of [C.speed, C.everything, C.send]) { const d = t - k + .05; if (d >= 0 && d < .4) v = Math.max(v, d < .06 ? d / .06 : 1 - (d - .06) / .34); } return v;
 }
-function jawOpen(api, t) { const e = api.env('THE TRANSMITTER', t); return e > .08 ? 2 + 9 * e : 0; }
+function jawOpen(api, t) { const e = api.env('THE TRANSMITTER', t); return e > .08 ? 2 + 7 * e : 0; }
 function pageDraw(ctx, api, t, cam) {
   const sw = 1280 / cam.s, sh = 720 / cam.s; ctx.drawImage(A.page, cam.x0, cam.y0, sw, sh, 0, 0, 1280, 720);
   // the painted-out plate under the forearm, then the forearm itself, rotated about the shoulder on each key press
-  const [bx0, by0, bx1, by1] = ARM.figure_box, m = 14; const [qx, qy] = pageToScreen(cam, bx0 - m, by0 - m);
-  ctx.drawImage(A.plate, (bx0 - m) * PLATE_S, (by0 - m) * PLATE_S, (bx1 - bx0 + 2 * m) * PLATE_S, (by1 - by0 + 2 * m) * PLATE_S, qx, qy, (bx1 - bx0 + 2 * m) * cam.s, (by1 - by0 + 2 * m) * cam.s);
+  // (only beyond the body's edge, page x > 660: near the shoulder the rotation is too small to uncover anything, and the plate's inpaint is rough there)
+  const [bx0, by0, bx1, by1] = ARM.figure_box, m = 14, cx0 = 660; const [qx, qy] = pageToScreen(cam, cx0, by0 - m);
+  ctx.drawImage(A.plate, cx0 * PLATE_S, (by0 - m) * PLATE_S, (bx1 - cx0 + m) * PLATE_S, (by1 - by0 + 2 * m) * PLATE_S, qx, qy, (bx1 - cx0 + m) * cam.s, (by1 - by0 + 2 * m) * cam.s);
   const [sx, sy] = pageToScreen(cam, ...SHOULDER); ctx.save(); ctx.translate(sx, sy); ctx.rotate(.028 * press(t)); ctx.scale(cam.s, cam.s);
   ctx.drawImage(A.arm, bx0 - SHOULDER[0], by0 - SHOULDER[1]); ctx.restore();
   // the jaw: the page's own chin block drops with the voice (SCION 47: the voice is the clock)
-  const op = jawOpen(api, t); if (op > .5) { const [x0, y0, x1, y1] = CHIN, [jx, jy] = pageToScreen(cam, x0, y0), w = (x1 - x0) * cam.s, h = (y1 - y0) * cam.s, d = op * cam.s;
-    ctx.fillStyle = '#2a1210'; ctx.fillRect(jx + w * .2, jy - 1, w * .55, d + 2); ctx.drawImage(A.page, x0, y0, x1 - x0, y1 - y0, jx, jy + d, w, h); }
+  const op = jawOpen(api, t); if (op > .5) {                     // the chin polygon, cut from the page itself, drops; the gap behind the lips is dark
+    ctx.save(); ctx.translate(-cam.x0 * cam.s, -cam.y0 * cam.s); ctx.scale(cam.s, cam.s);
+    ctx.fillStyle = '#2a1210'; ctx.beginPath(); ctx.ellipse((MOUTH[0] + MOUTH[1]) / 2, MOUTH[2] + op / 2, (MOUTH[1] - MOUTH[0]) / 2, op / 2 + 3, 0, 0, 7); ctx.fill();
+    ctx.translate(0, op); ctx.beginPath(); CHIN.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip();
+    ctx.drawImage(A.page, 380, 500, 170, 60, 380, 500, 170, 60); ctx.restore(); }
   // spark at the key on each press
   const p = press(t); if (p > .2) { const [kx, ky] = pageToScreen(cam, ...KEY_TIP); ctx.save(); ctx.strokeStyle = ORANGE; ctx.lineWidth = 3; ctx.globalAlpha = p;
     for (let i = 0; i < 7; i++) { const an = -2.6 + i * .5, r0 = 10 * cam.s / .75, r1 = (26 + 14 * p) * cam.s / .75; ctx.beginPath(); ctx.moveTo(kx + Math.cos(an) * r0, ky + Math.sin(an) * r0); ctx.lineTo(kx + Math.cos(an) * r1, ky + Math.sin(an) * r1); ctx.stroke(); } ctx.restore(); }
