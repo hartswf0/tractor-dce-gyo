@@ -1,0 +1,50 @@
+{
+ "film": "M-20",
+ "seg": "R2",
+ "swarm": 48,
+ "swarm_title": "State Machines — Characters That Can Refuse",
+ "prompt_sha1": "9bc335f256ac8777ab1ef2eb1e3674c97ba52f88",
+ "supports": [
+  96
+ ],
+ "mode": "cut",
+ "frames": 1164,
+ "status": "made",
+ "thesis": "One whisper changes what Isabella remembers, not what she is told to do: she holds the thought before acting, and refuses the scripted greet() that would have made her a puppet.",
+ "primitives": [
+  "states: STATES in machine.js (SLEEP…SPEAK, with ROUTINE and GREET reachable only in tests)",
+  "guards: TRANSITIONS[*].guard over memory, intention and plan",
+  "transitions with priorities: TRANSITIONS (cmd:greet → GREET only if obedient, else REFUSE)",
+  "action windows: STATES[*].minDwell; early events wait in simulate()",
+  "character intentions: world.intention",
+  "persistent world data: memoryAtStart(), mem:insert, score() (recency, importance, relevance)",
+  "event-based composition: eventsFrom(cues.json) replayed by simulate(); scene.js reads SIM.at(t)",
+  "Tom: tomState() IDLE→NOTICE→LISTEN→CONSIDER"
+ ],
+ "sources": [
+  "media/ch20_THE-SIMULATOR-vs-THE-SIMULACRUM/4.png: Simulacrum, Isabella, Tom, HEY TOM balloon, street plate",
+  "media/ch20_THE-SIMULATOR-vs-THE-SIMULACRUM/1.png: Simulator, IF-THEN balloon",
+  "media/ch20_THE-SIMULATOR-vs-THE-SIMULACRUM/3.png: whisper panel (both women, orb balloon, Valentine balloon), room plate",
+  "voice.wav: synthetic Kokoro-82M voices",
+  "sfx.py: all sound effects synthesized in numpy (no recordings)",
+  "no archive clips used"
+ ],
+ "substitutions": [
+  "no state-chart runtime or game engine: hand-written guarded FSM in machine.js, deterministic replay",
+  "no Remotion: scene.js on the kit's canvas renderer",
+  "no interactive runtime or mobile playtest: linear film; counterfactual (noSeed) and obedient runs in test_machine.mjs stand in for player-strategy tests; decision traces in trace.json",
+  "no operator page published",
+  "no inpainting model: rule-based plate fills in plates.py"
+ ],
+ "gaps": [
+  "Isabella's painted-out patch is visible as smoothed desert with a straight mirrored cafe edge after she walks (37.4 s on)",
+  "Shot 1 memory swirl is busy: log lines overlap each other and the Simulator, only partly legible",
+  "Puppets are rigid cut-outs: bob, rotation, flip; no limb animation; the walk is a sprite hop",
+  "Small top-right status line is a diagnostic readout, which SCION 48 warns against",
+  "Tom does not refuse in this round; only Isabella refuses",
+  "The falling REFUSED chip crosses Isabella's shoulder and hair for about 0.3 s",
+  "The end balloon nearly touches the status panel",
+  "Hard-edged transparent gap between Tom's legs",
+  "Sound mix not listened to by anyone; only placement is verified"
+ ]
+}
