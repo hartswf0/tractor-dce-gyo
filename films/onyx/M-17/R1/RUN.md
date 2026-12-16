@@ -153,3 +153,22 @@ Resulting word starts (s): Storyteller 1.75 · jaguar 5.86 · coyote 6.52 · mot
 - HUNT is torn from a strip, not a tag, so it looks different from the five tags. That is deliberate (different source) but uneven.
 - `sheet.py` stamps can be about one sheet interval away from the frame shown: the 24-frame sheet labels the first shot-B frame "1.194". The cut is at 1.72 s (frames 41/42 checked directly).
 - Word offsets are measured by alignment, not forced alignment from a recognizer; about ±0.1 s.
+
+## Repair (after independent critique)
+**What the critic found.** Verdict "repair". Largest gap: from 0.58 s to about 1.42 s the house subtitle box "THE MECHANIC / Behold." sat on the Bard's "Blasphemy!" thought balloon on page 1, so only "...phemy!" could be read. Repair condition: in every frame from 0.50 s to 1.79 s the subtitle box must not overlap the "Blasphemy!" balloon, its tail bubbles, or the "Behold, The Storyteller." balloon, and a frame at 1.0 s must show "Blasphemy!" and the subtitle both complete. Nothing from 1.8 s on was to change.
+
+**Cause.** Not the subtitle, the framing. Shot A drew page 1 full-bleed (zoom 1.0 to 1.07, clamped so the page always covered the frame). Page 1's balloons sit in its bottom tenth (the "Blasphemy!" balloon's tail bubbles reach page-screen y≈697), which is exactly the band the kit reserves for house subtitles (below y≈590; the one-line box spans y≈609 to 689). With a full-bleed page, no zoom or pan can lift that content out of the band, so the collision was built into the camera, and moving only the box would have left the rule broken for the next page drawn the same way.
+
+**What changed (scene.js, `shotA` only).**
+- While "Behold." is subtitled, page 1 is framed whole as an object above the band: scale `PAGE_Z` = 0.83 with its top at y = 8, growing slowly to 0.86 about the tail-bubble anchor, so the page's bottom edge stays at y≈606 and the lowest bubble at y≈586. Behind it, the blurred page-1 hall (`assets/hall.jpg`, already in the round) fills the frame, with a drop shadow and a thin paper edge on the page.
+- The push into the machine now starts only when the subtitle has gone (`C.beholdEnd`, 1.44 s) instead of 0.1 s before it, and ends on the same framing as before (zoom 1.62 on page point 690,318), so the hard cut at 1.72 s and everything in shot B are unchanged.
+- Shot B, grammar.js, test.mjs, the sound and the assets are untouched.
+
+**What I saw afterwards (watched).**
+- Full-size stills of the new render at 0.5, 1.0 and 1.4 s, a full-size grid at 0, 0.5, 1.42, 1.5, 1.62 and 1.71 s, and a dense 24-frame sheet over 0 to 2.4 s: the subtitle box sits on the dimmed hall below the page; "Blasphemy!" with its three tail bubbles and "Behold, The Storyteller." are complete and clear of it in every frame where it shows (0.5 to 1.44 s). The card arm still lifts on "Behold." and the push still lands on the cut to the machine.
+- The new 24-frame `sheet.jpg`: shot B looks as before (discs, Muse, tokens, row, lock, tale strip, provenance line).
+- Measured: `round.mp4` has 344 video frames (ffprobe count), 1280×720, 24 fps, H.264 with AAC (rendered with `--audio round.wav`). `test.mjs`: 59 passed, 0 failed.
+- New cost of the repair: for 1.4 s the opening page is shown at 83 to 86 % with the dim hall around it, so the first image is a page on a ground rather than a full-bleed page. It is still a complete first frame for the hard cut from R0.
+- The critic's minor notes (MOTHER on the scroll without a logged rule; the end push setting the disc labels against the top edge) were not changed: the critic asked for nothing after 1.8 s to change.
+
+This repair has not been independently re-reviewed.

@@ -10,6 +10,7 @@ const ORANGE = '#ff6b35', IM = {};
 let G, armHole, machineFaded;
 const P1 = 1280 / 2881;                                     // page 1 drawn at 1280×720: page px → screen px
 const ARM = { box: [2016, 464, 2210, 917], pivot: [0.69, 0.92] };
+const PAGE_Z = 0.83, PAGE_TOP = 8;                          // shot A: page 1 framed whole above the subtitle band (bottom edge y≈606)
 
 export async function setup(api) {
   G = build(api.seg);
@@ -38,11 +39,20 @@ export function draw(ctx, t, api) {
 // ---------------- shot A: page 1, "Behold." ----------------
 function shotA(ctx, t, api, C) {
   const { span, ease, lerp, pulse, clamp } = api;
-  const push = span(t, C.beholdEnd - 0.1, C.cut, ease.in), z = lerp(1.0, 1.07, span(t, 0, C.beholdEnd)) + 0.55 * push;
-  let fx = lerp(690, 690, push), fy = lerp(360, 318, push);
-  fx = clamp(fx, 640 / z, 1280 - 640 / z); fy = clamp(fy, 360 / z, 720 - 360 / z);     // the page always covers the frame
+  // Camera (repair after critique): page 1 is framed whole ABOVE the house subtitle band while "Behold." is subtitled, so the
+  // page's own balloons ("Behold, The Storyteller." and the Bard's "Blasphemy!" with its tail bubbles, lowest at page-screen
+  // y≈697) never sit under the subtitle box (top at y≈609). Camera: screen = S + (p − P)·z, p in page px scaled to 1280 wide.
+  // Framed: the bubbles' anchor PA stays put at SA while the page grows 0.83 → 0.86 about it. The push into the machine
+  // starts only when the subtitle has gone (beholdEnd) and ends on the old cut framing (z 1.62 on 690,318), which covers the frame.
+  const PA = [640, 700], SA = [640, PAGE_TOP + 700 * PAGE_Z], PE = [690, 318], SE = [640, 360];
+  const push = span(t, C.beholdEnd, C.cut, ease.in), zA = lerp(PAGE_Z, PAGE_Z + 0.03, span(t, 0, C.beholdEnd));
+  const z = lerp(zA, 1.62, push), P = [lerp(PA[0], PE[0], push), lerp(PA[1], PE[1], push)], S = [lerp(SA[0], SE[0], push), lerp(SA[1], SE[1], push)];
   ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, api.W, api.H);
-  ctx.translate(640, 360); ctx.scale(z, z); ctx.translate(-fx, -fy);
+  // the hall behind the page (page 1 blurred and dimmed), so the band below it is the same world, not a black bar
+  ctx.drawImage(IM.hall, 0, 0, 1280, 720); ctx.fillStyle = 'rgba(6,6,8,.35)'; ctx.fillRect(0, 0, 1280, 720);
+  ctx.translate(S[0], S[1]); ctx.scale(z, z); ctx.translate(-P[0], -P[1]);
+  // the page as an object: a drop shadow and a thin paper edge
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.75)'; ctx.shadowBlur = 28 / z; ctx.shadowOffsetY = 8 / z; ctx.fillStyle = '#0b0b0d'; ctx.fillRect(0, 0, 1280, 720); ctx.restore();
   // the page itself, with the Mechanic's chin block (p1.jpg px) dropping with her voice on "Behold." (SCION 47)
   api.sprite(ctx, IM.p1, { x: 0, y: 0, pivot: [0, 0], scale: 1280 / IM.p1.width, jaw: { x0: 1260, y0: 274, x1: 1298, y1: 298, open: 2.0 * api.env('THE MECHANIC', t), colour: '#4a1a16' } });
   // the machine wakes under her gesture
@@ -58,6 +68,7 @@ function shotA(ctx, t, api, C) {
   const glint = pulse(t, C.behold + 0.3, C.behold + 0.7, 0.15);
   if (glint > 0.01) { ctx.save(); ctx.translate(px, py); ctx.rotate(rot); ctx.globalCompositeOperation = 'lighter'; const gx = (2075 - ARM.box[0] - ARM.pivot[0] * IM.arm.width) * P1, gy = (560 - ARM.box[1] - ARM.pivot[1] * IM.arm.height) * P1;
     const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 40); g.addColorStop(0, `rgba(255,240,210,${0.55 * glint})`); g.addColorStop(1, 'rgba(255,240,210,0)'); ctx.fillStyle = g; ctx.fillRect(gx - 40, gy - 40, 80, 80); ctx.restore(); }
+  ctx.strokeStyle = 'rgba(244,241,234,.35)'; ctx.lineWidth = 1.5 / z; ctx.strokeRect(0, 0, 1280, 720);
   ctx.restore();
   api.vignette(ctx, 0.45 + 0.3 * push);
 }
