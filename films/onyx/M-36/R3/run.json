@@ -9,7 +9,7 @@
  ],
  "mode": "board",
  "frames": 482,
- "status": "made",
+ "status": "repaired",
  "thesis": "The Functionary's picture is one frame chosen from a roll whose rhythm, not the deer, is the record: showing the roll at even spacing and at its source intervals side by side lets a viewer see the burst of clicks, the choice and the unknown gaps as three different things.",
  "primitives": [
   "assets/roll.json supplied[]: 12 stills with staged event time, page, crop, tags",
@@ -44,5 +44,11 @@
   "board crop of the print keeps a sliver of its cyan glow",
   "no interaction although SCION 104 asks for an operable timeline",
   "mix not listened to; only levels measured"
- ]
+ ],
+ "repair": {
+  "critic_gap": "right-hand readout lines ran off the frame edge (4.5-6.3 s, 10.3-16.4 s); stray page lettering at ~2.79 s",
+  "cause": "record panel placed at fixed x=980 with fixed column offsets, not measured from its strings; page caption masked in screen space, not page space",
+  "change": "recordLayout() measures every possible panel string and right-anchors the panel 26 px from the edge; caption mask mapped in page coordinates; edge_check.py added",
+  "after": "edge_check: 366 offending frames before, 0 after; 482 frames; not independently re-reviewed"
+ }
 }

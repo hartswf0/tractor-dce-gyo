@@ -155,6 +155,11 @@ export function draw(ctx, t, api) {
     const sx = lerp(s0.x, F10[0], asm), sy = lerp(s0.y, F10[1], asm), sw = lerp(s0.w, F10[2] - F10[0], asm), sh = lerp(s0.h, F10[3] - F10[1], asm);
     const dx = lerp(0, br.cx - br.w / 2, asm), dy = lerp(0, br.cy - br.h / 2, asm), dw = lerp(W, br.w, asm), dh = lerp(H, br.h, asm);
     ctx.drawImage(p13, sx, sy, sw, sh, dx, dy, dw, dh);
+    // Page 13's own caption box (page y >= ~880 of 1080) is masked in PAGE coordinates, so the mask moves with the page
+    // while it shrinks into the board (repair: a screen-fixed gradient let its top line show at ~2.79 s).
+    if (asm > 0) { const pd = py => dy + (py - sy) / sh * dh, ya = pd(846), yb = pd(874);
+      if (yb > dy && ya < dy + dh) { ctx.save(); ctx.globalAlpha = clamp(asm * 10); ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
+        const g = ctx.createLinearGradient(0, ya, 0, yb); g.addColorStop(0, 'rgba(12,11,10,0)'); g.addColorStop(1, 'rgba(12,11,10,1)'); ctx.fillStyle = g; ctx.fillRect(dx, ya, dw, dy + dh - ya); ctx.restore(); } }
     if (asm < 1) { ctx.save(); ctx.globalAlpha = 1 - asm; const g = ctx.createLinearGradient(0, 500, 0, 584); g.addColorStop(0, 'rgba(12,11,10,0)'); g.addColorStop(1, 'rgba(12,11,10,1)'); ctx.fillStyle = g; ctx.fillRect(0, 500, W, 220); ctx.restore(); }
   }
   if (asm > 0) {
@@ -267,17 +272,42 @@ function drawClocks(ctx, t, api, st, ui) {
   api.text(ctx, st.rate, x, y + 120, { size: 12, font: 'JetBrains Mono', weight: 700, color: ORANGE });
   api.text(ctx, 'hunt on the roll: 20 min · this round: 20.08 s', x, y + 150, { size: 11, font: 'JetBrains Mono', color: DIM, alpha: ui });
 }
+// The record panel is laid out from the measured width of every string it can ever show (all states, not only the
+// current one), right-anchored so its box mirrors the clocks panel (14 px from the frame edge) and no text ends closer
+// than SAFE px to the edge. It does not move between states. (Repair: the first render placed it at fixed x=980 with a
+// fixed 104 px key column, and two values ran off the frame.)
+const SAFE = 26, PANEL_PAD = 12;
+function measure(ctx, str, size, weight = 400) { ctx.save(); ctx.font = `normal ${weight} ${size}px "JetBrains Mono"`; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+function recordValues() {
+  return {
+    roll: ['12 frames supplied'], log: ['none · gaps unknown'],
+    filter: [`deer · ${roll.filters.deer.length} of ${caps.length} · times kept`, 'off · full roll shown'],
+    policy: ['replay at source intervals', 'strip at even spacing'],
+    chosen: ['—', '#10  (others stay)', `#05  (${caps.length - 1} marked not)`],
+  };
+}
+function recordLayout(ctx, W) {
+  const keys = ['ROLL', 'CAPTURE LOG', 'FILTER', 'POLICY', 'CHOSEN'], vals = recordValues();
+  const keyW = Math.max(...keys.map(k => measure(ctx, k, 11))) + 16;
+  const valW = Math.max(...Object.values(vals).flat().map(v => measure(ctx, v, 13)));
+  const legend = [['chosen', 22], ['on roll, not', 18], ['unknown', 22]], legendGap = 14;
+  const legendW = legend.reduce((a, [s, icon]) => a + icon + measure(ctx, s, 12), 0) + legendGap * (legend.length - 1);
+  const extraW = Math.max(measure(ctx, '1,000,000+ possible', 20, 700), measure(ctx, 'dashed = possible, never taken', 11), legendW);
+  const inner = Math.max(keyW + valW, extraW), x = W - SAFE - inner;
+  return { x, keyW, inner, legend, legendGap, right: x + inner };
+}
 function drawRecord(ctx, t, api, st, ui, nPot) {
-  const x = 980, y = 40; ctx.save(); ctx.globalAlpha = ui; ctx.fillStyle = 'rgba(10,9,8,.82)'; ctx.beginPath(); ctx.roundRect(x - 12, y - 26, 302, 196, 6); ctx.fill();
-  const fil = t > cue.filterOn && t < cue.filterOff;
+  const L = recordLayout(ctx, api.W), x = L.x, y = 40;
+  ctx.save(); ctx.globalAlpha = ui; ctx.fillStyle = 'rgba(10,9,8,.82)'; ctx.beginPath(); ctx.roundRect(x - PANEL_PAD, y - 26, L.inner + 2 * PANEL_PAD, 196, 6); ctx.fill();
+  const fil = t > cue.filterOn && t < cue.filterOff, V = recordValues();
   const rows = [
-    ['ROLL', '12 frames supplied', INK],
-    ['CAPTURE LOG', 'none · gaps unknown', INK],
-    ['FILTER', fil ? `deer · ${roll.filters.deer.length} of 12 · times kept` : 'off · full roll shown', fil ? ORANGE : INK],
-    ['POLICY', st.replay ? 'replay at source intervals' : 'strip at even spacing', st.replay ? ORANGE : INK],
-    ['CHOSEN', t < cue.see ? '—' : t < cue.improbable ? '#10  (others stay)' : '#05  (11 marked not)', ORANGE],
+    ['ROLL', V.roll[0], INK],
+    ['CAPTURE LOG', V.log[0], INK],
+    ['FILTER', fil ? V.filter[0] : V.filter[1], fil ? ORANGE : INK],
+    ['POLICY', st.replay ? V.policy[0] : V.policy[1], st.replay ? ORANGE : INK],
+    ['CHOSEN', t < cue.see ? V.chosen[0] : t < cue.improbable ? V.chosen[1] : V.chosen[2], ORANGE],
   ];
-  rows.forEach(([k, v, c], i) => { api.text(ctx, k, x, y + i * 24, { size: 11, font: 'JetBrains Mono', color: DIM }); api.text(ctx, v, x + 104, y + i * 24, { size: 13, font: 'JetBrains Mono', color: c }); });
+  rows.forEach(([k, v, c], i) => { api.text(ctx, k, x, y + i * 24, { size: 11, font: 'JetBrains Mono', color: DIM }); api.text(ctx, v, x + L.keyW, y + i * 24, { size: 13, font: 'JetBrains Mono', color: c }); });
   // potential images of the program, never counted as captures
   const pa = clamp((t - cue.millions) / .4) * (1 - clamp((t - cue.find) / .4));
   if (pa > 0) {
@@ -286,9 +316,11 @@ function drawRecord(ctx, t, api, st, ui, nPot) {
     api.text(ctx, `${n}${t > cue.exhaust - .3 ? '+' : ''} possible`, x, y + 152, { size: 20, font: 'JetBrains Mono', weight: 700, color: INK, alpha: pa });
   } else {
     api.text(ctx, 'LEGEND', x, y + 128, { size: 11, font: 'JetBrains Mono', color: DIM });
-    grease(ctx, x + 8, y + 146, 8, 6, 1, 0); api.text(ctx, 'chosen', x + 22, y + 150, { size: 12, font: 'JetBrains Mono', color: INK });
-    cross(ctx, x + 96, y + 146, 6, 1); api.text(ctx, 'on roll, not', x + 108, y + 150, { size: 12, font: 'JetBrains Mono', color: INK });
-    hatch(ctx, x + 206, y + 140, x + 222, y + 152, .7); api.text(ctx, 'unknown', x + 228, y + 150, { size: 12, font: 'JetBrains Mono', color: INK });
+    let lx = x;                 // legend items laid out by measured width
+    L.legend.forEach(([s, icon], k) => {
+      if (k === 0) grease(ctx, lx + 8, y + 146, 8, 6, 1, 0); else if (k === 1) cross(ctx, lx + 6, y + 146, 6, 1); else hatch(ctx, lx, y + 140, lx + 16, y + 152, .7);
+      api.text(ctx, s, lx + icon, y + 150, { size: 12, font: 'JetBrains Mono', color: INK }); lx += icon + measure(ctx, s, 12) + L.legendGap;
+    });
   }
   if (t > cue.realized + .4 && t < cue.find) api.text(ctx, 'dashed = possible, never taken', x, y + 172, { size: 11, font: 'JetBrains Mono', color: DIM, alpha: clamp((t - cue.realized - .4) / .4) });
   ctx.restore();

@@ -148,3 +148,48 @@ consistency only, not that the staged times mean anything.
 - The board's crop of the print (#10) keeps a sliver of the print's cyan glow at its right edge.
 - No interaction: SCION 104 asks for an operable timeline; this is a linear round.
 - I did not listen to the mix.
+
+## Repair
+
+**What the critic found** (CRITIC.md / critic.json, verdict "repair"): two lines of the right-hand readout ran off the
+right edge of the frame and were cut. "FILTER deer · 3 of 12 · times ke[pt]" showed from about 4.5 to 6.3 s, and
+"POLICY replay at source interva[l]" from about 10.3 to 16.4 s. That is about eight seconds of truncated text in the
+evidence panel. A minor flaw too: at about 2.79 s, a half-cut line of page lettering showed under the shrinking page.
+Repair condition: at 5.0 s and 12.6 s the full text ends at least 24 px inside the right edge, and no readout or label
+touches the frame edge anywhere in the round.
+
+**Cause.** `drawRecord` placed the panel at a fixed x = 980, with the values at a fixed +104 px and a fixed 302 px box.
+None of those numbers came from the strings the panel shows. At 13 px JetBrains Mono, "deer · 3 of 12 · times kept" and
+"replay at source intervals" are about 205–211 px wide, and only 196 px were left before the edge. The legend's
+"unknown" also ended about 22 px from the edge. The stray lettering had a separate cause. Page 13's caption box was
+hidden by a gradient fixed in screen space (y 500–584), plus a darkening ramp in p13.jpg that only reaches full strength
+below the caption's first line. Once the page began to shrink toward the board, that line left the screen-space
+gradient and showed.
+
+**What changed (scene.js only; assets, timing, sound and every other state unchanged).**
+- `recordLayout(ctx, W)` measures every string the record panel can ever show, in every state (`recordValues()`: all
+  filter, policy and chosen values, the counter "1,000,000+ possible", the "dashed = …" note and the legend). It sizes
+  the key column from the widest key and right-anchors the panel, so no text ends closer than `SAFE` = 26 px to the
+  right edge. The box sits 14 px from the edge, which mirrors the clocks panel on the left. Because the layout uses
+  all states, the panel does not shift when its values change. The legend items are laid out by measured width too.
+  The panel now starts about 24 px further left (box at x ≈ 943) and still clears the board and its CHOSEN label.
+- The caption mask now lives in page coordinates. After the page is drawn in the click transition, a gradient from page
+  y 846 to 874 (of 1080) is mapped through the same source-to-destination transform and filled solid below that, clipped
+  to the page's rectangle. It moves with the page. It is off at asm = 0, so the opening frame is unchanged.
+- `edge_check.py` (new) is a measured version of the repair condition. For every frame after 3.3 s, it counts bright
+  pixels (any channel > 170) in the 24 px margins at the left and right edges above the subtitle band.
+
+**What I saw afterwards.**
+- Re-rendered with `node tools/onyx/render.mjs films/onyx/M-36/R3 --audio round.wav` (same audio as before): 482 frames,
+  1280×720, 24 fps (ffprobe count). `check.py` still passes all checks.
+- `edge_check.py`: old render (from git) has 366 frames with bright pixels in the edge margins, from 3.33 s to the end.
+  The new render has 0. — **watched** (measured)
+- Frames at 5.0 s and 12.6 s, extracted from the new round.mp4: "deer · 3 of 12 · times kept" and "replay at source
+  intervals" are shown in full and end about 26 px inside the right edge. The last frame shows "#05  (11 marked not)" and
+  the legend in full. — **watched**
+- Frames at 2.71, 2.75, 2.79 and 2.83 s: the page shrinks into the board with no caption lettering under it. — **watched**
+- A new 24-frame sheet of the whole round (sheet.jpg): same sequence, timing and layout as before, with the panel moved
+  slightly left. The strengths the critic listed still show: the two clocks, the honest density label, the deer filter,
+  the X marks on the ones not chosen, the cues and the subtitle band. — **watched**
+
+This repair has not been independently re-reviewed.
