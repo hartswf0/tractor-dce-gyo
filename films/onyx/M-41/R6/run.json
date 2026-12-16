@@ -9,13 +9,13 @@
  ],
  "mode": "make",
  "frames": 536,
- "status": "made",
+ "status": "repaired",
  "thesis": "One round anchor at (640,290) r150 holds still while ten drawn sources fill it — shekel, cistern, sack, loaf, money-changer's pan, crown of thorns, Judas's face, wax seal, bronze mirror — until the burning shekel turns over to a skull and rolls out of frame across the field of blood.",
  "primitives": [
   "object mask + measured centre: SOURCES[*].draw(ctx,p,true) in sources.js; measure() in build_sources.mjs -> assets/ledger.json (centroid, Kasa circle fit, bbox, rim rms)",
   "equal-area scale: r_eq=sqrt(area/pi); regMatrix(L,z) in edl.js, k=150/r_eq*z",
   "source crop + transform matrix: regMatrix() / fitMatrix() (control), per-shot matrix_at_z1 + zoom_keys in ledger; clip to source rect in drawWith() (scene.js)",
-  "category + context tags: category/purpose/tags/round per source; tag() overlay in scene.js",
+  "category + context tags: category/purpose/tags/round per source; tag() overlay in scene.js on the control cut only (removed from round.mp4 after critique)",
   "shot duration + registration confidence: shots() in edl.js from seg.json line starts; registration_confidence in ledger",
   "pulse events: build_sound.py, one synthesised tap per cut by material, beat omitted at the contextual release (8.17 s); assets/score.json",
   "unregistered control cut: control.js -> control.mp4"
@@ -40,7 +40,7 @@
   "skull-in-palm hold ~1.2 s with only smoke/glow moving",
   "hands are generic paper shapes",
   "sound score not listened to, only level-measured",
-  "small 14 px source tag",
-  "no independent critic yet: acceptance pending"
+  "repair after independent critique (HUD removed from round.mp4) not independently re-reviewed",
+  "horizontal red bar along the roll path in the closing field (critic: acceptable, left as is)"
  ]
 }

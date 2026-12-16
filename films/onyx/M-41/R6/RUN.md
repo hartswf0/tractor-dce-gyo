@@ -3,7 +3,7 @@
 Supporting swarm: 1 (Gilliam, cutout metamorphosis). Treatment: make. Prompt SHA-1 `f3d79970b45defdec653afb4bcb8867d03f26e61`.
 Output: `round.mp4`, 1280×720, 24 fps, **536 frames**, 22.33 s, H.264 + AAC, 4.9 MB. Control cut: `control.mp4` (same frames, unregistered).
 One agent played the maker roles in turn: shape researcher, registration editor, rhythm and sound designer, director.
-I did not play the independent critic. No critic has reviewed this yet, so acceptance is **pending**.
+I did not play the independent critic. An independent critic has since reviewed the round and returned **repair** (CRITIC.md). The repair is described at the end. Acceptance is still **pending**.
 
 ## Thesis
 One round shape stays at one place on the screen, (640, 290) with a radius of 150 px, while what fills it keeps changing:
@@ -34,15 +34,15 @@ between two registered pictures, or something moving inside one picture.
 | 18.25–22.33 | "The cycle of exchange has collapsed back into the cycle of blood." | S10 the potter's field (Akeldama) at dusk: the skull-coin standing on its edge | it lands and wobbles, then on "collapsed" it rolls right like a wheel and **leaves the frame** (~20.6) while the view widens (z 1 → 0.55); on "blood" its track and the furrows fill red. The last frame is the empty red field with three crosses on the far hill |
 
 House subtitles are on. The band below y≈590 holds only the bottom of the palm or sleeve, the robe, and a potsherd.
-A small mono line at the top left names the source in the anchor, its category and its purpose. This is the database side of the
-SCION, so a viewer with the sound off can read what each circle is for.
+(Before the repair, a small mono line at the top left named the source in the anchor, its category and its purpose. It is now drawn
+only on the control cut; see Repair.)
 
 ## The SCION's native primitives in code
 - **object mask and measured centre**: `draw(ctx, p, true)` on every entry of `SOURCES` (sources.js) paints only the round object. `measure()` in `build_sources.mjs` computes the centroid, a Kasa circle fit on the edge, the bbox and the rim RMS, and stores them in `assets/ledger.json` → `sources.Sxx.cx, cy, circle_fit, centre_disagreement_px`.
 - **equal-area scale**: `r_eq = sqrt(area/π)` (`measure()`). `regMatrix(L, z)` in edl.js uses `k = 150 / r_eq · z`.
 - **source crop and transform matrix**: `regMatrix()` (registered) and `fitMatrix()` (control). The ledger stores `matrix_at_z1` and `zoom_keys` for every shot, and the scene clips to the source rect in `drawWith()`.
-- **object category and context tags**: `category`, `purpose`, `tags` and `round` on each source (sources.js). They are copied into the ledger and shown by `tag()` in scene.js.
-- **shot duration and registration confidence**: `shots()` in edl.js (t0/t1 from the line starts). `registration_confidence = 1 − (fit-vs-centroid + rim rms)/r_eq` is in the ledger and on screen.
+- **object category and context tags**: `category`, `purpose`, `tags` and `round` on each source (sources.js). They are copied into the ledger. Since the repair, `tag()` in scene.js shows them only on the control cut.
+- **shot duration and registration confidence**: `shots()` in edl.js (t0/t1 from the line starts). `registration_confidence = 1 − (fit-vs-centroid + rim rms)/r_eq` is in the ledger (and, since the repair, on screen only in the control cut).
 - **pulse events**: `build_sound.py` puts one tap per cut, with the timbre set by the shot's `pulse` material, and leaves out the beat at `omit` (8.17 s). The event list is in `assets/score.json`.
 - Gilliam (swarm 1): the smallest fragment moves inside a still picture, such as one stain, one flipped face of a coin, or one hand lifting off a seal. Everything else holds.
 
@@ -91,7 +91,7 @@ registration can be judged by comparison.
 - Registration numbers and frame-inside-source checks — **measured** by build_sources.mjs (assets/ledger.json)
 - Control cut — **rendered and watched** (12-frame sheet), not compared frame by frame
 - Omitted beat at 8.17, tap timbres, sizzle, roll — **rendered, not listened to**. Only the levels were measured. I did not audit the score by ear.
-- Independent critic — **not done** (pending)
+- Independent critic — **done** by a separate reviewer: verdict repair (CRITIC.md). The repair is not yet re-reviewed
 
 ## Known gaps
 - The SCION's proof length is 35–45 s with 12 images. This round is 22.3 s with 10 sources, so the recap shots last 0.48 s each, at the short edge of "conservative".
@@ -100,4 +100,34 @@ registration can be judged by comparison.
 - The hands are simple paper shapes. The soldier's hand in S06 and the signet hand in S08 are generic and read as hands rather than as particular people.
 - The Money-Changer is drawn as Judas, with the film's Money-Changer colour on his robe. The coin in his palm also stands for Joseph's silver, and that double reading is left to the narration.
 - I have not listened to the sound score. It is synthetic, not recorded, so its timbres may sound thin.
-- The top-left tag text is small (14 px) and may be hard to read on a phone.
+
+## Repair
+**What the critic found.** The independent critic gave the verdict **repair** (CRITIC.md, critic.json). The largest gap was a debug HUD
+burned into the top-left corner of round.mp4 from about 0.25 s to the last frame. It showed the shot code and gloss ("S01 coin · payment",
+"S06 crown · the sacrifice", "S10 wheel · Akeldama…") over the line "anchor 640,290 r150 · registration confidence 1.00". It named each
+image's meaning before the viewer could feel it, which works against the theorem's increasing instability of meaning, and it spoiled
+the final frame. Repair condition: at 0.5, 3.0, 7.5, 12.0, 16.9, 19.0 and 22.29 s the region x 15–615, y 15–75 shows only scene art.
+
+**Cause.** The cause was not a stray layer. It was a decision I made: I treated the swarm's database side (category, purpose, registration
+confidence) as part of the picture. `drawWith()` in scene.js called `tag()` on every frame of both cuts, so inspection data that
+belongs in the ledger was rendered into the film as if it were content.
+
+**What changed.** One line in `drawWith()`: `tag()` now runs only when `registered` is false, which means only on the unregistered
+control cut. That cut is a lab comparison, so the label helps an inspector there. The ledger data itself has not changed and still lives in
+`assets/ledger.json`. Nothing else was touched: sources, cut list, timing, zooms, states, subtitles and round.wav (voice and score)
+are the same. I re-rendered round.mp4 with `node tools/onyx/render.mjs films/onyx/M-41/R6 --audio round.wav`. control.mp4 was not
+re-rendered, because its output does not change (it already drew the label).
+
+**What I saw afterwards.**
+- round.mp4: 536 frames, 1280×720, 24/1 fps, 22.333 s, H.264 + AAC — **measured** (ffprobe -count_frames).
+- I cropped the region x 0–640, y 0–90 at 0.5, 3.0, 7.5, 12.0, 16.9, 19.0 and 22.29 s. Every crop showed only scene art: the hand and floor, sack
+  and burlap, the paving stones of the crown shot, the parchment, the glowing palm, the field and the red dusk sky. No "S0x" or "S10" label
+  and no anchor line — **watched**.
+- I scanned all 536 frames for the tag's orange (#ff6b35) in x 15–615, y 15–75 and found it in 0 frames — **measured**.
+- I looked at full frames at 0.5, 7.5, 16.9 and 22.29 s and at a new 24-frame sheet (sheet.jpg) of the whole round. Anchor, materials, coin drop,
+  stain, crown release, face, seal, mirror, burn, skull turn, roll-out and red field all look as before. The last frame is a
+  complete image with nothing in the corner — **watched**.
+- I did not change the horizontal red bar along the roll path in the closing field. The critic called it acceptable and kept it outside the
+  repair condition.
+
+This repair has not been independently re-reviewed.

@@ -24,9 +24,11 @@ export function drawWith(ctx, t, api, registered) {
   S.draw(ctx, p, false);
   ctx.restore();
   api.vignette(ctx, .4);
-  tag(ctx, t, api, sh, S, L, registered);
+  if (!registered) tag(ctx, t, api, sh, S, L, registered);   // inspection label on the control cut only; the film carries no HUD
 }
-// the ledger line, top left: which source fills the anchor, what it is and what it is for here
+// The ledger line, top left: which source fills the anchor, what it is and what it is for here. Repair after the independent
+// critic: this is inspection data (it lives in assets/ledger.json), not picture. Burned into the round it named each image's
+// meaning before the viewer could feel it, so it is drawn only on the unregistered control cut, which is a lab comparison.
 function tag(ctx, t, api, sh, S, L, registered) {
   const a = Math.min(1, (t - sh.t0) / .12, (sh.t1 - t) / .06 + .4);
   ctx.save(); ctx.globalAlpha = Math.max(0, a) * .9; ctx.font = '700 14px "JetBrains Mono"'; ctx.textBaseline = 'top';
