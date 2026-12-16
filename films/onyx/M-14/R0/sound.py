@@ -16,6 +16,7 @@ voice = np.frombuffer(w.readframes(N), dtype=np.int16).astype(np.float64) / 3276
 rng = np.random.default_rng(1414)
 cues = np.zeros(N)
 LOG = []
+TRIM = 6.0   # dB: raised after measuring the cues 15-26 dB under the voice (round 1); now about 9-20 dB under
 
 
 def band(x, lo, hi):
@@ -26,7 +27,7 @@ def band(x, lo, hi):
 def put(t, sig, gain_db, name):
     i = int(round(t * SR)); j = min(N, i + len(sig))
     if i >= N: return
-    sig = sig / (np.max(np.abs(sig)) + 1e-9) * 10 ** (gain_db / 20); cues[i:j] += sig[:j - i]
+    gain_db += TRIM; sig = sig / (np.max(np.abs(sig)) + 1e-9) * 10 ** (gain_db / 20); cues[i:j] += sig[:j - i]
     LOG.append((round(t, 2), name, gain_db, round(len(sig) / SR, 2)))
 
 

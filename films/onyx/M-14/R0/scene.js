@@ -16,10 +16,10 @@ export const MAPS = {
         bounds: [0, 395, 1322, 1172], anchors: { root: [680, 825, 36], vine: [900, 660, 120], could: [190, 550, 90] },
         forest: [[[0, 400], [1322, 400], [1322, 800], [0, 800]]] },
   M3: { n: '03', page: 2, title: 'THE EDGE OF THE THICKET', purpose: 'ground level: two explorers and the vines', reliability: 'half seen',
-        bounds: [250, 230, 2632, 1452], anchors: { vine: [1000, 1060, 130], head: [620, 475, 60], tree: [1254, 626, 250], crown: [1262, 287, 140], roots: [1254, 900, 120] },
+        bounds: [250, 230, 2632, 1452], anchors: { vine: [1000, 1060, 130], head: [465, 500, 62], tree: [1254, 626, 250], crown: [1262, 287, 140], roots: [1254, 900, 120] },
         forest: [[[250, 960], [520, 925], [820, 905], [1100, 885], [1400, 905], [1650, 890], [1650, 1452], [250, 1452]], [[1640, 1085], [2632, 1085], [2632, 1452], [1640, 1452]]] },
   M4: { n: '04', page: 3, title: 'THE RULE WINDOWS', purpose: 'the same man, as his own rules see him', reliability: 'sure of itself',
-        bounds: [0, 330, 1900, 1500], anchors: { head: [779, 686, 46], compass: [476, 1154, 68], S: [419, 814, 174], NP: [1239, 814, 174], VP: [1687, 814, 174], stack: [480, 1240, 130] },
+        bounds: [0, 330, 1900, 1500], anchors: { head: [775, 672, 55], compass: [476, 1154, 68], S: [419, 814, 174], NP: [1239, 814, 174], VP: [1687, 814, 174], stack: [480, 1240, 130] },
         forest: [[[1880, 330], [2881, 330], [2881, 1621], [1880, 1621]]] },
 };
 export const SOURCE_STATUS = 'invented maps drawn for this film (project figure pages); not surveys of any real place';
@@ -48,13 +48,13 @@ export const CLAIMS = [
 
 // ── camera path in map coordinates: [cx, cy, w] (page px; h = w·9/16). 'entry' keys are computed from the edge. ──
 export const SHOTS = [
-  { id: 'S1', map: 'M1', t0: 0, t1: 2.42, keys: [[0, [672, 790, 1300]], [0.5, [672, 790, 1300]], [2.42, [830, 800, 1000]]] },
-  { id: 'S2', map: 'M2', t0: 2.42, t1: 4.68, edge: 'E1', keys: [[2.42, 'entry'], [2.75, 'entry'], [3.45, [470, 650, 900]], [4.68, [820, 650, 920]]] },
-  { id: 'S3', map: 'M3', t0: 4.68, t1: 11.45, edge: 'E2', keys: [[4.68, 'entry'], [6.0, [1254, 860, 1150]], [7.3, [1254, 905, 1050]], [8.75, [1441, 841, 2180]], [10.95, [1441, 841, 2180]], [11.45, [880, 640, 1200]]] },
+  { id: 'S1', map: 'M1', t0: 0, t1: 2.42, keys: [[0, [672, 790, 1300]], [0.5, [672, 790, 1300]], [2.42, [820, 800, 1000]]] },
+  { id: 'S2', map: 'M2', t0: 2.42, t1: 4.68, edge: 'E1', keys: [[2.42, 'entry'], [2.75, 'entry'], [3.45, [470, 650, 900]], [4.68, [820, 656, 920]]] },
+  { id: 'S3', map: 'M3', t0: 4.68, t1: 11.45, edge: 'E2', keys: [[4.68, 'entry'], [6.0, [1254, 860, 1150]], [7.3, [1254, 905, 1050]], [8.75, [1441, 841, 2172]], [10.95, [1441, 841, 2172]], [11.45, [700, 560, 900]]] },
   { id: 'S4', map: 'M4', t0: 11.45, t1: 20.42, edge: 'E3', keys: [[11.45, 'entry'], [12.7, [790, 960, 1300]], [13.9, [500, 830, 960]], [15.35, [490, 830, 930]], [15.95, [1239, 830, 950]], [16.25, [1239, 830, 950]], [16.75, [1530, 830, 740]], [17.05, [1530, 830, 740]],
       [17.6, [540, 1190, 880]], [19.95, [520, 1170, 820]], [20.42, [530, 1175, 620]]] },
   { id: 'S5', map: 'M1', t0: 20.42, t1: 22.75, edge: 'E4', keys: [[20.42, 'entry'], [21.6, 'entry'], [22.6, [880, 800, 860]], [22.75, [880, 800, 860]]] },
-  { id: 'S6', map: 'M3', t0: 22.75, t1: 28.375, edge: 'E5', keys: [[22.75, 'entry'], [23.1, 'entry'], [24.7, [1441, 841, 2180]], [26.1, [1441, 841, 2180]], [27.6, [1441, 860, 2080]], [28.375, [1441, 862, 2075]]] },
+  { id: 'S6', map: 'M3', t0: 22.75, t1: 28.375, edge: 'E5', keys: [[22.75, 'entry'], [23.1, 'entry'], [24.7, [1441, 841, 2172]], [26.1, [1441, 841, 2172]], [27.6, [1441, 860, 2080]], [28.375, [1441, 862, 2075]]] },
 ];
 
 const edgeById = id => EDGES.find(e => e.id === id);
@@ -88,7 +88,7 @@ export const EVENTS = [
 ];
 
 // ═════════════════════════════════════════ browser side ═════════════════════════════════════════
-export const PAINT_OUT = { M3: [{ dst: [1210, 1336, 1410, 110], src: [1210, 1222, 1410, 110] }] };   // page px: caption box ← vines just above
+export const PAINT_OUT = { M3: [{ dst: [1210, 1336, 990, 110], src: [1210, 1222, 990, 110] }, { dst: [2200, 1336, 425, 110], src: [1250, 1222, 425, 110] }] };   // page px: caption box ← vines just above
 function paintOut(img, list) { const c = mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
   for (const { dst, src } of list) { g.save(); g.filter = 'blur(1.5px)'; g.drawImage(img, src[0], src[1], src[2], src[3], dst[0], dst[1], dst[2], dst[3]); g.restore(); } return c; }
 let P = {}, FOG = {}, GHOST = {}, WISP, SCR, SCX, BACK1, BACK2;
@@ -261,7 +261,7 @@ export function draw(ctx, t, api) {
     } else {
       const gh = span(t, 25.2, 26.0, ease.inOut);
       drawVeil(ctx, 'M3', cam, t, { fog: .82 + .1 * gh, ghost: gh * .85, wisp: 1 - .5 * gh });
-      glow(ctx, cam, MAPS.M3.anchors.tree, 330, pulse(t, 22.7, 24.0, .5) * .7);
+      glow(ctx, cam, MAPS.M3.anchors.tree, 300, pulse(t, 22.7, 24.0, .5) * .45);
       drawGrid(ctx, cam, t);
       const q = span(t, 27.35, 27.6); if (q > 0) { ctx.save(); pageXf(ctx, cam); ctx.globalAlpha = q; ctx.font = '700 84px "JetBrains Mono"'; ctx.fillStyle = '#ff6b35'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 10; ctx.fillText('?', 1668, 1250); ctx.restore(); }
     }
