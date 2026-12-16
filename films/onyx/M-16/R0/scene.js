@@ -28,10 +28,17 @@ function T(ctx, s, x, y, o = {}) {
   ctx.save(); ctx.font = `${o.style || 'normal'} ${o.weight || 400} ${o.size || 20}px "${o.font || 'Inter'}"`; ctx.textAlign = o.align || 'left';
   ctx.textBaseline = o.base || 'alphabetic'; ctx.fillStyle = o.color || INK; if (o.alpha != null) ctx.globalAlpha *= o.alpha; ctx.fillText(s, x, y); ctx.restore();
 }
-function camOf(fx, fy, s) {   // page point (fx, fy) at the screen centre, scale s; clamped so the page always covers the frame
-  fx = Math.min(PW - 640 / s, Math.max(640 / s, fx)); fy = Math.min(PH - 360 / s, Math.max(360 / s, fy));
+// The drawn panel inside each page, in page pixels, measured from the page's own ink rules (repair pass): the cream outer border and
+// the printed caption plate along the bottom ("To stay complete you must document non-change forever." on page 4, "FEATURING: …"
+// on page 1) are page furniture, not picture. The camera is clamped to this box, so a framing can never show them.
+// page 4: border rule y 24-30, x 28-34 / 2844-2850; caption plate outline from y 1392.  page 1: rule y 12-18; caption rule y 1502-1508.
+const FULL = [0, 0, PW, PH], ART = { 1: [40, 22, 2840, 1498], 4: [40, 36, 2840, 1386] };
+function camOf(fx, fy, s, b = FULL) {   // page point (fx, fy) at the screen centre, scale s; clamped so box b always covers the frame
+  s = Math.max(s, 1280 / (b[2] - b[0]), 720 / (b[3] - b[1]));
+  fx = Math.min(b[2] - 640 / s, Math.max(b[0] + 640 / s, fx)); fy = Math.min(b[3] - 360 / s, Math.max(b[1] + 360 / s, fy));
   return { s, X: px => 640 + (px - fx) * s, Y: py => 360 + (py - fy) * s };
 }
+const boxLerp = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
 function page(ctx, im, c) { ctx.drawImage(im, 0, 0, PW, PH, c.X(0), c.Y(0), PW * c.s, PH * c.s); }
 function paper(ctx, x, y, w, h, o = {}) {      // an index card: cream stock, red head rule, faint blue rules, ink edge
   ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha;
@@ -111,7 +118,7 @@ function scholarsCard(ctx, t, api, cm, paperA, clipK) {
 }
 function boardA(ctx, t, api) {
   // background: page 4's shelves, dim and soft, drifting (the library before any record is opened)
-  const bg = camOf(1440 + 40 * t, 330, .66 + .004 * t), drop = api.span(t, C.scholars + .05, C.scholars + .85, api.ease.in);
+  const bg = camOf(1440 + 40 * t, 330, .66 + .004 * t, ART[4]), drop = api.span(t, C.scholars + .05, C.scholars + .85, api.ease.in);
   ctx.save(); ctx.filter = 'blur(3px) brightness(.42) saturate(.8)'; page(ctx, P4, bg); ctx.restore();
   ctx.fillStyle = `rgba(8,7,6,${.25 + .6 * api.span(t, C.scholars + .3, 6.6)})`; ctx.fillRect(0, 0, 1280, 720);
   // riffle position: 0 = schema card; flips to № 0001 and holds it; then runs to the scholars card (10)
@@ -140,15 +147,16 @@ function boardA(ctx, t, api) {
 // ---------- board B: page 1, the records ----------
 function notFiled(ctx, cm, t, api) {   // case 0-B: a blank card over the person; the evidence object stays on top
   const k = api.span(t, C.one, C.one + .22, api.ease.out); if (k <= 0) return;
-  const R = [1760, 560, 2700, 1470], X = cm.X, Y = cm.Y, s = cm.s, cx = X((R[0] + R[2]) / 2), cy = Y((R[1] + R[3]) / 2), w = (R[2] - R[0]) * s, h = (R[3] - R[1]) * s;
+  // laid out so the whole card stays inside the frame for all of board B and covers the person, with its number clear of the orb
+  const R = [1720, 330, 2300, 1300], X = cm.X, Y = cm.Y, s = cm.s, cx = X((R[0] + R[2]) / 2), cy = Y((R[1] + R[3]) / 2), w = (R[2] - R[0]) * s, h = (R[3] - R[1]) * s;
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(.035); const sc = 1 + .25 * (1 - k); ctx.scale(sc, sc); ctx.globalAlpha = k;
   paper(ctx, -w / 2, -h / 2, w, h, { head: 120 * s, gap: 105 * s });
-  T(ctx, '№ 0-B', -w / 2 + 70 * s, -h / 2 + 90 * s, { font: 'JetBrains Mono', size: 70 * s, weight: 700 });
+  T(ctx, '№ 0-B', w / 2 - 34 * s, -h / 2 + 92 * s, { font: 'JetBrains Mono', size: 66 * s, weight: 700, align: 'right' });
   ['NAME', 'REPRESENTS', 'PATIENCE', 'IMAGINATION', 'METHOD'].forEach((f, i) => {
-    T(ctx, f, -w / 2 + 70 * s, -h / 2 + (215 + i * 105) * s, { font: 'JetBrains Mono', size: 46 * s, color: '#6b5a44' });
-    T(ctx, '—', -w / 2 + 520 * s, -h / 2 + (215 + i * 105) * s, { font: 'JetBrains Mono', size: 46 * s }); });
+    T(ctx, f, -w / 2 + 50 * s, -h / 2 + (420 + i * 82) * s, { font: 'JetBrains Mono', size: 40 * s, color: '#6b5a44' });
+    T(ctx, '—', -w / 2 + 450 * s, -h / 2 + (420 + i * 82) * s, { font: 'JetBrains Mono', size: 40 * s }); });
   ctx.restore();
-  const sx = X(2230), sy = Y(930);
+  const sx = X(2010), sy = Y(1135);
   stamp(ctx, 'NOT FILED', sx, sy, t, C.one + .25, { size: Math.max(24, 70 * s), rot: -.16, color: '#d9472b' });
   if (t > C.one + .5) T(ctx, 'see R1', sx + 8, sy + Math.max(46, 120 * s), { font: 'JetBrains Mono', size: Math.max(18, 48 * s), weight: 700, align: 'center', color: '#d9472b', alpha: api.span(t, C.one + .5, C.one + .8) });
   const b = ORBBOX; orbOn(ctx, X((b[0] + b[2]) / 2), Y((b[1] + b[3]) / 2), (b[2] - b[0]) * s, t, .35 * api.pulse(t, C.one + .3, C.one + 1.2));
@@ -176,7 +184,7 @@ function fieldRows(ctx, t, api, x, y, w, F) {
 }
 function boardB(ctx, t, api) {
   const u = api.span(t, C.one, C.one + 1.25, api.ease.inOut), d = api.span(t, C.one + 1.25, C.insists);
-  const cm = camOf(api.lerp(1440.5, 1250, u) - 40 * d, api.lerp(810.5, 880, u) + 10 * d, api.lerp(.4443, .56, u) + .035 * d);
+  const cm = camOf(api.lerp(1440.5, 1250, u) + 20 * d, api.lerp(810.5, 880, u) + 10 * d, api.lerp(.4443, .56, u) + .035 * d, boxLerp(FULL, ART[1], u));
   page(ctx, P1, cm); notFiled(ctx, cm, t, api); caseRecord(ctx, t, api);
 }
 
@@ -211,7 +219,7 @@ function factCard(ctx, s, x, y, w, rot, alpha = 1) {
 }
 const LAY = { q: [230, 372, 330], deck: [1050, 360, 250, 150], ans: [640, 455, 300, 176] };   // board C: question card, deck, answer card
 function boardC(ctx, t, api) {
-  const v = api.span(t, C.insists, 29.25, api.ease.inOut), cm = camOf(1440, api.lerp(760, 700, v), api.lerp(.46, .5, v));
+  const v = api.span(t, C.insists, 29.25, api.ease.inOut), cm = camOf(1440, api.lerp(720, 690, v), api.lerp(.54, .575, v), ART[4]);
   page(ctx, P4, cm);
   // blindly: a band is tied across his spectacles when the word comes
   const bk = api.span(t, C.blindly - .05, C.blindly + .25, api.ease.back);
@@ -220,8 +228,6 @@ function boardC(ctx, t, api) {
     ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.quadraticCurveTo(0, -h / 2 - 8 * cm.s, w / 2, -h / 2); ctx.lineTo(w / 2, h / 2); ctx.quadraticCurveTo(0, h / 2 + 10 * cm.s, -w / 2, h / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#17120e'; ctx.beginPath(); ctx.moveTo(w / 2 - 4, -6); ctx.lineTo(w / 2 + 26 * bk, -22); ctx.lineTo(w / 2 + 20 * bk, 4); ctx.closePath(); ctx.fill();
     ctx.restore(); }
-  // darken the floor for the subtitle band
-  const g = ctx.createLinearGradient(0, 540, 0, 720); g.addColorStop(0, 'rgba(8,7,6,0)'); g.addColorStop(.45, 'rgba(8,7,6,.8)'); g.addColorStop(1, 'rgba(8,7,6,.96)'); ctx.fillStyle = g; ctx.fillRect(0, 540, 1280, 180);
   // every fact on a card: four facts are written on cards and filed into the boxes on the desk
   const facts = DIR.cards.drawer.slice(1, 5), SX = [190, 420, 860, 1090];
   facts.forEach((c, i) => {

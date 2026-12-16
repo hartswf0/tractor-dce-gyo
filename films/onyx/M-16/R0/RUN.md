@@ -88,3 +88,27 @@ Before the full render I rendered the defining passage, 24.00–29.25 (the shuff
 - The blindfold is a drawn black band over the page art. It is a comic gag, not a cut-out of the page.
 - The sound mix was checked only by numbers (level, length), not by listening.
 - Whether 0-B is filed in R1 is outside this round. The "see R1" pointer is a promise that R1's maker has to keep.
+
+## Repair
+**What the critic found** (CRITIC.md, critic.json; verdict *repair*). Largest gap: from 18.2 s to the end, page 4's own printed caption, "To stay complete you must document non-change forever.", showed through directly under the narrator subtitle. It was legible from 18 to 24 s, and after that a dark strip with faint lettering stayed along the bottom edge. It read as a second subtitle and as a stray piece of the source page. Secondary: from 8 to 17.5 s card 0-B ran off the right edge, and the SHRDLU orb covered its number. Repair condition: at 18.3, 22.0, 26.0 and 29.2 s, the bottom 80 px show no lettering and no dark band other than the subtitle box. At 9.5 s, card 0-B fits in the frame and "0-B" is not covered by the orb.
+
+**Cause.** `camOf()` clamped every camera to the whole page rectangle (0..2881 × 0..1621), so it treated the page's furniture as picture. That furniture is the cream outer border and the printed caption plate along the bottom. Board C framed page 4 at scale 0.46–0.50, so the caption plate (page y 1392–1538) was inside the frame. The gradient I had drawn over the floor ("darken the floor for the subtitle band") hid only the symptom. It dimmed the caption without removing it, and it caused the dark band. The same cause also put a cream border line along the top of board C and a sliver of page 1's "FEATURING…" strip along the bottom of board B. The 0-B problem had a separate, plain cause: the card was laid out in page pixels at x 1760–2700, which is past the right edge of the camera's final framing (about x 2285), and its number sat at the top left, right under the orb's page position.
+
+**What changed (scene.js only).**
+- `ART` records the drawn panel of each page, measured from the page's own ink rules: page 4 is [40, 36, 2840, 1386] (it stops above the caption plate's outline at y 1392), and page 1 is [40, 22, 2840, 1498].
+- `camOf(fx, fy, s, box)` now clamps the centre and the minimum scale to that box, so no framing can show the border or the caption plate.
+- Board C uses `ART[4]` at scale 0.54–0.575, centred so the Archivist's face sits where it did before (y ≈ 250–258). The floor gradient is deleted.
+- Board B blends its clamp box from the whole page (at 7.96 s, the page-whole hold the card opens into) to `ART[1]` (`boxLerp`) as the camera moves in.
+- Board A's blurred background also uses `ART[4]`.
+- Card 0-B is now [1720, 330, 2300, 1300], with its number right-aligned in the header, clear of the orb, and its fields below the orb. It still covers the Wizard, and the orb, its evidence object, stays on top. The board B drift goes slightly right (+20 page px) instead of left (−40), so the card stays inside the frame.
+- Unchanged: the timing, the cues, directory.json, sound and every overlay in board C.
+
+**What I saw afterwards (watched).**
+- Re-rendered with `--audio round.wav`: 702 frames, 1280×720, 24 fps, 29.25 s, H.264 + AAC. Audio is mean −25.3 dB, max −4.1 dB, the same as before.
+- I looked at the bottom 80 px at 18.3, 22.0, 26.0 and 29.2 s, stacked in one strip. There is no caption lettering and no dark band. Outside the subtitle box the strip shows only the drawn desk: the scattered "ON(A,B,S0) / NOT-MOVED…" slips that are part of the page's drawing. If "no lettering" is read literally, those slips are lettering. I did not cover them, because they are the picture and not page furniture.
+- At full size, 22.0 and 29.2 s show no cream border line at the top either.
+- At 9.5 and 17.0 s, card 0-B is inside the frame (right edge at about x 1237 and 1260), "№ 0-B" reads in full at its top right, and the orb sits on the card's upper left without covering it. NOT FILED and "see R1" are on the card, under the fields.
+- New 24-frame `sheet.jpg`: the catalogue entrance, the word-locked field writes, the ZERO stamp, the blindfold, the CARDS TRIED counter, the № 0001 MATCH and the v2 IGNORE field are all still there and on their words.
+- Not changed, and still visible: from about 7.3 to 8.5 s the whole of page 1 is held as the scholars card opens. That includes its title band and the "FEATURING…" strip at the bottom, under the subtitle, for about a second. This is the page-whole board moment. The critic noted the cropped top title there as minor, and I left it.
+
+This repair has not been independently re-reviewed.
