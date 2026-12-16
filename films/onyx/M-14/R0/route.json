@@ -1,0 +1,793 @@
+{
+ "source_status": "invented maps drawn for this film (project figure pages); not surveys of any real place",
+ "maps": {
+  "M1": {
+   "n": "01",
+   "page": 1,
+   "title": "THE CARTOGRAPHER'S CHART",
+   "purpose": "a chart of rules: what the forest must be",
+   "reliability": "sure of itself",
+   "bounds": [
+    0,
+    395,
+    1322,
+    1172
+   ],
+   "anchors": {
+    "compass": [
+     428,
+     803,
+     130
+    ],
+    "rose": [
+     428,
+     803,
+     108
+    ],
+    "ds": [
+     1037,
+     798,
+     92
+    ]
+   },
+   "forest": []
+  },
+  "M2": {
+   "n": "02",
+   "page": 7,
+   "title": "THE THICKET OF WORDS",
+   "purpose": "a sentence surveyed as a vine",
+   "reliability": "half seen",
+   "bounds": [
+    0,
+    395,
+    1322,
+    1172
+   ],
+   "anchors": {
+    "root": [
+     680,
+     825,
+     36
+    ],
+    "vine": [
+     900,
+     660,
+     120
+    ],
+    "could": [
+     190,
+     550,
+     90
+    ]
+   },
+   "forest": [
+    [
+     [
+      0,
+      400
+     ],
+     [
+      1322,
+      400
+     ],
+     [
+      1322,
+      800
+     ],
+     [
+      0,
+      800
+     ]
+    ]
+   ]
+  },
+  "M3": {
+   "n": "03",
+   "page": 2,
+   "title": "THE EDGE OF THE THICKET",
+   "purpose": "ground level: two explorers and the vines",
+   "reliability": "half seen",
+   "bounds": [
+    250,
+    230,
+    2632,
+    1452
+   ],
+   "anchors": {
+    "vine": [
+     1000,
+     1060,
+     130
+    ],
+    "head": [
+     620,
+     475,
+     60
+    ],
+    "tree": [
+     1254,
+     626,
+     250
+    ],
+    "crown": [
+     1262,
+     287,
+     140
+    ],
+    "roots": [
+     1254,
+     900,
+     120
+    ]
+   },
+   "forest": [
+    [
+     [
+      250,
+      960
+     ],
+     [
+      520,
+      925
+     ],
+     [
+      820,
+      905
+     ],
+     [
+      1100,
+      885
+     ],
+     [
+      1400,
+      905
+     ],
+     [
+      1650,
+      890
+     ],
+     [
+      1650,
+      1452
+     ],
+     [
+      250,
+      1452
+     ]
+    ],
+    [
+     [
+      1640,
+      1085
+     ],
+     [
+      2632,
+      1085
+     ],
+     [
+      2632,
+      1452
+     ],
+     [
+      1640,
+      1452
+     ]
+    ]
+   ]
+  },
+  "M4": {
+   "n": "04",
+   "page": 3,
+   "title": "THE RULE WINDOWS",
+   "purpose": "the same man, as his own rules see him",
+   "reliability": "sure of itself",
+   "bounds": [
+    0,
+    330,
+    1900,
+    1500
+   ],
+   "anchors": {
+    "head": [
+     779,
+     686,
+     46
+    ],
+    "compass": [
+     476,
+     1154,
+     68
+    ],
+    "S": [
+     419,
+     814,
+     174
+    ],
+    "NP": [
+     1239,
+     814,
+     174
+    ],
+    "VP": [
+     1687,
+     814,
+     174
+    ],
+    "stack": [
+     480,
+     1240,
+     130
+    ]
+   },
+   "forest": [
+    [
+     [
+      1880,
+      330
+     ],
+     [
+      2881,
+      330
+     ],
+     [
+      2881,
+      1621
+     ],
+     [
+      1880,
+      1621
+     ]
+    ]
+   ]
+  }
+ },
+ "edges": [
+  {
+   "id": "E1",
+   "t": 2.42,
+   "from": "M1",
+   "a": "ds",
+   "to": "M2",
+   "b": "root",
+   "zoom": 0.5,
+   "cost": 1,
+   "relation": "the chart's central box becomes the root of a tree of rules; above it the sentence grows as a vine"
+  },
+  {
+   "id": "E2",
+   "t": 4.68,
+   "from": "M2",
+   "a": "vine",
+   "to": "M3",
+   "b": "vine",
+   "zoom": 1,
+   "cost": 1,
+   "relation": "the same vine, now at the scale of the ground"
+  },
+  {
+   "id": "E3",
+   "t": 11.45,
+   "from": "M3",
+   "a": "head",
+   "to": "M4",
+   "b": "head",
+   "zoom": 1.15,
+   "cost": 1,
+   "relation": "the same man, drawn by another hand: older, surer"
+  },
+  {
+   "id": "E4",
+   "t": 20.42,
+   "from": "M4",
+   "a": "compass",
+   "to": "M1",
+   "b": "compass",
+   "zoom": 1.3,
+   "cost": 1,
+   "relation": "the compass from his stack, at the scale of his chart"
+  },
+  {
+   "id": "E5",
+   "t": 22.75,
+   "from": "M1",
+   "a": "ds",
+   "to": "M3",
+   "b": "tree",
+   "zoom": 1.9,
+   "cost": 1,
+   "relation": "where the bearing points: deep structure, drawn as a tree inside the thicket"
+  }
+ ],
+ "unresolved": [
+  {
+   "id": "U1",
+   "map": "M3",
+   "at": [
+    1640,
+    1050
+   ],
+   "note": "the charted path stops at the wall; past it, unmapped"
+  }
+ ],
+ "constraints": [
+  {
+   "id": "C1",
+   "t": 21.55,
+   "map": "M1",
+   "from": "compass",
+   "toward": "ds",
+   "rule": "bearing fixed on DEEP STRUCTURE: the next move follows it",
+   "move": [
+    21.6,
+    22.6
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "t": [
+    0.54,
+    2.21
+   ],
+   "who": "NARRATOR",
+   "claim": "the forest of Language is dense",
+   "kind": "observation",
+   "conf": "firm"
+  },
+  {
+   "t": [
+    2.62,
+    7.25
+   ],
+   "who": "NARRATOR",
+   "claim": "words, recursive vines, deep roots of meaning",
+   "kind": "observation",
+   "conf": "firm"
+  },
+  {
+   "t": [
+    7.79,
+    11.29
+   ],
+   "who": "NARRATOR",
+   "claim": "two explorers stand at the edge",
+   "kind": "observation",
+   "conf": "firm"
+  },
+  {
+   "t": [
+    17.58,
+    22.25
+   ],
+   "who": "NARRATOR",
+   "claim": "overlays; compass fixed on Deep Structure",
+   "kind": "observation",
+   "conf": "firm"
+  },
+  {
+   "t": [
+    22.92,
+    27.58
+   ],
+   "who": "THE CARTOGRAPHER (reported)",
+   "claim": "the forest is an illusion over a perfect grid",
+   "kind": "belief",
+   "conf": "unverified: no map surveys it"
+  }
+ ],
+ "shots": [
+  {
+   "id": "S1",
+   "map": "M1",
+   "t0": 0,
+   "t1": 2.42,
+   "keys": [
+    [
+     0,
+     [
+      672,
+      790,
+      1300
+     ]
+    ],
+    [
+     0.5,
+     [
+      672,
+      790,
+      1300
+     ]
+    ],
+    [
+     2.42,
+     [
+      830,
+      800,
+      1000
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "S2",
+   "map": "M2",
+   "t0": 2.42,
+   "t1": 4.68,
+   "edge": "E1",
+   "keys": [
+    [
+     2.42,
+     [
+      518,
+      826.6,
+      782.6
+     ]
+    ],
+    [
+     2.75,
+     [
+      518,
+      826.6,
+      782.6
+     ]
+    ],
+    [
+     3.45,
+     [
+      470,
+      650,
+      900
+     ]
+    ],
+    [
+     4.68,
+     [
+      820,
+      650,
+      920
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "S3",
+   "map": "M3",
+   "t0": 4.68,
+   "t1": 11.45,
+   "edge": "E2",
+   "keys": [
+    [
+     4.68,
+     [
+      913.3,
+      1049.2,
+      996.7
+     ]
+    ],
+    [
+     6,
+     [
+      1254,
+      860,
+      1150
+     ]
+    ],
+    [
+     7.3,
+     [
+      1254,
+      905,
+      1050
+     ]
+    ],
+    [
+     8.75,
+     [
+      1441,
+      841,
+      2180
+     ]
+    ],
+    [
+     10.95,
+     [
+      1441,
+      841,
+      2180
+     ]
+    ],
+    [
+     11.45,
+     [
+      880,
+      640,
+      1200
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "S4",
+   "map": "M4",
+   "t0": 11.45,
+   "t1": 20.42,
+   "edge": "E3",
+   "keys": [
+    [
+     11.45,
+     [
+      952.3,
+      796,
+      800
+     ]
+    ],
+    [
+     12.7,
+     [
+      790,
+      960,
+      1300
+     ]
+    ],
+    [
+     13.9,
+     [
+      500,
+      830,
+      960
+     ]
+    ],
+    [
+     15.35,
+     [
+      490,
+      830,
+      930
+     ]
+    ],
+    [
+     15.95,
+     [
+      1239,
+      830,
+      950
+     ]
+    ],
+    [
+     16.25,
+     [
+      1239,
+      830,
+      950
+     ]
+    ],
+    [
+     16.75,
+     [
+      1530,
+      830,
+      740
+     ]
+    ],
+    [
+     17.05,
+     [
+      1530,
+      830,
+      740
+     ]
+    ],
+    [
+     17.6,
+     [
+      540,
+      1190,
+      880
+     ]
+    ],
+    [
+     19.95,
+     [
+      520,
+      1170,
+      820
+     ]
+    ],
+    [
+     20.42,
+     [
+      530,
+      1175,
+      620
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "S5",
+   "map": "M1",
+   "t0": 20.42,
+   "t1": 22.75,
+   "edge": "E4",
+   "keys": [
+    [
+     20.42,
+     [
+      507.4,
+      833.9,
+      911.8
+     ]
+    ],
+    [
+     21.6,
+     [
+      507.4,
+      833.9,
+      911.8
+     ]
+    ],
+    [
+     22.6,
+     [
+      880,
+      800,
+      860
+     ]
+    ],
+    [
+     22.75,
+     [
+      880,
+      800,
+      860
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "S6",
+   "map": "M3",
+   "t0": 22.75,
+   "t1": 28.375,
+   "edge": "E5",
+   "keys": [
+    [
+     22.75,
+     [
+      1029.5,
+      628.9,
+      1230
+     ]
+    ],
+    [
+     23.1,
+     [
+      1029.5,
+      628.9,
+      1230
+     ]
+    ],
+    [
+     24.7,
+     [
+      1441,
+      841,
+      2180
+     ]
+    ],
+    [
+     26.1,
+     [
+      1441,
+      841,
+      2180
+     ]
+    ],
+    [
+     27.6,
+     [
+      1441,
+      860,
+      2080
+     ]
+    ],
+    [
+     28.375,
+     [
+      1441,
+      862,
+      2075
+     ]
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "t": 2.42,
+   "kind": "cut",
+   "id": "E1"
+  },
+  {
+   "t": 4.68,
+   "kind": "cut",
+   "id": "E2"
+  },
+  {
+   "t": 11.45,
+   "kind": "cut",
+   "id": "E3"
+  },
+  {
+   "t": 20.42,
+   "kind": "cut",
+   "id": "E4"
+  },
+  {
+   "t": 22.75,
+   "kind": "cut",
+   "id": "E5"
+  },
+  {
+   "t": 1.9,
+   "kind": "dense",
+   "id": "forest thickens"
+  },
+  {
+   "t": 6.05,
+   "kind": "roots",
+   "id": "light runs into the roots"
+  },
+  {
+   "t": 10.2,
+   "kind": "path",
+   "id": "path charted on the overlay",
+   "t1": 11
+  },
+  {
+   "t": 13.9,
+   "kind": "rule",
+   "id": "S → NP VP"
+  },
+  {
+   "t": 15.95,
+   "kind": "rule",
+   "id": "NP → Det N"
+  },
+  {
+   "t": 16.7,
+   "kind": "rule",
+   "id": "VP → V NP"
+  },
+  {
+   "t": 18.85,
+   "kind": "sheets",
+   "id": "overlays lift from the stack",
+   "t1": 20.3
+  },
+  {
+   "t": 20.45,
+   "kind": "swing",
+   "id": "compass card swings",
+   "t1": 21.55
+  },
+  {
+   "t": 21.55,
+   "kind": "fix",
+   "id": "bearing fixed on DEEP STRUCTURE"
+  },
+  {
+   "t": 25.2,
+   "kind": "ghost",
+   "id": "forest turns to haze",
+   "t1": 26
+  },
+  {
+   "t": 26.3,
+   "kind": "grid",
+   "id": "grid drawn below",
+   "t1": 27.45
+  }
+ ]
+}

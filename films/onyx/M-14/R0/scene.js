@@ -1,0 +1,282 @@
+// M-14 R0 "Bell: the edge of the forest" — SCION 73 A Walk Through H (narrated passage between maps), with SCION 5 (multiplane obscurity).
+// The round is a route through four invented maps (pages of this film). Every map is shown whole-page as a board; the camera
+// moves in each map's own page-pixel coordinates; every cut is an EDGE of the route graph that keeps one anchor at the same
+// place on screen. The Cartographer's overlays are drawn sharp; the forest they chart is fogged (half hidden) — the casting note.
+// Pure in t. Shared helpers come from the kit's lib.js so the same data can be checked in node (check_route.mjs).
+import { key, ease, clamp, lerp, span, pulse, noise } from '../../../../tools/onyx/lib.js';
+
+export const W = 1280, H = 720;
+const MEDIA = '/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/';
+
+// ── map IDs, purpose, provenance status (fictional maps; the source is this project's own figure pages) ─────────────────
+export const MAPS = {
+  M1: { n: '01', page: 1, title: "THE CARTOGRAPHER'S CHART", purpose: 'a chart of rules: what the forest must be', reliability: 'sure of itself',
+        bounds: [0, 395, 1322, 1172], anchors: { compass: [428, 803, 130], rose: [428, 803, 108], ds: [1037, 798, 92] }, forest: [] },
+  M2: { n: '02', page: 7, title: 'THE THICKET OF WORDS', purpose: 'a sentence surveyed as a vine', reliability: 'half seen',
+        bounds: [0, 395, 1322, 1172], anchors: { root: [680, 825, 36], vine: [900, 660, 120], could: [190, 550, 90] },
+        forest: [[[0, 400], [1322, 400], [1322, 800], [0, 800]]] },
+  M3: { n: '03', page: 2, title: 'THE EDGE OF THE THICKET', purpose: 'ground level: two explorers and the vines', reliability: 'half seen',
+        bounds: [250, 230, 2632, 1452], anchors: { vine: [1000, 1060, 130], head: [620, 475, 60], tree: [1254, 626, 250], crown: [1262, 287, 140], roots: [1254, 900, 120] },
+        forest: [[[250, 960], [520, 925], [820, 905], [1100, 885], [1400, 905], [1650, 890], [1650, 1452], [250, 1452]], [[1640, 1085], [2632, 1085], [2632, 1452], [1640, 1452]]] },
+  M4: { n: '04', page: 3, title: 'THE RULE WINDOWS', purpose: 'the same man, as his own rules see him', reliability: 'sure of itself',
+        bounds: [0, 330, 1900, 1500], anchors: { head: [779, 686, 46], compass: [476, 1154, 68], S: [419, 814, 174], NP: [1239, 814, 174], VP: [1687, 814, 174], stack: [480, 1240, 130] },
+        forest: [[[1880, 330], [2881, 330], [2881, 1621], [1880, 1621]]] },
+};
+export const SOURCE_STATUS = 'invented maps drawn for this film (project figure pages); not surveys of any real place';
+
+// ── route graph: edges = cuts. Each states the relation between departing and arriving map and the anchor it keeps. ──
+// zoom = declared scale change at the cut (1 = the anchor keeps its screen size).
+export const EDGES = [
+  { id: 'E1', t: 2.42, from: 'M1', a: 'ds', to: 'M2', b: 'root', zoom: 0.5, cost: 1, relation: "the chart's central box becomes the root of a tree of rules; above it the sentence grows as a vine" },
+  { id: 'E2', t: 4.68, from: 'M2', a: 'vine', to: 'M3', b: 'vine', zoom: 1.0, cost: 1, relation: 'the same vine, now at the scale of the ground' },
+  { id: 'E3', t: 11.45, from: 'M3', a: 'head', to: 'M4', b: 'head', zoom: 1.15, cost: 1, relation: 'the same man, drawn by another hand: older, surer' },
+  { id: 'E4', t: 20.42, from: 'M4', a: 'compass', to: 'M1', b: 'compass', zoom: 1.3, cost: 1, relation: 'the compass from his stack, at the scale of his chart' },
+  { id: 'E5', t: 22.75, from: 'M1', a: 'ds', to: 'M3', b: 'tree', zoom: 1.9, cost: 1, relation: 'where the bearing points: deep structure, drawn as a tree inside the thicket' },
+];
+// the one unresolved link: the path he charts ends at the Navigator's glass wall (M3), which his maps do not cover
+export const UNRESOLVED = [{ id: 'U1', map: 'M3', at: [1640, 1050], note: 'the charted path stops at the wall; past it, unmapped' }];
+// declared route constraint: once the compass card is fixed on DEEP STRUCTURE, the next camera move must follow that bearing
+export const CONSTRAINTS = [{ id: 'C1', t: 21.55, map: 'M1', from: 'compass', toward: 'ds', rule: 'bearing fixed on DEEP STRUCTURE: the next move follows it', move: [21.6, 22.6] }];
+// narrator claims and their confidence (the last is a belief the narrator reports, not something the maps show)
+export const CLAIMS = [
+  { t: [0.54, 2.21], who: 'NARRATOR', claim: 'the forest of Language is dense', kind: 'observation', conf: 'firm' },
+  { t: [2.62, 7.25], who: 'NARRATOR', claim: 'words, recursive vines, deep roots of meaning', kind: 'observation', conf: 'firm' },
+  { t: [7.79, 11.29], who: 'NARRATOR', claim: 'two explorers stand at the edge', kind: 'observation', conf: 'firm' },
+  { t: [17.58, 22.25], who: 'NARRATOR', claim: 'overlays; compass fixed on Deep Structure', kind: 'observation', conf: 'firm' },
+  { t: [22.92, 27.58], who: 'THE CARTOGRAPHER (reported)', claim: 'the forest is an illusion over a perfect grid', kind: 'belief', conf: 'unverified: no map surveys it' },
+];
+
+// ── camera path in map coordinates: [cx, cy, w] (page px; h = w·9/16). 'entry' keys are computed from the edge. ──
+export const SHOTS = [
+  { id: 'S1', map: 'M1', t0: 0, t1: 2.42, keys: [[0, [672, 790, 1300]], [0.5, [672, 790, 1300]], [2.42, [830, 800, 1000]]] },
+  { id: 'S2', map: 'M2', t0: 2.42, t1: 4.68, edge: 'E1', keys: [[2.42, 'entry'], [2.75, 'entry'], [3.45, [470, 650, 900]], [4.68, [820, 650, 920]]] },
+  { id: 'S3', map: 'M3', t0: 4.68, t1: 11.45, edge: 'E2', keys: [[4.68, 'entry'], [6.0, [1254, 860, 1150]], [7.3, [1254, 905, 1050]], [8.75, [1441, 841, 2180]], [10.95, [1441, 841, 2180]], [11.45, [880, 640, 1200]]] },
+  { id: 'S4', map: 'M4', t0: 11.45, t1: 20.42, edge: 'E3', keys: [[11.45, 'entry'], [12.7, [790, 960, 1300]], [13.9, [500, 830, 960]], [15.35, [490, 830, 930]], [15.95, [1239, 830, 950]], [16.25, [1239, 830, 950]], [16.75, [1530, 830, 740]], [17.05, [1530, 830, 740]],
+      [17.6, [540, 1190, 880]], [19.95, [520, 1170, 820]], [20.42, [530, 1175, 620]]] },
+  { id: 'S5', map: 'M1', t0: 20.42, t1: 22.75, edge: 'E4', keys: [[20.42, 'entry'], [21.6, 'entry'], [22.6, [880, 800, 860]], [22.75, [880, 800, 860]]] },
+  { id: 'S6', map: 'M3', t0: 22.75, t1: 28.375, edge: 'E5', keys: [[22.75, 'entry'], [23.1, 'entry'], [24.7, [1441, 841, 2180]], [26.1, [1441, 841, 2180]], [27.6, [1441, 860, 2080]], [28.375, [1441, 862, 2075]]] },
+];
+
+const edgeById = id => EDGES.find(e => e.id === id);
+const anchor = (m, a) => MAPS[m].anchors[a];
+export function toScreen(cam, p) { const s = W / cam[2], ox = cam[0] - cam[2] / 2, oy = cam[1] - cam[2] * H / W / 2; return [(p[0] - ox) * s, (p[1] - oy) * s, s]; }
+export function entryCam(edge, camA) {                     // keep the anchor at the same screen point; declared scale change only
+  const pa = anchor(edge.from, edge.a), pb = anchor(edge.to, edge.b), [sx, sy, sA] = toScreen(camA, pa);
+  const sB = sA * pa[2] / pb[2] * edge.zoom, wB = W / sB; return [pb[0] - sx / sB + wB / 2, pb[1] - sy / sB + wB * H / W / 2, wB];
+}
+let built = false;
+export function buildRoute() {                              // resolve 'entry' keys in order (deterministic, run once)
+  if (built) return SHOTS; built = true;
+  for (let i = 0; i < SHOTS.length; i++) { const sh = SHOTS[i]; if (!sh.edge) continue; const prev = SHOTS[i - 1], camA = camIn(prev, sh.t0), e = edgeById(sh.edge), c = entryCam(e, camA);
+    sh.keys = sh.keys.map(k => k[1] === 'entry' ? [k[0], c] : k); }
+  return SHOTS;
+}
+function camIn(sh, t) { return key(t, sh.keys); }
+export function shotAt(t) { return SHOTS.find(s => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1]; }
+export function camAt(t) { const sh = shotAt(t); return { shot: sh, map: sh.map, cam: camIn(sh, t) }; }
+
+// ── events (for sound cues and checks) ──
+export const EVENTS = [
+  ...EDGES.map(e => ({ t: e.t, kind: 'cut', id: e.id })),
+  { t: 1.9, kind: 'dense', id: 'forest thickens' },
+  { t: 6.05, kind: 'roots', id: 'light runs into the roots' },
+  { t: 10.2, kind: 'path', id: 'path charted on the overlay', t1: 11.0 },
+  { t: 13.9, kind: 'rule', id: 'S → NP VP' }, { t: 15.95, kind: 'rule', id: 'NP → Det N' }, { t: 16.7, kind: 'rule', id: 'VP → V NP' },
+  { t: 18.85, kind: 'sheets', id: 'overlays lift from the stack', t1: 20.3 },
+  { t: 20.45, kind: 'swing', id: 'compass card swings', t1: 21.55 }, { t: 21.55, kind: 'fix', id: 'bearing fixed on DEEP STRUCTURE' },
+  { t: 25.2, kind: 'ghost', id: 'forest turns to haze', t1: 26.0 }, { t: 26.3, kind: 'grid', id: 'grid drawn below', t1: 27.45 },
+];
+
+// ═════════════════════════════════════════ browser side ═════════════════════════════════════════
+export const PAINT_OUT = { M3: [{ dst: [1210, 1336, 1410, 110], src: [1210, 1222, 1410, 110] }] };   // page px: caption box ← vines just above
+function paintOut(img, list) { const c = mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  for (const { dst, src } of list) { g.save(); g.filter = 'blur(1.5px)'; g.drawImage(img, src[0], src[1], src[2], src[3], dst[0], dst[1], dst[2], dst[3]); g.restore(); } return c; }
+let P = {}, FOG = {}, GHOST = {}, WISP, SCR, SCX, BACK1, BACK2;
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+export async function setup(api) {
+  buildRoute();
+  for (const id of Object.keys(MAPS)) P[id] = await api.img(MEDIA + MAPS[id].page + '.png');
+  P.M3 = paintOut(P.M3, PAINT_OUT.M3);   // page 2's printed caption sits in the subtitle band: painted over with the vines above it
+  for (const id of Object.keys(MAPS)) if (MAPS[id].forest.length) { FOG[id] = veil(P[id], MAPS[id].forest, 'blur(3px) saturate(.4) brightness(.42)'); if (id === 'M3') GHOST[id] = veil(P[id], MAPS[id].forest, 'blur(5px) saturate(.15) brightness(1.55) contrast(.45)'); }
+  // fog wisps: a soft noise texture (alpha only), drawn enlarged
+  WISP = mk(320, 180); { const g = WISP.getContext('2d'), d = g.createImageData(320, 180);
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) { let v = 0, a = 1, f = 1 / 40; for (let o = 0; o < 4; o++) { v += a * noise(x * f + 7.3 * o, 3 + o) * noise(y * f * 1.3 + 2.1 * o, 11 + o); a *= .5; f *= 2; }
+      v = clamp(.5 + 1.6 * v); const i = (y * 320 + x) * 4; d.data[i] = 210; d.data[i + 1] = 214; d.data[i + 2] = 205; d.data[i + 3] = 255 * v * v; } g.putImageData(d, 0, 0); }
+  // the forest behind the chart (M1): vines from page 2, blurred, as two depth planes for the multiply backdrop
+  BACK1 = backdrop(P.M3, [720, 960, 1215, 1335], 4); BACK2 = backdrop(P.M3, [760, 900, 1600, 1320], 2);
+  SCR = mk(W, H); SCX = SCR.getContext('2d');
+}
+function veil(img, polys, filter) {                          // page-space (½ res) copy of the forest only, filtered, feathered edge
+  const k = .5, w = Math.round(img.width * k), h = Math.round(img.height * k), m = mk(w, h), mg = m.getContext('2d');
+  mg.fillStyle = '#fff'; for (const poly of polys) { mg.beginPath(); poly.forEach(([x, y], i) => i ? mg.lineTo(x * k, y * k) : mg.moveTo(x * k, y * k)); mg.closePath(); mg.fill(); }
+  const mb = mk(w, h), mbg = mb.getContext('2d'); mbg.filter = 'blur(14px)'; mbg.drawImage(m, 0, 0);
+  const c = mk(w, h), g = c.getContext('2d'); g.filter = filter; g.drawImage(img, 0, 0, w, h); g.filter = 'none'; g.globalCompositeOperation = 'destination-in'; g.drawImage(mb, 0, 0); return c;
+}
+function backdrop(img, [x0, y0, x1, y1], blur) {
+  const c = mk(W + 200, H + 120), g = c.getContext('2d'); g.filter = `blur(${blur}px)`; const sw = x1 - x0, sh = y1 - y0, s = (W + 200) / sw;
+  g.drawImage(img, x0, y0, sw, sh, 0, c.height - sh * s, c.width, sh * s);                        // lower band
+  g.save(); g.translate(0, c.height - sh * s); g.scale(1, -1); g.drawImage(img, x0, y0, sw, sh, 0, 0, c.width, sh * s); g.restore();   // mirrored above: a canopy
+  return c;
+}
+function pageXf(ctx, cam) { const s = W / cam[2], ox = cam[0] - cam[2] / 2, oy = cam[1] - cam[2] * H / W / 2; ctx.setTransform(s, 0, 0, s, -ox * s, -oy * s); }
+function drawPage(ctx, id, cam) { ctx.save(); pageXf(ctx, cam); ctx.drawImage(P[id], 0, 0); ctx.restore(); }
+// the forest veil: fogged copy + drifting wisps, optionally cleared where attention is, crossfaded to a pale haze ('illusion')
+function drawVeil(ctx, id, cam, t, o) {
+  if (!FOG[id] || o.fog <= 0) return; SCX.setTransform(1, 0, 0, 1, 0, 0); SCX.clearRect(0, 0, W, H); SCX.globalCompositeOperation = 'source-over'; SCX.globalAlpha = 1;
+  SCX.save(); pageXf(SCX, cam); SCX.scale(2, 2); SCX.globalAlpha = 1 - (o.ghost || 0); SCX.drawImage(FOG[id], 0, 0); if (o.ghost) { SCX.globalAlpha = o.ghost; SCX.drawImage(GHOST[id], 0, 0); } SCX.restore();
+  SCX.globalAlpha = 1; SCX.globalCompositeOperation = 'source-atop';                               // wisps live only inside the forest
+  const dx = (t * 22) % (W * 1.6), s2 = W * 1.6 / 320;
+  for (const [ox, a] of [[-dx, .55], [-(t * 9 + 300) % (W * 1.6), .35]]) { SCX.globalAlpha = a * (o.wisp ?? 1); SCX.drawImage(WISP, ox, -30, W * 1.6, 180 * s2); SCX.drawImage(WISP, ox + W * 1.6, -30, W * 1.6, 180 * s2); }
+  if (o.clear) { SCX.globalAlpha = 1; SCX.globalCompositeOperation = 'destination-out'; const [cx, cy, r] = o.clearAt || [W / 2, H / 2, 330];
+    const g = SCX.createRadialGradient(cx, cy, r * .25, cx, cy, r); g.addColorStop(0, `rgba(0,0,0,${o.clear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); SCX.fillStyle = g; SCX.fillRect(0, 0, W, H); }
+  SCX.globalCompositeOperation = 'source-over'; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = o.fog; ctx.drawImage(SCR, 0, 0); ctx.restore();
+}
+
+// compass card (M1): the printed rose cut as a disc and turned about its pivot; a real compass card turns with its letters
+function roseAngle(t) {
+  if (t < 20.45) return 0; const u = t - 20.45, target = Math.atan2(798 - 803, 1037 - 428) + Math.PI / 2;   // N toward DEEP STRUCTURE
+  return target * (1 - Math.exp(-4.2 * u) * Math.cos(8.6 * u));
+}
+function drawRose(ctx, cam, t) {
+  const [x, y, r] = MAPS.M1.anchors.rose, a = roseAngle(t); if (Math.abs(a) < 1e-4) return;
+  ctx.save(); pageXf(ctx, cam); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip(); ctx.fillStyle = '#eef0ee'; ctx.fill();
+  ctx.translate(x, y); ctx.rotate(a); ctx.translate(-x, -y); ctx.drawImage(P.M1, x - r - 4, y - r - 4, 2 * r + 8, 2 * r + 8, x - r - 4, y - r - 4, 2 * r + 8, 2 * r + 8); ctx.restore();
+}
+function glow(ctx, cam, p, r, a, col = '255,244,214', mode = 'lighter') {
+  if (a <= 0.003) return; ctx.save(); pageXf(ctx, cam); ctx.globalCompositeOperation = mode; const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
+  g.addColorStop(0, `rgba(${col},${.55 * a})`); g.addColorStop(.5, `rgba(${col},${.22 * a})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.fillRect(p[0] - r, p[1] - r, 2 * r, 2 * r); ctx.restore();
+}
+function poly(ctx, pts, upto) {                              // polyline partially drawn: upto in 0..1 of its length
+  const L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; }
+  let left = tot * upto; ctx.beginPath(); ctx.moveTo(...pts[0]); let end = pts[0];
+  for (let i = 1; i < pts.length && left > 0; i++) { const f = Math.min(1, left / L[i - 1]); end = [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)]; ctx.lineTo(...end); left -= L[i - 1]; }
+  return end;
+}
+
+// M1 forest backdrop multiplied under the chart: the forest seen through the overlay, soft, while the chart's lines stay sharp
+function chartOverForest(ctx, cam, t, dense) {
+  const s = W / cam[2], par = (cam[0] - 672) * s * .25, pz = 1 + (s - 1) * .2;
+  ctx.save(); ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = .26 + .14 * dense; ctx.drawImage(BACK1, -100 - par * .6 + 8 * noise(t * .3, 2), -60 - 20 * pz, BACK1.width * pz, BACK1.height * pz);
+  if (dense > 0) { ctx.globalAlpha = .34 * dense; ctx.drawImage(BACK2, Math.min(-30, -100 - par + 260 * (1 - dense)), -40, BACK2.width * 1.05, BACK2.height * 1.05); }
+  ctx.restore();
+  // light-table edge: the chart is a sheet; its edge catches light
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(160,200,255,.08)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
+
+// rising overlays (M4, "a stack of transparent overlays"): rhombus sheets that carry the maps already crossed
+const SHEETS = [{ map: 'M1', src: [0, 395, 1322, 1172], lift: 160, dx: -40, d: 0 }, { map: 'M2', src: [0, 395, 1322, 1172], lift: 105, dx: 30, d: .22 }, { map: 'M3', src: [250, 230, 2632, 1452], lift: 50, dx: -15, d: .44 }];
+function drawSheets(ctx, cam, t) {
+  const a0 = 18.85, top = [[350, 1179], [479, 1133], [611, 1179], [479, 1224]];   // left, top, right, bottom of the stack's top sheet
+  for (const sh of SHEETS) {
+    const u = span(t, a0 + sh.d, a0 + sh.d + .9, ease.out), away = span(t, 20.0 + sh.d * .25, 20.38, ease.in); if (u <= 0) continue;
+    const lift = sh.lift * u + 520 * away, dx = sh.dx * u - 700 * away;
+    const L = [top[0][0] + dx, top[0][1] - lift], T = [top[1][0] + dx, top[1][1] - lift], R = [top[2][0] + dx, top[2][1] - lift];
+    ctx.save(); pageXf(ctx, cam); ctx.globalAlpha = .82 * u * (1 - away * .6);
+    ctx.beginPath(); ctx.moveTo(...L); ctx.lineTo(...T); ctx.lineTo(...R); ctx.lineTo(R[0] - (T[0] - L[0]), R[1] + (L[1] - T[1])); ctx.closePath();
+    ctx.save(); ctx.clip(); const [x0, y0, x1, y1] = sh.src;                                   // map the source rect onto the rhombus (affine)
+    ctx.globalAlpha *= .8; ctx.transform((R[0] - T[0]) / (x1 - x0), (R[1] - T[1]) / (x1 - x0), (L[0] - T[0]) / (y1 - y0), (L[1] - T[1]) / (y1 - y0), T[0], T[1]); ctx.drawImage(P[sh.map], x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0); ctx.restore();
+    ctx.fillStyle = 'rgba(190,225,255,.18)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(110,160,205,.95)'; ctx.stroke(); ctx.restore();
+  }
+}
+
+// M3 effects: light into the roots; the charted path; the grid below
+const PATH = [[560, 1010], [760, 1090], [980, 1030], [1210, 1105], [1440, 1040], [1640, 1050]];
+function drawPath(ctx, cam, t) {
+  const u = span(t, 10.2, 10.95, ease.inOut); if (u <= 0 || t > 11.45) return;
+  ctx.save(); pageXf(ctx, cam); ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(140,220,255,.9)'; ctx.shadowBlur = 10;
+  ctx.setLineDash([22, 16]); ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(225,248,255,.95)'; const end = poly(ctx, PATH, u); ctx.stroke(); ctx.setLineDash([]);
+  PATH.forEach((p, i) => { if (i / (PATH.length - 1) <= u + 1e-3) { ctx.beginPath(); ctx.arc(p[0], p[1], 11, 0, 7); ctx.fillStyle = '#e6f8ff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#2b4a63'; ctx.stroke(); } });
+  if (u >= 1) { ctx.shadowBlur = 0; ctx.font = '700 64px "JetBrains Mono"'; ctx.fillStyle = '#ff6b35'; ctx.globalAlpha = span(t, 10.95, 11.1); ctx.fillText('?', 1668, 1072); }
+  ctx.restore(); return end;
+}
+function drawGrid(ctx, cam, t) {                              // "a perfect, logical grid below": a floor grid in perspective under the haze
+  const a = span(t, 26.2, 26.45); if (a <= 0) return; const vp = [1254, 760], y0 = 960, y1 = 1452;
+  ctx.save(); pageXf(ctx, cam); ctx.beginPath(); ctx.rect(250, y0 - 10, 1395, y1 - y0 + 10); ctx.clip();   // his grid stops at the Navigator's glass wall (U1) ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(120,220,255,.9)'; ctx.shadowBlur = 8; ctx.strokeStyle = 'rgba(205,242,255,.9)'; ctx.globalAlpha = a;
+  const rad = span(t, 26.3, 27.0, ease.inOut);                 // radial lines grow from the vanishing point toward the viewer
+  for (let k = -14; k <= 14; k++) { const xb = vp[0] + k * 170, f = clamp(rad * 1.25 - Math.abs(k) / 14 * .25); if (f <= 0) continue;
+    const ys = y0, xs = lerp(vp[0], xb, (ys - vp[1]) / (y1 - vp[1])), ye = lerp(ys, y1, f), xe = lerp(vp[0], xb, (ye - vp[1]) / (y1 - vp[1]));
+    ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(xs, ys); ctx.lineTo(xe, ye); ctx.stroke(); }
+  const hor = span(t, 26.75, 27.45, ease.inOut);              // cross lines, far to near
+  for (let j = 0; j < 9; j++) { if (j / 9 > hor) break; const yy = y0 + (y1 - y0) * Math.pow(j / 8, 1.6);
+    ctx.lineWidth = 2.4 + 1.4 * j / 8; ctx.globalAlpha = a * clamp((hor - j / 9) * 6); ctx.beginPath(); ctx.moveTo(250, yy); ctx.lineTo(2632, yy); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ── on-screen apparatus: map card (ID, purpose, status, the relation of the last edge) and the route strip ──
+function card(ctx, api, t, sh) {
+  const m = MAPS[sh.map], since = t - sh.t0, e = sh.edge ? edgeById(sh.edge) : null, rel = e ? MAPS[e.from].n : null;
+  const a = clamp((since - .05) / .3), full = since < 3.4 ? 1 : clamp(1 - (since - 3.4) / .5);
+  const belief = sh.id === 'S6' ? span(t, 25.3, 25.8) : 0;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = '700 15px "JetBrains Mono"'; const l1 = `MAP ${m.n} · p.${m.page} · ${m.title}`;
+  ctx.font = 'italic 400 14px "Merriweather"'; const l3 = e ? `from map ${rel}: ${e.relation}` : '', l3w = Math.min(560, ctx.measureText(l3).width);
+  ctx.font = '700 15px "JetBrains Mono"'; const w1 = ctx.measureText(l1).width; ctx.font = '400 14px "Inter"'; const l2 = `${m.purpose} · ${m.reliability} · invented map`; const w2 = ctx.measureText(l2).width;
+  const lines3 = e && full > 0 ? api.wrap((ctx.font = 'italic 400 14px "Merriweather"', ctx), l3, 520) : [];
+  const bw = Math.max(w1, w2 * full, lines3.length ? Math.min(520, l3w) * full : 0, belief ? 330 : 0) + 30, bh = 34 + 22 * full + lines3.length * 20 * full + (belief ? 26 : 0);
+  ctx.fillStyle = 'rgba(10,10,12,.72)'; ctx.beginPath(); ctx.roundRect(22, 20, bw, bh, 7); ctx.fill(); ctx.fillStyle = '#ff6b35'; ctx.fillRect(22, 20, 3, bh);
+  api.text(ctx, l1, 38, 43, { size: 15, font: 'JetBrains Mono', weight: 700, color: '#ff6b35' });
+  if (full > 0) { api.text(ctx, l2, 38, 64, { size: 14, color: '#e8e4dc', alpha: full });
+    lines3.forEach((s, i) => api.text(ctx, (i ? '' : '') + s, 38, 86 + i * 20, { size: 14, font: 'Merriweather', style: 'italic', color: '#c9c2b8', alpha: full })); }
+  if (belief) api.text(ctx, "BELIEF, reported · no map here surveys it", 38, 20 + bh - 12, { size: 13, font: 'JetBrains Mono', weight: 700, color: '#ffb347', alpha: belief });
+  ctx.restore();
+}
+const NODE_XY = { M1: [0, 0], M2: [1, -1], M3: [2, 0], M4: [3, -1] };
+function routeStrip(ctx, api, t) {
+  const x0 = 1030, y0 = 50, dx = 60, dy = 24, P2 = id => [x0 + NODE_XY[id][0] * dx, y0 + 12 + NODE_XY[id][1] * dy];
+  ctx.save(); ctx.fillStyle = 'rgba(10,10,12,.62)'; ctx.beginPath(); ctx.roundRect(x0 - 28, y0 - 30, 3 * dx + 56, 70, 7); ctx.fill();
+  api.text(ctx, 'ROUTE', x0 - 16, y0 - 14, { size: 10, font: 'JetBrains Mono', weight: 700, color: '#8d877e' });
+  for (const e of EDGES) { const [ax, ay] = P2(e.from), [bx, by] = P2(e.to), done = t >= e.t; const u = clamp((t - e.t) / .35);
+    ctx.strokeStyle = done ? '#ff6b35' : 'rgba(200,194,184,.25)'; ctx.lineWidth = done ? 2 : 1; ctx.setLineDash(done ? [] : [3, 3]); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(done ? lerp(ax, bx, u) : bx, done ? lerp(ay, by, u) : by); ctx.stroke(); }
+  ctx.setLineDash([]); const cur = shotAt(t).map;
+  for (const id of Object.keys(MAPS)) { const [x, y] = P2(id); ctx.beginPath(); ctx.arc(x, y, id === cur ? 8 : 6, 0, 7); ctx.fillStyle = id === cur ? '#ff6b35' : '#2a2a30'; ctx.fill(); ctx.strokeStyle = '#c9c2b8'; ctx.lineWidth = 1; ctx.stroke();
+    api.text(ctx, MAPS[id].n, x, y + 4, { size: 9, font: 'JetBrains Mono', weight: 700, align: 'center', color: id === cur ? '#111' : '#c9c2b8' }); }
+  ctx.restore();
+}
+
+export function draw(ctx, t, api) {
+  const { shot: sh, map, cam } = camAt(t);
+  ctx.fillStyle = '#0d0d10'; ctx.fillRect(0, 0, W, H);
+  drawPage(ctx, map, cam);
+  if (map === 'M1') {
+    const dense = sh.id === 'S1' ? span(t, 1.55, 2.3, ease.out) : .8;
+    chartOverForest(ctx, cam, t, dense); drawRose(ctx, cam, t);
+    if (sh.id === 'S1') glow(ctx, cam, MAPS.M1.anchors.ds, 160, pulse(t, 1.7, 2.6, .35) * .5, '255,255,255');
+    if (sh.id === 'S5') {                                     // the bearing: dashed from compass to DEEP STRUCTURE once the card is fixed
+      const u = span(t, 21.45, 21.9, ease.out); if (u > 0) { ctx.save(); pageXf(ctx, cam); ctx.setLineDash([18, 12]); ctx.lineWidth = 6; ctx.strokeStyle = '#ff6b35'; ctx.shadowColor = 'rgba(255,107,53,.7)'; ctx.shadowBlur = 8;
+        const c = MAPS.M1.anchors.compass, d = MAPS.M1.anchors.ds; ctx.beginPath(); ctx.moveTo(c[0] + 120, c[1]); ctx.lineTo(lerp(c[0] + 120, d[0] - 95, u), lerp(c[1], d[1], u)); ctx.stroke(); ctx.restore(); }
+      glow(ctx, cam, MAPS.M1.anchors.ds, 170, pulse(t, 21.75, 22.9, .3) * .6, '255,190,150', 'screen');
+    }
+  } else if (map === 'M2') {
+    const att = toScreen(cam, [cam[0], cam[1] - 40]);
+    drawVeil(ctx, 'M2', cam, t, { fog: .9, clear: .62 * span(t, 2.6, 3.3), clearAt: [att[0], att[1], 360] });
+  } else if (map === 'M3') {
+    if (sh.id === 'S3') {
+      const clr = .55 * (1 - span(t, 7.4, 8.6));
+      drawVeil(ctx, 'M3', cam, t, { fog: .82, clear: clr, clearAt: [W / 2, H / 2 + 40, 380] });
+      // light running down the trunk into the roots ("deep roots of meaning")
+      const u = span(t, 5.95, 7.0, ease.inOut); const tr = MAPS.M3.anchors; if (t < 7.6) glow(ctx, cam, [lerp(1254, 1250, u), lerp(560, 990, u)], 170 + 110 * u, pulse(t, 5.9, 7.5, .3) * .62);
+      drawPath(ctx, cam, t); void tr;
+    } else {
+      const gh = span(t, 25.2, 26.0, ease.inOut);
+      drawVeil(ctx, 'M3', cam, t, { fog: .82 + .1 * gh, ghost: gh * .85, wisp: 1 - .5 * gh });
+      glow(ctx, cam, MAPS.M3.anchors.tree, 330, pulse(t, 22.7, 24.0, .5) * .7);
+      drawGrid(ctx, cam, t);
+      const q = span(t, 27.35, 27.6); if (q > 0) { ctx.save(); pageXf(ctx, cam); ctx.globalAlpha = q; ctx.font = '700 84px "JetBrains Mono"'; ctx.fillStyle = '#ff6b35'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 10; ctx.fillText('?', 1668, 1250); ctx.restore(); }
+    }
+  } else if (map === 'M4') {
+    drawVeil(ctx, 'M4', cam, t, { fog: .9, wisp: .6 });
+    const A = MAPS.M4.anchors;
+    glow(ctx, cam, A.S, 260, pulse(t, 13.85, 15.3, .3));
+    glow(ctx, cam, A.NP, 260, pulse(t, 15.85, 16.6, .2));
+    glow(ctx, cam, A.VP, 260, pulse(t, 16.6, 17.25, .2));
+    for (const [a0, from, to] of [[15.45, A.S, A.NP], [16.25, A.NP, A.VP]]) { const u = span(t, a0, a0 + .42, ease.inOut); if (u > 0 && u < 1) { const p = [lerp(from[0] + 180, to[0] - 180, u), 820];
+      ctx.save(); pageXf(ctx, cam); ctx.fillStyle = '#ff6b35'; ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 24; ctx.beginPath(); ctx.arc(p[0], p[1], 14, 0, 7); ctx.fill(); ctx.restore(); } }
+    drawSheets(ctx, cam, t);
+  }
+  api.vignette(ctx, .38);
+  // clean cut frames: a 2-frame white flash would be decoration; cuts are hard, as the board treatment asks
+  card(ctx, api, t, sh); routeStrip(ctx, api, t);
+}
+// house subtitles stay on (stage.html draws them after draw())

@@ -55,5 +55,166 @@
   "scale": 1.0,
   "plate": null,
   "coverage": 0.0074
+ },
+ {
+  "file": "slab.png",
+  "source": "media/ch12_THE-BISHOP-vs-THE-FOREMAN/1.png",
+  "method": "sam2",
+  "box": [
+   990.0,
+   1120.0,
+   1900.0,
+   1450.0
+  ],
+  "pos": [
+   [
+    1400.0,
+    1220.0
+   ],
+   [
+    1400.0,
+    1350.0
+   ]
+  ],
+  "neg": [],
+  "predicted_iou": 0.969,
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   989,
+   1144,
+   1890,
+   1447
+  ],
+  "saved_size": [
+   901,
+   303
+  ],
+  "scale": 1.0,
+  "plate": null,
+  "coverage": 0.0421
+ },
+ {
+  "file": "child.png",
+  "source": "media/ch12_THE-BISHOP-vs-THE-FOREMAN/3.png",
+  "method": "sam2",
+  "box": [
+   1720.0,
+   950.0,
+   2090.0,
+   1435.0
+  ],
+  "pos": [
+   [
+    1900.0,
+    1100.0
+   ],
+   [
+    1900.0,
+    1350.0
+   ]
+  ],
+  "neg": [
+   [
+    1700.0,
+    1150.0
+   ]
+  ],
+  "predicted_iou": 0.954,
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1724,
+   945,
+   2103,
+   1449
+  ],
+  "saved_size": [
+   379,
+   504
+  ],
+  "scale": 1.0,
+  "plate": null,
+  "coverage": 0.0288
+ },
+ {
+  "file": "plate.jpg",
+  "source": "media/ch12_THE-BISHOP-vs-THE-FOREMAN/1.png",
+  "method": "crop + cv2.inpaint TELEA (build_assets.py)",
+  "window": [
+   300,
+   385,
+   2230,
+   1471
+  ],
+  "painted_out": [
+   "arm.png mask (grown 6 px)",
+   "caption box \"A TIM INGOLD NARRATIVE\" 1048,1432-1832,1545"
+  ],
+  "saved_size": [
+   1930,
+   1086
+  ],
+  "scale": 1.0,
+  "derived_from": "arm.png"
+ },
+ {
+  "file": "sleeve.png",
+  "source": "media/ch12_THE-BISHOP-vs-THE-FOREMAN/1.png",
+  "method": "split of arm.png at x<219 (build_assets.py)",
+  "derived_from": "arm.png",
+  "figure_box": [
+   961,
+   811,
+   1299,
+   1055
+  ],
+  "pivot_px": [
+   85,
+   100
+  ],
+  "wrist_px": [
+   222,
+   140
+  ],
+  "scale": 1.0
+ },
+ {
+  "file": "hand.png",
+  "source": "media/ch12_THE-BISHOP-vs-THE-FOREMAN/1.png",
+  "method": "split of arm.png at x>213 (build_assets.py)",
+  "derived_from": "arm.png",
+  "figure_box": [
+   961,
+   811,
+   1299,
+   1055
+  ],
+  "pivot_px": [
+   222,
+   140
+  ],
+  "fingertip_px": [
+   331,
+   157
+  ],
+  "scale": 1.0
+ },
+ {
+  "file": "child_warm.png",
+  "source": "media/ch12_THE-BISHOP-vs-THE-FOREMAN/3.png",
+  "method": "LAB re-grade of child.png toward page 1 palette (build_assets.py)",
+  "derived_from": "child.png",
+  "figure_box": [
+   1724,
+   945,
+   2103,
+   1449
+  ],
+  "scale": 1.0
  }
 ]

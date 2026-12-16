@@ -1,0 +1,406 @@
+{
+ "about": "R1 'The golden thread' \u2014 the semantic transformation graph. Coordinates are page-1 pixels (2881x1621). Each beat is anchored to a spoken word: {p: phrase index (pauses in the voice), w: the word}. build_timeline.py resolves anchors to seconds and writes timeline.json, which scene.js draws and build_sound.py scores.",
+ "pivot": [
+  1046,
+  911
+ ],
+ "mouth": [
+  985,
+  752
+ ],
+ "targets": {
+  "slab": {
+   "tip": [
+    1128,
+    1172
+   ],
+   "plaque": [
+    1265,
+    1182
+   ],
+   "label": "SLAB",
+   "kind": "stone",
+   "rot": -2
+  },
+  "pillar": {
+   "tip": [
+    628,
+    925
+   ],
+   "plaque": [
+    470,
+    940
+   ],
+   "label": "PILLAR",
+   "kind": "stone",
+   "rot": 4
+  },
+  "arch": {
+   "tip": [
+    1335,
+    935
+   ],
+   "plaque": [
+    1440,
+    905
+   ],
+   "label": "ARCH",
+   "kind": "stone",
+   "rot": -3
+  },
+  "tower": {
+   "tip": [
+    962,
+    642
+   ],
+   "plaque": [
+    822,
+    600
+   ],
+   "label": "TOWER",
+   "kind": "stone",
+   "rot": 3
+  },
+  "beam": {
+   "tip": [
+    1650,
+    830
+   ],
+   "plaque": [
+    1748,
+    846
+   ],
+   "label": "BEAM",
+   "kind": "steel",
+   "rot": -4
+  },
+  "self": {
+   "tip": [
+    880,
+    990
+   ],
+   "plaque": [
+    850,
+    1030
+   ],
+   "label": "DESIRE",
+   "kind": "face",
+   "rot": -3,
+   "arm": [
+    -85,
+    0.75
+   ]
+  },
+  "foreman": {
+   "tip": [
+    1838,
+    772
+   ],
+   "plaque": [
+    2025,
+    772
+   ],
+   "label": "REJECTION",
+   "kind": "face",
+   "rot": 3
+  },
+  "child": {
+   "tip": [
+    1470,
+    1045
+   ],
+   "plaque": [
+    1772,
+    1012
+   ],
+   "label": "CHILD",
+   "kind": "child",
+   "rot": -5
+  },
+  "mouth": {
+   "tip": [
+    995,
+    760
+   ],
+   "arm": [
+    -78,
+    0.7
+   ]
+  },
+  "sky": {
+   "tip": [
+    1150,
+    520
+   ],
+   "arm": [
+    -62,
+    0.8
+   ],
+   "hand": -55
+  },
+  "overchild": {
+   "tip": [
+    1560,
+    900
+   ]
+  }
+ },
+ "beats": [
+  {
+   "op": "raise",
+   "target": "sky",
+   "at": {
+    "p": 0,
+    "w": "Observe."
+   },
+   "note": "the finger goes up: attention"
+  },
+  {
+   "op": "wag",
+   "from": {
+    "p": 1,
+    "w": "Here"
+   },
+   "to": {
+    "p": 1,
+    "w": "language."
+   },
+   "note": "the lecturing finger wags while he states the thesis"
+  },
+  {
+   "op": "land",
+   "target": "slab",
+   "at": {
+    "p": 2,
+    "w": "point,"
+   },
+   "travel": 0.3,
+   "tok": true,
+   "note": "I point: the finger taps the slab"
+  },
+  {
+   "op": "press",
+   "from": {
+    "p": 3,
+    "w": "and"
+   },
+   "to": {
+    "p": 3,
+    "w": "sound:"
+   },
+   "note": "holds the press, trembling"
+  },
+  {
+   "op": "name",
+   "target": "slab",
+   "at": {
+    "p": 4,
+    "w": "Slab."
+   },
+   "note": "the plaque SLAB and the first gold thread snap on"
+  },
+  {
+   "op": "point",
+   "target": "sky",
+   "at": {
+    "p": 5,
+    "w": "golden"
+   },
+   "travel": 0.3,
+   "note": "lifts off, the thread stays"
+  },
+  {
+   "op": "spin",
+   "from": {
+    "p": 5,
+    "w": "instantly"
+   },
+   "to": {
+    "p": 5,
+    "w": "spun"
+   },
+   "note": "the arm windmills once: the thread is spun (twists)"
+  },
+  {
+   "op": "point",
+   "target": "mouth",
+   "at": {
+    "p": 5,
+    "w": "sound"
+   },
+   "travel": 0.22,
+   "note": "the sound: points at his own mouth"
+  },
+  {
+   "op": "land",
+   "target": "slab",
+   "at": {
+    "p": 5,
+    "w": "object."
+   },
+   "travel": 0.22,
+   "note": "the object: taps the slab again, plaque jumps"
+  },
+  {
+   "op": "land",
+   "target": "pillar",
+   "at": {
+    "p": 6,
+    "w": "thing."
+   },
+   "travel": 0.4,
+   "name": true,
+   "note": "over the top to the pillar behind him"
+  },
+  {
+   "op": "land",
+   "target": "arch",
+   "at": {
+    "p": 7,
+    "w": "sentence"
+   },
+   "travel": 0.28,
+   "name": true
+  },
+  {
+   "op": "land",
+   "target": "tower",
+   "at": {
+    "p": 7,
+    "w": "necklace"
+   },
+   "travel": 0.24,
+   "name": true
+  },
+  {
+   "op": "necklace",
+   "from": {
+    "p": 7,
+    "w": "necklace"
+   },
+   "to": {
+    "p": 7,
+    "w": "names."
+   },
+   "note": "the threads leave his mouth and string plaque to plaque"
+  },
+  {
+   "op": "land",
+   "target": "beam",
+   "at": {
+    "p": 7,
+    "w": "names."
+   },
+   "travel": 0.26,
+   "name": true,
+   "note": "the arm telescopes across the site"
+  },
+  {
+   "op": "emerge",
+   "target": "child",
+   "at": {
+    "p": 8,
+    "w": "child"
+   },
+   "note": "the child pops up from behind the slab"
+  },
+  {
+   "op": "point",
+   "target": "overchild",
+   "at": {
+    "p": 8,
+    "w": "learns?"
+   },
+   "travel": 0.26
+  },
+  {
+   "op": "land",
+   "target": "slab",
+   "at": {
+    "p": 9,
+    "w": "object,"
+   },
+   "travel": 0.3,
+   "note": "elders move towards an object: the long reach back to the slab"
+  },
+  {
+   "op": "eyes",
+   "target": "slab",
+   "at": {
+    "p": 9,
+    "w": "object,"
+   },
+   "note": "the child's eyes follow the finger"
+  },
+  {
+   "op": "land",
+   "target": "self",
+   "at": {
+    "p": 10,
+    "w": "desire"
+   },
+   "travel": 0.26,
+   "name": true,
+   "note": "the finger turns on its owner"
+  },
+  {
+   "op": "land",
+   "target": "foreman",
+   "at": {
+    "p": 10,
+    "w": "rejection,"
+   },
+   "travel": 0.26,
+   "name": true,
+   "note": "...and pokes the Foreman"
+  },
+  {
+   "op": "land",
+   "target": "child",
+   "at": {
+    "p": 11,
+    "w": "child,"
+   },
+   "travel": 0.26,
+   "name": true
+  },
+  {
+   "op": "eyes",
+   "target": "child",
+   "at": {
+    "p": 11,
+    "w": "seeing"
+   },
+   "note": "the child sees: beams from his eyes to every plaque"
+  },
+  {
+   "op": "point",
+   "target": "mouth",
+   "at": {
+    "p": 12,
+    "w": "sound"
+   },
+   "travel": 0.24
+  },
+  {
+   "op": "land",
+   "target": "slab",
+   "at": {
+    "p": 12,
+    "w": "reality"
+   },
+   "travel": 0.26,
+   "tok": true,
+   "note": "the last tap"
+  },
+  {
+   "op": "frame",
+   "at": {
+    "p": 12,
+    "w": "reality"
+   },
+   "label": "REALITY",
+   "note": "a gilt museum frame drops round the whole site: the world is now an exhibit"
+  }
+ ]
+}
