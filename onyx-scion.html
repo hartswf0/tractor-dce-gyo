@@ -93,6 +93,13 @@ main{padding:22px 28px 80px;max-width:1040px;width:100%}
 .fq{margin:8px 0 0;padding:8px 10px;border-radius:4px;background:rgba(52,211,153,.07);border:1px dashed rgba(52,211,153,.35);font-size:13px}
 .fq .k{font:600 10px var(--ui);letter-spacing:.08em;color:var(--forage);text-transform:uppercase;margin-right:6px}
 .fq a{color:var(--forage)}
+.made{margin:10px 0 0;border:1px solid var(--border-hi);border-radius:6px;overflow:hidden;background:#000}
+.made video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.made .bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:7px 10px;background:var(--surface);font:11px var(--ui);color:var(--muted)}
+.made .bar b{color:var(--text);font-weight:600}
+.made .bar a{color:var(--accent)}
+.made .bar .v-pass{color:#34d399} .made .bar .v-repair{color:#fbbf24} .made .bar .v-inconclusive{color:var(--muted)}
+.film-made{margin-bottom:14px}
 
 details{border:1px solid var(--border);border-radius:6px;background:var(--panel);margin-bottom:14px}
 summary{padding:10px 14px;cursor:pointer;font:600 11px var(--ui);letter-spacing:.06em;color:var(--muted)}
@@ -197,11 +204,11 @@ tr:target td{background:var(--accent-glow)}
     const lab = D.sources.lab, arc = D.sources.archive;
     const fo = r.forage ? `<p class="fq"><span class="k">Forage</span>${esc(r.forage.query)}${r.forage.sign ? ` · sign <a href="https://hartswf0.github.io/cineosis-lab/periodic-table.html" target="_blank" rel="noopener">${esc(r.forage.sign)}</a>` : ''} · <a href="${lab}" target="_blank" rel="noopener">Cineosis Lab</a> · <a href="${arc}" target="_blank" rel="noopener">Moving Image Archive</a></p>` : '';
     const len = r.lines ? `<span class="len">lines ${r.lines[0]}–${r.lines[1]} · ≈ ${secs(r.words)}</span>` : '<span class="len">no voiced lines</span>';
-    return `<article class="round" data-mode="${r.mode}"${modeFilter && modeFilter !== r.mode ? ' hidden' : ''}>
+    return `<article class="round" data-seg="${r.n === 'D' ? 'DEC' : r.n}" data-mode="${r.mode}"${modeFilter && modeFilter !== r.mode ? ' hidden' : ''}>
       <div><span class="rn">${r.n === 'D' ? 'DEC' : r.n}</span><span class="mode ${r.mode}">${r.mode}</span>${len}</div>
       <div><h4>${esc(r.name)}</h4>${excerpt(script, r)}
         <div class="swarms">${r.swarms.map((s, i) => swChip(s, i === 0)).join('')}</div>
-        <p class="why">${esc(r.why)}</p>${fo}</div></article>`;
+        <p class="why">${esc(r.why)}</p>${fo}<div class="slot"></div></div></article>`;
   }
 
   async function showFilm(id) {
@@ -227,6 +234,7 @@ tr:target td{background:var(--accent-glow)}
       <p class="sub">${esc(f.subtitle)}</p>
       <div class="meta"><span>${score}</span><span>${f.rounds.length} rounds</span>
         <a class="btn primary" href="onyx-thumb.html?chapter=${f.id}">▶ Play in ONYX</a></div>
+      <div id="film-made"></div>
       ${about()}
       <section class="block"><p class="label">Lead swarm for the film</p>
         <div class="lead"><span class="num">${pad(L)}</span><div><h3><a href="#swarm-${L}">${esc(swTitle(L))}</a></h3>
@@ -246,6 +254,27 @@ tr:target td{background:var(--accent-glow)}
       main.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.mode === modeFilter));
       main.querySelectorAll('.round').forEach(a => { a.hidden = !!modeFilter && a.dataset.mode !== modeFilter; });
     });
+    showMade(f);
+  }
+
+  // Rounds already animated by a swarm run (tools/onyx): films/onyx/<ID>/<SEG>/run.json, round.mp4, critic.json
+  const getJ = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  async function showMade(f) {
+    const base = `films/onyx/${f.id}`, token = f.id;
+    const play = await getJ(`${base}/play.json`);
+    if (play && play.film_mp4 && main.querySelector('#film-made') && location.hash.slice(1).toUpperCase() === token)
+      main.querySelector('#film-made').innerHTML = `<section class="block film-made"><p class="label">The film so far · ${play.swarm_rounds} of ${play.segments.length} segments animated by swarms, the rest storyboard</p>
+        <div class="made" style="margin:0"><video controls preload="none" src="${base}/film.mp4"></video></div></section>`;
+    await Promise.all([...main.querySelectorAll('.round[data-seg]')].map(async a => {
+      const seg = a.dataset.seg, run = await getJ(`${base}/${seg}/run.json`);
+      if (!run || !a.isConnected) return;
+      const crit = await getJ(`${base}/${seg}/critic.json`), v = crit && crit.verdict;
+      const verdict = v ? `critic: <b class="v-${esc(v)}">${esc(v)}</b>${run.status === 'repaired' ? ' · repaired after critique, not re-reviewed' : ''}` : 'no independent critique yet';
+      a.querySelector('.slot').innerHTML = `<div class="made"><video controls preload="none" src="${base}/${seg}/round.mp4"></video>
+        <div class="bar"><span>made by <b>SCION ${pad(run.swarm)}</b> ${esc(run.swarm_title || swTitle(run.swarm))}</span><span>${verdict}</span>
+        <a href="${base}/${seg}/RUN.md" target="_blank" rel="noopener">run notes</a>${v ? `<a href="${base}/${seg}/CRITIC.md" target="_blank" rel="noopener">critique</a>` : ''}</div>
+        ${run.thesis ? `<div class="bar" style="padding-top:0">${esc(run.thesis)}</div>` : ''}</div>`;
+    }));
   }
 
   function showSwarms(target) {
