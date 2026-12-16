@@ -261,7 +261,158 @@ def layers():
                low_confidence={r['file']: r['inferred_fraction'] for r in REC if 'inferred_fraction' in r})
     json.dump(man, open(A / 'manifest.json', 'w'), indent=1)
 
+# =====================================================================================================================
+# SPLIT (repair after independent critique). The `layers` stage above cut L3 CULTURAL as the whole drawn dancer: face,
+# hair, skin, limbs and costume in one alpha. Peeling it therefore removed the dancer herself and left the p2 mannequin
+# as a different person. The decomposition was wrong, not the animation: on p1/p5 the dancer's visible skin is the
+# drawn part of her BIOLOGICAL layer, and only cloth and gold are CULTURAL. This stage re-decomposes the drawn dancer:
+#   L0_skin      head (face, hair, inferred hair cap), neck, shoulders, arms, hands, feet  -> stays on the body
+#   L3_cultural  everything else of the drawn dancer (cloth, gold) -> the layer that is peeled
+# and adapts the bedrock so the body under the veils is hers: the mannequin's own head is removed (her head sits there),
+# its white body is toned to her skin, the inferred chair under the lap becomes shadow, the broken drape strips at the
+# chair's right edge are removed, and the caption hole in the plate is refilled. It reads the `layers` output saved in
+# layers_src/ (the SAM masks of the `masks` stage are not needed again) and writes assets/. Run: build_layers.py split
+SRCD = SEG / 'layers_src'
+SKIN_POLYS = dict(   # page-1 pixels: generous regions; GrabCut decides skin vs cloth inside them (SCION 29's tool)
+    head=[(1652, 698), (1700, 686), (1765, 688), (1805, 700), (1834, 722), (1834, 805), (1795, 815), (1755, 832), (1745, 862), (1722, 882), (1688, 882), (1668, 864), (1658, 834), (1646, 792), (1650, 745)],
+    near_arm=[(1382, 1003), (1392, 984), (1440, 942), (1480, 902), (1500, 872), (1528, 842), (1556, 824), (1602, 818), (1642, 828), (1645, 862), (1600, 862), (1560, 872), (1538, 884), (1526, 908), (1506, 948), (1482, 975), (1452, 993), (1420, 1004)],
+    far_arm=[(1695, 872), (1730, 875), (1757, 902), (1772, 945), (1777, 1000), (1776, 1047), (1755, 1072), (1742, 1100), (1730, 1122), (1700, 1140), (1660, 1157), (1625, 1175), (1595, 1185), (1560, 1205), (1535, 1235), (1505, 1245), (1475, 1245), (1450, 1235), (1450, 1220), (1470, 1205), (1490, 1190), (1520, 1175), (1550, 1160), (1580, 1150), (1620, 1130), (1655, 1105), (1680, 1080), (1692, 1050), (1695, 1005), (1695, 935)],
+    feet=[(1036, 1482), (1058, 1440), (1095, 1408), (1128, 1403), (1132, 1444), (1150, 1440), (1182, 1445), (1194, 1470), (1186, 1497), (1150, 1517), (1110, 1532), (1065, 1532), (1043, 1512)])
+JEWEL_POLYS = dict(   # gold on the limbs: cultural; the skin under it is inferred (conf 0.3)
+    armlet=[(1496, 842), (1522, 836), (1538, 880), (1522, 906), (1500, 900)],
+    armband=[(1692, 992), (1776, 988), (1780, 1046), (1694, 1050)],
+    bangles=[(1538, 1150), (1580, 1140), (1592, 1196), (1552, 1210)])
+MANNEQUIN_HEAD = [(1670, 762), (1690, 714), (1730, 696), (1792, 702), (1828, 738), (1828, 802), (1792, 832), (1748, 840), (1702, 838), (1680, 818)]
+PATCH_CUT = [(1398, 1276), (1860, 1250), (1860, 1560), (1398, 1560)]   # the mirrored drape under the title (held a 2nd wrist): not cloth anyone drew
+
+def _rd(path): return cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+def _rec(recs, f): return next(r for r in recs if r['file'] == f)
+def _to_asset(rec, img):
+    b = rec['figure_box']; sx = img.shape[1] / (b[2] - b[0]); sy = img.shape[0] / (b[3] - b[1])
+    return b, sx, sy, (lambda pts: np.int32([[(x - b[0]) * sx, (y - b[1]) * sy] for x, y in pts]))
+def _poly_a(shape, pts):
+    z = np.zeros(shape[:2], np.uint8); cv2.fillPoly(z, [pts], 1); return z
+def _write(name, rgba, rec_src, recs, note, extra=None):
+    cv2.imwrite(str(A / name), rgba, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    r = {k: v for k, v in rec_src.items() if k not in ('conf', 'inferred_fraction', 'prompts')}; r.update(file=name, note=note, method=rec_src['method'] + ' + split stage (GrabCut in hand-placed regions)')
+    if extra: r.update(extra)
+    recs[:] = [x for x in recs if x['file'] != name] + [r]; print('wrote', name, rgba.shape[1::-1]); return r
+
+def split():
+    recs = json.load(open(SRCD / 'assets.json')); man = json.load(open(SRCD / 'manifest.json'))
+    # ---------------- the drawn dancer -> skin (L0_skin) + cloth (L3_cultural)
+    rd = _rec(recs, 'L3_cultural.png'); D = _rd(SRCD / 'L3_cultural.png'); b, sx, sy, P = _to_asset(rd, D)
+    rgb, al = D[..., :3].copy(), D[..., 3]
+    region = np.zeros(al.shape, np.uint8)
+    for k, pts in SKIN_POLYS.items(): region |= _poly_a(D.shape, P(pts))
+    jewel = np.zeros(al.shape, np.uint8)
+    for pts in JEWEL_POLYS.values(): jewel |= _poly_a(D.shape, P(pts))
+    gc = np.full(al.shape, cv2.GC_BGD, np.uint8)
+    ring = cv2.dilate(region, np.ones((15, 15), np.uint8)) & (al > 20)
+    gc[ring > 0] = cv2.GC_PR_BGD; gc[region > 0] = cv2.GC_PR_FGD
+    core = cv2.erode(region, np.ones((9, 9), np.uint8)); gc[(core > 0) & (jewel == 0)] = cv2.GC_FGD; gc[(jewel > 0)] = cv2.GC_PR_BGD
+    img = rgb.copy(); img[al < 20] = (255, 0, 255)
+    bgm, fgm = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    cv2.grabCut(img, gc, None, bgm, fgm, 6, cv2.GC_INIT_WITH_MASK)
+    skin = (((gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)) & (region > 0) & (al > 20)).astype(np.uint8)
+    skin = cv2.morphologyEx(skin, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(skin); skin = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 150]).astype(np.uint8)
+    # gaps left by gold on the limbs and by the headdress (the notch beside the hair) are closed and painted as skin / hair: inferred
+    closed = skin.copy()
+    for k, pts in SKIN_POLYS.items():
+        rg = _poly_a(D.shape, P(pts)); kk = 31 if k == 'head' else 25
+        closed |= cv2.morphologyEx(skin & rg, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kk, kk))) & rg
+    closed = fill_holes(closed) & (region | skin)
+    added = closed & (1 - skin)
+    fillrgb = cv2.inpaint(rgb, (added * 255).astype(np.uint8), 5, cv2.INPAINT_TELEA)
+    head = _poly_a(D.shape, P(SKIN_POLYS['head'])); hairside = head & (np.mgrid[0:al.shape[0], 0:al.shape[1]][1] > (1765 - b[0]) * sx)
+    fillrgb[(added & hairside) > 0] = (34, 26, 30)
+    srgb = np.where(added[..., None] > 0, cv2.GaussianBlur(fillrgb, (0, 0), 1.0), rgb)
+    a_skin = np.maximum(np.where(skin > 0, al, 0), (cv2.GaussianBlur(added.astype(np.float32), (0, 0), 0.8) * 255).astype(np.uint8))
+    a_skin = np.minimum(a_skin, (cv2.GaussianBlur(closed.astype(np.float32), (0, 0), 0.8) * 255 + 0.5).astype(np.uint8)).astype(np.uint8)
+    # cloth = what is left; the inferred drape patch under the title is dropped (the chair of p2 is there), and cloth
+    # pixels under the skin's feathered edge are kept so the two layers seal without a seam
+    cut_ = _poly_a(D.shape, P(PATCH_CUT)); cut_ = cv2.GaussianBlur(cut_.astype(np.float32), (0, 0), 2.0)
+    a_cloth = (al.astype(np.float32) * (1 - cut_) * (1 - cv2.erode(closed, np.ones((5, 5), np.uint8)))).astype(np.uint8)
+    nb, labb, stb, _ = cv2.connectedComponentsWithStats((a_cloth > 40).astype(np.uint8))
+    keepc = np.isin(labb, [i for i in range(1, nb) if stb[i, cv2.CC_STAT_AREA] > 400]).astype(np.uint8)
+    a_cloth = np.where(cv2.dilate(keepc, np.ones((3, 3), np.uint8)) > 0, a_cloth, 0).astype(np.uint8)
+    _write('L3_cultural.png', np.dstack([rgb, a_cloth]), rd, recs, 'CULTURAL = the drawn dancer minus her skin: cloth and gold only (split stage); the mirrored drape patch under the title is dropped')
+    conf_s = np.ones(al.shape, np.float32); conf_s[added > 0] = 0.3
+    cap = np.zeros(al.shape, np.uint8); cv2.ellipse(cap, (int((1765 - b[0]) * sx), int((750 - b[1]) * sy)), (int(62 * sx), int(44 * sy)), 20, 0, 360, 1, -1)
+    conf_s[(cap > 0) & (a_skin > 0)] = 0.25
+    cs = cv2.resize((conf_s * 255).astype(np.uint8), (al.shape[1] // 2, al.shape[0] // 2), interpolation=cv2.INTER_AREA); cv2.imwrite(str(A / 'L0_skin_conf.png'), cs)
+    inf = float((conf_s[a_skin > 128] < 0.5).mean())
+    _write('L0_skin.png', np.dstack([srgb, a_skin]), rd, recs, "BIOLOGICAL, drawn part: the dancer's own skin as p1/p5 draw it (head, neck, shoulders, arms, hands, feet); skin under gold and the hair beside the crown inferred (conf 0.3/0.25)",
+           extra=dict(conf='L0_skin_conf.png', inferred_fraction=round(inf, 3), source=rd['source']))
+    if (A / 'L3_cultural_conf.png').exists(): os.remove(A / 'L3_cultural_conf.png')
+    # visibility: the lower layers' worn drawings are re-clipped to the new silhouette (cloth + skin) of the dressed dancer
+    sil = np.maximum(a_cloth, a_skin)
+    def sil_in(rec_t, img_t):
+        bt = rec_t['figure_box']; sxt = img_t.shape[1] / (bt[2] - bt[0]); syt = img_t.shape[0] / (bt[3] - bt[1])
+        M = np.float32([[sxt / sx, 0, (b[0] - bt[0]) * sxt], [0, syt / sy, (b[1] - bt[1]) * syt]])
+        return cv2.warpAffine(sil, M, (img_t.shape[1], img_t.shape[0]), flags=cv2.INTER_LINEAR)
+    for nm in ('L1_psychological_worn.png', 'L2_social_worn.png'):
+        rr = _rec(recs, nm); I = _rd(SRCD / nm); s_ = cv2.erode(sil_in(rr, I), np.ones((5, 5), np.uint8))
+        I[..., 3] = np.minimum(I[..., 3], s_); _write(nm, I, rr, recs, rr['note'] + ' (re-clipped to the split silhouette)')
+    # ---------------- bedrock: her body under the veils
+    for nm in ('L0_biological.png', 'L0_biological_worn.png'):
+        rr = _rec(recs, nm); I = _rd(SRCD / nm); bb, sxb, syb, PB = _to_asset(rr, I); rgbB, aB = I[..., :3].copy(), I[..., 3].astype(np.float32)
+        labI = cv2.cvtColor(rgbB, cv2.COLOR_BGR2LAB).astype(np.float32); L, a_, b_ = labI[..., 0], labI[..., 1] - 128, labI[..., 2] - 128
+        yy_, xx_ = np.mgrid[0:I.shape[0], 0:I.shape[1]]; px, py = xx_ / sxb + bb[0], yy_ / syb + bb[1]
+        # 1. the mannequin's own head goes: the dancer's head (L0_skin) is drawn there
+        mh = _poly_a(I.shape, PB(MANNEQUIN_HEAD)).astype(np.float32); aB *= 1 - cv2.GaussianBlur(mh, (0, 0), 1.5)
+        # 2. the white mannequin body is toned to her skin (lightness kept, so ink and shading stay)
+        body = ((L > 150) & (np.abs(a_) < 12) & (b_ > -2) & (b_ < 30) & (px < 1800)).astype(np.uint8)
+        nn, lb, stt, _ = cv2.connectedComponentsWithStats(body); body = np.isin(lb, [i for i in range(1, nn) if stt[i, cv2.CC_STAT_AREA] > 3000]).astype(np.uint8)
+        wsk = cv2.GaussianBlur(body.astype(np.float32), (0, 0), 1.2)[..., None]
+        tone = np.float32([112, 158, 204]) * np.clip(L / 222.0, 0, 1.15)[..., None]
+        rgbB = np.clip(rgbB * (1 - wsk) + tone * wsk, 0, 255).astype(np.uint8)
+        # 3. the inferred chair under the lap (flat grey inpaint, the 'seam') becomes the shadow under her thighs
+        cf = cv2.resize(_rd(SRCD / 'L0_biological_conf.png'), (I.shape[1], I.shape[0]), interpolation=cv2.INTER_LINEAR)
+        legs = np.zeros(I.shape[:2], np.uint8)
+        for k in BEDROCK_CORRECTION: legs |= _poly_a(I.shape, PB(chaikin(BEDROCK_CORRECTION[k])))
+        under = ((cf < 128) & (legs == 0) & (aB > 10)).astype(np.uint8); under = cv2.morphologyEx(under, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        legs_d = cv2.dilate(legs, np.ones((5, 5), np.uint8))
+        under &= (1 - legs_d)
+        shadow = np.float32([46, 50, 44]) * (0.75 + 0.35 * np.clip((py - 1160) / 260.0, 0, 1))[..., None]
+        wu = cv2.GaussianBlur(under.astype(np.float32), (0, 0), 6)[..., None] * (1 - cv2.GaussianBlur(legs_d.astype(np.float32), (0, 0), 1.5))[..., None]
+        rgbB = np.clip(rgbB * (1 - wu) + shadow * wu, 0, 255).astype(np.uint8)
+        aB *= np.where((under > 0), np.clip((px - 1352) / 30.0, 0, 1), 1)          # no straight edge where the shadow meets the floor
+        # 4. the chair's right edge: thin broken strips of shadow between the drapes are dropped
+        zone = ((px > 1818) & (px < 1882) & (py > 930) & (py < 1345)).astype(np.uint8)
+        dark = (L < 70).astype(np.uint8) & zone
+        aB *= 1 - dark
+        solid = cv2.morphologyEx((aB > 128).astype(np.uint8), cv2.MORPH_OPEN, np.ones((1, 15), np.uint8))
+        aB = np.where(zone > 0, np.minimum(aB, cv2.GaussianBlur(solid.astype(np.float32), (0, 0), 1.0) * 255), aB)
+        _write(nm, np.dstack([rgbB, np.clip(aB, 0, 255).astype(np.uint8)]), rr, recs, rr['note'] + "; split stage: mannequin head removed (her head is L0_skin), body toned to her skin, chair under the lap shadowed, chair-edge strips removed",
+               extra=dict(conf='L0_biological_conf.png', inferred_fraction=rr.get('inferred_fraction')) if nm == 'L0_biological.png' else None)
+    # ---------------- plate: the painted-out caption box left of the Anatomist (a flat dark rectangle) is refilled
+    pl = cv2.imread(str(SRCD / 'plate.jpg')).astype(np.float32); hb = np.zeros(pl.shape[:2], np.float32)
+    x0, y0, x1, y1 = [v // 2 for v in (330, 870, 830, 1000)]; hb[y0:y1, x0:x1] = 1; hb = cv2.GaussianBlur(hb, (0, 0), 9)
+    top, bot = pl[y0 - 6:y0 - 2, x0:x1].mean(0), pl[y1 + 2:y1 + 6, x0:x1].mean(0)
+    rows = np.linspace(0, 1, y1 - y0 + 40)[:, None, None]; grad = top[None] * (1 - rows) + bot[None] * rows
+    fill = pl.copy(); fill[y0 - 20:y1 + 20, x0:x1] = cv2.GaussianBlur(grad, (0, 0), 6)
+    fill = cv2.GaussianBlur(fill, (0, 0), 3); plate = pl * (1 - hb[..., None]) + fill * hb[..., None]
+    cv2.imwrite(str(A / 'plate.jpg'), np.clip(plate, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 86])
+    # ---------------- contours, records, manifest
+    cont = json.load(open(SRCD / 'contours.json'))
+    m_ = (a_cloth > 128).astype(np.uint8); c, _ = cv2.findContours(m_, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(c, key=cv2.contourArea); c = cv2.approxPolyDP(c, 2.5, True)[:, 0]
+    cont['L3_cultural'] = [[round(float(x / sx + b[0]), 1), round(float(y / sy + b[1]), 1)] for x, y in c]
+    json.dump(cont, open(A / 'contours.json', 'w'))
+    recs = [r for r in recs if r['file'] != 'L3_cultural_conf.png']
+    json.dump(recs, open(A / 'assets.json', 'w'), indent=1)
+    man['layer_order_bottom_to_top'] = ['L0_biological', 'L0_skin', 'L1_psychological', 'L2_social', 'L3_cultural', 'L3h_headdress']
+    man['L0_note'] = 'BIOLOGICAL = L0_biological (p2 body + chair, toned; under the veil inferred) + L0_skin (her drawn skin, p1/p5). Her head belongs to the bedrock and never leaves.'
+    man['low_confidence'] = {r['file']: r['inferred_fraction'] for r in recs if r.get('inferred_fraction') is not None}
+    json.dump(man, open(A / 'manifest.json', 'w'), indent=1)
+
 if __name__ == '__main__':
-    stages = sys.argv[1:] or ['masks', 'layers']
-    if 'masks' in stages: masks([x for x in stages if x not in ('masks', 'layers')] or None)
-    if 'layers' in stages: layers()
+    stages = sys.argv[1:] or ['masks', 'layers', 'split']
+    if 'masks' in stages: masks([x for x in stages if x not in ('masks', 'layers', 'split')] or None)
+    if 'layers' in stages:
+        layers(); SRCD.mkdir(exist_ok=True)   # the split stage reads this snapshot of the `layers` output
+        import shutil
+        for f in ('L3_cultural.png', 'L3_cultural_conf.png', 'L0_biological.png', 'L0_biological_worn.png', 'L0_biological_conf.png', 'L1_psychological_worn.png', 'L2_social_worn.png', 'plate.jpg', 'assets.json', 'contours.json', 'manifest.json'):
+            shutil.copy(A / f, SRCD / f)
+    if 'split' in stages: split()
