@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEGO Morph · all experiments</title>
+<meta name="description" content="One list of every LEGO Morph experiment in in-other-worlds and tractor-dce-gyo, with what each one is and what state it is in.">
+<style>
+:root{color-scheme:light dark;--bg:#ece8dd;--surface:#f8f5ee;--ink:#1d1b17;--mute:#676156;--line:#d5cebf;--link:#1f5fae}
+@media (prefers-color-scheme:dark){:root{--bg:#151411;--surface:#1e1c18;--ink:#efebe2;--mute:#a59e90;--line:#37332c;--link:#7db3f2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:36px 18px 80px}
+h1{font-size:34px;line-height:1.1;margin:0 0 10px;letter-spacing:-.015em}
+h2{font-size:23px;line-height:1.2;margin:48px 0 6px;letter-spacing:-.01em}
+p{margin:0 0 10px;max-width:68ch}
+.lede{color:var(--mute)}
+.stamp{font-size:13px;color:var(--mute);margin-bottom:8px}
+a{color:var(--link)}
+ul.list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+ul.list li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+ul.list p{margin:6px 0 0;font-size:15.5px}
+.name{font-size:19px;font-weight:650;text-decoration-thickness:1px;text-underline-offset:3px}
+.repo{float:right;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 9px;margin:4px 0 0 10px}
+.state{color:var(--mute)}
+.notes{font-size:13.5px!important;color:var(--mute)}
+.stands{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15.5px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>LEGO Morph · all experiments</h1>
+<p class="stamp">Last change: 2026-12-16 · 15 entries · two repositories, one list</p>
+<p class="lede">The question of the work: can a brick builder have a small set of actions that come from the material, the stud and the socket, and not from a menu of features? This page lists every experiment, the newest first. The same list is in both repositories.</p>
+<h2>Play these first</h2>
+<p class="lede">The newest work. Each one runs in a browser on a phone or a desktop.</p>
+<ul class="list">
+<li><a class="name" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/fits.html">Where it fits</a><span class="repo">in-other-worlds</span><p>A study on The crossing. No menu. Drag a piece, a stack, a person or a car: every lit stud is a place where it fits. One stud size for all things. Push the car and it rolls and knocks bricks into the water. Hold a stack still for a twin. Pull a family down to spread it.</p><p class="state">Current direction. Tested by touch on a phone-sized window.</p><p class="notes">Notes: <a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/fits-src/SCION-FITS.md">SCION-FITS.md</a> · <a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/fits-src/results.json">results.json</a></p></li>
+<li><a class="name" href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/fits.html">Beacon Island · lit places</a><span class="repo">in-other-worlds</span><p>The Beacon Island page with one change: the piece in the hand lights every stud where it fits, rides above the finger, and no longer lands behind the model.</p><p class="state">Works. Only the hand changed; the cards and buttons are as before.</p><p class="notes">Notes: <a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/fits-src/README.md">README.md</a> · <a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/fits-src/changes.diff">changes.diff</a> · <a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/fits-src/results.json">results.json</a></p></li>
+</ul>
+<h2>The full library</h2>
+<p class="lede">The work that asked: can the whole LDraw library be the material, with rules that come from the shape of a part and not from a list.</p>
+<ul class="list">
+<li><a class="name" href="index.html">The part is the rule</a><span class="repo">tractor-dce-gyo</span><p>The long report with the measurements: three rules of the material, the count of what a limit leaves, the islands under the rules, people and vehicles, the next-part model.</p><p class="state">A report. Read it for the numbers and the open faults.</p><p class="notes">Notes: <a href="SCION-FIELD.md">SCION-FIELD.md</a> · <a href="SCION-NEXT.md">SCION-NEXT.md</a> · <a href="MATERIAL-CONTRACT.md">MATERIAL-CONTRACT.md</a></p></li>
+<li><a class="name" href="solid/legomorph-bench.html">The field (single file)</a><span class="repo">tractor-dce-gyo</span><p>A field that holds parts from the full library. A part is held by contact alone.</p><p class="state">Kept as a record. It is slow to open and hard to use on a phone.</p><p class="notes">Notes: <a href="solid/index.html">index.html</a></p></li>
+<li><a class="name" href="https://hartswf0.github.io/in-other-worlds/legomorph/L9-field.html">The field, joined with the worlds</a><span class="repo">in-other-worlds</span><p>The same field with the Odyssey sets, people and vehicles, and a first next-part predictor.</p><p class="state">Kept as a record. Where it fits replaces it for the hand.</p><p class="notes">Notes: <a href="https://hartswf0.github.io/in-other-worlds/legomorph/L9-FIELD.md">L9-FIELD.md</a> · <a href="https://hartswf0.github.io/in-other-worlds/legomorph/SCION-L9-FIELD.md">SCION-L9-FIELD.md</a></p></li>
+<li><a class="name" href="verify/README.md">The checker</a><span class="repo">tractor-dce-gyo</span><p>Scripts that test a build for floating parts and shared volume, with a report.</p><p class="state">Tool, not a page to play.</p><p class="notes">Notes: <a href="verify/ORACLE-REPORT.md">ORACLE-REPORT.md</a></p></li>
+</ul>
+<h2>The first round</h2>
+<p class="lede">Seven small studies, each with one idea about assembly. They came before the full library.</p>
+<ul class="list">
+<li><a class="name" href="lineages/01-fovea-transplant/">01 · Fovea transplant</a><span class="repo">tractor-dce-gyo</span><p class="state">First round. Kept as a record.</p></li>
+<li><a class="name" href="lineages/02-pile-is-palette/">02 · The pile is the palette</a><span class="repo">tractor-dce-gyo</span><p class="state">First round. Kept as a record.</p></li>
+<li><a class="name" href="lineages/03-bond-graph/">03 · Bond graph</a><span class="repo">tractor-dce-gyo</span><p class="state">First round. Kept as a record.</p><p class="notes">Notes: <a href="lineages/03-bond-graph/LINEAGE.md">LINEAGE.md</a></p></li>
+<li><a class="name" href="lineages/04-clutch-and-load/">04 · Clutch and load</a><span class="repo">tractor-dce-gyo</span><p class="state">First round. Kept as a record.</p><p class="notes">Notes: <a href="lineages/04-clutch-and-load/LINEAGE.md">LINEAGE.md</a></p></li>
+<li><a class="name" href="lineages/05-ports-from-geometry/">05 · Ports from geometry</a><span class="repo">tractor-dce-gyo</span><p class="state">First round. Kept as a record.</p><p class="notes">Notes: <a href="lineages/05-ports-from-geometry/LINEAGE.md">LINEAGE.md</a></p></li>
+<li><a class="name" href="lineages/06-clay-to-brick/">06 · Clay to brick</a><span class="repo">tractor-dce-gyo</span><p class="state">First round. Kept as a record.</p><p class="notes">Notes: <a href="lineages/06-clay-to-brick/LINEAGE.md">LINEAGE.md</a></p></li>
+<li><a class="name" href="lineages/07-two-materials/">07 · Two materials, one hand</a><span class="repo">tractor-dce-gyo</span><p class="state">First round. Kept as a record.</p><p class="notes">Notes: <a href="lineages/07-two-materials/outcome-table.md">outcome-table.md</a></p></li>
+<li><a class="name" href="swarm-round-1.html">The swarm before the first round</a><span class="repo">tractor-dce-gyo</span><p>What the agents found before any study was made.</p><p class="state">A report.</p><p class="notes">Notes: <a href="SCION-LEGOMORPH.md">SCION-LEGOMORPH.md</a> · <a href="PROMPT-STE.md">PROMPT-STE.md</a> · <a href="lineages/README.md">README.md</a></p></li>
+<li><a class="name" href="reference/fovea-morph.html">Fovea Morph</a><span class="repo">tractor-dce-gyo</span><p>The page that the work began from.</p><p class="state">The starting point. Not changed.</p></li>
+</ul>
+<h2>The pages that the work stands on</h2>
+<p class="lede">These were made before this work. The studies take their scene, their rules and their look from them.</p>
+<p class="stands"><a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/fovea.html">The crossing</a><a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/">The landing</a><a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/">Beacon Island</a><a href="https://hartswf0.github.io/in-other-worlds/legomorph/island.html">Field Desk island</a><a href="https://hartswf0.github.io/tractor-dce-gyo/odyssey/kits/index.html">Odyssey kits</a><a href="https://hartswf0.github.io/tractor-dce-gyo/butter-versions.html">Butter versions</a><a href="https://hartswf0.github.io/tractor-dce-gyo/taxonomizer.html">Taxonomizer</a><a href="https://hartswf0.github.io/make-photo/up-back/">Up Back</a></p>
+</main>
+</body>
+</html>
