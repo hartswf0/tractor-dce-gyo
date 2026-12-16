@@ -71,7 +71,7 @@ export function makeScene(mode = 'final') {
     ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.setTransform(z, 0, 0, z, W / 2 - cx * z, H / 2 - cy * z);
 
-    // wall: the screen of page 4, cream with its printed dot, framed by two dark pilasters (the frame is symmetric on the axis)
+    // wall: the screen of page 4, cream with its printed dot (the frame is symmetric on the axis)
     if (diag) { ctx.fillStyle = '#cfcfcf'; ctx.fillRect(-400, -900, 2080, 1700); }
     else { ctx.fillStyle = ctx.createPattern(dots, 'repeat'); ctx.fillRect(-400, -900, 2080, 1700); }
 
