@@ -7,7 +7,7 @@
 // Typed state. Coordinates: canvas pixels of the 1280x720 frame at camera 0 (x right, y down). Time base: seconds from the
 // start of the round, the voice track's clock; the solver steps at SUB*fps Hz and records one state per video frame.
 // Provenance of every body: assets/assets.json (page 3 of media/ch39_THE-TORTOISE-vs-THE-DUCK, SAM 2 cuts).
-export const VERSION = 'r1-solver-3';
+export const VERSION = 'r1-solver-4';   // r4: duck B faces left (toward the beam it holds); stick depth from a 'behind' relation
 export const SUB = 10;                                   // substeps per frame (240 Hz at 24 fps)
 export const ITER = 40;                                  // relaxation passes per substep
 export const TOL = { contact: 1.5, length: 0.5, rigid: 0.5 };   // declared tolerances (px) once a relation is fully engaged
@@ -19,7 +19,7 @@ export const BODY = {
   duck_a: { img: 'assets/duck_a.png', w: 342, h: 279, s: 0.58, P: [207, 160], b: [332, 47], feet: [173, 267], shoulder: [195, 140],
             wing: [[0, 168], [195, 140], [206, 104], [200, 0], [0, 0]], back: [[205, 176, 190, 42], [198, 132, 26, 30]], jaw: { x0: 276, y0: 51, x1: 334, y1: 62 } },
   duck_b: { img: 'assets/duck_b.png', w: 372, h: 264, s: 0.54, P: [230, 160], b: [362, 52], feet: [170, 253], shoulder: [222, 135],
-            wing: [[0, 205], [222, 135], [236, 100], [232, 0], [0, 0]], back: [[228, 176, 200, 42], [224, 128, 28, 32]], jaw: { x0: 300, y0: 55, x1: 364, y1: 66 } },
+            wing: [[0, 205], [222, 135], [229, 102], [214, 0], [0, 0]], back: [[118, 186, 122, 30, -.31], [224, 128, 28, 32]], jaw: { x0: 300, y0: 55, x1: 364, y1: 66 } },
 };
 export const L = 560;                                    // stick length (px): the one dimension the swarm declares rigid
 export const G = { tortoise: 570, duck_a: 556, duck_b: 566, stick: 582 };   // supported-on planes (depth lanes of one meadow)
@@ -86,7 +86,9 @@ export function rig(seg) {
   const AH = [MH[0] - L / 2, MH[1]], BH = [MH[0] + L / 2, MH[1]];
   const grabTh = deg(75), holdTh = deg(24), climbTh = deg(8), UP = -235, DRIFT = 46;
   const Pa = { stand: standP('duck_a', 1140), grab: bodyFrom('duck_a', A0, grabTh), hold: bodyFrom('duck_a', AH, holdTh) };
-  const Pb = { stand: standP('duck_b', 1000), grab: bodyFrom('duck_b', B0, grabTh), hold: bodyFrom('duck_b', BH, holdTh) };
+  // duck B holds the RIGHT end, so it faces LEFT (f = -1): its beak points back along the beam and its body sits outboard of
+  // the end. The holding pose is duck A's mirrored (angles negated), so the beam leaves each beak away from its own body.
+  const Pb = { stand: standP('duck_b', 1000), grab: bodyFrom('duck_b', B0, -grabTh, -1), hold: bodyFrom('duck_b', BH, -holdTh, -1) };
   const up = (p, k = 1) => [p[0] + DRIFT * k, p[1] + UP * k];
   // per duck: [t, [Px, Py, th, f, wingAmp, flapHz]] ; th in radians, f = facing
   const duck_a = [
@@ -110,13 +112,13 @@ export function rig(seg) {
     [c.d2.t1 + .1, [Pb.stand[0] - 44, Pb.stand[1], -deg(5), -1, 0, 0]],
     [c.find, [Pb.stand[0] - 44, Pb.stand[1], -deg(5), -1, 0, 0]], [c.findEnd, [Pb.stand[0] - 48, Pb.stand[1] + 2, -deg(18), -1, 0, 0]],
     [c.flyB - .1, [Pb.stand[0] - 50, Pb.stand[1] - 4, -deg(10), -1, .8, 5]],
-    [c.flyB + .3, [890, 420, deg(10), 1, 1, 5], 'cr'],
-    [c.grabB, [...Pb.grab, grabTh, 1, .7, 5], 'cr'],
-    [c.lift0, [...Pb.grab, grabTh, 1, .8, 5]],
-    [c.lift1, [...Pb.hold, holdTh, 1, .7, 4.5]],
-    [c.up0, [Pb.hold[0], Pb.hold[1] + 4, holdTh, 1, .7, 4.5]],
-    [c.up0 + .5, [...up(Pb.hold, .35), (holdTh + climbTh) / 2, 1, 1, 5.5], 'in'],
-    [c.end, [...up(Pb.hold), climbTh, 1, 1, 5.5], 'out'] ];
+    [c.flyB + .25, [918, 452, -deg(30), -1, 1, 5], 'cr'],
+    [c.grabB, [...Pb.grab, -grabTh, -1, .7, 5], 'cr'],
+    [c.lift0, [...Pb.grab, -grabTh, -1, .8, 5]],
+    [c.lift1, [...Pb.hold, -holdTh, -1, .7, 4.5]],
+    [c.up0, [Pb.hold[0], Pb.hold[1] + 4, -holdTh, -1, .7, 4.5]],
+    [c.up0 + .5, [...up(Pb.hold, .35), -(holdTh + climbTh) / 2, -1, 1, 5.5], 'in'],
+    [c.end, [...up(Pb.hold), -climbTh, -1, 1, 5.5], 'out'] ];
   // the tortoise: walk (back-feet x), then a nose-up look, a nod at "hold on", a look down at the stick
   const twalk = [[0, 150], [c.walkEnd, fbHome]];
   const trot = [[0, T_REST], [c.t1.t0 + .3, T_REST + deg(3)], [c.walkEnd, T_REST + deg(2)], [c.look + .35, T_REST - deg(14)], [c.lookEnd, T_REST - deg(13)],
@@ -129,7 +131,9 @@ export function rig(seg) {
     { id: 'L', rel: 'rigid', a: 'stick.A', b: 'stick.B', len: L },
     { id: 'Tg', rel: 'supported-on', a: 'tortoise.feet', b: 'ground', plane: G.tortoise },
     { id: 'Sg', rel: 'supported-on', a: 'stick', b: 'grass', plane: G.stick },
-    { id: 'Tb', rel: 'behind', a: 'tortoise', b: 'stick' },
+    // depth: the beam is lifted into the ducks' lanes (G.duck_a 556, G.duck_b 566, behind the tortoise's 570), so it passes
+    // BEHIND every body that holds it; only the beaks and the jaw, which close on it, are drawn over it. scene.js draws from this.
+    { id: 'Sb', rel: 'behind', a: 'stick', b: ['duck_a', 'tortoise', 'duck_b'] },
     { id: 'Al', rel: 'aligned-with', a: 'stick.M', b: 'tortoise.jaw reach', note: 'hold height = where the jaw can reach (MH)' },
   ];
   return { c, fbHome, MH, A0, B0, AH, BH, duck_a, duck_b, twalk, trot, relations };
@@ -184,7 +188,7 @@ export function simulate(seg, opts = {}) {
         if (k[0] === 'T' || k === 'A' || k === 'B' || k === 'M') a = [0, GRAV];
         if (k.endsWith('P') && k.startsWith('duck')) { const d = k.slice(0, -1), kk = duckKey(R, d, t), j = jitter(d, t);
           const target = V.add(kk.P, j); a = V.sub(V.mul(V.sub(target, P[k]), K_DUCK), V.mul(v, D_DUCK)); }
-        if (k.endsWith('b') && k.startsWith('duck')) { const d = k.slice(0, -1), kk = duckKey(R, d, t); const bt = beakFrom(d, P[d + 'P'], kk.th, 1);
+        if (k.endsWith('b') && k.startsWith('duck')) { const d = k.slice(0, -1), kk = duckKey(R, d, t); const bt = beakFrom(d, P[d + 'P'], kk.th, kk.f < 0 ? -1 : 1);
           a = V.sub(V.mul(V.sub(bt, P[k]), K_HEAD), V.mul(v, D_HEAD)); }
         const damp = k[0] === 'T' ? .009 : .01; const nx = V.add(P[k], V.add(V.mul(V.sub(P[k], Q[k]), 1 - damp), V.mul(a, h * h))); Q[k] = P[k]; P[k] = nx; }
       // relaxation: satisfy each active relation in turn, ITER times

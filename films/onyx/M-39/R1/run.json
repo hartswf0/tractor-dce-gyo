@@ -9,10 +9,10 @@
  ],
  "mode": "cut",
  "frames": 325,
- "status": "made",
+ "status": "repaired",
  "thesis": "A machine is a relation: the animator keys only the ducks' intentions and switches on three contacts (two beaks, one bite) on one rigid stick, and a relaxation solver finds where the stick and the tortoise must be, so the flight follows.",
  "primitives": [
-  "constraint graph as data: rig().relations (held-by, rigid, supported-on, behind, aligned-with)",
+  "constraint graph as data: rig().relations (held-by, rigid, supported-on, behind, aligned-with); the 'behind' relation sets draw depth",
   "points and lines: stick A/M/B, tortoise Fb/Ff/C/J, duck body/beak particles in simulate()",
   "joint hierarchy: duck body->beak bone + shoulder-hinged wing (drawDuck, wingAngle); rigid tortoise anchored at back feet (tortoisePose); hinged jaws (hingeJaw)",
   "equality and contact constraints: dist(), pin() with engagement ramp, ground() with static-friction anchor; 40 relaxation passes per 240 Hz substep",
@@ -35,10 +35,11 @@
  "gaps": [
   "opening 0-4.5 s carries only small motion (tortoise walk, duck idle)",
   "rigid duck cut-outs grab the stick by a near-vertical dive (no neck joint)",
-  "held stick crosses in front of the near duck and over the tortoise shell",
   "far duck's flight is fast (up to ~56 px/frame at the dive)",
   "post-lift swing of ~40 deg may read loose",
   "sound mix rendered, not listened; film looked at as frames, not watched at normal speed",
-  "basket from page 3 rides on the back rather than hanging from the stick"
+  "basket from page 3 rides on the back rather than hanging from the stick",
+  "repair (duck B faces the beam; stick behind the bodies via a 'behind' relation) not independently re-reviewed",
+  "the orange Sketchpad trace line is drawn over the tortoise at 9.9-10.3 s (diagram layer, not the stick)"
  ]
 }

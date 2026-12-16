@@ -5,7 +5,7 @@
 // plus the Sketchpad layer: a light pen that creates each relation, the relation glyphs, and a live residual dashboard.
 import { simulate, BODY, L, G, T_PTS, duckOff, duckKey, wingAngle, key, V, TOL, ITER, VERSION } from './solver.js';
 
-let S, R, C, sky, img = {}, tex, land = {}, backCol = {};
+let S, R, C, sky, img = {}, tex, land = {}, backCol = {}, backCut = {};
 const ORANGE = '#ff6b35', INK = '#f4f1ea';
 const deg = d => d * Math.PI / 180;
 
@@ -14,7 +14,13 @@ export async function setup(api) {
   for (const k of ['tortoise', 'duck_a', 'duck_b']) img[k] = await api.img(BODY[k].img);
   for (const k of ['duck_a', 'duck_b']) { const c = document.createElement('canvas'); c.width = c.height = 12; const g = c.getContext('2d'); const d = BODY[k];   // the back's own colour, sampled below the wing
     g.drawImage(img[k], d.P[0] - 6, d.P[1] + 28, 12, 12, 0, 0, 12, 12); const p = g.getImageData(0, 0, 12, 12).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < p.length; i += 4) { r += p[i]; gg += p[i + 1]; b += p[i + 2]; }
-    backCol[k] = `rgb(${r / 144 | 0},${gg / 144 | 0},${b / 144 | 0})`; }
+    backCol[k] = `rgb(${r / 144 | 0},${gg / 144 | 0},${b / 144 | 0})`;
+    // the back under the wing, pre-cut: the back colour inside (wing polygon ∩ back ellipses), keeping the cut's own alpha, so a
+    // lifted or lowered wing never uncovers a flat shape that runs past the paper's edge
+    const K = document.createElement('canvas'); K.width = img[k].width; K.height = img[k].height; const kg = K.getContext('2d');
+    const wp = new Path2D(); d.wing.forEach(([x, y], i) => i ? wp.lineTo(x, y) : wp.moveTo(x, y)); wp.closePath(); const bp = new Path2D();
+    for (const e of d.back) { bp.moveTo(e[0] + e[2] * Math.cos(e[4] || 0), e[1] + e[2] * Math.sin(e[4] || 0)); bp.ellipse(e[0], e[1], e[2], e[3], e[4] || 0, 0, 7); }
+    kg.save(); kg.clip(wp); kg.clip(bp); kg.drawImage(img[k], 0, 0); kg.restore(); kg.globalCompositeOperation = 'source-atop'; kg.fillStyle = backCol[k]; kg.fillRect(0, 0, K.width, K.height); backCut[k] = K; }
   S = simulate(api.seg); R = S.R; C = S.cues;                       // the whole round is solved once, then read per frame (pure in t)
   tex = paperTexture(sky);
   land.far = layer(api, 380, 470, (x) => 452 + 16 * Math.sin(x / 170 + .6) + 9 * Math.sin(x / 61 + 2), '#b3b8a3', '#9ea48d');
@@ -69,7 +75,7 @@ function drawDuck(ctx, name, P, th, f, wing, jaw) {                 // two piece
   ctx.save(); ctx.shadowColor = 'rgba(30,30,20,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
   ctx.save(); ctx.clip(rest, 'evenodd'); ctx.drawImage(im, 0, 0); ctx.restore();
   hingeJaw(ctx, im, d.jaw, jaw);
-  ctx.save(); ctx.clip(wp); ctx.shadowColor = 'transparent'; ctx.fillStyle = backCol[name]; ctx.beginPath(); for (const e of d.back) { ctx.moveTo(e[0] + e[2], e[1]); ctx.ellipse(e[0], e[1], e[2], e[3], 0, 0, 7); } ctx.fill(); ctx.restore();   // the back under the wing
+  ctx.save(); ctx.shadowColor = 'transparent'; ctx.drawImage(backCut[name], 0, 0); ctx.restore();   // the back under the wing (pre-cut in setup)
   ctx.translate(d.shoulder[0], d.shoulder[1]); ctx.rotate(wing); ctx.translate(-d.shoulder[0], -d.shoulder[1]); ctx.clip(wp); ctx.drawImage(im, 0, 0); ctx.restore();
   ctx.restore();
 }
@@ -167,22 +173,26 @@ export function draw(ctx, t, api) {
   shadow(ctx, Cm[0] + 30, G.tortoise + 4, 150, 16, .42 * Math.max(0, 1 - hT / 160));
   for (const d of ['duck_a', 'duck_b']) { const h = G[d] - feetYOf(d, t, P); shadow(ctx, P[d + 'P'][0], G[d] + 3, 70, 9, .35 * Math.max(0, 1 - h / 200)); }
   const hS = G.stick - (P.A[1] + P.B[1]) / 2; shadow(ctx, P.M[0], G.stick + 5, 260, 8, .3 * Math.max(0, 1 - hS / 140));
-  // puppets: duck_a, the tortoise, duck_b, then the stick in front (it sits in their beaks and in the tortoise's mouth)
-  for (const d of ['duck_a']) duck(ctx, d, t, st, api);
+  // puppets, in the depth order the constraint graph gives: a 'behind' relation (rig().relations, id Sb) puts the stick behind
+  // the bodies that hold it, so only the beaks and the jaw close over it. Without that relation the stick is drawn in front.
   const tjaw = 10 * api.env('THE TORTOISE', t) + 14 * api_span(t, C.reach0, C.reach0 + .15) * (1 - api_span(t, C.bite - .06, C.bite));
+  const stickBehind = R.relations.some(r => r.rel === 'behind' && r.a === 'stick');
+  if (stickBehind) drawStick(ctx, P.A, P.B);
+  duck(ctx, 'duck_a', t, st, api);
   drawTortoise(ctx, P.TFb, P.TJ, tjaw);
   duck(ctx, 'duck_b', t, st, api);
-  drawStick(ctx, P.A, P.B);
+  if (!stickBehind) drawStick(ctx, P.A, P.B);
   sketchpad(ctx, t, st, api);
   ctx.restore();
   dashboard(ctx, t, st);
   api.vignette(ctx, .28);
 }
-function feetYOf(d, t, P) { const b = BODY[d], o = V.mul(V.sub(b.feet, b.P), b.s), th = Math.atan2(P[d + 'b'][1] - P[d + 'P'][1], P[d + 'b'][0] - P[d + 'P'][0]) - Math.atan2(duckOff(d)[1], duckOff(d)[0]);
+function feetYOf(d, t, P) { const b = BODY[d], fs = duckKey(R, d, t).f < 0 ? -1 : 1, o0 = V.mul(V.sub(b.feet, b.P), b.s), o = [fs * o0[0], o0[1]], off = duckOff(d);
+  const th = Math.atan2(P[d + 'b'][1] - P[d + 'P'][1], P[d + 'b'][0] - P[d + 'P'][0]) - Math.atan2(off[1], fs * off[0]);
   return P[d + 'P'][1] + Math.abs(V.rot(o, th)[1]); }
 function duck(ctx, d, t, st, api) {
   const k = duckKey(R, d, t), Pp = st.P[d + 'P'], b = st.P[d + 'b'], off = duckOff(d);
-  const th = st.dyn[d === 'duck_a' ? 'dynA' : 'dynB'] ? Math.atan2(b[1] - Pp[1], b[0] - Pp[0]) - Math.atan2(off[1], off[0]) : k.th;
+  const fs = k.f < 0 ? -1 : 1, th = st.dyn[d === 'duck_a' ? 'dynA' : 'dynB'] ? Math.atan2(b[1] - Pp[1], b[0] - Pp[0]) - Math.atan2(off[1], fs * off[0]) : k.th;   // the solved bone, read back in the duck's own facing
   const talk = d === 'duck_b' ? 9 * api.env('THE DUCK', t) : 0;
   drawDuck(ctx, d, Pp, th, Math.abs(k.f) < .04 ? .04 * Math.sign(k.f || 1) : k.f, wingAngle(R, d, t), talk);
 }

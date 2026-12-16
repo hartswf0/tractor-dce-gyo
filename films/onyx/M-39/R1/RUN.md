@@ -126,9 +126,66 @@ bar, a sliver of lower wing thrown by the wing hinge, a gap at the shoulder, and
   hold. No stretch has nothing moving, but the movement is small.
 - The ducks are rigid cut-outs with a hinged wing. They grab the stick by diving almost vertically, because a duck cut-out
   has no neck to bend. This reads as a swoop, not as a duck picking something up.
-- While the stick is held, it crosses in front of the near duck's body and over the tortoise's shell (one 2D depth for the stick).
+- (Repaired after critique, see Repair below.) While the stick is held, it crossed in front of the near duck's body and over the tortoise's shell.
 - The far duck's flight and flip (7.9 to 9.2 s) is fast: up to about 56 px per frame for the beak during the dive.
 - After lift-off the tortoise swings forward about 40° and the ducks bob. This is physically consistent, but it may look
   loose to some viewers.
 - The fading relation tags show as faint pink text with a faint box for about 0.2 s.
 - The basket from page 3 rides on the tortoise's back. The page shows it hanging from the stick; here it is only luggage.
+
+## Repair
+
+**What the critic found.** The largest gap: from about 9.9 s to 12.6 s the right-hand duck (B) faced outward with its beak
+on the right end, so the stick was drawn running back through its breast and wing. It looked skewered in the middle of the frame
+while the panel said B was held at 0.00 px. A smaller case: at 9.9 to 10.1 s the rising stick was drawn across the tortoise's
+legs, basket and shell. The repair condition: from 9.5 s on, the stick never drawn over duck B's body or wing, and at 9.9 to
+10.1 s not over the tortoise's legs, basket or shell, with the panel, residuals and timing kept.
+
+**The cause.** Two things in the rig, not in the pixels.
+1. Facing. `rig()` in `solver.js` gave duck B the same holding pose as duck A: facing right (`f = +1`), grab and hold angles
+   `+grabTh`/`+holdTh`, so its body was placed by `bodyFrom()` to the LEFT of its beak, which is along the beam. Duck A holds
+   the left end, so facing right puts its body outboard; duck B holds the right end, so the same pose puts its body inboard, on
+   the beam. The point contact was met; the body it hangs from was on the wrong side. The solver also hard-coded facing +1 in
+   the head spring (`beakFrom(..., kk.th, 1)`), and `scene.js` read the solved bone back assuming facing +1, so a left-facing
+   holder could not have worked even if keyed.
+2. Depth. The stick had one fixed depth: `draw()` always painted it last, in front of everything, while the relation list
+   said the opposite (`Tb: tortoise behind stick`). Nothing in the graph described the depth the beam actually has once the
+   ducks lift it into their lanes.
+
+**What changed.**
+- `solver.js` `rig()`: duck B holds with facing `-1` from the hop onward and with duck A's angles negated
+  (`bodyFrom('duck_b', B0, -grabTh, -1)`, `bodyFrom('duck_b', BH, -holdTh, -1)`, climb `-climbTh`), so its beak points back along
+  the beam and its body sits outboard of B. It no longer flips in the air (it already faced left standing); its hop key is
+  now `[flyB + .25, [918, 452, -30 deg]]`, which keeps the dive smooth (worst beak speed at a relation switch 24.9 px against
+  43.2 px with the first try of this repair; the teleport test failed at ratio 1.00 on that try and passes at 0.87 now).
+- `solver.js` `simulate()`: the head spring uses the keyed facing (`beakFrom(..., kk.th, kk.f < 0 ? -1 : 1)`).
+- `scene.js` `duck()` and `feetYOf()`: the solved body-to-beak bone is read back in the duck's own facing.
+- The depth relation is now data: `{ id: 'Sb', rel: 'behind', a: 'stick', b: ['duck_a', 'tortoise', 'duck_b'] }` replaces
+  `Tb`. `draw()` reads it and paints the stick before the three bodies, so only the beaks and the jaw close over it. At rest
+  the stick lies in the grass below the tortoise's feet, so the order does not show until it rises.
+- Uncovered by the repair, fixed in the same pass: with the stick no longer covering duck B, its wing hinge showed a flat brown
+  "back" shape running past the paper's edge and a thin pale sliver of neck edge carried by the wing. The back fill is now
+  pre-cut in `setup()` (`backCut`: the wing polygon ∩ the back ellipses, keeping the cut's own alpha), duck B's back ellipse is
+  tilted along its wing root (`BODY.duck_b.back`, a 5th value is the tilt), and its wing polygon's neck side was moved 7 to 18
+  px off the neck.
+- `VERSION` is `r1-solver-4`. `test_solver.mjs` re-run: all 18 PASS (`tests.txt`); `events.json`, `solver_trace.json` and
+  `round.wav` (`sfx.py`) re-made from it; `round.mp4` re-rendered with `--audio round.wav`. The cue times are unchanged
+  (grabs 9.24 and 9.36 s, bite 11.36 s, lift-off 12.63 s; stick-up 9.69 s instead of 9.70 s).
+
+**What I saw afterwards** (watched: stills at 0, 7.5, 9.25, 9.5, 9.92, 10.0, 10.08, 11.0, 12.6, 13.0 s from the renderer;
+frames 9.96, 10.04 and 11.33 s pulled from the new `round.mp4`; a crop grid of duck B at 5.3, 9.6, 10.5, 11.0, 12.0, 12.6,
+13.0 and 13.4 s; the new 24-frame `sheet.jpg`; a dense 24-frame sheet over 9.4 to 13.54 s):
+- From 9.5 s to the end duck B faces left, toward the beam; the stick leaves its beak to the left, away from its body, and is
+  painted behind it. Nothing of the stick lies over duck B's body or wing in any of those frames.
+- At 9.92 to 10.08 s the wooden stick passes behind the tortoise: it is hidden behind the legs, basket and shell and shows on
+  either side. From the bite on it passes behind the head and comes out of the front of the jaw, which reads as held in the
+  mouth; after lift-off the tortoise hangs below it as before.
+- The panel, residuals (A, B, M 0.00 px once held; |AB| at most 0.43 px), the timing and the ending are unchanged to the eye.
+- Still there: the orange Sketchpad trace of the line A–M–B is a diagram layer and is still drawn on top of everything, so at
+  9.9 to 10.3 s a thin orange line (not the stick) crosses the tortoise's shell and head; it fades to 45 % at 10.35 s.
+  Duck B's lowered wing still shows a few sharp cut corners at its lower edge on downstrokes.
+- `round.mp4`: 1280×720, 24 fps, 325 frames (counted with ffprobe), H.264 + AAC.
+- Not done: watching at normal speed, listening to the new mix.
+
+This repair has not been independently re-reviewed.
+
