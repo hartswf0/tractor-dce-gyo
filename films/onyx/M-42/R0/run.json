@@ -2,28 +2,29 @@
  "film": "M-42",
  "seg": "R0",
  "swarm": 86,
- "swarm_title": "Songs from the Second Floor \u2014 A Tableau That Accumulates Pressure",
+ "swarm_title": "Songs from the Second Floor — A Tableau That Accumulates Pressure",
  "prompt_sha1": "60da16d6aeb34a372ed7a7ae3ba4619c6819a509",
  "supports": [
   20
  ],
  "mode": "board",
  "frames": 656,
- "status": "made",
+ "status": "repaired",
  "thesis": "In one fixed view of the grand hall the dinner's rule (keep eating and drinking) holds while every force the Warrior answers the narration with jolts the same front-table glass toward the brink, so pressure visibly piles up at the frame's edge until the cut on his line to the Shot 2 board.",
  "primitives": [
   "fixed camera and depth planes: shot1(), S(), PX/PY/PW/K (no camera move before cue.cut)",
   "actor routes and task dependencies: warriorState() + score.py force->glass jolt",
-  "FG/MG/BG event schedule: score.py -> score.json (48 events), ev()",
-  "institutional rule through action: fixed BG eating/drinking clocks, rightman turn/back",
+  "FG/MG/BG event schedule: score.py -> score.json (78 events after repair), ev()",
+  "institutional rule through action: BG eating clocks that guests return to after each look, until stop events (repair)",
   "attention-release intervals and competing sound sources: act(), lightDip(), sound.py near/far sources",
   "persistent prop states: propState(), accrue()",
-  "viseme clock: shot2() jaw from api.env, balloon words on voice phrases"
+  "viseme clock: shot2() jaw from api.env, balloon words on voice phrases",
+  "actor/guest reaction schedule (repair): score.py REACT, each reaction with its cause; guestState(), puppet() head substitution"
  ],
  "sources": [
   "media/ch42_THE-WARRIOR-vs-THE-TROUBLEMAKER/3.png (hall plate, 7 cut puppets)",
   "media/ch42_THE-WARRIOR-vs-THE-TROUBLEMAKER/6.png (Warrior cut)",
-  "media/ch42_THE-WARRIOR-vs-THE-TROUBLEMAKER/2.png (Shot 2 board, balloon words removed)",
+  "media/ch42_THE-WARRIOR-vs-THE-TROUBLEMAKER/6.png (shot-2 plate: page 6 panel with the Warrior and balloon painted out; warrior.png drawn back on top) (repair)",
   "voice.wav synthetic Kokoro-82M",
   "composed sound: numpy synthesis in sound.py, mixed into round.wav"
  ],
@@ -35,12 +36,12 @@
  ],
  "gaps": [
   "page 1 (Shot 1 board) unused; hall plate is page 3, which R1 will likely reuse",
-  "Warrior bare-headed in shot 1 (page 6) vs helmeted in shot 2 (page 2)",
   "rule shown as unbroken routine only; no single polite correction",
-  "BG motions small; divisions labels 12 px",
   "inpainted smear behind Troublemaker; mirrored wall where R1 balloon was",
   "alternate schedule score_alt.json not rendered",
   "sound measured, not listened to",
-  "no independent critic yet"
+  "page 2 (Shot 2 board) no longer used: shot 2 is built on page 6 so the Warrior matches across the cut",
+  "guest reactions are rigid cut-out moves; small guests change only a little at sheet size; seam at the suitman head substitution",
+  "repair not independently re-reviewed"
  ]
 }

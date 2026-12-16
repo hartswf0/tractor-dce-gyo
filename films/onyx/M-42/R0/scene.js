@@ -56,7 +56,7 @@ function guestState(t, api, who) {
   for (const e of L) look = Math.max(look, e.hold == null ? api.ease.inOut(api.clamp((t - e.t) / .22)) : act(t, e.t, .22, e.hold, .3));
   return { lean, dx, tl, hop, look };
 }
-const HEADS = { suitman: { yn: 116, cx: 113.5 }, rightman: { yn: 142, cx: 193 } };   // neck row and head axis, in cut px
+const HEADS = { suitman: { yn: 116, cx: 113.5 } };   // (rightman is cropped by the panel edge: he sits up and back instead)   // neck row and head axis, in cut px
 function puppet(ctx, api, name, pvx, pvy, o = {}) {
   const r = REC[name], im = A[name], [fx0, fy0] = r.figure_box, [x, y] = S(pvx, pvy), s = K / r.scale, h = HEADS[name];
   ctx.save(); ctx.translate(x + (o.dx || 0), y + (o.dy || 0)); ctx.rotate(o.rot || 0); ctx.scale(s, s * (o.sy || 1)); ctx.translate(-(pvx - fx0), -(pvy - fy0));
@@ -131,7 +131,7 @@ function shot1(ctx, t, api) {
   { const g = guestState(t, api, 'drinker'); let sip = 0; for (const e of ev('drinker', 'sip')) sip += act(t, e.t, .4, .7, .5);
     puppet(ctx, api, 'drinker', 2126, 823, { rot: -.09 * sip + g.lean + g.tl, dy: -3 * sip - g.hop, dx: g.dx * K }); }
   { const g = guestState(t, api, 'rightman');
-    puppet(ctx, api, 'rightman', 2345, 1219, { rot: .003 * Math.sin(t * 1.7) + g.lean + g.tl, dx: g.dx * K - 6 * g.look, dy: -g.hop, look: g.look }); }
+    puppet(ctx, api, 'rightman', 2345, 1219, { rot: .003 * Math.sin(t * 1.7) + g.lean + g.tl, dx: g.dx * K, dy: -g.hop }); }
   // FLOOR: the stated plan, behind the standing figure
   divisions(ctx, t, api);
   // MG: the Troublemaker stands apart and does nothing but drink
@@ -182,7 +182,7 @@ function shot2(ctx, t, api) {
     - .004 * api.span(t, c.w_blood, c.w_blood + .5, api.ease.inOut);
   const sy = 1 + .004 * Math.sin((t - c.cut) * 6.283 / 3.2) + .008 * act(t, c.w_impose, .2, .6, .8);
   ctx.save(); ctx.filter = 'sepia(.22) saturate(.85) brightness(.97)';
-  api.sprite(ctx, A.warrior, { x: 1170, y: fy1, pivot: [(1170 - fx0) / (fx1 - fx0), 1], rot: lean, sy, shadow: 18,
+  api.sprite(ctx, A.warrior, { x: 1170, y: fy1, pivot: [(1170 - fx0) / (fx1 - fx0), 1], rot: lean, sy, shadow: 5,
     jaw: { x0: 301, y0: 204, x1: 378, y1: 240, open: 5 * talk, colour: '#1b1719' } });
   ctx.restore();
   // the balloon carries the words he actually says, word by word, on their phrase; it sits above and right of his head,

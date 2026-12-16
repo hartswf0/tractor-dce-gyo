@@ -85,14 +85,14 @@ REACT = {
     'conflict': [('redwoman', 'flinch', .25, dict(lean=.035, dx=5, tl=.05, hold=.6, hop=2)), ('drinker', 'flinch', .5, dict(tl=-.08, hold=.8))],
     'armor':    [('bowtie', 'flinch', .3, dict(tl=-.14, hold=.9))],
     'sword':    [('suitman', 'look', .3, dict(hold=1.7)), ('drinker', 'flinch', .45, dict(lean=-.05, dx=-3, hold=.5))],
-    'struggle': [('rightman', 'look', .2, dict(hold=2.4)), ('rightman', 'flinch', .2, dict(tl=-.06, hold=2.2)),
-                 ('redwoman', 'flinch', .35, dict(dx=10, lean=.02, hop=2, sound='chair_far')), ('bowtie', 'stop', .3, {}), ('bowtie', 'flinch', .3, dict(lean=-.10))],
+    'struggle': [('rightman', 'flinch', .2, dict(tl=.045, hold=2.2, hop=3)),
+                 ('redwoman', 'flinch', .35, dict(dx=14, lean=.02, hop=2, sound='chair_far')), ('bowtie', 'stop', .3, {}), ('bowtie', 'flinch', .3, dict(lean=-.10))],
     'force1':   hop(.05) + [('suitman', 'stop', .15, {}), ('suitman', 'look', .15, dict(hold=None)), ('suitman', 'flinch', .15, dict(lean=.04))],
-    'force2':   hop(.05) + [('drinker', 'stop', .2, {}), ('drinker', 'flinch', .2, dict(lean=.11, dx=6)),
-                 ('redwoman', 'flinch', .3, dict(dx=10, lean=.02, sound='chair_far'))],
-    'div1':     [('redwoman', 'flinch', .4, dict(dx=9, lean=.03, sound='chair_far')), ('bowtie', 'flinch', .4, dict(lean=-.06, dx=-3))],
-    'div2':     [('rightman', 'look', .25, dict(hold=None)), ('rightman', 'flinch', .25, dict(lean=-.05)),
-                 ('suitman', 'flinch', .35, dict(lean=.04, dx=4)), ('drinker', 'flinch', .45, dict(lean=.04, dx=4))],
+    'force2':   hop(.05) + [('drinker', 'stop', .2, {}), ('drinker', 'flinch', .2, dict(lean=.14, dx=10)),
+                 ('redwoman', 'flinch', .3, dict(dx=14, lean=.02, sound='chair_far'))],
+    'div1':     [('redwoman', 'flinch', .4, dict(dx=14, lean=.03, sound='chair_far')), ('bowtie', 'flinch', .4, dict(lean=-.06, dx=-3))],
+    'div2':     [('rightman', 'flinch', .25, dict(lean=.035, hop=2)),
+                 ('suitman', 'flinch', .35, dict(lean=.06, dx=5)), ('drinker', 'flinch', .45, dict(lean=.04, dx=4))],
 }
 for what, label, tt, adv in force:
     for who, kind, d, k in REACT.get(label, []):
