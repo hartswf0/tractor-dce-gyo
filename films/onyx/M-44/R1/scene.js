@@ -3,8 +3,9 @@
 //   S1 the arrow's flight through six axe eyes (a tracked trajectory: our simulation, one sample per frame)
 //   S2 the hand that still holds the bow (a static drawn outline, bent and strung)
 //   S3 the rope cut at the strike (a static drawn outline of a falling strand)
-//   S4 replay with fitted guides, each marked MODEL; the bow's guide misses the recurved tip on "order"
-//   S5 guides gone: the hand still holds the bow
+//   S4 replay with fitted guides, each marked MODEL; from inside the "parasites" sentence, every miss in place by "host",
+//      the whole sheet held through "I have restored order." (repair after independent critique)
+//   S5 guides gone: on "order", a push in on the bow's curled upper limb, still in the hand
 // Records (samples, fit methods, coefficients, residuals) are in assets/fits.json, written by measure.py.
 // Every time below is taken from seg.json (lines and the voice envelope), so a re-voiced line moves the cuts with it.
 
@@ -32,9 +33,15 @@ function cues(api) {
   const p2 = runs[0] ? runs[0][1] : 4.33, p3 = runs[1] ? runs[1][1] : 6.96;
   // "order": the last dip (< .05) inside the last phrase
   let order = p3 + 1.0; for (let i = Math.round((p3 + 0.3) * fps); i < Math.round(L2.t1 * fps) - 4; i++) if (e[i] < 0.05) order = (i + 2) / fps;
-  C = { L1, L2, p2, p2end: runs[1] ? runs[1][0] : 6.67, p3, order,
-    cut1: (L1.t1 + L2.t0) / 2, cut2: p2 - 0.12, cut3: (runs[1] ? runs[1][0] : 6.67) - 0.38, cut4: L2.t1 + 0.18,
-    strike: p2 + 0.26, hit: R.arrow.hit.t };
+  const p2end = runs[1] ? runs[1][0] : 6.67, strike = p2 + 0.26;
+  // Repair (after independent critique): the comparison used to start at the end of the second sentence and fail on "order",
+  // so the finished sheet was on screen for under a second. Now it starts inside the "parasites" sentence, once the cut strand
+  // has nearly settled; every mismatch is in place by the end of "host", and the whole sheet is held through
+  // "I have restored order." The cut to the unannotated close-up of the bow's curled limb lands on "order".
+  const cut3 = strike + 0.70, fail = p2end - 0.25, full = fail + 0.08, HOLD = 1.55;
+  C = { L1, L2, p2, p2end, p3, order, fail, full,
+    cut1: (L1.t1 + L2.t0) / 2, cut2: p2 - 0.12, cut3, cut4: Math.max(order + 0.05, full + HOLD),
+    strike, hit: R.arrow.hit.t };
   // house subtitles stay on; their cards for the long line are cut at its sentences and timed by the pauses in the voice
   const sents = L2.text.match(/[^.!?]+[.!?]+/g).map(x => x.trim());
   if (sents.length === 3) { L2._c = [{ text: sents[0], t0: L2.t0, t1: p2 }, { text: sents[1], t0: p2, t1: p3 }, { text: sents[2], t0: p3, t1: L2.t1 }]; L2._m = 84; }
@@ -165,30 +172,37 @@ function dashedPath(ctx, pts, col, w, dash, upto = 1) {
   const n = Math.max(2, Math.round(pts.length * upto)); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.lineCap = 'round';
   ctx.beginPath(); pts.slice(0, n).forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.stroke(); ctx.restore();
 }
+function bracket(ctx, x, y0, y1, col, w = 3) {               // a measured gap, drawn as a bracket between model and source
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(x - 9, y0); ctx.lineTo(x + 9, y0); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.moveTo(x - 9, y1); ctx.lineTo(x + 9, y1); ctx.stroke(); ctx.restore();
+}
+const CALL = 26, MODEL_SZ = 16, SRC_SZ = 14;                  // callouts are short phrases at 26 px (repair: was ~12 px sentences)
 function shotCompare(ctx, t, api) {
   api_span = (x, a, b) => api.span(x, a, b, api.ease.inOut);
   ctx.fillStyle = '#0b0b0d'; ctx.fillRect(0, 0, api.W, api.H);
-  const t0 = C.cut3, g1 = t0 + 0.42, g2 = g1 + 0.38, g3 = g2 + 0.36, fail = C.order;
-  // A · arrow strip: S1 replayed (the flight runs again), cropped to the row
+  const t0 = C.cut3, fail = C.fail;
+  // A · arrow strip: S1 replayed (the flight runs again at normal speed), cropped to the row
   const A = { x: 24, y: 22, w: 1232, h: 236 }, srcY = 200, k = A.w / api.W;
-  const replay = R.arrow.flight[0].t + Math.max(0, t - t0 - 0.05) * 1.0;
+  const fl0 = R.arrow.flight[0].t, replay = fl0 + Math.max(0, t - t0 - 0.02), hitT = t0 + 0.02 + (R.arrow.hit.t - fl0);
   const o = off.getContext('2d'); o.save(); shotArrow(o, replay, api, { replay, noVignette: true, trailAlpha: .8 }); o.restore();
   ctx.drawImage(off, 0, srcY, api.W, A.h / k, A.x, A.y, A.w, A.h); panelFrame(ctx, A.x, A.y, A.w, A.h);
   const AS = (x, y) => [A.x + x * k, A.y + (y - srcY) * k];
-  tag(ctx, api, A.x + 10, A.y + 18, 'TRAJECTORY · tracked once a frame · arrow (page 1 cut-out), simulated flight', INK, .85);
-  const la = api_span(t, g1, g1 + 0.3);
+  tag(ctx, api, A.x + 10, A.y + 20, 'TRAJECTORY · simulated flight, tracked per frame', INK, .85, SRC_SZ);
+  const la = api_span(t, t0 + 0.1, t0 + 0.4), EY = R.arrow.eyes.y, h = R.arrow.hit;
   if (la > 0) {
     ctx.save(); ctx.beginPath(); ctx.rect(A.x, A.y, A.w, A.h); ctx.clip();
-    const EY = R.arrow.eyes.y; dashedPath(ctx, [AS(-20, EY), AS(-20 + 1320 * la, EY)], ORANGE, 2.2, [10, 6]);
-    const ra = api_span(t, g1 + 0.25, g1 + 0.5);
-    if (ra > 0) for (const s of R.arrow.flight.concat([R.arrow.hit])) if (s.x > 0 && s.x <= R.arrow.hit.x) {
-      const d = s.y - EY, big = Math.abs(d) > 19; ctx.strokeStyle = big ? RED : ORANGE; ctx.globalAlpha = ra * (big ? 1 : .7); ctx.lineWidth = big ? 2.4 : 1.4;
+    dashedPath(ctx, [AS(-20, EY), AS(-20 + 1320 * la, EY)], ORANGE, 2.4, [10, 6]);
+    // residual ticks appear as the replayed arrow passes each tracked sample: the departure is seen happening
+    for (const s of R.arrow.flight.concat([h])) if (s.x > 0 && s.x <= h.x && s.t <= replay) {
+      const d = s.y - EY, big = Math.abs(d) > 19; ctx.strokeStyle = big ? RED : ORANGE; ctx.globalAlpha = la * (big ? 1 : .7); ctx.lineWidth = big ? 2.6 : 1.4;
       ctx.beginPath(); ctx.moveTo(...AS(s.x, EY)); ctx.lineTo(...AS(s.x, s.y)); ctx.stroke(); ctx.globalAlpha = 1; }
     ctx.restore();
-    tag(ctx, api, A.x + 10, A.y + A.h - 30, 'MODEL · straight line through the six axe eyes (they were set on it)', ORANGE, la);
-    if (ra > 0) tag(ctx, api, A.x + 10, A.y + A.h - 12, 'the flight keeps to it only inside the row: it rose into the line and fell out of it', RED, ra);
-    const hx = AS(R.arrow.hit.x, R.arrow.hit.y);
-    if (ra > 0) tag(ctx, api, hx[0] - 40, hx[1] + 52, `the arrow strikes ${Math.round(R.arrow.guides.line_through_eyes.miss_at_wall)} px below it`, RED, ra, 12, 'right');
+    tag(ctx, api, A.x + 10, A.y + A.h - 12, 'MODEL · straight line through the six eyes', ORANGE, la, MODEL_SZ);
+  }
+  const ca = api_span(t, hitT, hitT + 0.15);
+  if (ca > 0) {
+    const [hx, hy] = AS(h.x, h.y), [, ly] = AS(h.x, EY); ctx.save(); ctx.globalAlpha = ca; bracket(ctx, hx + 34, ly, hy, RED); ctx.restore();
+    tag(ctx, api, hx + 20, A.y + A.h - 12, `strikes ${Math.round(R.arrow.guides.line_through_eyes.miss_at_wall)} px below the line`, RED, ca, CALL, 'right');
   }
   // B · bow: the unaltered page-3 crop, with a parabola fitted on the grip half and extended to the tip
   const B = { x: 24, y: 270, w: 608, h: 288 }, bc = R.p3_bow, bs = B.h / bc.saved[1];   // fill the panel's height
@@ -198,32 +212,34 @@ function shotCompare(ctx, t, api) {
   ctx.drawImage(I.p3_bow, bx0, by0, bc.saved[0] * bs * bz, bc.saved[1] * bs * bz);
   const BS = (px, py) => [bx0 + (px - bc.crop_page_px[0]) * bc.scale * bs * bz, by0 + (py - bc.crop_page_px[1]) * bc.scale * bs * bz];
   const gb = R.bow.guides.parabola_grip_extended, pb = x => gb.coef[0] * x * x + gb.coef[1] * x + gb.coef[2];
-  const lb = api_span(t, g3, g3 + 0.3), ext = api_span(t, fail - 0.4, fail - 0.1);
+  const lb = api_span(t, t0 + 0.55, t0 + 0.85), ext = api_span(t, fail - 0.3, fail - 0.05), rb = api_span(t, fail - 0.1, fail + 0.08);
   if (lb > 0) {
     const fitPts = [], extPts = []; for (let x = 1742; x >= 1640; x -= 2) fitPts.push(BS(x, pb(x))); for (let x = 1640; x >= 1559; x -= 2) extPts.push(BS(x, pb(x)));
-    dashedPath(ctx, fitPts, BLUE, 2.6, null, lb);
+    dashedPath(ctx, fitPts, BLUE, 2.8, null, lb);
     if (ext > 0) {
-      dashedPath(ctx, extPts, BLUE, 2.2, [8, 6], ext);
-      const ra = api_span(t, fail - 0.12, fail + 0.08);
-      for (const [x, y] of R.bow.samples) if (x < 1640 && ra > 0) { const d = y - pb(x); ctx.strokeStyle = RED; ctx.globalAlpha = ra * (Math.abs(d) > 8 ? 1 : .5); ctx.lineWidth = 2;
+      dashedPath(ctx, extPts, BLUE, 2.4, [8, 6], ext);
+      for (const [x, y] of R.bow.samples) if (x < 1640 && rb > 0) { const d = y - pb(x); ctx.strokeStyle = RED; ctx.globalAlpha = rb * (Math.abs(d) > 8 ? 1 : .5); ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.moveTo(...BS(x, pb(x))); ctx.lineTo(...BS(x, y)); ctx.stroke(); ctx.globalAlpha = 1; }
-      if (ra > 0) { const [tx, ty] = BS(1559, 786); ctx.strokeStyle = RED; ctx.lineWidth = 2.4; ctx.globalAlpha = ra; ctx.beginPath(); ctx.arc(tx, ty, 13, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+      if (rb > 0) { const [tx, ty] = BS(1559, 786), [mx, my] = BS(1559, pb(1559)); ctx.strokeStyle = RED; ctx.lineWidth = 2.8; ctx.globalAlpha = rb;
+        ctx.beginPath(); ctx.arc(tx, ty, 15, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(mx, my, 6, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     }
   }
   ctx.restore(); panelFrame(ctx, B.x, B.y, B.w, B.h);
-  tag(ctx, api, B.x + 10, B.y + B.h - 50, 'STATIC OUTLINE · bow on page 3, held at the grip, strung', INK, .85);
-  if (lb > 0) tag(ctx, api, B.x + 10, B.y + B.h - 30, 'MODEL · parabola fitted on the grip half', BLUE, lb);
-  if (ext > 0) tag(ctx, api, B.x + 10, B.y + B.h - 10, `extended, it misses the tip by ${Math.round(Math.abs(gb.tip_miss))} px: the limb curls back`, RED, api_span(t, fail - 0.12, fail + 0.08));
+  tag(ctx, api, B.x + B.w - 10, B.y + 20, 'STATIC OUTLINE · bow, page 3, strung', INK, .85, SRC_SZ, 'right');
+  if (lb > 0) tag(ctx, api, B.x + 10, B.y + B.h - 44, 'MODEL · parabola fitted on the grip half', BLUE, lb, MODEL_SZ);
+  if (rb > 0) tag(ctx, api, B.x + 10, B.y + B.h - 12, 'misses the tip: the limb curls back', RED, rb, CALL);
   // C · rope: the unaltered page-5 crop with a parabola x(y)
   const Cc = { x: 648, y: 270, w: 608, h: 288 }, rc = R.p5_rope, rs = Cc.w / 870;
   ctx.save(); ctx.beginPath(); ctx.rect(Cc.x, Cc.y, Cc.w, Cc.h); ctx.clip(); ctx.drawImage(I.p5_rope, Cc.x, Cc.y, 870 * rs, 409 * rs);
   const RS = (px, py) => [Cc.x + (px - rc.crop_page_px[0]) * 0.6 * rs, Cc.y + (py - rc.crop_page_px[1]) * 0.6 * rs];
-  const gr = R.rope.guides.parabola_x_of_y, pr = y => gr.coef[0] * y * y + gr.coef[1] * y + gr.coef[2], lr = api_span(t, g2, g2 + 0.3);
-  if (lr > 0) { const pts = []; for (let y = 990; y <= 1621; y += 6) pts.push(RS(pr(y), y)); dashedPath(ctx, pts, GREEN, 2.4, null, lr);
-    for (const [x, y] of R.rope.samples) { ctx.fillStyle = 'rgba(244,241,234,.8)'; ctx.globalAlpha = lr; ctx.beginPath(); ctx.arc(...RS(x, y), 1.8, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
+  const gr = R.rope.guides.parabola_x_of_y, pr = y => gr.coef[0] * y * y + gr.coef[1] * y + gr.coef[2], lr = api_span(t, t0 + 0.3, t0 + 0.6);
+  if (lr > 0) { const pts = []; for (let y = 990; y <= 1621; y += 6) pts.push(RS(pr(y), y)); dashedPath(ctx, pts, GREEN, 2.6, null, lr);
+    for (const [x, y] of R.rope.samples) { ctx.fillStyle = 'rgba(244,241,234,.9)'; ctx.globalAlpha = lr; ctx.beginPath(); ctx.arc(...RS(x, y), 2.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
   ctx.restore(); panelFrame(ctx, Cc.x, Cc.y, Cc.w, Cc.h);
-  tag(ctx, api, Cc.x + 10, Cc.y + 18, 'STATIC OUTLINE · rope on page 5, cut at the strike, falling', INK, .85);
-  if (lr > 0) tag(ctx, api, Cc.x + 10, Cc.y + 38, `MODEL · parabola x(y) · rms ${Math.round(gr.rms)} px`, GREEN, lr);
+  const cr = api_span(t, t0 + 0.55, t0 + 0.7);
+  tag(ctx, api, Cc.x + Cc.w - 10, Cc.y + Cc.h - 76, 'STATIC OUTLINE · rope, page 5, cut, falling', INK, .85, SRC_SZ, 'right');
+  if (lr > 0) tag(ctx, api, Cc.x + Cc.w - 10, Cc.y + Cc.h - 44, 'MODEL · parabola x(y)', GREEN, lr, MODEL_SZ, 'right');
+  if (cr > 0) tag(ctx, api, Cc.x + Cc.w - 10, Cc.y + Cc.h - 12, `close, not exact: rms ${Math.round(gr.rms)} px`, GREEN, cr, CALL, 'right');
 }
 
 // ---------- the round ----------
@@ -236,5 +252,8 @@ export function draw(ctx, t, api) {
   }
   else if (t < C.cut3) shotRope(ctx, t, api);
   else if (t < C.cut4) shotCompare(ctx, t, api);
-  else shotBow(ctx, t, api, { zoom: 1 + 0.02 * api.span(t, C.cut4, api.dur) });
+  else {                                   // S5: no guides; a push in on what the comparison pointed at, the curled upper limb in the hand
+    const k = api.span(t, C.cut4, api.dur, api.ease.out);
+    shotBow(ctx, t, api, { zoom: 2.45 + 0.55 * k, focus: [466 - 8 * k, 378 + 2 * k] });   // tip and gripping hand both above the subtitle band
+  }
 }

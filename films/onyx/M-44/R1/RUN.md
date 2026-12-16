@@ -2,8 +2,8 @@
 
 Round 1 of 7 of THE VICTOR vs THE DEVIL. 9.250 s, 222 frames at 24 fps, 1280×720, with the synthetic voice track (Kokoro-82M).
 Lead swarm for this round: SCION 64 (prompt SHA-1 45891374da5d4d39d80462f0b869316a976fd9cc). Supporting swarm: SCION 33 (contact and reach).
-Treatment: cut. One builder played the geometry researcher, source observer, and motion and sound editor in turn. No independent critic
-has reviewed it yet, so acceptance is **pending**.
+Treatment: cut. One builder played the geometry researcher, source observer, and motion and sound editor in turn. An independent critic
+reviewed the first render (verdict: repair; see CRITIC.md and the Repair section below). The repair has not been re-reviewed, so acceptance is **pending**.
 
 ## Thesis and protected invariants
 
@@ -29,9 +29,9 @@ The thing to avoid: footage that only decorates a diagram lesson. To guard again
 |---|---|---|---|
 | 0.00–1.66 | **S1 · the arrow through the axes.** The hall (page 8, cropped above the CLANG lettering). Six axe heads cut from page 2, each turned so its eye lies along the arrow's path, stand on posts in one row. A flaming arrow cut from page 1 flies in from the left. | The arrow enters at 0.55 s, passes through the six eyes (each eye's ring is drawn again over the shaft), and hits the timber post at **1.325 s**: the post shakes, splinters fly, the arrow quivers. A faint dot is left once a frame where it has been. | "I have won." The impact lands on "won". |
 | 1.66–4.26 | **S2 · the hand that still holds the bow.** The Victor cut from page 3 stands in the page-8 hall. His bow is a separate cut, set behind his hand and turning about the grip. | Opens close on the bow and pulls back over 1.9 s to show what holds it: the hand at the grip and the string from the tip, which passes behind the forearm. The string is still humming and the bow settles. On "separated" the hand lifts the bow a little, then lowers it. The jaw moves with the voice envelope. | "I have separated the suitors from the queen." |
-| 4.26–6.37 | **S3 · the rope cut at the strike.** Page 5 (the Victor's sword strike) with the rope's lower strand painted out of the plate and cut out separately. | Slow push toward the strike. At **4.635 s** a flash and a shake, and the strand drops from a raised, taut angle into exactly the curve the page drew, swinging less each time until it settles. | "I have separated the parasites from the host." The strike lands on "separated". |
-| 6.37–8.70 | **S4 · the comparison.** On top, a strip that replays S1. Below it, the page-3 bow crop and the page-5 rope crop. | The flight runs again. Then the guides come in, one at a time: an orange line through the six eyes, with residual ticks from each tracked sample (6.79 s); a green parabola on the rope samples (7.17 s); a blue parabola fitted on the grip half of the bow (7.53 s). On "order" (about 7.96–8.08 s) the blue guide is extended to the tip, misses it by 65 page px, and the miss turns red. | "I have restored order." The failure lands on "order". |
-| 8.70–9.25 | **S5 · the hand still holds the bow.** S2's framing with no guides at all. | The bow is lowered 2° and stays in the hand. There is a slow push in. | Silence after the line. The last frame is a complete image. |
+| 4.26–5.33 | **S3 · the rope cut at the strike.** Page 5 (the Victor's sword strike) with the rope's lower strand painted out of the plate and cut out separately. | Slow push toward the strike. At **4.635 s** a flash and a shake, and the strand drops from a raised, taut angle into the curve the page drew, swinging less each time. | "I have separated the parasites from the host." The strike lands on "separated". |
+| 5.33–8.13 | **S4 · the comparison** (retimed in the repair). On top, a strip that replays S1. Below it, the page-3 bow crop and the page-5 rope crop. | The flight runs again; the orange line through the six eyes is drawn and a residual tick appears under each tracked sample as the arrow passes it. Green parabola on the rope samples (from 5.64 s), callout "close, not exact: rms 17 px" (5.89 s). Arrow strikes the post at 6.13 s: red bracket between line and tip, callout "strikes 37 px below the line". Blue parabola on the grip half of the bow (5.89 s), extended to the tip (6.2–6.45 s); on the end of "host" the miss turns red, with a circle on the drawn tip, a circle on the model's end and the callout "misses the tip: the limb curls back" (complete at 6.58 s). The complete sheet then holds through "I have restored order." | Second sentence; the bow failure completes at the end of "host", in the pause before the third sentence. |
+| 8.13–9.25 | **S5 · the curled limb in the hand.** No guides. | Cut on "order" to a close view (2.45× → 3.0×) on the bow's curled-back upper limb and the hand that grips it; the bow is lowered 2° and stays in the hand. | "order", then the silence after the line. The last frame is a complete image. |
 
 House subtitles stay on. The long line's three subtitle cards are cut at its sentences and timed by the pauses in the voice. To do this, `cues()` seeds
 the house chunk cache, so no card breaks mid-phrase.
@@ -110,7 +110,7 @@ seen: a real arrow over a row of axes would drop far less. It is animation, not 
 - 24-frame sheet of the final render (`sheet.jpg`), and dense sheets over 0.4–4.4 s and 5.25–9.25 s. **watched**.
 - The arrow's impact falls inside "won". Frames 1.33–1.58 show it stuck and quivering; the line runs from 0.50 to 1.52 s. **watched**.
 - The strike lands on "separated" in the second sentence, and the strand falls into its drawn pose by about 5.6 s. **watched** (stills at 4.4 and 5.0 s, and the sheets).
-- The bow guide departs from the tip and turns red during "order". **watched** (dense sheet 7.8–8.5 s, and a still at 8.3 s).
+- The bow guide departs from the tip and turns red at the end of "host" (after the repair; before it, during "order"). **watched** (dense sheet 5.0–9.25 s, still at 7.5 s).
 - Every spoken sentence appears as a subtitle card ("I have won.", and the three sentences of the long line). Each is readable, and nothing important sits below y≈590. The S1 posts and the Victor's knees do reach into that band. **watched**.
 - The first and last frames are complete images (the row of axes; the Victor holding the bow). **watched**.
 - No stretch longer than about 1.5 s without meaningful motion. The longest holds are S2 at 2.7–4.2 s, where the breath and the bow's lift and settle continue, and S3 after the strand settles at 5.6–6.4 s. **watched**.
@@ -118,12 +118,15 @@ seen: a real arrow over a row of axes would drop far less. It is animation, not 
 - Fit numbers (rms, misses, residuals) are computed from the sampled coordinates and stored in fits.json. **rendered, not watched**: these are measured. That the samples sit on the drawn line was checked only by eye on a 3× zoom of the bow panel, where the guide runs about 3 px to the upper side of the stave's centre.
 - Guide coordinates against the right source crop and frame time: the bow and rope guides use the same page-pixel transform as their crops, and the arrow's guide uses S1's own screen coordinates. **watched** for the bow (zoom). Not separately checked numerically for the rope.
 - Viewer notices the resemblance before the overlays: **not done** (needs a viewer).
-- Independent critique: **not done** (pending; CRITIC_BRIEF.md is for it).
+- Independent critique: **done** on the first render (CRITIC.md, critic.json: repair). The repaired render: **not re-reviewed**.
 
 ## Gaps I know about
 
 - The family resemblance is weakest for the arrow, whose path is nearly straight. A viewer may see three objects rather than three related curves before the guides arrive.
-- The comparison is fast: three guides and their labels arrive in 1.9 s, in 12 px type. The bow's failure is readable for about 0.7 s before the final cut.
+- The comparison is still dense: three guides and their callouts arrive within about 1.25 s (5.33–6.58 s), though they are then held together for 1.58 s.
+- The bow failure no longer lands on "order" (it lands on "host"); "order" is now the cut to the unannotated limb.
+- The rope shot is shorter (1.07 s), and the subtitle box still covers the lower, curving run of the rope there (not repaired; the strand runs to the page's bottom edge). The full strand is visible in the comparison panel.
+- The final close view enlarges page 3 about 3×, so the drawn line of the limb is soft.
 - The SCION's hanging chain at rest is replaced by a rope that the page draws falling, so its cause is "cut and falling", not hanging weight. The order is arrow, bow, rope, not chain first. The ending returns to the hand holding the bow, as the casting note asks, not to a chain being released.
 - The arrow's path is our own simulation with an exaggerated pull. Its line misfit teaches only about the model (straight inside the row, curved outside it), not about real arrows.
 - The rope samples are noisy (the glowing edges are twisted), so the rope's rms of 17 px is mostly sampling noise.
@@ -131,3 +134,38 @@ seen: a real arrow over a row of axes would drop far less. It is animation, not 
 - The timber post and the axe posts are drawn shapes, not cut from a page.
 - The painted-out patch where the rope strand was is briefly exposed while the strand is raised (4.26–4.9 s). It is rough inpainting, low on the left, partly under the subtitle.
 - The lead swarm's idea (Samsara: victory decays into food) is not carried in this round beyond the ending's stillness.
+
+## Repair (after independent critique)
+
+**What the critic found.** Verdict: repair. The largest gap: the discovery happened only in text too small and too brief to read. The three
+mismatches (arrow below the line, bow fit missing the tip, rope fit) arrived between 7.17 and 7.75 s as about nine lines of ~12 px monospace,
+and the finished sheet was cut away at 8.71 s, under a second later, while the subtitle competed. The final shot repeated the 3.0–4.2 s plate,
+so the last unannotated image gained nothing from the comparison. Smaller: the subtitle covers the lower run of the rope in S3.
+
+**The cause.** Not the type size alone but the schedule in `cues()`: the comparison was placed after the second sentence (`cut3` = end of
+"host" − 0.38 s) and its key event was anchored to "order", 0.6 s before the line ends, with the final shot fixed at `L2.t1 + 0.18`. With those
+anchors no hold longer than about a second was possible, so the labels carried the argument as sentences instead of the picture carrying it.
+The final shot re-used S2's end framing because `draw()` called `shotBow()` with its default framing.
+
+**What changed** (all in `scene.js`; strengths left as they were: S1, S2, the strike on "separated", every label still says MODEL / STATIC
+OUTLINE / TRAJECTORY, cut-outs unchanged):
+- `cues()`: the comparison now starts inside the "parasites" sentence, 0.70 s after the strike (`cut3` = 5.33 s). The bow failure is anchored to
+  the end of "host" (`fail` = pause − 0.25 s = 6.50 s; complete at `full` = 6.58 s). The cut to the last shot is `max(order + 0.05, full + 1.55)`
+  = 8.13 s, on "order".
+- `shotCompare()`: every mismatch is now a short phrase at 26 px (cap height about 19 px): "strikes 37 px below the line", "misses the tip: the
+  limb curls back", "close, not exact: rms 17 px". The long explanatory sentence on the arrow strip is gone. The misses are drawn, not only
+  written: a red bracket (`bracket()`) between the line and the arrow's tip at the post, residual ticks that appear as the replayed arrow
+  passes each tracked sample, and on the bow a circle on the drawn tip and one on the model's end. Source tags are 14 px, model labels 16 px,
+  all moved off the places they describe.
+- `draw()` S5: a push in from 2.45× to 3.0× on the bow's curled-back upper limb and the gripping hand, both kept above the subtitle band.
+
+**What I saw afterwards** (watched: dense sheet 5.0–9.25 s, full-resolution stills at 7.0, 7.5, 8.2, 8.7, 9.21 s, and a per-frame check of the
+bow panel): the arrow callout appears at 6.13 s and stays to 8.13 s (2.0 s); the rope callout from 5.89 s (2.2 s); the bow callout from 6.42 s
+(1.7 s). The bow panel stops changing at frame 158 (6.583 s) and the sheet is cut at frame 196 (8.167 s), so the complete sheet holds 38 frames
+(1.58 s). Glyphs measured in a frame: about 23 px from ascender to descender at 24 px, so the 26 px callouts are above 18 px by any measure.
+The final shot shows the curled upper tip at upper left and the hand on the grip at right, unannotated, with no subtitle after 8.52 s.
+round.mp4 is 222 frames, 1280×720, 24 fps, 9.25 s, AAC voice. sheet.jpg was remade from it.
+
+Not done: the rope shot's subtitle overlap; a viewer test of whether the resemblance is seen before the guides.
+
+This repair has not been independently re-reviewed.

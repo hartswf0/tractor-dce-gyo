@@ -1,6 +1,74 @@
-{"film":"M-44","seg":"R1","swarm":64,"swarm_title":"Parabolas (etc.) — Curves With Different Causes","prompt_sha1":"45891374da5d4d39d80462f0b869316a976fd9cc","supports":[33],"mode":"cut","frames":222,"status":"made",
-"thesis":"Three curves in the Victor's hall look alike (the arrow's path through the axes, the bow in his hand, the rope he cut) but each has a different cause, and the one guide that fails, a parabola on the bow, fails because the drawn bow curls back at the tip.",
-"primitives":["screen-space contour samples: measure.py bow/rope samples -> assets/fits.json records.*.samples","curve-family hypotheses and fit residuals: fits.json guides (line through axe eyes, rope parabola/line, bow parabola all/grip-extended/cubic), drawn by shotCompare() dashedPath()","camera perspective and uncertainty notes: fits.json camera/uncertainty per record; S1 side view orthographic by construction","observed force or construction context: fits.json context; panel tags (set on a line / held and strung / cut and falling)","tracked trajectory vs static outline labels: tag() in shotCompare()","transition anchors and source sound events: cues() reads voice pauses and the dip before 'order'; arrow hit 1.325s on 'won', strike on 'separated'","SCION 33 contact: bow pivots at the grip (bowPose/shotBow), string anchored behind the forearm, arrow stops in the post"],
-"sources":["media/ch44_THE-VICTOR-vs-THE-DEVIL/1.png: arrow cut (239,946-503,1403)","media/ch44_THE-VICTOR-vs-THE-DEVIL/2.png: axe head cut (434,109-2037,1561)","media/ch44_THE-VICTOR-vs-THE-DEVIL/3.png: Victor cut (1721,528-2041,1208), bow cut (1550,774-1813,969), bow crop (1375,690-1945,960)","media/ch44_THE-VICTOR-vs-THE-DEVIL/5.png: rope strand cut (287,960-839,1621) with painted-out plate, rope crop (150,940-1600,1621)","media/ch44_THE-VICTOR-vs-THE-DEVIL/8.png: hall crop (41,20-1150,644)","voice.wav: synthetic, Kokoro-82M","arrow flight: simulated in measure.py (exaggerated pull), not footage"],
-"substitutions":["Remotion -> scene.js on tools/onyx render.mjs (Chromium canvas), cues computed from seg.json","tracker -> per-frame samples of a simulated flight (no footage in this round)","GrabCut/alpha matting not needed: SAM 2 via cut.py plus band masks in measure.py","occlusion compositing -> axe eye ring redrawn over the shaft, bow behind the hand, floor shadow","camera position records -> per-record camera notes (drawn pages have no camera)","sound design -> none; voice only, events timed to words"],
-"gaps":["family resemblance weakest for the nearly straight arrow path; not tested on a viewer","comparison is fast: three guides in about 1.9 s in 12 px labels; bow failure readable about 0.7 s before the final cut","SCION's hanging chain at rest replaced by a rope drawn falling; order arrow-bow-rope; ending returns to the bow hand, not a released chain","arrow path is our simulation with an exaggerated pull","rope samples noisy (rms 17 px mostly sampling)","no newly made sound for impact, strike or string","timber post and axe posts are drawn shapes, not page cut-outs","rough inpaint patch briefly exposed while the rope strand is raised (4.26-4.9 s)","faint pale rim remains on the Victor's left upper arm","independent critic not yet run: acceptance pending"]}
+{
+ "film": "M-44",
+ "seg": "R1",
+ "swarm": 64,
+ "swarm_title": "Parabolas (etc.) — Curves With Different Causes",
+ "prompt_sha1": "45891374da5d4d39d80462f0b869316a976fd9cc",
+ "supports": [
+  33
+ ],
+ "mode": "cut",
+ "frames": 222,
+ "status": "repaired",
+ "thesis": "Three curves in the Victor's hall look alike (the arrow's path through the axes, the bow in his hand, the rope he cut) but each has a different cause, and the one guide that fails, a parabola on the bow, fails because the drawn bow curls back at the tip.",
+ "primitives": [
+  "screen-space contour samples: measure.py bow/rope samples -> assets/fits.json records.*.samples",
+  "curve-family hypotheses and fit residuals: fits.json guides (line through axe eyes, rope parabola/line, bow parabola all/grip-extended/cubic), drawn by shotCompare() dashedPath()",
+  "camera perspective and uncertainty notes: fits.json camera/uncertainty per record; S1 side view orthographic by construction",
+  "observed force or construction context: fits.json context; panel tags (set on a line / held and strung / cut and falling)",
+  "tracked trajectory vs static outline labels: tag() in shotCompare()",
+  "transition anchors and source sound events: cues() reads voice pauses and the dip before 'order'; arrow hit 1.325s on 'won', strike on 'separated'",
+  "SCION 33 contact: bow pivots at the grip (bowPose/shotBow), string anchored behind the forearm, arrow stops in the post"
+ ],
+ "sources": [
+  "media/ch44_THE-VICTOR-vs-THE-DEVIL/1.png: arrow cut (239,946-503,1403)",
+  "media/ch44_THE-VICTOR-vs-THE-DEVIL/2.png: axe head cut (434,109-2037,1561)",
+  "media/ch44_THE-VICTOR-vs-THE-DEVIL/3.png: Victor cut (1721,528-2041,1208), bow cut (1550,774-1813,969), bow crop (1375,690-1945,960)",
+  "media/ch44_THE-VICTOR-vs-THE-DEVIL/5.png: rope strand cut (287,960-839,1621) with painted-out plate, rope crop (150,940-1600,1621)",
+  "media/ch44_THE-VICTOR-vs-THE-DEVIL/8.png: hall crop (41,20-1150,644)",
+  "voice.wav: synthetic, Kokoro-82M",
+  "arrow flight: simulated in measure.py (exaggerated pull), not footage"
+ ],
+ "substitutions": [
+  "Remotion -> scene.js on tools/onyx render.mjs (Chromium canvas), cues computed from seg.json",
+  "tracker -> per-frame samples of a simulated flight (no footage in this round)",
+  "GrabCut/alpha matting not needed: SAM 2 via cut.py plus band masks in measure.py",
+  "occlusion compositing -> axe eye ring redrawn over the shaft, bow behind the hand, floor shadow",
+  "camera position records -> per-record camera notes (drawn pages have no camera)",
+  "sound design -> none; voice only, events timed to words"
+ ],
+ "gaps": [
+  "family resemblance weakest for the nearly straight arrow path; not tested on a viewer",
+  "SCION's hanging chain at rest replaced by a rope drawn falling; order arrow-bow-rope; ending returns to the bow hand, not a released chain",
+  "arrow path is our simulation with an exaggerated pull",
+  "rope samples noisy (rms 17 px mostly sampling)",
+  "no newly made sound for impact, strike or string",
+  "timber post and axe posts are drawn shapes, not page cut-outs",
+  "rough inpaint patch briefly exposed while the rope strand is raised (4.26-4.9 s)",
+  "faint pale rim remains on the Victor's left upper arm",
+  "comparison still dense: three guides and callouts arrive within about 1.25 s, then held together 1.58 s",
+  "bow failure now lands on 'host'; 'order' is the cut to the unannotated curled limb",
+  "subtitle still covers the lower run of the rope in S3 (not repaired)",
+  "final close view enlarges page 3 about 3x, soft line",
+  "independent critic verdict was repair; this repair has not been independently re-reviewed"
+ ],
+ "repair": {
+  "critic_gap": "mismatches only in ~12 px text, complete sheet held under 1 s, final shot repeated the S2 plate",
+  "cause": "cues() anchored the comparison after the second sentence and the failure to 'order', leaving no time for a hold; S5 reused S2 framing",
+  "changed": [
+   "cues(): cut3 = strike + 0.70 s, fail at end of 'host', cut4 = max(order + 0.05, full + 1.55)",
+   "shotCompare(): short 26 px callouts, bracket() and tip markers drawing each miss",
+   "S5: push in 2.45x->3.0x on the curled upper limb and gripping hand"
+  ],
+  "measured": {
+   "complete_sheet_hold_s": 1.58,
+   "callout_on_screen_s": {
+    "arrow": 2.0,
+    "rope": 2.2,
+    "bow": 1.7
+   },
+   "frames": 222
+  },
+  "re_reviewed": false
+ }
+}
