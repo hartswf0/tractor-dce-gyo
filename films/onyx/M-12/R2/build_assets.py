@@ -85,16 +85,20 @@ ys, xs = np.where(M_slab > 0); hull = cv2.convexHull(np.stack([xs, ys], 1).astyp
 m_hull = np.zeros_like(M_slab); cv2.fillConvexPoly(m_hull, hull, 1)
 hole = m_hull & (1 - M_slab)
 slab_img = img5.copy()
-# fill the hole with the slab's own dark hatched face: tile from the visible dark face to the right of the hole (x 2250-2330)
-dark = img5[430:560, 2255:2325].copy()
-for y in range(0, H, dark.shape[0]):
-    for x in range(1700, 2400, dark.shape[1]):
-        h, w = min(dark.shape[0], H - y), min(dark.shape[1], 2400 - x)
-        sel = hole[y:y + h, x:x + w] > 0; slab_img[y:y + h, x:x + w][sel] = dark[:h, :w][sel]
+# fill the hole with the slab's own dark face: its median colour, then two directions of ink hatching like the page's
+vis = img5[(M_slab > 0) & (cv2.cvtColor(img5, cv2.COLOR_BGR2GRAY) < 90)]; base = np.median(vis, 0) if len(vis) else np.array([60, 58, 56])
+fillim = np.zeros_like(img5); fillim[:] = (base * 0.95).clip(0, 255).astype(np.uint8)
+for c in range(-2000, 3000, 11): cv2.line(fillim, (c, 0), (c + 1700, 1700), (28, 26, 25), 2, cv2.LINE_AA)
+for c in range(-2000, 3000, 15): cv2.line(fillim, (c, 1700), (c + 1700, 0), (40, 38, 36), 1, cv2.LINE_AA)
+gray5 = cv2.cvtColor(img5, cv2.COLOR_BGR2GRAY)
+hole = cv2.dilate(hole, np.ones((13, 13), np.uint8)) & m_hull & ((gray5 < 125) | (hole > 0)).astype(np.uint8)   # take the head's ink outline too
+hole = cv2.erode(cv2.dilate(hole, np.ones((5, 5), np.uint8)), np.ones((5, 5), np.uint8)) & m_hull
+soft_h = cv2.GaussianBlur(hole.astype(np.float32), (0, 0), 1.5)[..., None]
+slab_img = (slab_img.astype(np.float32) * (1 - soft_h) + fillim.astype(np.float32) * soft_h).astype(np.uint8)
 cv2.polylines(slab_img, [hull], True, (25, 22, 20), 5, cv2.LINE_AA)          # ink outline around the repaired silhouette
 m_slab_full = cv2.dilate(m_hull, np.ones((3, 3), np.uint8))
 r = save_piece('slab', slab_img, m_slab_full, P5, [dict(box=[1740, 330, 2350, 650], pos=[(1900, 450), (2250, 420)], neg=[])], iou_s,
-               dict(grip=(2045, 585), center=(2045, 500)))
+               dict(grip=(2045, 560)))
 r['method'] += '; occluded underside filled with a tile of its own hatched face'
 rig['slab'] = dict(box=r['figure_box'], hull=hull[:, 0, :].tolist())
 
@@ -126,6 +130,11 @@ REC[-1]['method'] = 'colour threshold in hand polygon'
 # ---------- the thought cloud from page 6 ('Bring me a slab'), for 'I did not paint a mental image' ----------
 img6, M_cloud, iou_cl = mask(P6, [640, 140, 1210, 560], pos=[(900, 330)])
 r = save_piece('cloud', img6, M_cloud, P6, [dict(box=[640, 140, 1210, 560], pos=[(900, 330)])], iou_cl); rig['cloud'] = dict(box=r['figure_box'])
+
+# ---------- the mallet the Foreman means ('just like this mallet'): the sledge from page 6, cut short of the hands ----------
+_, M_ham, iou_h = mask(P6, [1678, 1028, 1965, 1232], pos=[(1745, 1130), (1880, 1100)], neg=[(1995, 1090)])
+r = save_piece('mallet', cv2.imread(str(P6)), M_ham, P6, [dict(box=[1678, 1028, 1965, 1232], pos=[(1745, 1130), (1880, 1100)], neg=[(1995, 1090)])], iou_h,
+               dict(grip=(1945, 1085), head=(1745, 1130))); rig['mallet'] = dict(box=r['figure_box'], grip=[1945, 1085], head=[1745, 1130])
 
 # ---------- the plate: page 5 with everything that moves painted out ----------
 # Each object's hole is filled with a shifted copy of the same page (searched offset whose source holds no moving thing),
