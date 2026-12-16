@@ -128,14 +128,14 @@ export function rhythmicSlots(seg, T, tr) {
 export const PATH = { a: .8, b: .8 };
 export function schedule(seg, corpus, tr, T) {
   const { byId, CLUSTERS } = index(corpus), al = alignment(tr), slots = rhythmicSlots(seg, T, tr), k = tr.key;
-  const stageFree = t => !(t > k.predict.t0 - .5 && t < k.falls.t1 + .1);       // keep the token/apple stage clear
+  const stageFree = t => !(t > k.predict.t0 - .8 && t < k.falls.t1 + .1);       // keep the token/apple stage clear
   const launches = [], used = {}, rr = {};
   // motifs first: launched so they reach the reading point on their word
   let occ = {}; const motifTimes = [];
   for (const m of MOTIFS) for (const [w, off, id] of m.at) {
     const arrive = (off === 1 ? k[w].t1 : k[w].t0) + (off !== 1 && off !== 0 ? off : 0);
     occ[m.phrase] = (occ[m.phrase] || 0) + 1; const o = occ[m.phrase];
-    const dwell = .25 + .18 * o, tau = T.tauFor(arrive, PATH.a);
+    const dwell = .06 + .22 * (o - 1), tau = T.tauFor(arrive, PATH.a);
     launches.push({ id, tau, dwell, sal: salience(byId[id], tr), motif: m.phrase, occ: o, lane: launches.length * 7 + 3, word: w }); motifTimes.push(tau);
   }
   for (const t of slots) {

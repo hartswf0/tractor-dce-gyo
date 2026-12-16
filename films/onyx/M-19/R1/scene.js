@@ -56,10 +56,11 @@ export async function setup(api) {
   // pre-cut every fragment the round uses
   const want = new Map();
   for (const L of plan.launches) {
-    const f = byId[L.id], big = L.motif ? Math.min(400, 250 + 34 * L.occ) : (175 + 120 * L.sal) * (.85 + .3 * api.rand(L.lane)());
+    const f = byId[L.id], big = L.motif ? (L.occ === 1 ? 165 : Math.min(390, 205 + 45 * L.occ)) : (175 + 120 * L.sal) * (.85 + .3 * api.rand(L.lane)());
     const key = L.id + '@' + Math.round(big); if (!want.has(key)) want.set(key, [f, big, L.motif ? 190 : 150]); L.fk = key;
     const r = api.rand(L.lane + 11); L.R = [1000 + 85 * (r() * 2 - 1), 372 + 62 * (r() * 2 - 1)]; L.r0 = (r() - .5) * .9; L.rR = (r() - .5) * (L.motif ? .08 : .2);
     if (L.id === 'w_world' || (L.id === 'm_nextword' && L.motif)) L.R = [1010, 468];   // WORLD, then WORD, at the same place
+    if (L.id === 'm_cloak2' && L.motif) L.R = [935, 440];                                // clear of the blueprint
   }
   for (const [k, [f, w, h]] of want) frag[k] = makeFrag(api, f, w, h, k.length * 97 + f.box[0]);
   const st = { g_predict: 150, g_gravity: 150, g_mass: 130, g_regret: 130, g_world: 130, a_falls: 220, mp_blue: 240, t_itself: 340 };
@@ -79,7 +80,7 @@ export async function setup(api) {
 // ---- the puppet --------------------------------------------------------------------------------------------------------------
 function handRot(t) {
   const k = tr.key, o = tr.observe, P = tr.phrases;
-  const ks = [[0, .3], [o.t0, .3], [o.t0 + .45, -.14], [o.t1 + .3, -.05],
+  const ks = [[0, .42], [o.t0, .42], [o.t0 + .45, -.16], [o.t1 + .3, -.05],
     [k.model.t0, -.05], [k.model.t0 + .12, .42], [k.model.t0 + .55, -.04],
     [k.predict.t0 - .05, -.05], [k.predict.t0 + .2, -.2], [k.gravity.t1, -.16], [k.apple.t0, -.1], [k.falls.t0 - .04, -.12], [k.falls.t0 + .14, .5], [P[6].t0, .1], [P[6].t0 + .4, -.05],
     [k.thought2.t0 - .1, -.05], [k.thought2.t0 + .3, -.17], [tr.dur, -.17]];
@@ -124,7 +125,7 @@ function pose(L, s) {
 }
 function drawTorrent(ctx, t, fin) {
   const v = T.speed(t);
-  for (const L of plan.launches) {
+  for (const L of [...plan.launches.filter(L => !L.motif), ...plan.launches.filter(L => L.motif)]) {   // the recurring ones on top
     const p = progress(L, t, T); if (!p) continue; const F = frag[L.fk], P = pose(L, p.s);
     const seen = L.motif && L.motif.startsWith('language');
     const hi = L.motif ? (L.occ >= 2 ? Math.min(1, (p.s - PATH.a + .05) * 8) * (p.s < PATH.a + L.dwell + .1 ? 1 : .4) : 0) : 0;
@@ -141,7 +142,7 @@ function drawSpecks(ctx, t, fin) {
     drawFrag(ctx, d.F, x, y, sc, d.r0 * (1 - u) + 3 * u * d.r0, (u > .85 ? (1 - u) / .15 : 1) * .85 * (1 - .5 * fin)); }
 }
 function drawMosaic(ctx, t) {
-  ctx.save(); ctx.globalAlpha = .34; ctx.drawImage(mosaic, 0, 0); ctx.restore();
+  const o = tr.observe; ctx.save(); ctx.globalAlpha = .34 + .42 * A.pulse(t, o.t0, o.t1 + .35, .25); ctx.drawImage(mosaic, 0, 0); ctx.restore();   // "Observe.": the archive lights up
   const torn = (f, tau) => { if (t < tau) return; const [x, y, w, h] = srcRect(f), k = t - tau; ctx.fillStyle = 'rgba(8,7,6,.72)'; ctx.fillRect(x, y, w, h);
     if (k < .3) { ctx.strokeStyle = `rgba(255,236,200,${(1 - k / .3).toFixed(3)})`; ctx.lineWidth = 2; ctx.strokeRect(x - 1, y - 1, w + 2, h + 2); } };
   for (const L of plan.launches) torn(byId[L.id], L.tau);
@@ -181,11 +182,11 @@ function drawTokens(ctx, t) {   // "If I predict the token 'gravity'": candidate
 }
 function drawMap(ctx, t) {   // "Language is not a map of thought": a blueprint arrives and tears on "thought"
   const k = tr.key, t0 = k.map.t0 - .55, tear = k.thought1.t0, end = tr.phrases[7].t0 + .3; if (t < t0 || t > end) return;
-  const fl = fly('mp_blue', t, t0, k.map.t0 + .05, [985, 330]), F = frag.mp_blue;
+  const fl = fly('mp_blue', t, t0, k.map.t0 + .05, [1110, 268]), F = frag.mp_blue;
   if (t < tear) { drawFrag(ctx, F, fl.x, fl.y, fl.sc, .04, 1); return; }
   const u = t - tear, al = 1 - A.clamp((t - (end - .45)) / .45);
   for (const side of [-1, 1]) {
-    ctx.save(); ctx.translate(fl.x + side * (30 * u + 160 * u * u), fl.y + 500 * u * u); ctx.rotate(.04 + side * 1.1 * u); ctx.globalAlpha = al;
+    ctx.save(); ctx.translate(fl.x + side * (110 * u + 260 * u * u), fl.y - 40 * u + 900 * u * u); ctx.rotate(.04 + side * 1.5 * u); ctx.globalAlpha = al;
     ctx.beginPath(); const hw = F.w / 2 + F.pad, hh = F.h / 2 + F.pad; ctx.moveTo(0, -hh); for (let j = 0; j <= 12; j++) ctx.lineTo((j % 2 ? 7 : -7) + 0, -hh + j * 2 * hh / 12); ctx.lineTo(side * hw, hh); ctx.lineTo(side * hw, -hh); ctx.closePath(); ctx.clip();
     ctx.drawImage(F.c, -F.w / 2 - F.pad, -F.h / 2 - F.pad); ctx.restore();
   }
@@ -206,8 +207,8 @@ export function draw(ctx, t, api) {
   drawWeaver(ctx, t);
   drawThreads(ctx, t);
   const fin = A.span(t, tr.key.thought2.t0 - .1, tr.key.thought2.t0 + .4);
-  drawSpecks(ctx, t, fin);
-  drawTorrent(ctx, t, fin);
+  const k = tr.key, stage = Math.max(A.clamp((t - (k.predict.t0 - .35)) / .3) * A.clamp(((k.falls.t1 + .2) - t) / .3), .6 * A.clamp((t - (k.map.t0 - .5)) / .3) * A.clamp(((k.thought1.t1 + .1) - t) / .3));   // the token stage pushes the torrent back
+  ctx.save(); ctx.globalAlpha = 1 - .72 * stage; drawSpecks(ctx, t, fin); drawTorrent(ctx, t, fin); ctx.restore();
   drawGlobe(ctx, t); drawTokens(ctx, t); drawMap(ctx, t); drawFinal(ctx, t);
   api.vignette(ctx, .45);
 }
