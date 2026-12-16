@@ -1,7 +1,8 @@
 # M-34 R0 "Bell: the bank of the Rhine" — SCION 77 Baraka, run record
 
-Revision: first made state of this round (render of `scene.js` + `score.py` as saved with this file). Critic verdict: **pending**
-(no independent critic has watched it; this file is the builder's account, not a review).
+Revision: repaired state of this round, after one independent critique (`CRITIC.md`, `critic.json`, verdict **repair**). The
+sections below describe the first made state; where the repair changed something, the "Repair" section at the end says what. This
+file is the builder's account, not a review.
 
 ## Thesis and protected conditions
 
@@ -142,7 +143,64 @@ The score is newly composed synthetic sound (numpy): its 50 Hz figure is a compo
    later rounds.
 5. **The hard hat is never shown.** "Smell of pine" also has no pine on screen: shot A is bare deciduous trees in mist.
 6. **Shot A holds 4.6 s** with only mist, water shimmer and a 3% push. That is at the edge of the "about four seconds" rule.
-7. **The page-10 blueprint has garbled pseudo-lettering** ("HYDREELLECC DAM", "RT oafvw alwoes") from the page art. It is
-   readable as a drawing, not as a document.
+7. ~~**The page-10 blueprint has garbled pseudo-lettering**~~ (from the page art). Repaired: see "Repair" below.
 8. **Shot D contains the source film's own dissolve** at about 12.4 s. It is kept, because it is source order, but it reads as a
    transition I did not choose.
+
+## Repair (after the independent critique)
+
+**What the critic found.** Verdict **repair**. The largest gap: the dam plan, the round's only drawn image, carried misspelled
+pseudo-lettering ("HYDREELLECC DAM", "(RT oarw alwoes)", "HYDRERLECTRIC DAM", "API VIWE DISECTOR"). It filled the screen at a readable
+size from 13.6 to 17.9 s, as two still holds joined by one 0.4 s jump-reframe at 15.5 s. Then it came back in orange over the river and
+stayed to the last frame, with a cut-off "HY" at the right edge. The repair condition: in frames at 14.0, 16.5, 20.0 and 21.4 s every
+legible word is a correctly spelled real word or a number, and nothing is cut off at the frame edge in the last frame. Minor point:
+thin black bars at the sides of the reeds shot (6.7–10.2 s).
+
+**The cause.** Both blueprint assets (`blueprint.jpg` for shot E, `blueprint_lines.png` for the overlay in shot F) were cut straight
+from page 10, and its lettering is generator pseudo-text. I knew this (old gap 7) and shipped it. Because the overlay is keyed from the
+same pixels, one defect showed up in two shots. The "HY" came from the overlay's crop window (page x 140–1240), whose edge ran through
+the word "HYDRERLECTRIC". The 0.4 s jump had a cause of its own. Shot E panned the focus from cx .22 to .78 with a cubic ease, but
+`api.cover()` clamps the crop to the plate, so the picture only moved while the focus was between about .44 and .56. That stretch is
+the steep middle of the cubic, so the shot was a still hold, a jump, and another still hold. The side bars on the reeds were in the
+source itself: the 960×720 frames have about 12 px of black at the left and 6 px at the right.
+
+**What changed.**
+- New `build_plate.py`, which is now the only way the two blueprint assets are made (they were made ad hoc before). It cuts the same
+  window from page 10. In four lettering boxes it paints out the strokes and their grey fringe with the box's paper colour. Long
+  straight strokes are kept: the grid, the leaders and the underlines (found by morphological opening with 81-px horizontal and 61-px
+  vertical bars). It then sets real words in the house face (Inter 400, from `tools/onyx/fonts`) on the dam's leader:
+  **HYDROELECTRIC DAM / (SPILLWAY CREST)**. The top-right label is removed and not replaced, because the overlay crop would cut it.
+  The bottom-left label ("API VIWE DISECTOR") is removed too. A first try set "LEFT BANK / ABUTMENT" there, but shot E's pan carries
+  that corner across the left frame edge, and the render showed "EFT BANK / UTMENT". A faint scribble ("RE.KG") is painted out.
+  Following drafting convention, grid lines break around the new lettering, so no line crosses a letter. In the overlay only, the set
+  words get a dark 3-px halo so they stay readable over the bright water. The overlay key is unchanged: alpha = clip((220−L)/130),
+  colour (255,150,100). `assets/plate.json` records the boxes, what the page had there, what was set, and the transformation.
+  Dimension numbers (15.00, 145.00, 17.26′, 38.00) are numbers and stay as drawn.
+- `scene.js`: shot E's tag now reads "DRAWN · this film's page 10, lettering re-set · not a real plan". Shot E's pan now runs over
+  exactly the reachable range (`px0`/`px1` = the plate's left edge to its right edge, computed from the zoom every frame) on a sine
+  ease, so the plate moves for the whole shot. Shot C's zoom goes from 1.00 to 1.04, which crops the source's own side bars. This
+  is a crop, not a time change.
+- `check_speed.py` now takes each shot's zoom into account (C is 1.04).
+- Re-rendered `round.mp4` (`node tools/onyx/render.mjs films/onyx/M-34/R0 --audio round.wav`). Remade `round_unscored.mp4` (the new
+  video stream copied, with `voice.wav` only) and `sheet.jpg`. The cuts, sound, score, subtitles and every other shot are unchanged.
+
+**What I saw afterwards** (watched: frames of the final render).
+- 515 frames, 1280×720, 24 fps, with H.264 and AAC (ffprobe count). `round_unscored.mp4` also has 515 frames.
+- At 14.0 s and 16.5 s (full-frame plate) the only words are HYDROELECTRIC DAM and (SPILLWAY CREST), correctly spelled and clear of
+  any line. Everything else on the plate is a number (15.00, 17.26′, and at 16.5 s 145.00 and 38.00).
+- At 20.0 s and 21.4 s, and in the last frame (overlay over the river), the only words are the same two, in orange with their halo,
+  readable over the water. The formula P = ρ·g·Q·H sits entirely inside the frame. No word or fragment touches a frame edge: the
+  "HY" is gone.
+- A dense 24-frame sheet over 13.4–18.0 s shows the plate moving through the whole of shot E. The mean frame-to-frame change over
+  frames 325–430 is now 2–17 grey levels, with no still stretch and no jump. While the pan is under way, the numbers 38.00 and 145.00
+  enter from the right edge and are cut by it for a moment. They are numbers, not words.
+- The reeds shot fills the frame edge to edge with no side bars (frame at 8.0 s). `check_speed.py`: A, B, C and F are still within
+  ±1 source frame, and D is inconclusive as before.
+- The 24-frame `sheet.jpg` of the whole round: shots A–D and F are the same pictures as before, at the same cut frames. The strengths
+  the critic listed (the long archive holds, cuts on the words, the branch→wire and reed→pylon rhymes, the river readable under the
+  overlay, the source slates, the subtitles) are untouched.
+- The lettering I set is my own typesetting on the project's own drawn page. It is labelled "lettering re-set" on screen and
+  recorded in `assets/plate.json`. It is still a drawing, not a real plan.
+
+This repair has not been independently re-reviewed.
+

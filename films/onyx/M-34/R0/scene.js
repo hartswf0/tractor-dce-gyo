@@ -23,7 +23,7 @@ export const SHOTS = [
     frame: { cx: .5, cy: .42, z0: 1.00, z1: 1.00 }, words: '(representing Instrumental, Modern Technology)',
     tag: 'ARCHIVE · Singing Wires · 1951' },
   { id: 'E', img: 'blueprint',                kind: 'drawn',   scale: 'paper',         horizon: .27, density: .2,
-    frame: { cx0: .22, cx1: .78, cy: .40, z0: 1.14, z1: 1.22 }, words: 'He wears a hard hat and holds a blueprint of a hydroelectric dam.',
+    frame: { px0: 0, px1: 1, cy: .40, z0: 1.14, z1: 1.22 },   // px: 0 = plate's left edge in frame … 1 = its right edge words: 'He wears a hard hat and holds a blueprint of a hydroelectric dam.',
     tag: 'DRAWN · this film’s page 10, lettering re-set · not a real plan' },
   { id: 'F', clip: 'river_return', src0: 0.0, kind: 'archive+drawn', scale: 'environmental under measure', horizon: .5, density: .25,
     frame: { cx: .5, cy: .5, z0: 1.00, z1: 1.02 }, words: 'He sees the river as a source of energy potential.',
@@ -90,8 +90,13 @@ function drawShot(ctx, s, t, api) {
     api.cover(ctx, im, 0, 0, api.W, api.H, { zoom: api.lerp(f.z0, f.z1, u), cx: f.cx, cy: f.cy });
     ctx.filter = 'none';
   } else {                                // the drawn page: a slow read along the dam crest, left to right
+    // Repair: the first build panned the focus cx .22→.78 with a cubic ease, but cover() clamps the crop to the plate, so the
+    // focus only moved the picture between cx ≈ .44 and .56 — two still holds and a 0.4 s jump at 15.5 s. The pan now runs
+    // over exactly the reachable range, on a sine ease, so the plate moves for the whole shot.
+    const z = api.lerp(f.z0, f.z1, u), sc = Math.max(api.W / blueprint.width, api.H / blueprint.height) * z, half = api.W / sc / 2 / blueprint.width;
+    const k = .5 - .5 * Math.cos(Math.PI * api.lerp(f.px0, f.px1, u));
     ctx.fillStyle = '#f3f1ec'; ctx.fillRect(0, 0, api.W, api.H);
-    api.cover(ctx, blueprint, 0, 0, api.W, api.H, { zoom: api.lerp(f.z0, f.z1, u), cx: api.lerp(f.cx0, f.cx1, api.ease.inOut(u)), cy: f.cy });
+    api.cover(ctx, blueprint, 0, 0, api.W, api.H, { zoom: z, cx: api.lerp(half, 1 - half, k), cy: f.cy });
   }
 }
 // The engineer's way of seeing, laid over the river: page-10 line art wiped on from the left as he "sees the river",

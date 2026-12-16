@@ -34,8 +34,9 @@ BOXES = [
     dict(box=(553, 114, 762, 168), page='HYDREELLECC DAM / (RT oarw alwoes)',
          set=[('HYDROELECTRIC DAM', 658, 129), ('(SPILLWAY CREST)', 658, 154)]),
     dict(box=(1072, 42, 1298, 66), page='HYDRERLECTRIC DAM (cut to "HY" at the overlay edge)', set=None),
-    dict(box=(208, 542, 326, 601), page='API VIWE / DISECTOR',
-         set=[('LEFT BANK', 214, 560, 'l'), ('ABUTMENT', 214, 587, 'l')]),
+    # no words set here: the plate's pan in shot E carries this corner across the left frame edge (16.4-17.9 s), where
+    # a first try with 'LEFT BANK / ABUTMENT' showed cut words ('EFT BANK', 'UTMENT'); its leader stays as a bare line
+    dict(box=(208, 542, 326, 601), page='API VIWE / DISECTOR', set=None),
     dict(box=(395, 388, 549, 425), page='illegible scribbled lettering ("RE.KG")', set=None),
 ]
 
@@ -68,15 +69,21 @@ def main():
     im = Image.fromarray(plate)
     # the new words: Inter 400 a little under the page's cap height (13 px against 15), near-black, softened to match the page's strokes
     ink = Image.new('L', im.size, 0); d = ImageDraw.Draw(ink); f = ImageFont.truetype(FONT, 18)
+    word_boxes = []
     for b in BOXES:
         for s in b['set'] or []:
             word, x, y = s[:3]; anchor = 'lm' if (len(s) > 3 and s[3] == 'l') else 'mm'
+            one = Image.new('L', im.size, 0); ImageDraw.Draw(one).text((x, y), word, font=f, fill=255, anchor=anchor)
+            ys, xs = np.nonzero(np.array(one) > 40); word_boxes.append((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
             d.text((x, y), word, font=f, fill=255, anchor=anchor)
             bb = d.textbbox((x, y), word, font=f, anchor=anchor)
             assert b['box'][0] - 4 <= bb[0] and bb[2] <= b['box'][2] + 4, (word, bb, b['box'])
             assert bb[2] < LINES[2] - 8 or bb[1] > LINES[3], (word, 'would be cut by the overlay edge')
     # drafting convention: a line that crosses lettering breaks around it (a 2-px paper margin round each glyph)
+    # and a grid line through a letter's counter (the O of HYDROELECTRIC) is broken across the word's whole ink box
     knock = cv2.dilate((np.array(ink) > 40).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    for (bx0, by0, bx1, by1) in word_boxes:
+        knock[by0 - 4:by1 + 1, bx0 - 3:bx1 + 3] = True
     im = np.array(im); im[knock] = [251, 251, 249]; im = Image.fromarray(im)
     ink = ink.filter(ImageFilter.GaussianBlur(0.35))
     a = np.array(ink).astype(np.float32)[..., None] / 255
@@ -86,11 +93,17 @@ def main():
     Lw = cv2.cvtColor(plate, cv2.COLOR_RGB2GRAY)[LINES[1]:LINES[3], LINES[0]:LINES[2]].astype(np.float32)
     alpha = (np.clip((220 - Lw) / 130, 0, 1) * 255).astype(np.uint8)
     rgba = np.zeros(alpha.shape + (4,), np.uint8); rgba[..., 0] = 255; rgba[..., 1] = 150; rgba[..., 2] = 100; rgba[..., 3] = alpha
+    # the set words must stay readable over bright water: a dark 3-px halo under each glyph (only in the overlay;
+    # without it the first repair render lost the "H" of HYDROELECTRIC in the river's highlights at 21.4 s)
+    g = (np.array(ink) > 60)[LINES[1]:LINES[3], LINES[0]:LINES[2]]
+    halo = cv2.dilate(g.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) & ~g
+    rgba[halo, :3] = [24, 16, 10]; rgba[halo, 3] = 190
+    rgba[g, 3] = np.maximum(rgba[g, 3], 235)
     Image.fromarray(rgba, 'RGBA').save(os.path.join(HERE, 'assets/blueprint_lines.png'), optimize=True)
     json.dump(dict(source='media/ch34_THE-ENGINEER-vs-THE-WOODCUTTER/10.png (this project\'s own drawn page)',
                    plate_page_px=PLATE, lines_plate_px=LINES, font='Inter 400 (tools/onyx/fonts), 18 px, #1c1c1c',
                    lettering=[{k: v for k, v in b.items()} for b in BOXES],
-                   alpha='clip((220-L)/130)*255, colour (255,150,100)',
+                   alpha='clip((220-L)/130)*255, colour (255,150,100); set words get a dark 3-px halo (24,16,10,a190) in the overlay only',
                    note='page lettering was pseudo-text; painted out (long straight strokes kept) and re-set in real words'),
               open(os.path.join(HERE, 'assets/plate.json'), 'w'), indent=1, default=list)
     print('ok', [(b['page'], b['painted_px']) for b in BOXES])
