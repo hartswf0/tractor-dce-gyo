@@ -219,7 +219,7 @@ function spine(ctx, t, api) {
 
   // ---- the witness row just above the panel: the same three tags as the pull-out, held -------------------------------
   const col = FILM_COL['THE FUNCTIONALIST'], pt = k.Y(PANEL2[1]) - 12;
-  const named = api.span(t, C.functionalist - .1, C.functionalist + .3);
+  const named = api.span(t, C.functionalist - .2, C.functionalist);
   tag(ctx, api, 'OBSERVER 1 · left edge', k.X(130), pt, { alpha: 1 - named, col });
   if (named > 0) tag(ctx, api, 'OBSERVER 1 · THE FUNCTIONALIST', k.X(130), pt, { alpha: named, col });
   tag(ctx, api, 'THE PERFORMANCE', k.X(1440), pt, { col: '#e8d9b5', align: 'center' });

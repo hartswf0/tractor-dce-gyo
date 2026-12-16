@@ -123,3 +123,67 @@ Proof first, as stills: 18 stills across the round (0–21.1 s) before the full 
 - Editorial bridges as comparison are marked only by page tags and the observer label; there is no explicit on-screen comparison mark.
 - Word-level timing is by envelope reading, not alignment; any cue could be a few frames off its word.
 - No sound design: the voice is the only audio, by choice (no borrowed sacred music); the clang is seen, not heard.
+
+## Repair
+
+**What the critic found** (CRITIC.md, critic.json; verdict *repair*). The opening, the bell cut on “clang”, the 6.6–8.2 s wide
+panel and the names/clipboard timing worked. The largest gap: from 8.25 s to the end, 13 of 21 seconds, the round left the
+courtyard staging. The Functionalist filled the centre-left of the frame, the crowd and performance shrank to a strip behind a
+light grid, the ritual side that came back at 16.3 s was a European pointed-hat witch, the Symbolist's balloons were split by a
+crack and read as garbled text (“SYMBOLT.”, “TOUG?: WITCH ENERGY.”), two balloons were cut off by the frame edge, and the last
+4.2 s were nearly still. Repair condition: at 9, 12, 15, 18 and 21 s the Balinese performance is in the central third, the
+Functionalist is against the left edge without crossing the centre line, no witch anywhere, every balloon whole and correctly
+spelled and none clipped, and something meaningful moves at least every 3 s between 16.5 s and the end.
+
+**The cause.** Not the camera moves on page 5 but the choice of page 5 itself as the picture for line 2. That page's own
+composition is exactly what the critic described: the Functionalist drawn large at centre-left, the crowd behind a grid, a
+crack, a witch panel and a cracked pair of balloons on the right. No window on that page can satisfy the staging rule, and the
+camera I had (`functionalist()`, keyframes pushing into his face and hands) only made it larger. The one place in the chapter
+that stages the round as the brief asks (observer, performance, observer) is the page-2 bottom panel, and the first cut used it
+for 1.7 s as an insert.
+
+**What changed** (`scene.js`, `build_assets.py`, `assets/`):
+- `functionalist()` on page 5 is gone. Line 2 is now `spine()`, the page-2 bottom panel held from the pull-out to the last
+  frame. There is no cut at the line change any more: on “One is…” the camera pushes in from the whole panel to the spine framing.
+- `spineWin(w)` keeps the panel's left edge on the frame's left edge and its bottom at y 578, above the subtitle band. The width
+  never goes below `SPINE_MIN` = 2240 page px. Measured on the page, that keeps his outstretched clipboard (right corner x 1153)
+  left of the centre line and the dancer (x 1210–1500, kris spark 1462) inside the central third. The width also stays under
+  2442, so CLANG! is never cut by the right edge. The camera pushes in slightly on “clipboard” and travels out from “sees” to
+  past “order” (2240 → 2420 → 2440), which brings the Symbolist in at the right edge.
+- The shot-2 pull-out now ends on the same framing (`whole = spineWin(2766)`), so the wide panel and line 2 are one continuous
+  shot. Its witness row (OBSERVER 1 · left edge / THE PERFORMANCE / OBSERVER 2 · right edge) stays on above the panel. On
+  “Functionalist” the left tag becomes OBSERVER 1 · THE FUNCTIONALIST.
+- What moved over to the panel: the glint on his glasses (now on the page-2 lenses); the clipboard outline and reading line (new
+  corners `CLIP2`, measured on a 3× gridded crop); the stopwatch, now a round detail from the panel above his (`WATCH2`, page 2
+  top-left, labelled “detail · page 2, top panel”) whose drawn hand is painted over and ticks 4×/s from “stopwatch”; the
+  three names as cards in the band above the panel.
+- New, tied to words: on “sees” and on “mechanism” a cold band of light crosses from his side over the dancer (`band()`). On
+  “mechanism” the page's own two SOCIAL MECHANISM labels light (`MECH`). The drawn fire around the dancer breathes and the kris
+  spark pulses for the whole hold (`FLAMES`), so the performance is never a still.
+- His three words stay page 5's own balloons (SOCIAL COHESION / MAINTAIN ORDER / HIERARCHY REINFORCEMENT), cut, now placed in the
+  band above him and arriving from nothing on their words. There is no unlit copy beforehand, which also closes the old gap
+  “unlit balloons legible before their words”. On the page each balloon's lower rim was hidden under the next, so the cuts had
+  ragged edges. `close_balloon()` in `build_assets.py` closes them as `balc_*.png`: convex hull of the solid body, the balloon's
+  own paper colour, a 4 px outline in the page's ink, lettering untouched; records are in `assets/derived.json`. Nothing else of
+  page 5 is shown. `grid5.png` and the grid light layer were removed.
+
+**What I saw afterwards** (watched: the new 508-frame render, `sheet.jpg` (24 frames), a 24-frame dense sheet over 16.5–21.17 s,
+`sheet_dense.jpg` over 6.0–10.0 s, and full-size frames at 9, 12, 15, 18, 21 s with the centre line and thirds drawn on):
+- At all five sample times the kris dancer and his spark are inside the central third. The Functionalist's body and clipboard
+  are left of the centre line; at 15 s, the tightest framing, the clipboard's right corner is about 14 px short of it.
+- No witch and no page-5 picture anywhere. Every balloon in those frames is whole and correctly spelled (BUT SURELY THE
+  PURPOSE IS SOCIAL COHESION?, THE PURPOSE IS TO SURVIVE THE CHAOS. IT'S HOW WE BEAR THE UNBEARABLE., SOCIAL COHESION.,
+  MAINTAIN ORDER., HIERARCHY REINFORCEMENT.) and none touches the frame edge.
+- 16.5–21.17 s: the camera travels through 16.2–19.9 s, the light band crosses at 16.3 and 18.6, the MECHANISM labels light
+  at 18.6, and the balloons arrive at 17.35, 19.4 and 20.6. Measured: the largest frame difference in each one-second window
+  from 16.5 s on is 2.7–8.6 (mean absolute, 320×180). The last frame is a complete image: panel, three tags, three balloons.
+- Frame count 508 (ffprobe decoded frames), 1280×720, 24 fps.
+- Still true and not repaired: the panel is held at 51–55 % of the frame height, with a near-black band above it that carries
+  the ledger. The panel's 3.9:1 shape cannot fill a 16:9 frame without breaking the centre-line or central-third condition. I
+  chose to keep the condition and fill the band with the witness ledger, not with more page. During the 6.0–6.5 s pull-out the
+  Symbolist's balloon is still cut by the left edge for a few frames, and the soundtrack is still voice only (the critic's
+  smaller point; no sound was added).
+- The table in “What is on screen and why” and the p.5 lines under “Sources” above describe the first cut. For 8.10–21.17 s,
+  this section replaces them.
+
+This repair has not been independently re-reviewed.
