@@ -6,10 +6,15 @@ import { editedTake, liveTake, resolveBeats, impulse } from './perf.js';
 // All coordinates are pixels of assets/sceptic.png (577×848, cut from page 6 of the chapter's figure pages).
 export const RIG = {
   name: 'THE SCEPTIC',
-  '+Head': { poly: [[0, 0], [577, 0], [577, 676], [470, 666], [420, 636], [330, 616], [250, 596], [180, 561], [90, 561], [0, 576]], pivot: [300, 600] },
-  '+Body': { poly: [[0, 560], [90, 545], [180, 545], [250, 580], [330, 600], [420, 620], [470, 650], [577, 660], [577, 848], [0, 848]] },
-  'Jaw':   { poly: [[455, 507], [490, 498], [522, 488], [577, 488], [577, 560], [540, 600], [515, 611], [480, 611], [440, 603], [395, 588], [380, 560], [400, 530]], pivot: [300, 480], maxRot: .046, frontX: 485 },
-  'Mouth': { upperLip: [[455, 507], [490, 498], [522, 488]], colour: '#2a1210' },
+  '+Head': { zone: 'above the Neck.head line', pivot: [300, 600] },   // follows lean and pitch in full
+  '+Body': { zone: 'below the Neck.body line' },                      // follows a third of the lean, no pitch
+  // Neck: a stretch region (Character Animator's "dangle/stretch" neck), not a cut. Two parallel lines of slope `slope`
+  // through `head` and `body`: above the first the figure follows +Head, below the second it follows +Body, and in
+  // between it is drawn in thin strips whose transform blends the two (smoothstep), so the spine and wires bend
+  // instead of breaking. The lines run under the skull/jaw and along the collar's top edge.
+  'Neck':  { slope: .42, head: [100, 482], body: [90, 588], strip: 3 },
+  'Jaw':   { poly: [[455, 507], [490, 498], [522, 488], [577, 488], [577, 600], [532, 612], [508, 628], [475, 634], [440, 630], [412, 622], [392, 600], [380, 560], [400, 530]], pivot: [300, 480], maxRot: .11, frontX: 485, blend: [380, 490] },
+  'Mouth': { upperLip: [[455, 507], [490, 498], [522, 488]], colour: '#2a1210', teeth: '#e6dcc0' },
   'Right Eye': { upper: [[432, 327], [452, 315], [471, 305]], lower: [[432, 328], [452, 334], [474, 336]], iris: [464, 321], skin: '#f7eabd', white: '#ebe1c3', ink: '#1c1611' },
   'Brow':  { poly: [[400, 313], [420, 290], [450, 265], [482, 264], [506, 271], [506, 301], [488, 299], [460, 291], [430, 299], [405, 317]], pivot: [455, 285], skin: '#f7eabd' },
   'Gears': [[165, 162, 71, 1], [117, 270, 53, -1], [125, 372, 45, 1], [295, 287, 35, -1], [215, 70, 24, -1]],   // cx, cy, r, direction
@@ -21,13 +26,14 @@ const PAPER = { x: 190, y: 16, w: 284, h: 276, line: 250 };  // paper face in te
 const BH = 236;                                              // paper feed per block
 
 export function makeScene(mode = 'edited') {
-  let I = {}, take, hc, hx, B;
+  let I = {}, take, hc, hx, fc, fx, B;
   async function setup(api) {
     for (const k of ['sceptic', 'teleprinter', 'stamp', 'strawberry', 'cream', 'zero_one']) I[k] = await api.img(`assets/${k}.png`);
     I.plate = await api.img('assets/plate6.jpg');
     take = mode === 'live' ? liveTake(api.seg) : editedTake(api.seg);
     B = take.beats;
     hc = document.createElement('canvas'); hc.width = I.sceptic.width; hc.height = I.sceptic.height; hx = hc.getContext('2d');
+    fc = document.createElement('canvas'); fc.width = 1280; fc.height = 720; fx = fc.getContext('2d');   // the figure, composed
     // the backdrop: the page's own green plate, painted out and softened, so the puppets read in front of it
     const bg = document.createElement('canvas'); bg.width = 1280; bg.height = 720; const b = bg.getContext('2d');
     b.fillStyle = '#4b5a41'; b.fillRect(0, 0, 1280, 720);
@@ -72,25 +78,52 @@ export function makeScene(mode = 'edited') {
       hx.save(); poly(hx, Bw.poly); hx.fillStyle = Bw.skin; hx.lineWidth = 3; hx.strokeStyle = Bw.skin; hx.fill(); hx.stroke(); hx.restore();
       hx.save(); hx.translate(Bw.pivot[0], Bw.pivot[1] + S.brow); hx.rotate(S.brow * .012); hx.translate(-Bw.pivot[0], -Bw.pivot[1]); poly(hx, Bw.poly); hx.clip(); hx.drawImage(im, 0, 0); hx.restore();
     }
-    // Jaw + Mouth: viseme opening rotates the chin block about the jaw hinge
+    // Jaw + Mouth: viseme opening rotates the chin about the jaw hinge. The rotation is blended across the cheek
+    // (J.blend: none at the back, full from the mouth corner forward), drawn in thin vertical strips, so the jaw line
+    // and the cheek folds bend instead of stepping at the edge of a rigid block (the same cure as the neck).
     const J = RIG.Jaw, a = S.jaw * J.maxRot;
     if (a > .002) {
+      const wAt = x => { const u = Math.min(1, Math.max(0, (x - J.blend[0]) / (J.blend[1] - J.blend[0]))); return u * u * (3 - 2 * u); };
       hx.save(); poly(hx, J.poly); hx.clip(); hx.clearRect(J.frontX, 0, hc.width - J.frontX, hc.height); hx.restore();
-      const lip = RIG.Mouth.upperLip, low = lip.map((p, k) => k === 0 ? p : rotP(p, J.pivot, a));   // corner pinned: the opening is a wedge
-      hx.save(); poly(hx, [...lip, ...low.slice().reverse()]); hx.fillStyle = RIG.Mouth.colour; hx.fill(); hx.restore();
-      hx.save(); hx.translate(J.pivot[0], J.pivot[1]); hx.rotate(a); hx.translate(-J.pivot[0], -J.pivot[1]); poly(hx, J.poly); hx.clip(); hx.drawImage(im, 0, 0); hx.restore();
+      const lip = RIG.Mouth.upperLip, low = lip.map((p, k) => k === 0 ? p : rotP(p, J.pivot, a * wAt(p[0])));   // corner pinned: the opening is a wedge
+      hx.save(); poly(hx, [...lip, ...low.slice().reverse()]); hx.fillStyle = RIG.Mouth.colour; hx.fill(); hx.clip();
+      // a hint of upper teeth along the front of the opening, so it reads as a mouth and not a dark bar
+      hx.strokeStyle = RIG.Mouth.teeth; hx.lineWidth = 4; hx.beginPath(); hx.moveTo(478, 499 + 2.4); hx.lineTo(lip[2][0] + 4, lip[2][1] + 2.4); hx.stroke(); hx.restore();
+      for (let x = J.blend[0]; x < hc.width; x += 3) {
+        const r = a * wAt(x + 1.5); if (r < .0008) continue;
+        hx.save(); hx.beginPath(); hx.rect(x - .5, 0, 4, hc.height); hx.clip();
+        hx.translate(J.pivot[0], J.pivot[1]); hx.rotate(r); hx.translate(-J.pivot[0], -J.pivot[1]); poly(hx, J.poly); hx.clip(); hx.drawImage(im, 0, 0); hx.restore();
+      }
     }
   }
 
+  // The whole figure is one picture (hc) drawn through three zones: +Head (rigid), Neck (blended strips), +Body (rigid).
+  // Before the repair the head and body were two rigid cut-outs meeting on a line through the neck mechanism, so any
+  // difference in their motion showed as a rectangular seam with the spine offset across it.
   function drawSceptic(ctx, S) {
     buildHead(S);
-    const H = RIG['+Head'], [px, py] = H.pivot;
-    // head (with neck) first, then the collar over it; the body follows the lean at a third
-    ctx.save(); ctx.translate(SC.x + S.lean, SC.y + Math.max(0, -S.lean) * .08); ctx.scale(SC.s, SC.s);
-    ctx.translate(px, py); ctx.rotate(S.pitch); ctx.translate(-px, -py);
-    poly(ctx, H.poly); ctx.clip(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 22; ctx.shadowOffsetX = 6; ctx.drawImage(hc, 0, 0); ctx.restore();
-    ctx.save(); ctx.translate(SC.x + S.lean * .33, SC.y); ctx.scale(SC.s, SC.s); poly(ctx, RIG['+Body'].poly); ctx.clip(); ctx.drawImage(I.sceptic, 0, 0); ctx.restore();
+    const [px, py] = RIG['+Head'].pivot, N = RIG.Neck;
+    const head = { tx: SC.x + S.lean, ty: SC.y + Math.max(0, -S.lean) * .08, rot: S.pitch };
+    const body = { tx: SC.x + S.lean * .33, ty: SC.y, rot: 0 };
+    const L = Math.hypot(1, N.slope), d = [1 / L, N.slope / L], n = [-N.slope / L, 1 / L];
+    const vOf = ([x, y]) => n[0] * x + n[1] * y, vH = vOf(N.head), vB = vOf(N.body), FAR = 3000;
+    const band = (c, v0, v1) => poly(c, [[v0 * n[0] - FAR * d[0], v0 * n[1] - FAR * d[1]], [v0 * n[0] + FAR * d[0], v0 * n[1] + FAR * d[1]],
+                                          [v1 * n[0] + FAR * d[0], v1 * n[1] + FAR * d[1]], [v1 * n[0] - FAR * d[0], v1 * n[1] - FAR * d[1]]]);
+    const zone = (w, v0, v1) => {
+      const tx = lerpN(body.tx, head.tx, w), ty = lerpN(body.ty, head.ty, w), rot = head.rot * w;
+      fx.save(); fx.translate(tx, ty); fx.scale(SC.s, SC.s); fx.translate(px, py); fx.rotate(rot); fx.translate(-px, -py);
+      band(fx, v0, v1); fx.clip(); fx.drawImage(hc, 0, 0); fx.restore();
+    };
+    fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, 1280, 720);
+    zone(0, vB - .6, FAR);                                     // +Body
+    for (let v = vB; v > vH; v -= N.strip) {                   // Neck, bottom up, each strip overlapping the next by 0.6 px
+      const v0 = Math.max(vH, v - N.strip), x = ((v0 + v) / 2 - vH) / (vB - vH);
+      zone(1 - x * x * (3 - 2 * x), v0 - .6, v + .6);
+    }
+    zone(1, -FAR, vH + .6);                                    // +Head
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 22; ctx.shadowOffsetX = 6; ctx.drawImage(fc, 0, 0); ctx.restore();
   }
+  const lerpN = (a, b, x) => a + (b - a) * x;
 
   // ---- the teleprinter: the Child Machine's only body in this round. It prints his words and takes his stamps. -------
   function drawTeleprinter(ctx, t, api) {

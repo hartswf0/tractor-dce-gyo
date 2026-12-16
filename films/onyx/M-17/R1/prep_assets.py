@@ -62,8 +62,8 @@ box4 = [860, 560, 1240, 900]; page(4).crop(box4).resize((304, 272), Image.LANCZO
 record('inset_p4.jpg', 4, box4, 'crop ×0.8', 'page 4 strip, OEDIPUS / JOCASTA entries: where HUNT is torn from')
 
 # the hall behind the stage: page 1, blurred and dark
-hall = page(1).resize((1280, 720), Image.LANCZOS).filter(ImageFilter.GaussianBlur(5)); hall = ImageEnhance.Brightness(hall).enhance(0.32)
-hall.save(A / 'hall.jpg', quality=80); record('hall.jpg', 1, [0, 0, 2881, 1621], 'resize, blur 5, brightness .32', 'the cave-and-lab hall, as a dim ground')
+hall = page(1).resize((1280, 720), Image.LANCZOS).filter(ImageFilter.GaussianBlur(9)); hall = ImageEnhance.Brightness(hall).enhance(0.32)
+hall.save(A / 'hall.jpg', quality=80); record('hall.jpg', 1, [0, 0, 2881, 1621], 'resize, blur 9, brightness .32', 'the cave-and-lab hall, as a dim ground')
 p1 = page(1).resize((1600, 900), Image.LANCZOS); p1.save(A / 'p1.jpg', quality=88); record('p1.jpg', 1, [0, 0, 2881, 1621], 'resize 1600', 'page 1 whole, for the opening shot')
 
 json.dump(led, open(A / 'assets.json', 'w'), indent=1)

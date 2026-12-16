@@ -280,8 +280,13 @@ SKIN_POLYS = dict(   # page-1 pixels: generous regions; GrabCut decides skin vs 
     feet=[(1036, 1482), (1058, 1440), (1095, 1408), (1128, 1403), (1132, 1444), (1150, 1440), (1182, 1445), (1194, 1470), (1186, 1497), (1150, 1517), (1110, 1532), (1065, 1532), (1043, 1512)])
 JEWEL_POLYS = dict(   # gold on the limbs: cultural; the skin under it is inferred (conf 0.3)
     armlet=[(1496, 842), (1522, 836), (1538, 880), (1522, 906), (1500, 900)],
-    armband=[(1692, 992), (1776, 988), (1780, 1046), (1694, 1050)],
+    armband=[(1692, 992), (1764, 988), (1764, 1046), (1694, 1050)],
     bangles=[(1538, 1150), (1580, 1140), (1592, 1196), (1552, 1210)])
+GOLD_OFF = dict(   # gold over the torso: cultural; it leaves with the cloth and the bedrock body shows where it was
+    collar=[(1655, 856), (1735, 848), (1746, 878), (1722, 900), (1655, 902)],
+    shoulder_gold=[(1598, 826), (1648, 826), (1648, 870), (1598, 870)])
+JEWEL_AXIS = dict(armlet=(-0.5, 0.87), armband=(-0.12, 0.99), bangles=(-0.92, 0.39))   # direction of the limb under each piece
+NEAR_FOREARM = [(1384, 994), (1400, 982), (1420, 988), (1450, 1030), (1486, 1088), (1450, 1098), (1420, 1052), (1392, 1016)]   # never drawn: hangs from the elbow behind her thigh
 MANNEQUIN_HEAD = [(1670, 762), (1690, 714), (1730, 696), (1792, 702), (1828, 738), (1828, 802), (1792, 832), (1748, 840), (1702, 838), (1680, 818)]
 PATCH_CUT = [(1398, 1276), (1860, 1250), (1860, 1560), (1398, 1560)]   # the mirrored drape under the title (held a 2nd wrist): not cloth anyone drew
 
@@ -299,6 +304,7 @@ def _write(name, rgba, rec_src, recs, note, extra=None):
     recs[:] = [x for x in recs if x['file'] != name] + [r]; print('wrote', name, rgba.shape[1::-1]); return r
 
 def split():
+    FA_MASK = None
     recs = json.load(open(SRCD / 'assets.json')); man = json.load(open(SRCD / 'manifest.json'))
     # ---------------- the drawn dancer -> skin (L0_skin) + cloth (L3_cultural)
     rd = _rec(recs, 'L3_cultural.png'); D = _rd(SRCD / 'L3_cultural.png'); b, sx, sy, P = _to_asset(rd, D)
@@ -307,33 +313,70 @@ def split():
     for k, pts in SKIN_POLYS.items(): region |= _poly_a(D.shape, P(pts))
     jewel = np.zeros(al.shape, np.uint8)
     for pts in JEWEL_POLYS.values(): jewel |= _poly_a(D.shape, P(pts))
+    gold = jewel.copy()
+    for pts in GOLD_OFF.values(): gold |= _poly_a(D.shape, P(pts))
     gc = np.full(al.shape, cv2.GC_BGD, np.uint8)
     ring = cv2.dilate(region, np.ones((15, 15), np.uint8)) & (al > 20)
     gc[ring > 0] = cv2.GC_PR_BGD; gc[region > 0] = cv2.GC_PR_FGD
-    core = cv2.erode(region, np.ones((9, 9), np.uint8)); gc[(core > 0) & (jewel == 0)] = cv2.GC_FGD; gc[(jewel > 0)] = cv2.GC_PR_BGD
+    core = cv2.erode(region, np.ones((9, 9), np.uint8)); gc[(core > 0) & (gold == 0)] = cv2.GC_FGD; gc[(gold > 0)] = cv2.GC_PR_BGD
     img = rgb.copy(); img[al < 20] = (255, 0, 255)
     bgm, fgm = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     cv2.grabCut(img, gc, None, bgm, fgm, 6, cv2.GC_INIT_WITH_MASK)
-    skin = (((gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)) & (region > 0) & (al > 20)).astype(np.uint8)
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_BGR2HSV)
+    headp = _poly_a(D.shape, P(SKIN_POLYS['head']))
+    notskin = ((hsv[..., 0] > 35) & (hsv[..., 0] < 150) & (hsv[..., 1] > 35) & (hsv[..., 2] > 50)).astype(np.uint8)   # teal / blue cloth is never skin
+    notskin |= (((hsv[..., 0] < 9) | (hsv[..., 0] > 165)) & (hsv[..., 1] > 120) & (hsv[..., 2] > 60) & (headp == 0)).astype(np.uint8)   # nor is the red sash (lips excepted)
+    skin = (((gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)) & (region > 0) & (al > 20) & (notskin == 0) & (gold == 0)).astype(np.uint8)
     skin = cv2.morphologyEx(skin, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(skin); skin = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 150]).astype(np.uint8)
+    # the ink outline on the figure's outer edge next to skin belongs to the skin
+    outer = cv2.dilate((al < 20).astype(np.uint8), np.ones((11, 11), np.uint8)); near = cv2.dilate(skin, np.ones((15, 15), np.uint8))
+    inky = ((cv2.cvtColor(rgb, cv2.COLOR_BGR2LAB)[..., 0] < 120) | (al < 250)).astype(np.uint8)
+    skin |= (outer & near & inky & (al > 20) & cv2.dilate(region, np.ones((21, 21), np.uint8)) & (1 - gold) & (1 - notskin)).astype(np.uint8)
     # gaps left by gold on the limbs and by the headdress (the notch beside the hair) are closed and painted as skin / hair: inferred
     closed = skin.copy()
     for k, pts in SKIN_POLYS.items():
         rg = _poly_a(D.shape, P(pts)); kk = 31 if k == 'head' else 25
         closed |= cv2.morphologyEx(skin & rg, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kk, kk))) & rg
-    closed = fill_holes(closed) & (region | skin)
+    closed |= jewel & (al > 20) & cv2.dilate(skin, np.ones((61, 61), np.uint8))
+    closed = fill_holes(closed) & (region | skin | jewel) & (1 - (gold & (1 - jewel)))
+    yy_, xx_ = np.mgrid[0:al.shape[0], 0:al.shape[1]]
+    bun = np.zeros(al.shape, np.uint8); cv2.ellipse(bun, (int((1772 - b[0]) * sx), int((748 - b[1]) * sy)), (int(58 * sx), int(60 * sy)), 0, 0, 360, 1, -1)
+    closed &= np.where(xx_ > (1778 - b[0]) * sx, bun, 1).astype(np.uint8)      # the bun is rounded where the page cut it straight
+    skin &= closed
     added = closed & (1 - skin)
-    fillrgb = cv2.inpaint(rgb, (added * 255).astype(np.uint8), 5, cv2.INPAINT_TELEA)
-    head = _poly_a(D.shape, P(SKIN_POLYS['head'])); hairside = head & (np.mgrid[0:al.shape[0], 0:al.shape[1]][1] > (1765 - b[0]) * sx)
+    sk = (skin & (cv2.cvtColor(rgb, cv2.COLOR_BGR2LAB)[..., 0] > 120)).astype(np.float32)   # lit skin only (no ink) as the source
+    num = cv2.GaussianBlur(rgb.astype(np.float32) * sk[..., None], (0, 0), 14); den = cv2.GaussianBlur(sk, (0, 0), 14)[..., None]
+    fillrgb = np.clip(num / np.maximum(den, 1e-3), 0, 255).astype(np.float32)
+    # under a band of gold the arm is filled along the limb's own axis: each pixel interpolates the lit skin found
+    # on either side of the band, so the shading across the arm carries through (no flat patch)
+    for k, pts in JEWEL_POLYS.items():
+        jz = _poly_a(D.shape, P(pts)) & added; ys, xs = np.nonzero(jz)
+        if not len(ys): continue
+        d = np.float32(JEWEL_AXIS[k]); d /= np.linalg.norm(d); acc = np.zeros((len(ys), 3), np.float32); wsum = np.zeros(len(ys), np.float32)
+        for sgn in (1, -1):
+            hit = np.zeros(len(ys), bool); col = np.zeros((len(ys), 3), np.float32); dist = np.zeros(len(ys), np.float32)
+            for st_ in range(1, 70):
+                yq = np.clip(np.round(ys + sgn * d[1] * st_ * sy).astype(int), 0, al.shape[0] - 1); xq = np.clip(np.round(xs + sgn * d[0] * st_ * sx).astype(int), 0, al.shape[1] - 1)
+                new = (~hit) & (sk[yq, xq] > 0) & (jz[yq, xq] == 0)
+                col[new] = rgb[yq[new], xq[new]]; dist[new] = st_; hit |= new
+            w_ = np.where(hit, 1.0 / np.maximum(dist, 1), 0); acc += col * w_[:, None]; wsum += w_
+        ok = wsum > 0; fillrgb[ys[ok], xs[ok]] = acc[ok] / wsum[ok, None]
+    fillrgb = np.clip(fillrgb, 0, 255).astype(np.uint8)
+    head = _poly_a(D.shape, P(SKIN_POLYS['head'])); hairside = head & (xx_ > (1765 - b[0]) * sx) & (yy_ < (812 - b[1]) * sy)
     fillrgb[(added & hairside) > 0] = (34, 26, 30)
-    srgb = np.where(added[..., None] > 0, cv2.GaussianBlur(fillrgb, (0, 0), 1.0), rgb)
-    a_skin = np.maximum(np.where(skin > 0, al, 0), (cv2.GaussianBlur(added.astype(np.float32), (0, 0), 0.8) * 255).astype(np.uint8))
-    a_skin = np.minimum(a_skin, (cv2.GaussianBlur(closed.astype(np.float32), (0, 0), 0.8) * 255 + 0.5).astype(np.uint8)).astype(np.uint8)
+    wf = np.maximum(added.astype(np.float32), np.clip(cv2.GaussianBlur(added.astype(np.float32), (0, 0), 1.5) * 2, 0, 1) * skin)[..., None]   # feathered into the skin around it
+    srgb = np.clip(rgb * (1 - wf) + cv2.GaussianBlur(fillrgb, (0, 0), 1.2) * wf, 0, 255).astype(np.uint8)
+    # the limb's ink outline is redrawn where the gold had covered it
+    cs_, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); ol = np.zeros(al.shape, np.uint8); cv2.drawContours(ol, cs_, -1, 1, 3)
+    ol &= cv2.dilate(jewel & added, np.ones((5, 5), np.uint8)); srgb[ol > 0] = (26, 22, 28)
+    base = np.where(skin > 0, al, np.where(added > 0, 255, 0)).astype(np.float32)   # no seam where drawn and inferred skin meet
+    a_skin = np.minimum(base, cv2.GaussianBlur(closed.astype(np.float32), (0, 0), 0.8) * 255 + 0.5).astype(np.uint8)
     # cloth = what is left; the inferred drape patch under the title is dropped (the chair of p2 is there), and cloth
     # pixels under the skin's feathered edge are kept so the two layers seal without a seam
-    cut_ = _poly_a(D.shape, P(PATCH_CUT)); cut_ = cv2.GaussianBlur(cut_.astype(np.float32), (0, 0), 2.0)
-    a_cloth = (al.astype(np.float32) * (1 - cut_) * (1 - cv2.erode(closed, np.ones((5, 5), np.uint8)))).astype(np.uint8)
+    cut_ = _poly_a(D.shape, P(PATCH_CUT)); cut_ = cv2.GaussianBlur(cut_.astype(np.float32), (0, 0), 4.0)
+    sub = cv2.erode(closed, np.ones((5, 5), np.uint8)) | (closed & outer)      # inside the figure the cloth keeps a 2 px seal under the skin edge; on the silhouette it does not
+    a_cloth = (al.astype(np.float32) * (1 - cut_) * (1 - sub)).astype(np.uint8)
     nb, labb, stb, _ = cv2.connectedComponentsWithStats((a_cloth > 40).astype(np.uint8))
     keepc = np.isin(labb, [i for i in range(1, nb) if stb[i, cv2.CC_STAT_AREA] > 400]).astype(np.uint8)
     a_cloth = np.where(cv2.dilate(keepc, np.ones((3, 3), np.uint8)) > 0, a_cloth, 0).astype(np.uint8)
@@ -379,6 +422,11 @@ def split():
         wu = cv2.GaussianBlur(under.astype(np.float32), (0, 0), 6)[..., None] * (1 - cv2.GaussianBlur(legs_d.astype(np.float32), (0, 0), 1.5))[..., None]
         rgbB = np.clip(rgbB * (1 - wu) + shadow * wu, 0, 255).astype(np.uint8)
         aB *= np.where((under > 0), np.clip((px - 1352) / 30.0, 0, 1), 1)          # no straight edge where the shadow meets the floor
+        # 3b. her near forearm (never drawn, the sash covers it on p1): hangs from the elbow and passes behind the thigh (inferred)
+        fa = PB(chaikin(NEAR_FOREARM, 2)); fam = _poly_a(I.shape, fa) & (1 - legs_d)
+        rgbB[fam > 0] = (np.float32([112, 158, 204]) * 0.9).astype(np.uint8); ink = np.zeros(I.shape[:2], np.uint8); cv2.polylines(ink, [fa], True, 1, 3, cv2.LINE_AA)
+        rgbB[(ink > 0) & (legs_d == 0)] = (26, 22, 28); aB = np.maximum(aB, (fam | (ink & (1 - legs_d))).astype(np.float32) * 255)
+        if nm == 'L0_biological.png': FA_MASK = fam
         # 4. the chair's right edge: thin broken strips of shadow between the drapes are dropped
         zone = ((px > 1818) & (px < 1882) & (py > 930) & (py < 1345)).astype(np.uint8)
         dark = (L < 70).astype(np.uint8) & zone
@@ -387,6 +435,8 @@ def split():
         aB = np.where(zone > 0, np.minimum(aB, cv2.GaussianBlur(solid.astype(np.float32), (0, 0), 1.0) * 255), aB)
         _write(nm, np.dstack([rgbB, np.clip(aB, 0, 255).astype(np.uint8)]), rr, recs, rr['note'] + "; split stage: mannequin head removed (her head is L0_skin), body toned to her skin, chair under the lap shadowed, chair-edge strips removed",
                extra=dict(conf='L0_biological_conf.png', inferred_fraction=rr.get('inferred_fraction')) if nm == 'L0_biological.png' else None)
+    cfm = _rd(SRCD / 'L0_biological_conf.png'); fa_s = cv2.resize(FA_MASK, (cfm.shape[1], cfm.shape[0]), interpolation=cv2.INTER_AREA)
+    cfm[fa_s > 0] = 76; cv2.imwrite(str(A / 'L0_biological_conf.png'), cfm)   # the forearm is inferred (conf 0.3)
     # ---------------- plate: the painted-out caption box left of the Anatomist (a flat dark rectangle) is refilled
     pl = cv2.imread(str(SRCD / 'plate.jpg')).astype(np.float32); hb = np.zeros(pl.shape[:2], np.float32)
     x0, y0, x1, y1 = [v // 2 for v in (330, 870, 830, 1000)]; hb[y0:y1, x0:x1] = 1; hb = cv2.GaussianBlur(hb, (0, 0), 9)

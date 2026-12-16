@@ -14,19 +14,19 @@ export const W = 1280, H = 720;
 
 // ---------- anchors (screen pixels) ----------
 export const INSET = {
-  p8: { x: 18, y: 14, h: 150, box: [1440, 195, 2860, 1205], file: 'assets/inset_p8.jpg' },
-  p4: { x: 1094, y: 14, h: 150, box: [860, 560, 1240, 900], file: 'assets/inset_p4.jpg' },
+  p8: { x: 18, y: 14, h: 170, box: [1440, 195, 2860, 1205], file: 'assets/inset_p8.jpg' },
+  p4: { x: 1072, y: 14, h: 170, box: [860, 560, 1240, 900], file: 'assets/inset_p4.jpg' },
 };
 for (const k in INSET) { const I = INSET[k]; I.k = I.h / (I.box[3] - I.box[1]); I.w = (I.box[2] - I.box[0]) * I.k; }
 export const pageToInset = (ins, px, py) => [ins.x + (px - ins.box[0]) * ins.k, ins.y + (py - ins.box[1]) * ins.k];
 export const DISC = {
-  F: { cx: 300, cy: 330, R: 160, r: 95, type: 'FIGURE', label: 'FIGURES' },
-  A: { cx: 980, cy: 330, R: 160, r: 95, type: 'ACTION', label: 'ACTIONS' },
+  F: { cx: 300, cy: 330, R: 160, r: 100, type: 'FIGURE', label: 'FIGURES' },
+  A: { cx: 980, cy: 330, R: 160, r: 100, type: 'ACTION', label: 'ACTIONS' },
 };
 export const MACHINE = { x: 484, y: 100, h: 400, page: 10, box: [983, 217, 1915, 1411] };
 MACHINE.s = MACHINE.h / (MACHINE.box[3] - MACHINE.box[1]); MACHINE.w = (MACHINE.box[2] - MACHINE.box[0]) * MACHINE.s;
 export const MOUTH = { x: MACHINE.x + (1745 - 983) * MACHINE.s, y: MACHINE.y + (1190 - 217) * MACHINE.s };   // the front panel of page 10's machine
-export const ROW = { y: 528, x0: 640, dx: 122 };
+export const ROW = { y: 528, x0: 640, dx: 140 };
 export const rowX = i => ROW.x0 + (i - 2.5) * ROW.dx;
 export const INTAKE = -Math.PI / 2;                                             // a disc takes a token at twelve o'clock
 export const SIGMA = { F: 1, A: -1 };
@@ -34,12 +34,12 @@ export const slotAngle = (s, k) => SIGMA[s] * k * 2 * Math.PI / 3;
 
 // ---------- typed entity graph ----------
 export const NODES = [
-  { id: 'jaguar',   type: 'FIGURE', tags: ['animal', 'predator'], file: 'assets/tok_jaguar.png',   src: { page: 8, box: [1574, 300, 1834, 419], inset: 'p8' }, scale: 0.42, slot: 0 },
-  { id: 'coyote',   type: 'FIGURE', tags: ['animal', 'trickster'], file: 'assets/tok_coyote.png',  src: { page: 8, box: [1503, 419, 1731, 538], inset: 'p8' }, scale: 0.42, slot: 1 },
-  { id: 'mil',      type: 'FIGURE', tags: ['kin', 'taboo'],        file: 'assets/tok_mil.png',     src: { page: 8, box: [1467, 556, 1766, 683], inset: 'p8' }, scale: 0.42, slot: 2, name: 'mother-in-law' },
-  { id: 'hunt',     type: 'ACTION', tags: ['pursuit'],             file: 'assets/tok_hunt.png',    src: { page: 4, box: [978, 768, 1074, 812], inset: 'p4' },  scale: 0.62, slot: 0 },
-  { id: 'copulate', type: 'ACTION', tags: ['taboo-act', 'union'],  file: 'assets/tok_copulate.png', src: { page: 8, box: [1489, 706, 1726, 833], inset: 'p8' }, scale: 0.42, slot: 1 },
-  { id: 'die',      type: 'ACTION', tags: ['end'],                 file: 'assets/tok_die.png',     src: { page: 8, box: [1501, 862, 1720, 986], inset: 'p8' },  scale: 0.42, slot: 2 },
+  { id: 'jaguar',   type: 'FIGURE', tags: ['animal', 'predator'], file: 'assets/tok_jaguar.png',   src: { page: 8, box: [1574, 300, 1834, 419], inset: 'p8' }, scale: 0.5, slot: 0 },
+  { id: 'coyote',   type: 'FIGURE', tags: ['animal', 'trickster'], file: 'assets/tok_coyote.png',  src: { page: 8, box: [1503, 419, 1731, 538], inset: 'p8' }, scale: 0.5, slot: 1 },
+  { id: 'mil',      type: 'FIGURE', tags: ['kin', 'taboo'],        file: 'assets/tok_mil.png',     src: { page: 8, box: [1467, 556, 1766, 683], inset: 'p8' }, scale: 0.5, slot: 2, name: 'mother-in-law' },
+  { id: 'hunt',     type: 'ACTION', tags: ['pursuit'],             file: 'assets/tok_hunt.png',    src: { page: 4, box: [978, 768, 1074, 812], inset: 'p4' },  scale: 0.58, slot: 0 },
+  { id: 'copulate', type: 'ACTION', tags: ['taboo-act', 'union'],  file: 'assets/tok_copulate.png', src: { page: 8, box: [1489, 706, 1726, 833], inset: 'p8' }, scale: 0.5, slot: 1 },
+  { id: 'die',      type: 'ACTION', tags: ['end'],                 file: 'assets/tok_die.png',     src: { page: 8, box: [1501, 862, 1720, 986], inset: 'p8' },  scale: 0.5, slot: 2 },
   { id: 'muse',     type: 'MUSE',   tags: ['inspiration'],         file: 'assets/ghost.png',       src: { page: 1, box: [385, 60, 925, 430] } },
   { id: 'machine',  type: 'MACHINE', tags: ['storyteller'],        file: 'assets/machine.png',     src: { page: 10, box: [983, 217, 1915, 1411] } },
   { id: 'tale',     type: 'TALE',   tags: ['animal', 'kin', 'taboo-act'], file: 'assets/tale_strip.png', src: { page: 2, box: [1657, 1050, 2037, 1401] } },
@@ -67,21 +67,21 @@ export function contracts(seg) {
 export function build(seg) {
   const C = contracts(seg), R = [];
   const lock = { jaguar: C.jaguar + 0.24, coyote: C.coyote + 0.2, mil: C.mil + 0.26, hunt: C.hunt + 0.12, copulate: C.copulate + 0.3, die: C.die + 0.18 };
-  const lift = { jaguar: C.jaguar - 0.2, coyote: C.coyote - 0.22, mil: C.mil - 0.18, hunt: C.hunt - 0.32, copulate: C.copulate - 0.18, die: C.die - 0.26 };
+  const lift = { jaguar: C.jaguar - 0.2, coyote: C.coyote - 0.22, mil: C.mil - 0.18, hunt: C.hunt - 0.32, copulate: C.actions + 0.1, die: C.hunt - 0.05 };   // the long flights across the machine leave early
   R.push({ op: 'exit', node: 'muse', t: C.wait + 0.45, t1: C.inspiration + 0.75, why: 'untyped: no FIGURE or ACTION slot accepts it' });
   for (const n of TOKENS) {
     R.push({ op: 'split', node: n.id, t: lift[n.id], from: `p${n.src.page}`, why: `lift ${n.src.box.join(',')} from page ${n.src.page}` });
     R.push({ op: 'enter', node: n.id, t0: lift[n.id], t: lock[n.id], disc: n.type === 'FIGURE' ? 'F' : 'A', slot: n.slot, why: `${n.type} slot ${n.slot} empty and at intake` });
   }
-  const drop0 = C.arranges - 0.02, swapT = [C.arranges + 0.5, C.arranges + 0.78, C.arranges + 1.06];
-  ROW0.forEach((id, i) => R.push({ op: 'drop', node: id, t0: drop0 + i * 0.07, t: drop0 + i * 0.07 + 0.34, pos: i, why: `type ${node(id).type} matches row position ${i} (${i % 2 ? 'ACTION' : 'FIGURE'})` }));
-  SWAPS.forEach(([a, b], k) => R.push({ op: 'replace', t0: swapT[k], t: swapT[k] + 0.24, a, b, why: 'same type at both positions' }));
+  const drop0 = C.arranges - 0.02, swapT = [C.arranges + 0.66, C.arranges + 0.88, C.arranges + 1.1];
+  ROW0.forEach((id, i) => R.push({ op: 'drop', node: id, t0: drop0 + i * 0.05, t: drop0 + i * 0.05 + 0.4, pos: i, why: `type ${node(id).type} matches row position ${i} (${i % 2 ? 'ACTION' : 'FIGURE'})` }));
+  SWAPS.forEach(([a, b], k) => R.push({ op: 'replace', t0: swapT[k], t: swapT[k] + 0.28, a, b, why: 'same type at both positions' }));
   R.push({ op: 'lock', t: C.click - 0.02, why: 'row alternates FIGURE·ACTION and holds animal, kin, taboo-act' });
   R.push({ op: 'merge', t0: C.whir - 0.06, t: C.whir + 0.5, into: 'tale', why: 'locked sentence → TALE' });
   R.push({ op: 'emit', node: 'tale', t0: C.story, t: C.born + 0.12, why: 'TALE leaves the machine' });
   R.sort((a, b) => (a.t0 ?? a.t) - (b.t0 ?? b.t));
 
-  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const sine = x => (1 - Math.cos(Math.PI * x)) / 2, ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const kf = (t, ks, e = ease) => { if (t <= ks[0][0]) return ks[0][1]; const Lk = ks[ks.length - 1]; if (t >= Lk[0]) return Lk[1];
     let i = 1; while (ks[i][0] < t) i++; const [t0, v0] = ks[i - 1], [t1, v1, e1] = ks[i]; return v0 + (v1 - v0) * (e1 || e)((t - t0) / (t1 - t0)); };
   // disc angle θ(t): slot k of disc s sits at θ + slotAngle(s, k); at each lock θ puts that slot exactly at INTAKE.
@@ -106,20 +106,20 @@ export function build(seg) {
     const home = pageToInset(I, (bx0 + bx1) / 2, (by0 + by1) / 2), homeS = (bx1 - bx0) * I.k / w;
     const ds = n.type === 'FIGURE' ? 'F' : 'A', onDisc = tt => { const a = theta(ds, tt) + slotAngle(ds, n.slot); return [D.cx + D.r * Math.cos(a), D.cy + D.r * Math.sin(a)]; };
     if (t < en.t0) return { id, state: 'page', x: home[0], y: home[1], s: homeS, w, h, rot: 0 };
-    if (t < en.t) { const u = ease(clamp((t - en.t0) / (en.t - en.t0))); const [ex, ey] = onDisc(en.t);
+    if (t < en.t) { const u = sine(clamp((t - en.t0) / (en.t - en.t0))); const [ex, ey] = onDisc(en.t);
       const lift = Math.sin(Math.PI * u) * (n.src.inset === 'p8' && n.type === 'ACTION' ? 120 : 60);
       return { id, state: 'flight', u, x: home[0] + (ex - home[0]) * u, y: home[1] + (ey - home[1]) * u - lift + 30 * u * (1 - u), s: homeS + (1 - homeS) * u, w, h, rot: 0.25 * Math.sin(Math.PI * u) * (n.type === 'ACTION' ? 1 : -1) }; }
     const pos = order(t).indexOf(id);
     if (t < dr.t0) { const [x, y] = onDisc(t); return { id, state: 'disc', x, y, s: 1, w, h, rot: 0 }; }
-    if (t < dr.t) { const u = ease(clamp((t - dr.t0) / (dr.t - dr.t0))); const [x0, y0] = onDisc(dr.t0); const x1 = rowX(dr.pos), y1 = ROW.y;
+    if (t < dr.t) { const u = sine(clamp((t - dr.t0) / (dr.t - dr.t0))); const [x0, y0] = onDisc(dr.t0); const x1 = rowX(dr.pos), y1 = ROW.y;
       return { id, state: 'drop', u, x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - 40 * Math.sin(Math.PI * u), s: 1, w, h, rot: 0 }; }
-    if (t < mg.t0 + pos * 0.06) { // in the row: maybe mid-swap
+    if (t < mg.t0 + pos * 0.05) { // in the row: maybe mid-swap
       const sw = R.find(r => r.op === 'replace' && t >= r.t0 && t < r.t && (r.a === order(r.t0).indexOf(id) || r.b === order(r.t0).indexOf(id)));
-      if (sw) { const o0 = order(sw.t0), p0 = o0.indexOf(id), p1 = p0 === sw.a ? sw.b : sw.a, u = ease((t - sw.t0) / (sw.t - sw.t0)), up = p0 === sw.a ? -1 : 1;
+      if (sw) { const o0 = order(sw.t0), p0 = o0.indexOf(id), p1 = p0 === sw.a ? sw.b : sw.a, u = sine((t - sw.t0) / (sw.t - sw.t0)), up = p0 === sw.a ? -1 : 1;
         return { id, state: 'row', swapping: true, x: rowX(p0) + (rowX(p1) - rowX(p0)) * u, y: ROW.y + up * 62 * Math.sin(Math.PI * u), s: 1, w, h, rot: 0 }; }
       return { id, state: 'row', x: rowX(pos), y: ROW.y, s: 1, w, h, rot: 0 }; }
-    const m0 = mg.t0 + pos * 0.06, m1 = m0 + 0.3;
-    if (t < m1) { const u = ease((t - m0) / (m1 - m0)); return { id, state: 'merge', u, x: rowX(pos) + (MOUTH.x - rowX(pos)) * u, y: ROW.y + (MOUTH.y - ROW.y) * u - 50 * Math.sin(Math.PI * u), s: 1 - 0.85 * u, w, h, rot: 0 }; }
+    const m0 = mg.t0 + pos * 0.05, m1 = m0 + 0.4;
+    if (t < m1) { const u = sine((t - m0) / (m1 - m0)); return { id, state: 'merge', u, x: rowX(pos) + (MOUTH.x - rowX(pos)) * u, y: ROW.y + (MOUTH.y - ROW.y) * u - 50 * Math.sin(Math.PI * u), s: 1 - 0.85 * u, w, h, rot: 0 }; }
     return { id, state: 'gone', x: MOUTH.x, y: MOUTH.y, s: 0, w, h, rot: 0 };
   }
   // which rule fired last (for the on-screen rule log)
