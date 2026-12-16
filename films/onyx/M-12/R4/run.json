@@ -1,0 +1,48 @@
+{
+ "film": "M-12",
+ "seg": "R4",
+ "swarm": 93,
+ "swarm_title": "What Is Neorealism? — Counterfactual Cuts from Shared Material",
+ "prompt_sha1": "06584de841ed742068077fcda9e388a48bdf2ec4",
+ "supports": [
+  94
+ ],
+ "mode": "cut",
+ "frames": 1134,
+ "status": "made",
+ "thesis": "One continuous puppet take of the page-6 mason is cut twice: under 'Slab!' (1.9 s) and under 'Bring me a slab' (4.2 s). Both cuts end on the same blow on the same stone, but the longer cut gives Builder B's carrying and the mason's waiting the time (3.3 s against 1.4 s) and hangs a word on each piece.",
+ "primitives": [
+  "shared source take: TAKE, ACTIONS, mason(s), builder(s), drawTake() in take.js",
+  "two EDLs: EDL.A, EDL.B with edlAt/edlDur; srcAt() in scene.js",
+  "retained/omitted intervals: check.mjs -> edl.json; drawn in drawDiagnostic()",
+  "source-time alignment map: edlOut(); round-trip check; connectors and synchronized monitor() sweep",
+  "goal/peripheral annotations: ACTIONS[].kind",
+  "matched commentary and sound: commandLayer(), build_sound.py one blow sample, sound.json, edl.json controlled",
+  "equal-duration variant EDL.Aeq (defined, length-checked, not played)",
+  "voice-clock cues: cues.js makeCues()"
+ ],
+ "sources": [
+  "media/ch12_THE-BISHOP-vs-THE-FOREMAN/6.png (only picture source; cards via SAM 2, assets/assets.json)",
+  "voice.wav synthetic (Kokoro-82M)",
+  "blow sound synthesized in build_sound.py; no recordings, no music",
+  "no archive clips"
+ ],
+ "substitutions": [
+  "Remotion -> render.mjs + scene.js",
+  "shot continuous scene -> puppet take staged as a pure function of source time",
+  "NLE/EDL -> JS EDL arrays + edl.json",
+  "forced aligner -> envelope-based cues.js",
+  "interactive comparison -> rendered timed diagnostic",
+  "LUFS meter -> RMS in sound.json"
+ ],
+ "gaps": [
+  "equal-duration variant not played",
+  "hazy inpainted column on the plate left of the '!' balloon, visible in every page shot",
+  "rigid arm cards: shoulder joints and 13% far-arm foreshortening visible in the raised hold; hand-painted torso patch",
+  "Builder B lifts and sets down in place, does not carry",
+  "word cues estimated from the envelope",
+  "diagnostic text small and dense",
+  "sound measured, not listened to",
+  "no independent critic yet"
+ ]
+}

@@ -36,7 +36,7 @@ export const edlDur = e => e.events.reduce((d, [a, b]) => d + b - a, 0);
 // output time -> {s, k (event index), word, cut (true on the first frame after a splice)}
 export function edlAt(e, u) {
   let o = 0; u = Math.max(0, u);
-  for (let k = 0; k < e.events.length; k++) { const [a, b] = e.events[k], d = b - a; if (u < o + d || k === e.events.length - 1) return { s: Math.min(b, a + (u - o)), k, o, word: e.events[k][2] }; o += d; }
+  for (let k = 0; k < e.events.length; k++) { const [a, b] = e.events[k], d = b - a; if (u < o + d - 1e-9 || k === e.events.length - 1) return { s: Math.min(b, a + (u - o)), k, o, word: e.events[k][2] }; o += d; }
 }
 // source time -> output time of that frame in a cut, or null if the cut omits it
 export function edlOut(e, s) { let o = 0; for (const [a, b] of e.events) { if (s >= a && s <= b) return o + s - a; o += b - a; } return null; }
