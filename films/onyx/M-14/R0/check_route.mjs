@@ -27,6 +27,45 @@ say(!worst, worst ? `camera leaves ${worst.map} bounds by ${worst.over.toFixed(1
 for (const c of S.CONSTRAINTS) { const m = S.MAPS[c.map], a = m.anchors[c.from], b = m.anchors[c.toward]; const c0 = S.camAt(c.move[0]).cam, c1 = S.camAt(c.move[1]).cam;
   const mv = [c1[0] - c0[0], c1[1] - c0[1]], br = [b[0] - a[0], b[1] - a[1]], cos = (mv[0] * br[0] + mv[1] * br[1]) / (Math.hypot(...mv) * Math.hypot(...br));
   say(cos > .95 && Math.hypot(...mv) > 100, `${c.id} "${c.rule}": move ${mv.map(v => v.toFixed(0))} vs bearing → cos ${cos.toFixed(3)}`); }
+// ── repair checks (identity and apparatus), measured on the same data the scene draws ──
+// 5. the Cartographer's name tag is on screen whenever either drawing of him is in frame from 11.6 to 20.2 s, and it lands on the
+//    same screen point across E3 (young → old drawing); 6. every tag sits fully inside the frame and above the subtitle band;
+// 7. the map card and route strip never cover a KEEP_CLEAR region (balloons, rule labels, faces) — widths estimated per char.
+const E3 = S.EDGES.find(e => e.id === 'E3'), young = S.FIGURES.find(f => f.map === 'M3' && f.who === 'THE CARTOGRAPHER'), old = S.FIGURES.find(f => f.map === 'M4');
+{ const ra = S.tagRect(young, S.camAt(E3.t - 1e-6).cam), rb = S.tagRect(old, S.camAt(E3.t).cam), d = Math.hypot(ra.x - rb.x, ra.y - rb.y);
+  say(d <= 1, `E3 name tag "THE CARTOGRAPHER" ${ra.x.toFixed(0)},${ra.y.toFixed(0)} → ${rb.x.toFixed(0)},${rb.y.toFixed(0)} (Δ ${d.toFixed(2)} px): the label stays while the drawing changes`); }
+let missing = [], outside = [];
+for (let f = 0; f < seg.frames; f++) { const t = f / seg.fps, { map, cam } = S.camAt(t);
+  for (const fig of S.FIGURES.filter(g => g.map === map)) { const r = S.tagRect(fig, cam);
+    const s = 1280 / cam[2], ox = cam[0] - cam[2] / 2, hx = (fig.head[0] - ox) * s, inFrame = fig.spine.some(p => { const x = (p[0] - ox) * s, y = (p[1] - (cam[1] - cam[2] * 9 / 32)) * s; return x > 0 && x < 1280 && y > 0 && y < 720; });
+    if (fig.who === 'THE CARTOGRAPHER' && t >= 11.6 && t <= 20.2 && inFrame && (!r || r.vis < .99)) missing.push(t.toFixed(2));
+    if (r && (r.x < 0 || r.y < 0 || r.x + r.w > 1280 || r.y + r.h > 590)) outside.push(`${fig.who}@${t.toFixed(2)}`); void hx; } }
+{ const clash = []; for (let f = 0; f < seg.frames; f++) { const t = f / seg.fps, { map, cam } = S.camAt(t), L = S.cardLayout(t, (str, k) => str.length * ({ l1: 9.0, l2: 6.9, l3: 7.6, bel: 7.8 })[k]);
+    const boxes = []; if (L.a > .02) boxes.push([L.x, L.y, L.w, L.h]); if (L.stripA > .02) boxes.push(L.strip);
+    for (const fig of S.FIGURES.filter(g => g.map === map)) { const r = S.tagRect(fig, cam); if (!r || r.vis < .02) continue;
+      if (boxes.some(b => Math.min(b[0] + b[2], r.x + r.w) - Math.max(b[0], r.x) > 2 && Math.min(b[1] + b[3], r.y + r.h) - Math.max(b[1], r.y) > 2)) clash.push(`${fig.who}@${t.toFixed(2)}`); } }
+  say(!clash.length, clash.length ? `name tag under the card or route strip at ${clash.length} frames (${clash.slice(0, 5).join(', ')}…)` : 'no name tag is covered by the card or the route strip'); }
+say(!missing.length, missing.length ? `Cartographer in frame without his tag at ${missing.length} frames (${missing.slice(0, 6).join(', ')}…)` : 'Cartographer (either drawing) carries his name tag in every frame he is in, 11.6–20.2 s');
+say(!outside.length, outside.length ? `tag outside frame/above band: ${outside.slice(0, 6).join(', ')}` : 'every name tag sits fully inside the frame and above the subtitle band');
+const CH = { l1: 9.0, l2: 6.9, l3: 7.6, bel: 7.8 }, est = (str, k) => str.length * CH[k];
+const hits = {};
+for (let f = 0; f < seg.frames; f++) { const t = f / seg.fps, { map, cam } = S.camAt(t), L = S.cardLayout(t, est), kc = S.KEEP_CLEAR[map] || [];
+  const s = 1280 / cam[2], ox = cam[0] - cam[2] / 2, oy = cam[1] - cam[2] * 9 / 32;
+  const boxes = []; if (L.a > .02) boxes.push(['card', [L.x, L.y, L.w, L.h]]); if (L.stripA > .02) boxes.push(['strip', L.strip]);
+  for (const k of kc) { const [x0, y0, x1, y1] = k.r, R = [(x0 - ox) * s, (y0 - oy) * s, (x1 - ox) * s, (y1 - oy) * s];
+    for (const [nm, b] of boxes) { const ix = Math.min(b[0] + b[2], R[2]) - Math.max(b[0], R[0]), iy = Math.min(b[1] + b[3], R[3]) - Math.max(b[1], R[1]);
+      if (ix > 4 && iy > 4) { const key = `${nm} over ${k.id}`; (hits[key] ||= []).push(t); } } }
+  if (L.a > .02 && (L.y + L.h > 590 || L.x < 0 || L.x + L.w > 1280)) (hits['card outside frame or in subtitle band'] ||= []).push(t); }
+const runs = ts => { const out = []; let a = ts[0], b = ts[0]; for (const x of ts.slice(1)) { if (x - b > .05) { out.push([a, b]); a = x; } b = x; } out.push([a, b]); return out; };
+const fmt = r => `${r[0].toFixed(2)}–${r[1].toFixed(2)}`;
+// the critic's windows (repair condition): p.2 balloon 8.3–11.3 and 22.9–28.4; card text vs the tree diagram 26.2–26.6. Elsewhere a pass
+// across something during a camera move is reported, and only an overlap that lasts 0.25 s or more fails.
+const critic = [[8.3, 11.3], [22.9, 28.4]], inCritic = r => critic.some(([a, b]) => r[1] >= a && r[0] <= b);
+const fails = [], notes = [];
+for (const [k, ts] of Object.entries(hits)) for (const r of runs(ts)) { const long = r[1] - r[0] + 1 / 24 >= .25, crit = /balloon "PEEL|tree diagram|rule labels/.test(k) && inCritic(r);
+  (long || crit ? fails : notes).push(`${k} ${fmt(r)} s`); }
+say(!fails.length, fails.length ? 'apparatus covers: ' + fails.join('; ') : 'map card and route strip never hold over a balloon, rule label or face; never over p.2\'s balloon or diagram in 8.3–11.3 / 22.9–28.4 s');
+if (notes.length) console.log('note brief passes during camera moves: ' + notes.join('; '));
 fs.writeFileSync(path.join(here, 'route.json'), JSON.stringify({ source_status: S.SOURCE_STATUS, maps: S.MAPS, edges: S.EDGES, unresolved: S.UNRESOLVED, constraints: S.CONSTRAINTS, claims: S.CLAIMS,
   shots: shots.map(s => ({ ...s, keys: s.keys.map(([t, v]) => [t, v.map(x => +x.toFixed(1))]) })), events: S.EVENTS }, null, 1));
 console.log(bad ? `${bad} check(s) failed` : 'all route checks passed'); process.exit(bad ? 1 : 0);

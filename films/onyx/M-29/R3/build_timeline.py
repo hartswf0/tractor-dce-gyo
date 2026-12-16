@@ -35,7 +35,8 @@ def voiced_groups(line, thr=0.06, minrun=4):
 def word_time(text, span, phrase, end=False):
     """Estimated time of `phrase` inside `text` spoken over `span`, by character position."""
     k = text.lower().index(phrase.lower()) + (len(phrase) if end else 0)
-    return round(span[0] + (span[1] - span[0]) * k / len(text), 3)
+    w = lambda s: len(s) + 7 * len(re.findall(r'[.!?]\s', s)) + 3 * len(re.findall(r'[,:;]\s', s))   # a sentence stop costs ~7 characters of time, a comma ~3
+    return round(span[0] + (span[1] - span[0]) * w(text[:k]) / w(text + ' '), 3)
 
 sentences = re.split(r'(?<=[.!?])\s+', rag['text'])
 groups = voiced_groups(rag)
@@ -65,7 +66,7 @@ cues = {
 
 sources = {
   'klee_p2': {'kind': 'drawing', 'title': "page 2 of this film: the Klee painting on the Chronicler's wall", 'year': '2026', 'place': 'this project',
-              'genre': 'comic page (drawn pastiche of Klee, not the 1920 work)', 'interval': 'crop x1480-2180 y20-820 of 2.png', 'is': 'a drawing of a painting'},
+              'genre': 'comic page (drawn pastiche of Klee, not the 1920 work)', 'interval': 'crop x1495-2150 y25-760 of 2.png', 'is': 'a drawing of a painting'},
   'p4': {'kind': 'drawing', 'title': 'page 4 of this film: ANGELUS NOVUS: THE STORM OF PROGRESS', 'year': '2026', 'place': 'this project',
          'genre': 'comic page', 'interval': 'angel cut (SAM 2) + painted-out plate', 'is': 'a drawing'},
   'cart': {'kind': 'found', 'id': 'cf0e0223-fae7-529f-b99d-a34621c75ae6', 'title': 'Wheels of Progress', 'year': '1927', 'place': 'USA (road film)',
@@ -93,15 +94,15 @@ shots = [  # the Chronicler's chain: four separate recordings cut on motion so t
   {'n': 2, 'src': 'cart', 'fn': 'action', 't0': C['c_lovely_end'] + 0.12, 't1': C['c_flying'], 'motion': 'toward the lens, drifting right', 'phase': 'set off',
    'crop': {'zoom': 1.25, 'cx': .45, 'cy': .55}, 'from': 0.0},
   {'n': 3, 'src': 'wheelcard', 'fn': 'action', 't0': C['c_flying'], 't1': C['c_future'] - 0.15, 'motion': 'rotation (clockwise)', 'phase': 'gather speed',
-   'crop': {'zoom': 3.0, 'cx': .71, 'cy': .72}, 'from': 0.3},
+   'crop': {'zoom': 2.3, 'cx': .71, 'cy': .72}, 'from': 0.3},
   {'n': 4, 'src': 'sf_walk', 'fn': 'reaction', 't0': C['c_future'] - 0.15, 't1': C['r_no'], 'motion': 'toward the lens', 'phase': 'arrival (never completed)',
-   'crop': {'zoom': 1.9, 'cx': .55, 'cy': .72}, 'from': 7.6},
+   'crop': {'zoom': 1.6, 'cx': .55, 'cy': .7}, 'from': 7.6},
 ]
 edges = [  # what the cut implies, and what is actually known
-  {'from': 1, 'to': 2, 'implies': 'the angel sets off', 'status': 'editorial', 'known': 'a 2026 drawing and a 1927 road film; no relation'},
-  {'from': 2, 'to': 3, 'implies': "the cart's wheel turns faster", 'status': 'editorial', 'known': 'the wheel is an emblem on an intertitle, not on the cart'},
-  {'from': 3, 'to': 4, 'implies': 'the future arrives: people come to meet it', 'status': 'editorial', 'known': 'San Francisco 1906: men walking through earthquake ruins, 21 years earlier'},
-  {'from': 4, 'to': 'pile', 'implies': 'progress produced this wreckage', 'status': 'editorial',
+  {'from': 1, 'to': 2, 'implies': 'the angel sets off', 'status': 'editorial', 'short': 'drawing (2026) | film (1927)', 'known': 'a 2026 drawing and a 1927 road film; no relation'},
+  {'from': 2, 'to': 3, 'implies': "the cart's wheel turns faster", 'status': 'editorial', 'short': 'not the cart\'s wheel: an intertitle', 'known': 'the wheel is an emblem on an intertitle, not on the cart'},
+  {'from': 3, 'to': 4, 'implies': 'the future arrives: people come to meet it', 'status': 'editorial', 'short': '1927 -> 1906, another city', 'known': 'San Francisco 1906: men walking through earthquake ruins, 21 years earlier'},
+  {'from': 4, 'to': 'pile', 'implies': 'progress produced this wreckage', 'status': 'editorial', 'short': 'quake 1906 | study 1960 | tornado n.d.',
    'known': 'earthquake (1906), engineering study (1960), tornado (n.d.): no common cause; Benjamin\'s image, not a historical claim'},
 ]
 intervals = [

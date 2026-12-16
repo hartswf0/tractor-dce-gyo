@@ -51,9 +51,11 @@ function farPlane(x, c, ox, oy) {
 function groundStrips(x, c, ox, oy) {
   const im = IM['plate.jpg'], X0 = PLATE.x0, Y0 = PLATE.y0, X1 = X0 + PLATE.w, Lg = LAYERS.ground;
   for (let y = Lg.rows[0]; y < Lg.rows[1]; y += Lg.step) {
-    const y2 = Math.min(Lg.rows[1], y + Lg.step), a = proj(X0, y, zg(y), c), b = proj(X0, y2, zg(y2), c), m = proj(X0, (y + y2) / 2, zg((y + y2) / 2), c);
-    if (b.y + oy < -5 || a.y + oy > H + 2 * M + 5 || m.d < 30) continue;
-    x.drawImage(im, 0, y - Y0, X1 - X0, y2 - y, m.x + ox, a.y + oy, (X1 - X0) * m.s, b.y - a.y + .9);
+    const y2 = Math.min(Lg.rows[1], y + Lg.step), a = proj(X0, y, zg(y), c), b = proj(X0, y2, zg(y2), c);
+    if (b.y + oy < -5 || a.y + oy > H + 2 * M + 5 || b.d < 30) continue;
+    const n = Math.max(1, Math.min(24, Math.ceil((b.y - a.y) / 4)));          // near rows: finer strips, so the shear stays smooth
+    for (let k = 0; k < n; k++) { const ya = y + (y2 - y) * k / n, yb = y + (y2 - y) * (k + 1) / n, p = proj(X0, ya, zg(ya), c), q = proj(X0, yb, zg(yb), c), m = proj(X0, (ya + yb) / 2, zg((ya + yb) / 2), c);
+      if (m.d < 30) continue; x.drawImage(im, 0, ya - Y0, X1 - X0, yb - ya, m.x + ox, p.y + oy, (X1 - X0) * m.s, q.y - p.y + .9); }
   }
 }
 // the slab lies on the ground: its rows take the depth of the ground under them (top surface lifted, front face at its front edge)

@@ -24,7 +24,7 @@ export const LAYERS = {
   stairs:          { src: 'stairs.webp', contactY: 1515, fn: 'confine', why: 'steel stair stringers, lowest beam at 1515' },
   bishop_front:    { src: 'bishop_front.webp', contactY: 1513, fn: 'reveal', why: 'feet at 1513' },
   foreman_front:   { src: 'foreman_front.webp', contactY: 1540, fn: 'reveal', why: 'boots at 1540' },
-  bishop_profile:  { src: 'bishop_profile.webp', page: 6, z: -450, g: 1.0, anchor: [[440, 420], [1100, 470]], fn: 'shield',
+  bishop_profile:  { src: 'bishop_profile.webp', page: 6, z: -450, g: 1.0, anchor: [[440, 420], [1100, 520]], fn: 'shield',
                      why: 'page 6 profile, cut at the thigh by its panel: contact not on screen, so he is set 450 in front of the ground line (he has stepped toward us); at that depth g=1.0 keeps his world size within ~10% of his page-1 size; every shot that holds him keeps his cut edge below frame' },
   foreman_profile: { src: 'foreman_profile.webp', page: 6, contactY: 1540, g: 0.8, anchor: [[2300, 1540], [2090, 1540]], fn: 'reveal', why: 'page 6 profile, boots at the same ground row as his front view' },
   card_bishop:     { src: 'card_bishop.webp', z: -520, fn: 'shield', why: 'page 1 caption box used as a sign on a typographic plane in front of the world (stylistic exception, flagged)' },
@@ -82,7 +82,7 @@ export function cameraKeys(seg) {
     { t: T('boulevards'), look: [1430, 560, ZBACK], D: 220, fz: 1.6, focus: ZBACK },
     { t: T('extensions'), look: [2150, 660, ZBACK], D: 240, fz: 1.6, focus: ZBACK },
     // "two figures stand amidst a dusty construction site" — back out through the planes; the men come in from the sides
-    { t: T('figures'), look: [2000, 700, ZBACK], D: 300, fz: 1.45, focus: 2000 },
+    { t: T('figures') + 0.5, look: [1780, 820, 0], D: 640, fz: 1.15, focus: 300 },
     { t: T('site'), look: [1440, 860, 0], D: 1000, fz: 1.08, focus: 0, e: 'inOut' },
     // "The ground is littered with building stones:" — down to the ground, left
     { t: T('ground'), look: [1440, 900, 0], D: 960, fz: 1.08, focus: 0 },
@@ -101,10 +101,11 @@ export function cameraKeys(seg) {
     { t: T('velvet') + 0.1, look: [975, 800, zb], D: 450, fz: 1, focus: zb },
     { t: T('gesture') - 0.05, look: [880, 1180, zb], D: 560, fz: 1, focus: zb, e: 'inOut' },
     // CUT "He gestures with a pointed finger" — the profile (page 6), in front of the world, pointing into it
-    { t: T('gesture'), look: [1380, 860, 0], D: 860, fz: 1, focus: -450, cut: true },
-    { t: T('baptize'), look: [1420, 860, 0], D: 840, fz: 1, focus: -450, e: 'inOut' },
+    { t: T('gesture'), look: [1380, 900, 0], D: 880, fz: 1, focus: -450, cut: true },
+    { t: T('finger') + 0.25, look: [1420, 920, 0], D: 820, fz: 1, focus: -450, e: 'out' },          // the finger lands: a short push
+    { t: T('baptize') + 0.2, look: [1470, 960, 0], D: 830, fz: 1, focus: -450, e: 'inOut' },
     // "as if baptizing the world with nouns." — follow the finger: slab, beam, city get their names
-    { t: T('other') - 0.05, look: [1640, 860, 0], D: 860, fz: 1, focus: 600, e: 'inOut' },
+    { t: T('other') - 0.05, look: [1660, 960, 0], D: 860, fz: 1, focus: 600, e: 'inOut' },
     // CUT "The other is THE FOREMAN" — found behind his name, as the Bishop was
     { t: T('other'), look: [1700, 900, zf], D: 760, fz: 1, focus: zf, cut: true },
     { t: T('foreman_named') + 0.4, look: [2090, 900, zf], D: 740, fz: 1, focus: zf, e: 'out' },

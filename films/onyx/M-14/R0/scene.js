@@ -33,7 +33,7 @@ export const FIGURES = [
   { who: 'THE CARTOGRAPHER', map: 'M4', drawn: 'older, bearded, frock coat, book; his stack and compass beside him', head: [775, 672], spine: [[775, 672], [782, 864], [735, 1150], [730, 1358]], side: 1, gap: 71 },
 ];
 export const TAG_COLOUR = { 'THE CARTOGRAPHER': '#ffb347', 'THE NAVIGATOR': '#6fc3ff' };   // as lib's PAIR gives them in R3, where both speak
-export const TAG = { h: 28, pad: 13, font: 14, charW: 8.43, top: 40, safe: [12, 12, W - 12, 575] };   // safe: tags stay inside the frame and above the subtitle band
+export const TAG = { h: 36, pad: 14, font: 18, charW: 10.84, top: 112, safe: [12, 12, W - 12, 575] };   // safe: tags stay inside the frame and above the subtitle band
 export function tagRect(f, cam) {                            // screen rect of a figure's tag, or null when the figure is not in frame
   const s = W / cam[2], ox = cam[0] - cam[2] / 2, oy = cam[1] - cam[2] * H / W / 2, camB = oy + cam[2] * H / W;
   const yMin = oy + TAG.top / s; let px, py;                     // pin: the head, or the highest spine point still in frame
@@ -75,11 +75,11 @@ export const CLAIMS = [
 export const SHOTS = [
   { id: 'S1', map: 'M1', t0: 0, t1: 2.42, keys: [[0, [672, 790, 1300]], [0.5, [672, 790, 1300]], [2.42, [820, 800, 1000]]] },
   { id: 'S2', map: 'M2', t0: 2.42, t1: 4.68, edge: 'E1', keys: [[2.42, 'entry'], [2.75, 'entry'], [3.45, [470, 650, 900]], [4.68, [820, 656, 920]]] },
-  { id: 'S3', map: 'M3', t0: 4.68, t1: 11.45, edge: 'E2', keys: [[4.68, 'entry'], [6.0, [1254, 860, 1150]], [7.3, [1254, 905, 1050]], [8.75, [1441, 841, 2172]], [10.95, [1441, 841, 2172]], [11.45, [700, 560, 900]]] },
+  { id: 'S3', map: 'M3', t0: 4.68, t1: 11.45, edge: 'E2', keys: [[4.68, 'entry'], [6.0, [1254, 860, 1150]], [7.3, [1254, 905, 1050]], [8.75, [1440, 822, 2400]], [10.95, [1440, 822, 2400]], [11.45, [700, 560, 900]]] },
   { id: 'S4', map: 'M4', t0: 11.45, t1: 20.42, edge: 'E3', keys: [[11.45, 'entry'], [12.7, [790, 960, 1300]], [13.9, [500, 830, 960]], [15.35, [490, 830, 930]], [15.95, [1239, 830, 950]], [16.25, [1239, 830, 950]], [16.75, [1530, 830, 740]], [17.05, [1530, 830, 740]],
       [17.6, [540, 1190, 880]], [19.95, [520, 1170, 820]], [20.42, [530, 1175, 620]]] },
   { id: 'S5', map: 'M1', t0: 20.42, t1: 22.75, edge: 'E4', keys: [[20.42, 'entry'], [21.6, 'entry'], [22.6, [880, 800, 860]], [22.75, [880, 800, 860]]] },
-  { id: 'S6', map: 'M3', t0: 22.75, t1: 28.375, edge: 'E5', keys: [[22.75, 'entry'], [23.1, 'entry'], [24.7, [1441, 841, 2172]], [26.1, [1441, 841, 2172]], [27.6, [1441, 860, 2080]], [28.375, [1441, 862, 2075]]] },
+  { id: 'S6', map: 'M3', t0: 22.75, t1: 28.375, edge: 'E5', keys: [[22.75, 'entry'], [23.6, 'entry'], [25.0, [1440, 822, 2400]], [26.1, [1440, 822, 2400]], [27.6, [1438, 826, 2378]], [28.375, [1437, 827, 2370]]] },
 ];
 
 const edgeById = id => EDGES.find(e => e.id === id);
@@ -113,7 +113,12 @@ export const EVENTS = [
 ];
 
 // ═════════════════════════════════════════ browser side ═════════════════════════════════════════
-export const PAINT_OUT = { M3: [{ dst: [1210, 1336, 990, 110], src: [1210, 1222, 990, 110] }, { dst: [2200, 1336, 425, 110], src: [1250, 1222, 425, 110] }] };   // page px: caption box ← vines just above
+export const PAINT_OUT = {                                   // page px: printed boxes painted over with what lies next to them
+  M3: [{ dst: [1210, 1336, 990, 110], src: [1210, 1222, 990, 110] }, { dst: [2200, 1336, 425, 110], src: [1250, 1222, 425, 110] },   // caption box ← vines just above
+       { dst: [252, 1153, 456, 100], src: [252, 1253, 456, 100] },     // printed 'THE CARTOGRAPHER' box ← vines just below (FIGURES tags replace it)
+       { dst: [2229, 1195, 374, 102], src: [2229, 1093, 374, 102] }],  // printed 'THE NAVIGATOR' box ← her legs just above
+  M4: [{ dst: [596, 1420, 345, 48], src: [990, 1420, 345, 48] }],      // printed 'THE CARTOGRAPHER' ← bare paper to the right
+};
 function paintOut(img, list) { const c = mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
   for (const { dst, src } of list) { g.save(); g.filter = 'blur(1.5px)'; g.drawImage(img, src[0], src[1], src[2], src[3], dst[0], dst[1], dst[2], dst[3]); g.restore(); } return c; }
 let P = {}, FOG = {}, GHOST = {}, WISP, SCR, SCX, BACK1, BACK2;
@@ -122,7 +127,7 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 export async function setup(api) {
   buildRoute();
   for (const id of Object.keys(MAPS)) P[id] = await api.img(MEDIA + MAPS[id].page + '.png');
-  P.M3 = paintOut(P.M3, PAINT_OUT.M3);   // page 2's printed caption sits in the subtitle band: painted over with the vines above it
+  for (const id of Object.keys(PAINT_OUT)) P[id] = paintOut(P[id], PAINT_OUT[id]);   // p.2's caption sits in the subtitle band; the printed name boxes are replaced by FIGURES tags
   for (const id of Object.keys(MAPS)) if (MAPS[id].forest.length) { FOG[id] = veil(P[id], MAPS[id].forest, 'blur(3px) saturate(.4) brightness(.42)'); if (id === 'M3') GHOST[id] = veil(P[id], MAPS[id].forest, 'blur(5px) saturate(.15) brightness(1.55) contrast(.45)'); }
   // fog wisps: a soft noise texture (alpha only), drawn enlarged
   WISP = mk(320, 180); { const g = WISP.getContext('2d'), d = g.createImageData(320, 180);
@@ -231,26 +236,88 @@ function drawGrid(ctx, cam, t) {                              // "a perfect, log
 }
 
 // ── on-screen apparatus: map card (ID, purpose, status, the relation of the last edge) and the route strip ──
-function card(ctx, api, t, sh) {
-  const m = MAPS[sh.map], since = t - sh.t0, e = sh.edge ? edgeById(sh.edge) : null, rel = e ? MAPS[e.from].n : null;
-  const a = clamp((since - .05) / .3), full = since < 3.4 ? 1 : clamp(1 - (since - 3.4) / .5);
-  const belief = sh.id === 'S6' ? span(t, 25.3, 25.8) : 0;
-  ctx.save(); ctx.globalAlpha = a; ctx.font = '700 15px "JetBrains Mono"'; const l1 = `MAP ${m.n} · p.${m.page} · ${m.title}`;
-  ctx.font = 'italic 400 14px "Merriweather"'; const l3 = e ? `from map ${rel}: ${e.relation}` : '', l3w = Math.min(560, ctx.measureText(l3).width);
-  ctx.font = '700 15px "JetBrains Mono"'; const w1 = ctx.measureText(l1).width; ctx.font = '400 14px "Inter"'; const l2 = `${m.purpose} · ${m.reliability} · invented map`; const w2 = ctx.measureText(l2).width;
-  const lines3 = e && full > 0 ? api.wrap((ctx.font = 'italic 400 14px "Merriweather"', ctx), l3, 520) : [];
-  const bw = Math.max(w1, w2 * full, lines3.length ? Math.min(520, l3w) * full : 0, belief ? 330 : 0) + 30, bh = 34 + 22 * full + lines3.length * 20 * full + (belief ? 26 : 0);
-  ctx.fillStyle = 'rgba(10,10,12,.72)'; ctx.beginPath(); ctx.roundRect(22, 20, bw, bh, 7); ctx.fill(); ctx.fillStyle = '#ff6b35'; ctx.fillRect(22, 20, 3, bh);
-  api.text(ctx, l1, 38, 43, { size: 15, font: 'JetBrains Mono', weight: 700, color: '#ff6b35' });
-  if (full > 0) { api.text(ctx, l2, 38, 64, { size: 14, color: '#e8e4dc', alpha: full });
-    lines3.forEach((s, i) => api.text(ctx, (i ? '' : '') + s, 38, 86 + i * 20, { size: 14, font: 'Merriweather', style: 'italic', color: '#c9c2b8', alpha: full })); }
-  if (belief) api.text(ctx, "BELIEF, reported · no map here surveys it", 38, 20 + bh - 12, { size: 13, font: 'JetBrains Mono', weight: 700, color: '#ffb347', alpha: belief });
+// Repair: the card's rows are laid out one under another and never share a row (the relation rows are gone before the
+// BELIEF row comes in), and the card sits in a SLOT chosen per stretch of the route so that it does not cover the page's
+// speech balloons or diagrams (KEEP_CLEAR, checked at every frame by check_route.mjs). Layout is pure data + text widths,
+// so the same function runs in the browser (measured widths) and in node (estimated widths) for the check.
+export const CARD_HOLD = { S4: 4.2, S6: 2.05 };               // seconds the relation rows stay after a cut (default 3.4)
+export const CARD_DELAY = { S4: .8 };                        // S4 opens close on his face: the card waits until the camera has drawn back
+export const BELIEF = [25.6, 26.0];                          // the BELIEF row arrives on "illusion", after the relation rows have gone
+// slots: where the card and the route strip sit. card: TL top-left · TR just left of a top-right strip · TRR top-right corner ·
+// BL bottom-left above the subtitle band (over fogged vines) · none. strip: TR top-right · UNDER under the card (TL or TRR). fade: a switch inside a shot
+// crossfades (0.25 s out, 0.3 s in); at a cut it is immediate.
+export const SLOTS = [
+  { t: 0, card: 'TL', strip: 'TR' },
+  { t: 4.68, card: 'TL', strip: 'UNDER' },                   // S3 close on the vines and the tree: the rule labels sit top right
+  { t: 7.6, card: 'none', strip: 'TR', fade: true },         // S3 pull-back to the whole board: the diagram crosses the top
+  { t: 8.7, card: 'TR', strip: 'TR', fade: true },           // S3 wide board: the balloon is top left
+  { t: 10.95, card: 'none', strip: 'none', fade: true },     // the push in on his face: the balloon and the diagram fill the top
+  { t: 11.45, card: 'TL', strip: 'none' },                   // S4 opens close on the older face (the card waits: CARD_DELAY)
+  { t: 12.25, card: 'TL', strip: 'UNDER', fade: true },      // S4 drawn back: the balloon is top right
+  { t: 15.4, card: 'none', strip: 'none', fade: true },      // the pan along the rule windows: face and balloon cross the top
+  { t: 15.95, card: 'TRR', strip: 'UNDER', fade: true },     // the NP and VP windows: face and balloon are now top left
+  { t: 17.3, card: 'TL', strip: 'TR', fade: true },          // the stack (whip down)
+  { t: 20.42, card: 'TL', strip: 'TR' },                     // S5 (map 01)
+  { t: 22.75, card: 'BL', strip: 'TR' },                     // S6 close on the tree, pulling back: balloon top left, rule labels top middle
+  { t: 25.4, card: 'TR', strip: 'TR', fade: true },          // S6 wide: the grid floor will rise bottom left
+];
+export const KEEP_CLEAR = {                                  // page px: what the apparatus may not cover
+  M3: [{ id: 'balloon "PEEL THE CHAOS, FIND THE CRYSTAL"', r: [262, 190, 795, 455] }, { id: 'S → NP VP tree diagram', r: [1155, 265, 1350, 310] },
+       { id: 'rule labels: NP', r: [1065, 375, 1130, 420] }, { id: 'rule labels: NP → Det N (right)', r: [1315, 375, 1545, 420] },
+       { id: 'rule labels: NP → Det N (left)', r: [955, 480, 1185, 525] }, { id: 'rule labels: VP', r: [1450, 475, 1515, 515] },
+       { id: 'rule labels: NP → Det N (low)', r: [1380, 560, 1605, 605] }, { id: 'young Cartographer face', r: [400, 420, 535, 590] }, { id: 'Navigator face', r: [2270, 440, 2410, 620] }],
+  M4: [{ id: 'balloon "Define the forest by generation."', r: [870, 450, 1335, 645] }, { id: 'old Cartographer face', r: [712, 615, 840, 760] }],
+};
+function slotAt(t) {
+  let i = 0; while (i + 1 < SLOTS.length && t >= SLOTS[i + 1].t) i++;
+  const cur = SLOTS[i], nxt = SLOTS[i + 1], inA = cur.fade ? clamp((t - cur.t) / .3) : 1, outA = nxt && nxt.fade ? clamp((nxt.t - .05 - t) / .25) : 1;
+  const prev = SLOTS[i - 1];                                 // only what changes place fades
+  const cardA = (cur.card === 'none' ? 0 : 1) * (prev && cur.fade && prev.card !== cur.card ? inA : 1) * (nxt && nxt.fade && nxt.card !== cur.card ? outA : 1);
+  const stripA = (cur.strip === 'none' ? 0 : 1) * (prev && cur.fade && prev.strip !== cur.strip ? inA : 1) * (nxt && nxt.fade && nxt.strip !== cur.strip ? outA : 1);
+  return { card: cur.card, strip: cur.strip, cardA, stripA };
+}
+function wrapW(str, maxW, meas) { const out = []; let cur = ''; for (const w of str.split(' ')) { const n = cur ? cur + ' ' + w : w; if (cur && meas(n) > maxW) { out.push(cur); cur = w; } else cur = n; } if (cur) out.push(cur); return out; }
+export const FONTS = { l1: '700 15px "JetBrains Mono"', l2: '400 14px "Inter"', l3: 'italic 400 14px "Merriweather"', bel: '700 13px "JetBrains Mono"' };
+export function cardLayout(t, meas) {                        // meas(str, fontKey) → px
+  const sh = shotAt(t), m = MAPS[sh.map], since = t - sh.t0, e = sh.edge ? edgeById(sh.edge) : null;
+  const hold = CARD_HOLD[sh.id] ?? 3.4, full = since < hold ? 1 : clamp(1 - (since - hold) / .5);
+  const belief = sh.id === 'S6' ? span(t, BELIEF[0], BELIEF[1]) : 0;
+  const fS = clamp(2 * full), fA = clamp(2 * full - 1), bS = clamp(2 * belief), bA = clamp(2 * belief - 1);   // box grows/shrinks while its text is invisible
+  const l1 = `MAP ${m.n} · p.${m.page} · ${m.title}`, l2 = `${m.purpose} · ${m.reliability} · invented map`;
+  const l3 = e ? `from map ${MAPS[e.from].n}: ${e.relation}` : '', bel = 'BELIEF, reported · no map here surveys it';
+  const lines2 = fS > 0 ? wrapW(l2, 440, s => meas(s, 'l2')) : [], lines3 = e && fS > 0 ? wrapW(l3, 440, s => meas(s, 'l3')) : [];
+  const w = Math.max(meas(l1, 'l1'), fS * Math.max(...lines2.map(s => meas(s, 'l2')), ...lines3.map(s => meas(s, 'l3')), 0), bS * meas(bel, 'bel')) + 30;
+  const h = 34 + fS * (2 + lines2.length * 20 + lines3.length * 20) + bS * 24;
+  const S = slotAt(t), a = clamp((since - (CARD_DELAY[sh.id] ?? .05)) / .3) * S.cardA;
+  const x = S.card === 'TR' ? 990 - w : S.card === 'TRR' ? 1258 - w : 22, y = S.card === 'BL' ? 568 - h : 20;
+  const strip = S.strip === 'UNDER' ? [S.card === 'TRR' ? 1022 : 22, y + h + 8, 236, 70] : [1002, 20, 236, 70];
+  return { sh, m, x, y, w, h, a, slot: S.card, l1, lines2, lines3, bel, fA, bA, strip, stripA: S.stripA };
+}
+function card(ctx, api, L) {
+  if (L.a <= 0) return; const { x, y, w, h } = L;
+  ctx.save(); ctx.globalAlpha = L.a; ctx.fillStyle = 'rgba(10,10,12,.72)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill(); ctx.fillStyle = '#ff6b35'; ctx.fillRect(x, y, 3, h);
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();          // nothing prints outside its own box
+  api.text(ctx, L.l1, x + 16, y + 23, { size: 15, font: 'JetBrains Mono', weight: 700, color: '#ff6b35' });
+  if (L.fA > 0) { L.lines2.forEach((s, i) => api.text(ctx, s, x + 16, y + 44 + i * 20, { size: 14, color: '#e8e4dc', alpha: L.fA }));
+    L.lines3.forEach((s, i) => api.text(ctx, s, x + 16, y + 46 + (L.lines2.length + i) * 20, { size: 14, font: 'Merriweather', style: 'italic', color: '#c9c2b8', alpha: L.fA })); }
+  if (L.bA > 0) api.text(ctx, L.bel, x + 16, y + 46, { size: 13, font: 'JetBrains Mono', weight: 700, color: '#ffb347', alpha: L.bA });
   ctx.restore();
 }
+// name tags (repair): each drawing of a person carries its name, pinned to the figure in page px (FIGURES, tagRect)
+function nameTags(ctx, api, map, cam) {
+  for (const f of FIGURES) { if (f.map !== map) continue; const r = tagRect(f, cam); if (!r || r.vis <= 0) continue; const col = TAG_COLOUR[f.who];
+    ctx.save(); ctx.globalAlpha = r.vis;
+    const ex = f.side > 0 ? r.x : r.x + r.w, tx = lerp(ex, r.pin[0], .3), ty = lerp(r.y + r.h / 2, r.pin[1], .3);   // a short leader toward the figure
+    ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ex, r.y + r.h / 2); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 10; ctx.fillStyle = 'rgba(14,12,11,.9)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 5); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(243,230,196,.8)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = col; ctx.fillRect(r.x + 1, r.y + 1, 5, r.h - 2);
+    api.text(ctx, f.who, r.x + TAG.pad + 4, r.y + 24.5, { size: TAG.font, font: 'JetBrains Mono', weight: 700, color: col });
+    ctx.restore(); }
+}
 const NODE_XY = { M1: [0, 0], M2: [1, -1], M3: [2, 0], M4: [3, -1] };
-function routeStrip(ctx, api, t) {
-  const x0 = 1030, y0 = 50, dx = 60, dy = 24, P2 = id => [x0 + NODE_XY[id][0] * dx, y0 + 12 + NODE_XY[id][1] * dy];
-  ctx.save(); ctx.fillStyle = 'rgba(10,10,12,.62)'; ctx.beginPath(); ctx.roundRect(x0 - 28, y0 - 30, 3 * dx + 56, 70, 7); ctx.fill();
+function routeStrip(ctx, api, t, L) {
+  const x0 = L.strip[0] + 28, y0 = L.strip[1] + 30, dx = 60, dy = 24, P2 = id => [x0 + NODE_XY[id][0] * dx, y0 + 12 + NODE_XY[id][1] * dy];
+  if (L.stripA <= 0) return; ctx.save(); ctx.globalAlpha = L.stripA; ctx.fillStyle = 'rgba(10,10,12,.62)'; ctx.beginPath(); ctx.roundRect(x0 - 28, y0 - 30, 3 * dx + 56, 70, 7); ctx.fill();
   api.text(ctx, 'ROUTE', x0 - 16, y0 - 14, { size: 10, font: 'JetBrains Mono', weight: 700, color: '#8d877e' });
   for (const e of EDGES) { const [ax, ay] = P2(e.from), [bx, by] = P2(e.to), done = t >= e.t; const u = clamp((t - e.t) / .35);
     ctx.strokeStyle = done ? '#ff6b35' : 'rgba(200,194,184,.25)'; ctx.lineWidth = done ? 2 : 1; ctx.setLineDash(done ? [] : [3, 3]); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(done ? lerp(ax, bx, u) : bx, done ? lerp(ay, by, u) : by); ctx.stroke(); }
@@ -302,6 +369,8 @@ export function draw(ctx, t, api) {
   }
   api.vignette(ctx, .38);
   // clean cut frames: a 2-frame white flash would be decoration; cuts are hard, as the board treatment asks
-  card(ctx, api, t, sh); routeStrip(ctx, api, t);
+  nameTags(ctx, api, map, cam);
+  const L = cardLayout(t, (str, k) => { ctx.font = FONTS[k]; return ctx.measureText(str).width; });
+  card(ctx, api, L); routeStrip(ctx, api, t, L);
 }
 // house subtitles stay on (stage.html draws them after draw())
