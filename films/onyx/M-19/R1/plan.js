@@ -34,7 +34,7 @@ export const KEY = {
 export const LEXICON = {
   wordToCluster: { book: 'BOOK', poem: 'POEM', line: 'CODE', code: 'CODE', speak: 'VOICE', voice: 'VOICE', physicist: 'PHYSICS', poet: 'POEM',
     need: 'WORLD', world: 'WORLD', model: 'WORLD', statistics: 'WORD', word: 'WORD', predict: 'TOKEN', token: 'TOKEN', gravity: 'TOKEN',
-    apple: 'APPLE', falls: 'APPLE', not: 'THOUGHT', map: 'MAP', thought1: 'THOUGHT', language2: 'THOUGHT', thought2: 'THOUGHT' },
+    apple: 'APPLE', falls: 'APPLE', not: 'THOUGHT', map: 'THOUGHT', thought1: 'THOUGHT', language2: 'THOUGHT', thought2: 'THOUGHT' },
   clusterToWords: {},   // filled by index(): the words a cluster's fragments actually carry, back towards the narration
 };
 
@@ -44,7 +44,7 @@ export const STAGED = ['g_predict', 'g_predict2', 'g_token', 'g_gravity', 'g_mas
 export const MOTIFS = [
   { phrase: 'language is thought', at: [['book', 1, 't_itself'], ['voice', 0, 'm_cloak'], ['statistics', 0, 'm_hood'], ['not', 0, 'm_cloak2']] },
   { phrase: 'word / world', at: [['world', -0.55, 'w_world'], ['word', 0, 'm_nextword']] },
-  { phrase: 'apple', at: [['poet', 0, 'q_green'], ['physicist', 1, 'a_falls2']] },
+  { phrase: 'apple', at: [['physicist', 1, 'a_falls2'], ['poet', 0, 'q_green']] },
 ];
 
 export function index(corpus) {
@@ -100,7 +100,7 @@ function keyv(t, ks) { if (t <= ks[0][0]) return ks[0][1]; const L = ks[ks.lengt
 // the torrent clock: speed keyed to words; S = distance travelled; holds are exact zeros of v
 export function speedKeys(tr) {
   const k = tr.key, P = tr.phrases, [H1, H2] = tr.holds;
-  return [[0, 0], [P[0].t0 - .1, 0], [k.book.t0, .7], [k.poem.t0, 1.0], [k.line.t0, 1.5], [k.code.t1, 1.9], [P[1].t0 + .2, .8], [k.physicist.t0, 1.35],
+  return [[0, 0], [P[0].t0 - .3, 0], [P[0].t0 + .15, .55], [k.book.t0, .75], [k.poem.t0, 1.0], [k.line.t0, 1.5], [k.code.t1, 1.9], [P[1].t0 + .2, .8], [k.physicist.t0, 1.35],
     [k.poet.t0, 1.1], [P[2].t0, .9], [H1[0] - .35, .45], [H1[0], 0], [H1[1], 0], [H1[1] + .15, 1.7], [P[3].t1, 1.1], [k.predict.t0, .35],
     [k.gravity.t1, .35], [P[5].t0, .5], [P[6].t0, .8], [k.map.t0, 1.0], [k.thought1.t1, .7], [H2[0] - .3, .35], [H2[0], 0], [tr.dur + 1, 0]];
 }
@@ -119,13 +119,13 @@ export function tables(seg, tr) {
 
 export function rhythmicSlots(seg, T, tr) {
   const e = seg.env['THE WEAVER'], fps = seg.fps, out = []; let low = true, last = -9;
-  for (let i = 0; i < e.length; i++) { const t = i / fps; if (e[i] < .3) low = true; else if (low && e[i] > .45) { low = false; if (t - last >= .16 && T.speed(t) > .2) { out.push(t); last = t; } } }
+  for (let i = 0; i < e.length; i++) { const t = i / fps; if (e[i] < .3) low = true; else if (low && e[i] > .45) { low = false; if (t - last >= .16 && T.speed(t) > .1) { out.push(t); last = t; } } }
   const filled = []; for (let i = 0; i < out.length; i++) { filled.push(out[i]); const g = (out[i + 1] ?? tr.holds[1][0]) - out[i]; if (g > .42) for (let k = 1; k < Math.round(g / .3); k++) { const t = out[i] + g * k / Math.round(g / .3); if (T.speed(t) > .4) filled.push(t); } }
   return filled.filter(t => t < tr.holds[1][0] - .1);
 }
 
 // the montage: every launch is {id, tau, dwell, sal, motif, occ, lane}; a fragment at time t is S(t) - S(tau) units along its path
-export const PATH = { a: .45, b: .55 };
+export const PATH = { a: .8, b: .8 };
 export function schedule(seg, corpus, tr, T) {
   const { byId, CLUSTERS } = index(corpus), al = alignment(tr), slots = rhythmicSlots(seg, T, tr), k = tr.key;
   const stageFree = t => !(t > k.predict.t0 - .5 && t < k.falls.t1 + .1);       // keep the token/apple stage clear

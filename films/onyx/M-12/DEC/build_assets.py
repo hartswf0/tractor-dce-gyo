@@ -25,11 +25,16 @@ def page(n): return cv2.imread(str(PAGES / f'{n}.png'), cv2.IMREAD_COLOR)
 def save_plate(img, name):
     s = PW / img.shape[1]; cv2.imwrite(str(A / name), cv2.resize(img, (PW, round(img.shape[0] * s)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86])
 def save_rgba(img, alpha, box, name, scale=1.0):
-    x0, y0, x1, y1 = box; rgba = np.dstack([img[y0:y1, x0:x1], alpha[y0:y1, x0:x1]])
+    x0, y0, x1, y1 = box; rgba = np.dstack([img[y0:y1, x0:x1], alpha[y0:y1, x0:x1]]).copy(); rgba[rgba[..., 3] == 0, :3] = 0
     if scale != 1.0: rgba = cv2.resize(rgba, (round((x1 - x0) * scale), round((y1 - y0) * scale)), interpolation=cv2.INTER_AREA)
     cv2.imwrite(str(A / name), rgba, [cv2.IMWRITE_PNG_COMPRESSION, 9]); return rgba
 def fill_holes(m):
     ff = m.copy(); h, w = m.shape; msk = np.zeros((h + 2, w + 2), np.uint8); cv2.floodFill(ff, msk, (0, 0), 255); return m | (255 - ff)
+def fill_small_holes(m, max_area):
+    n, lab, st, _ = cv2.connectedComponentsWithStats(255 - m, connectivity=4); out = m.copy()
+    for k in range(1, n):
+        if st[k, 4] <= max_area: out[lab == k] = 255
+    return out
 def drop_small(m, min_area):
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8); out = np.zeros_like(m)
     for k in range(1, n):
@@ -47,14 +52,17 @@ def letter_mask(fill, box, grow=13, dark=105, min_area=900):
     f = cv2.morphologyEx(f, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); f = drop_small(f, min_area // 3)
     near = cv2.dilate(f, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (grow * 2 + 1, grow * 2 + 1)))
     m = ((near > 0) & ((f > 0) | (lum < dark))).astype(np.uint8) * 255
-    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))); m = fill_holes(m); m = drop_small(m, min_area)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))); m = fill_small_holes(m, 700); m = drop_small(m, min_area)
     m[:y0] = 0; m[y1:] = 0; m[:, :x0] = 0; m[:, x1:] = 0; return m
 B35 = (340, 395, 1040, 750)
-m35 = letter_mask((r > 150) & (r - g > 60) & (r - b > 40), B35)
+red = (r > 150) & (r - g > 60) & (r - b > 40); red[665:, 950:] = False          # the FAILURE tag under '35' stays on the plate
+m35 = letter_mask(red, B35, dark=72, min_area=250)
 B92 = (1885, 350, 2650, 715)
 blue = (b > 120) & (b - r > 45)
 gold = (r > 190) & (g > 120) & (g < 215) & (b < 95) & (r - b > 120)
-m92 = letter_mask(blue | gold, B92, grow=12, dark=95)
+pale = np.zeros_like(gold); pale[600:676, 1990:2140] = ((r > 200) & (g > 165) & (b < 150))[600:676, 1990:2140]; gold |= pale   # '(D' is drawn paler
+gold[:520] = False; gold[:, 2575:] = False                                          # rays above and right of the lettering
+m92 = letter_mask(blue | gold, B92, grow=12, dark=95, min_area=600)
 for nm, m, box in (('score35', m35, B35), ('score92', m92, B92)):
     a = cv2.GaussianBlur(m, (3, 3), 0); save_rgba(p9, a, box, nm + '.png', 0.8); preview(p9, a, box, f'chk_{nm}.jpg')
     rec['pieces'][nm] = {'page': 9, 'box': list(box), 'scale': 0.8, 'method': 'ink-colour matte: fill colour grown 12-13 px into dark outline, holes filled', 'rights': RIGHTS}
@@ -72,9 +80,9 @@ up = np.zeros_like(qm); cv2.fillPoly(up, [np.array(SPLIT + [(2730, 850), (2225, 
 head_m = qm & up; tail_m = qm & (255 - up)
 PB = (2235, 880, 2715, 1420)                       # common box of all plaque pieces (page px); pieces are saved in this frame
 # head: as drawn, and with the colon chiselled off (the retype erases ':' and types '!')
-colon = np.zeros_like(qm); cv2.rectangle(colon, (2538, 1000), (2580, 1072), 255, -1)
+colon = np.zeros_like(qm); cv2.rectangle(colon, (2545, 1005), (2582, 1072), 255, -1)
 ink = ((p12[..., :3].astype(int).sum(2) // 3) < 120).astype(np.uint8) * 255
-cm = cv2.dilate(colon & ink, np.ones((5, 5), np.uint8)); head_x = cv2.inpaint(p12, cm, 6, cv2.INPAINT_TELEA)
+cm = cv2.dilate(colon & ink, np.ones((5, 5), np.uint8)) & colon; head_x = cv2.inpaint(p12, cm, 6, cv2.INPAINT_TELEA)
 ha = cv2.GaussianBlur(head_m, (3, 3), 0)
 save_rgba(p12, ha, PB, 'head.png'); save_rgba(head_x, ha, PB, 'head_x.png'); preview(p12, ha, PB, 'chk_head.jpg'); preview(head_x, ha, PB, 'chk_headx.jpg')
 # tail: the predicate 'A THING' broken into chunks along seeded Voronoi cells (the crumble)
@@ -94,8 +102,9 @@ rec['pieces']['plaque'] = {'page': 12, 'quad': QUAD.tolist(), 'frame_box': list(
     'head_centroid': [round(float(np.nonzero(head_m)[1].mean())), round(float(np.nonzero(head_m)[0].mean()))],
     'method': 'hand-placed quad on page 12 (the inscribed face), split on a seeded jagged line; tail in 7 Voronoi chunks; colon chiselled out by inpaint for head_x', 'rights': RIGHTS}
 # the recess left on the stone once the face has gone: the stone's own texture, darkened, with a cast shadow from the rim
-plate12 = p12.copy().astype(np.float32); face = qm > 0
-tex = cv2.GaussianBlur(p12, (0, 0), 9).astype(np.float32)
+face = qm > 0; plate12 = p12.copy().astype(np.float32)
+tex = np.empty_like(p12, dtype=np.float32); tex[:] = np.median(p12[face], axis=0)
+tex += cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 22)[..., None] * 160   # broad mottling
 noise = cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 3) * 14
 rec_col = tex * 0.52 + np.array([18, 22, 30], np.float32); rec_col += noise[..., None]
 dist = cv2.distanceTransform(qm, cv2.DIST_L2, 5); rim = np.clip(1 - dist / 38, 0, 1)

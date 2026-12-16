@@ -47,13 +47,13 @@ F = [
  ('m_cloak',      7, (62,498,302,584),  'WORD', 'language is thought word statistics'),
  ('m_hood',       7, (296,190,414,305), 'WORD', 'word statistics language is thought'),
  ('m_nextword',  12, (612,38,1078,92),  'WORD', 'predicting the next word'),
- ('m_cloak2',     7, (58,618,302,724),  'WORD', 'thought language is thought word statistics'),
+ ('m_cloak2',     7, (58,618,302,724),  'THOUGHT', 'thought language is thought word statistics'),
  ('g_predict',    2, (452,26,572,142),  'TOKEN','predict'),
  ('g_token',      2, (446,104,546,162), 'TOKEN','token'),
  ('g_gravity',    2, (664,86,796,186),  'TOKEN','gravity'),
  ('g_mass',       2, (884,560,958,630), 'TOKEN','mass'),
  ('g_world',      4, (748,358,840,390), 'TOKEN','world 999'),
- ('g_regret',     6, (624,138,716,188), 'TOKEN','regret'),
+ ('g_regret',     6, (638,148,714,186), 'TOKEN','regret'),
  ('g_predict2',   2, (592,26,706,132),  'TOKEN','predict'),
  ('a_falls',     10, (350,252,556,302), 'APPLE','if apple falls then gravity exists'),
  ('a_falls2',    10, (352,318,556,372), 'APPLE','if gravity exists then apple falls'),
@@ -63,7 +63,6 @@ F = [
  ('mp_right',    12, (938,448,1142,642),'MAP',  'blueprint'),
  ('t_itself',     2, (128,72,348,192),  'THOUGHT','language is thought itself'),
  ('t_arch',       1, (588,575,805,705), 'THOUGHT','the architecture of thought'),
- ('t_thinking',  12, (318,38,600,92),   'THOUGHT','thinking is not'),
 ]
 out = []
 for fid, pg, b, cl, words in F:
