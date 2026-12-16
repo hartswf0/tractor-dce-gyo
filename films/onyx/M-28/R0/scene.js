@@ -248,7 +248,7 @@ function connoisseurCards(ctx, t, api) {
   if (v > 0) {
     const cx = 78, cy = 268, R = 46 * v;
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip(); ctx.fillStyle = '#1a0c0c'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-    ctx.filter = 'brightness(1.8) saturate(1.2)'; ctx.drawImage(con, 50, 360, 100, 100, cx - R, cy - R, 2 * R, 2 * R); ctx.filter = 'none'; ctx.restore();   // his shoulder, cut px 50-150 × 360-460, about ×1.8 on screen
+    ctx.filter = 'brightness(1.8) saturate(1.2)'; ctx.drawImage(con, 120, 310, 64, 64, cx - R, cy - R, 2 * R, 2 * R); ctx.filter = 'none'; ctx.restore();   // his shoulder, cut px 120-184 × 310-374 (on screen near 99,228), about ×2.8
     ctx.save(); ctx.strokeStyle = C_CON; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.restore();
     tag(ctx, api, 22, 322, ['VELVET', 'halftone dots, page 2'], C_CON, v, 186);
   }
