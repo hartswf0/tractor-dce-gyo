@@ -107,8 +107,8 @@ export function draw(ctx, t) {
 
 // ===== SHOT 1 · the street: the Simulacrum and her swirling log; the Simulator's loop (0 → "Watch this")
 function shot1(ctx, t) {
-  const k = api.key(t, [[0, [560, 790, 1.42]], [C.repr, [585, 790, 1.38]], [C.noscript - .1, [600, 790, 1.36]], [C.noscript + 1.3, [1000, 800, 1.0]],
-    [C.boring - .2, [960, 790, 1.04]], [C.watch, [900, 790, 1.06]], [C.room, [600, 760, 1.55]]]);
+  const k = api.key(t, [[0, [560, 790, 1.42]], [C.repr, [585, 790, 1.38]], [C.noscript - .1, [600, 790, 1.36]], [C.noscript + 1.3, [830, 780, 1.1]],
+    [C.boring - .2, [880, 785, 1.1]], [C.watch, [860, 785, 1.12]], [C.room, [600, 760, 1.55]]]);
   const cam = camera(ctx, STREET, k[0], k[1], k[2]);
   ctx.drawImage(I.street, STREET.x, STREET.y, STREET.w, STREET.h);
   // Tom at his door (IDLE): breathes
@@ -121,7 +121,7 @@ function shot1(ctx, t) {
   const shake = .045 * Math.sin((t - C.boring) * 14) * api.pulse(t, C.boring, C.boring + .8, .12);
   const ox = 663, oy = 788 + bob, sw = api.span(t, C.stream, C.swirl + 2.4, api.ease.out) * (1 - api.span(t, C.watch + .2, C.room, api.ease.in));
   const dim = 1 - .45 * api.pulse(t, C.boring - .1, C.watch, .25);
-  const cards = swirlCards(t, 800, 540, sw, dim, ox, oy);
+  const cards = swirlCards(t, 760, 640, sw, dim, ox, oy);
   cards.filter(c => c.back).forEach(c => c.draw(ctx));
   shadow(ctx, 470, 1104, 120, .22);
   api.sprite(ctx, I.simulacrum, { x: 512, y: 1098 + bob, pivot: [.5, 1], rot: shake + .05 * api.span(t, C.this, C.room) });
@@ -147,9 +147,9 @@ function swirlCards(t, cx, cy, grow, dim, ox, oy) {
   const out = [];
   SMALLVILLE.forEach((s, i) => {
     const born = C.stream + i * .17, a = api.span(t, born, born + .35) * dim; if (a <= 0 || grow <= 0) return;
-    const th = i * .9 + (t - C.stream) * (.42 - .22 * (1 - dim)), r = (70 + i * 17) * grow, out1 = api.span(t, born, born + .6, api.ease.out);
+    const th = i * .9 + (t - C.stream) * (.42 - .22 * (1 - dim)), r = (70 + i * 13) * grow, out1 = api.span(t, born, born + .6, api.ease.out);
     const x = api.lerp(ox, cx + Math.cos(th) * r * 1.5, out1), y = api.lerp(oy, cy + Math.sin(th) * r * .5, out1), back = Math.sin(th) < 0;
-    out.push({ back, draw: ctx => { ctx.save(); ctx.globalAlpha = a * (back ? .6 : 1); ctx.font = '700 15px "JetBrains Mono"'; const w = ctx.measureText(s).width;
+    out.push({ back, draw: ctx => { ctx.save(); ctx.globalAlpha = a * (back ? .6 : 1); ctx.font = '700 16px "JetBrains Mono"'; const w = ctx.measureText(s).width;
       ctx.fillStyle = 'rgba(20,10,24,.74)'; ctx.fillRect(x - w / 2 - 6, y - 14, w + 12, 20); ctx.fillStyle = i === SMALLVILLE.length - 1 ? '#fff' : back ? '#d9b3cf' : '#ffe6f6';
       ctx.textAlign = 'center'; ctx.fillText(s, x, y + 1); ctx.restore(); } });
   });
@@ -212,7 +212,7 @@ function shotRoom(ctx, t) {
   else if (t >= C.seed + .55) note = 'memory += "Valentine\'s Day party" (imp. 8)';
   else if (t >= C.ear) note = 'whisper received: no action while asleep';
   status(ctx, t, S, note);
-  txt(ctx, 'ISABELLA', cam.sx(1840), cam.sy(1250), { size: 22, stroke: '#111', strokeW: 6, align: 'center', alpha: api.pulse(t, C.isabella - .1, C.isabella + 2.6, .25) * (1 - colA) });
+  txt(ctx, 'ISABELLA', cam.sx(1610), cam.sy(640), { size: 22, stroke: '#111', strokeW: 6, align: 'center', alpha: api.pulse(t, C.isabella - .1, C.isabella + 2.6, .25) * (1 - colA) });
   const fo = api.span(t, C.street - .25, C.street); if (fo > 0) { ctx.fillStyle = `rgba(0,0,0,${fo * .6})`; ctx.fillRect(0, 0, 1280, 720); }
 }
 
@@ -220,7 +220,7 @@ function shotRoom(ctx, t) {
 function shotStreet(ctx, t) {
   const S = SIM.at(t), x = S.x;
   const k = api.key(t, [[C.street, [1060, 800, 1.18]], [C.walk + .1, [1070, 800, 1.18]], [C.sees + .2, [1330, 805, 1.2]], [C.retrieve, [1335, 805, 1.22]],
-    [C.hey, [1380, 815, 1.3]], [48.5, [1390, 818, 1.33]]]);
+    [C.hey, [1335, 815, 1.28]], [48.5, [1340, 818, 1.31]]]);
   const cam = camera(ctx, STREET, k[0], k[1], k[2]);
   ctx.drawImage(I.street, STREET.x, STREET.y, STREET.w, STREET.h);
   const st = S.state, since = S.since, ws = SIM.trace.find(r => r.to === 'WAKE').t;
@@ -244,7 +244,7 @@ function shotStreet(ctx, t) {
   api.sprite(ctx, I.isabella, { x: ix, y: FEET + hop + step, pivot: [.5, 1], rot, sy: 1 + breath }); ctx.restore();
   // greet(): a command on strings from above, strings to her shoulders; she leans away, the strings snap, it falls
   const gIn = api.span(t, C.greet, C.greet + .55, api.ease.out), snap = api.span(t, C.snap, C.snap + .1), gFall = api.span(t, C.snap, C.snap + .8, api.ease.in);
-  const chipX = x + 10, chipY = api.lerp(330, 600, gIn) + 520 * gFall;
+  const chipX = x + 10 - 330 * gFall, chipY = api.lerp(330, 600, gIn) + 420 * gFall;
   if (gIn > 0 && gFall < 1) {
     ctx.save(); ctx.strokeStyle = 'rgba(235,235,235,.85)'; ctx.lineWidth = 2.5;
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(chipX + s * 70, 330); ctx.lineTo(chipX + s * 70, chipY - 30); ctx.stroke();   // strings from the sky
@@ -257,7 +257,7 @@ function shotStreet(ctx, t) {
   // the memory stream above her head (her persistent world data)
   screen(ctx);
   const mem = SIM.memory.filter(m => !m.seed || m.t <= t), cx = cam.sx(x), headY = cam.sy(726 + hop + step);
-  const attend = st === 'PERCEIVE' || st === 'REFUSE' ? .65 * api.span(t, since, since + .3) * (st === 'PERCEIVE' && t > C.snap ? 1 - api.span(t, C.snap + .5, C.retrieve) : 1) : 0;
+  const pT = SIM.trace.find(r => r.to === 'PERCEIVE').t, attend = .65 * api.pulse(t, pT, SIM.trace.find(r => r.to === 'RETRIEVE').t, .3);   // eyes on Tom, not on memory
   const colA = api.span(t, C.check, C.check + .4) * (1 - .45 * api.span(t, C.hey, C.hey + .6)) * (1 - attend), cw = 430;
   const colX = api.clamp(cx - cw / 2 - 40, 16, 1280 - cw - 16), colTop = Math.max(40, headY - 40 - 36 * (mem.length + 1));
   const ret = SIM.trace.find(r => r.to === 'RETRIEVE').t, retOn = api.span(t, ret, ret + .7), winner = SIM.world.retrieved;
@@ -290,7 +290,7 @@ function shotStreet(ctx, t) {
     ctx.beginPath(); ctx.moveTo(cx + 22, headY + 52); ctx.lineTo(cam.sx(TOM_X) - 20, cam.sy(780)); ctx.stroke(); ctx.restore(); }
   if (gIn > 0 && gFall < 1) {                                                     // the command chip (screen space, over the strings)
     const X = cam.sx(chipX), Y = cam.sy(chipY), red = snap > 0 || api.pulse(t, C.greet_word, C.snap, .05) > .5 && Math.floor(t * 12) % 2 === 0;
-    ctx.save(); ctx.translate(X, Y); ctx.rotate(.6 * gFall); ctx.translate(-X, -Y);
+    ctx.save(); ctx.translate(X, Y); ctx.rotate(-.9 * gFall); ctx.translate(-X, -Y);
     pixBox(ctx, X - 105, Y - 26, 210, 52, { fill: snap > 0 ? '#f2c4c4' : '#cfe3f2', stroke: '#111', lw: 4 });
     txt(ctx, snap > 0 ? 'REFUSED' : '▶ RUN greet()', X, Y + 7, { size: 18, color: snap > 0 ? '#a01010' : '#14324a', align: 'center' });
     if (snap > 0) { ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X - 10, Y - 26); ctx.lineTo(X + 6, Y - 4); ctx.lineTo(X - 6, Y + 8); ctx.lineTo(X + 8, Y + 26); ctx.stroke(); }
@@ -300,8 +300,8 @@ function shotStreet(ctx, t) {
   if (typing) { const a = api.span(t, since, since + .2); ctx.save(); ctx.globalAlpha = a; pixBox(ctx, cx - 4, headY - 70, 86, 44, { fill: '#fbfaf5', stroke: '#111', lw: 3, notch: 8 });
     for (let i = 0; i < 3; i++) { ctx.fillStyle = '#111'; ctx.fillRect(cx + 14 + i * 20, headY - 52 - 5 * Math.max(0, Math.sin((t - since) * 8 - i)), 9, 9); } ctx.restore(); }
   if (st === 'SPEAK') {                                                         // the page's own balloon, tail tip above her head
-    const a = api.span(t, since, since + .35, api.ease.back), b = I.balloon_heytom, s = cam.S * .8;
-    api.sprite(ctx, b, { x: cx + 18, y: headY - 6, pivot: [.45, .98], scale: s * a });
+    const a = api.span(t, since, since + .35, api.ease.back), b = I.balloon_heytom, s = cam.S * .76;
+    api.sprite(ctx, b, { x: cx - 8, y: headY - 6, pivot: [.45, .98], scale: s * a });
   }
   if (S.tom === 'CONSIDER') bang(ctx, cam.sx(TOM_X) + 10, cam.sy(712) - 8, api.span(t, C.hey + 2.0, C.hey + 2.25, api.ease.back), 1, '?', '#9fd0ff');
   // morning light over the wake
