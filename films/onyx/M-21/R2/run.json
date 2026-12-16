@@ -1,0 +1,50 @@
+{
+ "film": "M-21",
+ "seg": "R2",
+ "swarm": 7,
+ "swarm_title": "Peter Foldès — Drawn Metamorphosis",
+ "prompt_sha1": "80c81ba883ff9b8c7f245f7bb71dc3d93b0c6443",
+ "supports": [
+  33
+ ],
+ "mode": "cut",
+ "frames": 677,
+ "status": "made",
+ "thesis": "The Child wins by changing shape and staying itself: on 'two green cubes and a pyramid' the cut Child's own pixels gather region by region into a steeple while its eyes stay lit, then it comes back and holds the toy block out at the Oracle it has just frozen.",
+ "primitives": [
+  "key contour drawings: assets/contours.json + morph.js steepleKey()",
+  "point correspondences: morph.js correspond()/orient() and the particle assignment in scene.js setup()",
+  "in-between fields: morph.js inbetween(), scene.js particleU(), FIELD/contourAt()",
+  "transformation pacing: scene.js PLAN keyed to word times from morph.js makeW()/wordTimes()",
+  "discontinuity markers: scene.js DISCONTINUITIES",
+  "intervention frames: morph.js intervene(), scene.js INTERVENTIONS / Q_INTERVENTIONS (none needed in the final render)",
+  "reach and contact (SCION 33): scene.js armMatrix(), block in the forearm frame under the finger piece"
+ ],
+ "sources": [
+  "media/ch21_THE-ORACLE-vs-THE-CHILD/9.png -> child.png (SAM 2) -> body/arm/fingers/block/qmark, particles, Child contour; plate9.jpg edge strips",
+  "media/ch21_THE-ORACLE-vs-THE-CHILD/1.png -> oracle.png (SAM 2), label.png ('Adaptive Systems' card)",
+  "media/ch21_THE-ORACLE-vs-THE-CHILD/3.png -> butterfly.png (SAM 2), leg.png (glow matte)",
+  "voice: synthetic (Kokoro-82M); effects synthesized in build_sound.py; no archive clips"
+ ],
+ "substitutions": [
+  "Remotion -> tools/onyx/render.mjs + scene.js (--audio round.wav)",
+  "morph/inbetween package -> morph.js",
+  "IK rig -> armMatrix() rigid forearm turn+slide and body lean",
+  "alpha matting -> luminance matte for the table leg",
+  "inpainting -> OpenCV Telea for the block corner and the removed ?",
+  "table top drawn as vector (page's top is covered); leg cut and reused",
+  "page 9 'META-COGNITION' caption covered with the Child's own code rows",
+  "sound library -> numpy synthesis"
+ ],
+ "gaps": [
+  "sound measured, never heard",
+  "word times estimated from the voice envelope; cube landings within ~0.3 s of their words",
+  "contour pacing smoothed (±60 points) so the outline changes nearly as a whole; regions are carried by particles and faces",
+  "faint ? ghost (15% alpha) left in the cloud",
+  "chest patch repeats a band of code rows",
+  "butterfly small (~87 px wide)",
+  "table top drawn, not cut",
+  "house subtitle cards run slightly ahead of 'cubes and a pyramid'",
+  "no independent critique yet"
+ ]
+}

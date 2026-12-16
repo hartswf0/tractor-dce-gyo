@@ -83,7 +83,7 @@ def outline(alpha, close=25, eps=1.5, thr=60):
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(cs, key=cv2.contourArea)
     c = cv2.approxPolyDP(c, eps, True)[:, 0, :]; return c.astype(int).tolist()
 silh = full[..., 3].copy()
-con = {'child': outline(silh, 91, 6, 70), 'qmark': None, 'butterfly': None}
+con = {'child': outline(silh, 31, 2.0, 70), 'qmark': None, 'butterfly': None}
 q0 = rig['qmark']; con['qmark'] = [[x - q0[0], y - q0[1]] for x, y in outline(qq[..., 3], 3, 1.0, 90)]
 bf = cv2.imread(str(A / 'butterfly.png'), cv2.IMREAD_UNCHANGED); con['butterfly'] = outline(bf[..., 3], 9, 1.0, 90)
 rig['butterfly'] = [0, 0, bf.shape[1], bf.shape[0]]

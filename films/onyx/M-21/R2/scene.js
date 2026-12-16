@@ -53,7 +53,7 @@ export async function setup(api) {
   CORR = M.correspond(oc.P, os.P, oc.idx, os.idx, 260);
   // question mark -> butterfly (landmarks: top, right, bottom, left)
   const q = CON.qmark.map(([x, y]) => toS(R.qmark[0] + x, R.qmark[1] + y)); const qc = centroid(q);
-  B.s = .3; B.c = [qc[0] + 2, qc[1] - 2];
+  B.s = .4; B.c = [qc[0] + 2, qc[1] - 2];
   const bf = CON.butterfly.map(([x, y]) => [B.c[0] + (x - I.butterfly.width / 2) * B.s, B.c[1] + (y - I.butterfly.height / 2) * B.s]);
   const marks = P2 => { const X = P2.map(p => p[0]), Y = P2.map(p => p[1]); return [P2[Y.indexOf(Math.min(...Y))], P2[X.indexOf(Math.max(...X))], P2[Y.indexOf(Math.max(...Y))], P2[X.indexOf(Math.min(...X))]]; };
   const oq = M.orient(M.densify(q, 2), marks(q)), ob = M.orient(M.densify(bf, 2), marks(bf));
@@ -188,9 +188,9 @@ function drawOracle(ctx, t, api) {
     ox.restore();
   }
   const ck = sp(t, PLAN.crack);
-  if (ck > 0) { ox.save(); ox.scale(OS, OS); ox.lineJoin = 'round';
+  if (ck > 0) { ox.save(); ox.globalCompositeOperation = 'source-atop'; ox.scale(OS, OS); ox.lineJoin = 'round';
     for (const [k, c] of breakCr.entries()) { const n = Math.max(0, Math.min(c.length, (k === 0 ? ck : M.clamp(ck * 1.6 - .4 - k * .08)) * c.length)); if (n < 1) continue;
-      for (const [lw, col] of [[22, 'rgba(10,20,30,.85)'], [8, 'rgba(240,252,255,1)']]) { ox.strokeStyle = col; ox.lineWidth = lw * (k ? .6 : 1); ox.beginPath(); ox.moveTo(...c[0]);
+      for (const [lw, col] of [[16, 'rgba(10,20,30,.85)'], [6, 'rgba(240,252,255,1)']]) { ox.strokeStyle = col; ox.lineWidth = lw * (k ? .6 : 1); ox.beginPath(); ox.moveTo(...c[0]);
         for (let j = 1; j < n; j++) ox.lineTo(...c[j]); const f = n - Math.floor(n); if (f > 0 && Math.floor(n) < c.length) { const a = c[Math.floor(n) - 1], b = c[Math.floor(n)]; ox.lineTo(M.lerp(a[0], b[0], f), M.lerp(a[1], b[1], f)); } ox.stroke(); } }
     ox.restore(); }
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.ellipse(OX + w / 2, OY + h - 8, w * .52, 16, 0, 0, 6.283); ctx.fill(); ctx.restore();
@@ -206,7 +206,7 @@ function drawRules(ctx, t, api) {
 }
 
 function drawLabel(ctx, t, api) {
-  const a = M.smooth((t - (C.adaptive - .1)) / .3) * (1 - M.smooth((t - (C.other + .1)) / .4)); if (a <= 0) return;
+  const a = M.smooth((t - (C.adaptive - .1)) / .3) * (1 - M.smooth((t - (C.rewriting + .9)) / .5)); if (a <= 0) return;
   const dy = -16 * (1 - M.smooth((t - (C.adaptive - .1)) / .35));
   ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(80,255,160,.5)'; ctx.shadowBlur = 14; ctx.drawImage(I.label, 440, 96 + dy, 124, 78); ctx.restore();
   typed(ctx, api, 'LEVEL 4 · KNOWLEDGE', 502, 198, C.level, t, { size: 14, font: 'JetBrains Mono', weight: 700, color: '#9dffc8', align: 'center', alpha: a, stroke: 'rgba(0,0,0,.8)', strokeW: 4 });
@@ -250,7 +250,7 @@ function drawParticles(ctx, t, S) {
   ctx.restore();
 }
 
-export const FIELD = { swirl: +(globalThis.process?.env?.SWIRL ?? 14), smooth: +(globalThis.process?.env?.USMOOTH ?? 40) }   // smooth 40 chosen by probe.mjs (see RUN.md, method library);
+export const FIELD = { swirl: +(globalThis.process?.env?.SWIRL ?? 14), smooth: +(globalThis.process?.env?.USMOOTH ?? 60) }   // smooth 60 chosen by probe.mjs (see RUN.md, method library);
 export function contourAt(t, frame) {                  // the in-between key contour at time t (also used by probe.mjs)
   const S = morphState(t), n = CORR.B.length;
   let u = CORR.B.map(b => M.clamp(S.pre + (1 - S.pre) * sp(t, PLAN[ST.region(b[1])], M.easeInOut)) * (t >= PLAN.rev[0] ? 1 - S.back : 1));
@@ -291,7 +291,7 @@ function drawChildLayer(t, api, env) {
   L.save(); L.translate(A.E[0] + A.tx, A.E[1] + A.ty); L.rotate(A.rot); L.translate(-A.E[0], -A.E[1]);
   L.drawImage(I.arm, R.arm[0], R.arm[1]);
   // the toy block rides the palm (contact): at "toy block" it swells and turns a little and settles back onto the fingers
-  const tb = M.clamp((t - (C.toy - .05)) / .75), puff = Math.sin(Math.PI * tb) * (tb < 1 ? 1 : 0), bs = 1 + .14 * puff;
+  const tb = M.clamp((t - (C.toy - .05)) / .75), puff = Math.sin(Math.PI * tb) * (tb < 1 ? 1 : 0), bs = 1 + .22 * puff;
   const sa = spriteAlpha(t);
   L.save(); L.translate(R.palm[0], 886); L.rotate(-.12 * puff + .18 * A.r); L.scale(bs, bs); L.translate(-R.palm[0], -886); L.drawImage(I.block, R.block[0], R.block[1]); L.restore();
   L.drawImage(I.fingers, R.fingers[0], R.fingers[1]);
@@ -381,7 +381,7 @@ function drawButterfly(ctx, t, lean) {
   ctx.translate(x, y); ctx.rotate(rot); ctx.scale(flap, 1); ctx.globalAlpha = Math.pow(u, 1.4); ctx.shadowColor = 'rgba(120,255,170,.7)'; ctx.shadowBlur = 12;
   ctx.drawImage(I.butterfly, -bw / 2, -bh / 2, bw, bh); ctx.restore();
   if (t > C.wing - .05 && t < PLAN.check[1] + 2) { const a = M.smooth((t - C.wing + .05) / .3); ctx.save(); ctx.globalAlpha = a * .9;
-    ctx.font = '700 12px "JetBrains Mono"'; ctx.fillStyle = '#bfffd8'; ctx.textAlign = 'right'; ctx.fillText('0.01 g', x - 30, y - 16); ctx.restore(); }
+    ctx.font = '700 12px "JetBrains Mono"'; ctx.fillStyle = '#bfffd8'; ctx.fillText('0.01 g', x + 34, y + 22); ctx.restore(); }
 }
 function drawCheck(ctx, t) {
   const c = sp(t, PLAN.check); if (c <= 0) return; const pts = [[1138, 440], [1152, 456], [1182, 420]];

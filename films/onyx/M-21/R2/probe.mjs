@@ -26,6 +26,6 @@ sweep('Child->steeple->Child contour', (t, fr) => S.contourAt(t, fr), PLAN.dis[0
 sweep('? -> butterfly contour', t => S.qContourAt(t), PLAN.qbf[0] - .1, PLAN.qbf[1] + .1, QCORR.A);
 for (const [label, t, key] of [['Child key before the gather', PLAN.dis[0] - .1, CORR.A], ['steeple key after "pyramid"', PLAN.pyr[1] + .05, CORR.B], ['Child key after the return', PLAN.rev[1] + .05, CORR.A]]) {
   const d = dist(S.contourAt(t, Math.round(t * 24)), key); rep.push(`${label} (t=${t.toFixed(2)}): max distance ${d.toFixed(3)} px`); if (d > .5) fails.push(`${label}: ${d.toFixed(2)} px off`); }
-console.log(rep.join('\n')); console.log(fails.length ? 'FAIL\n' + fails.slice(0, 20).join('\n') : 'PASS');
+rep.push(`intervention frames on the ? -> wing in-between: ${S.Q_INTERVENTIONS.map(q => q.f0).join(", ") || "none"}; on the Child contour: ${S.INTERVENTIONS.length}`); console.log(rep.join('\n')); console.log(fails.length ? 'FAIL\n' + fails.slice(0, 20).join('\n') : 'PASS');
 fs.writeFileSync(path.join(DIR, 'probe.json'), JSON.stringify({ report: rep, fails, pass: !fails.length, cues: C, plan: PLAN }, null, 1));
 process.exit(fails.length ? 1 : 0);
