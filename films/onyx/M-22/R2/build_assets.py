@@ -37,9 +37,11 @@ band = (np.abs(q) < 80)
 CUFF = 217.0                                                     # the rolled sleeve's edge, measured along the arm
 E = S + d * CUFF
 def ramp(x, a, b): return np.clip((x - a) / (b - a), 0, 1)
-upper_w = band * ramp(s, 18, 58) * (1 - ramp(s, CUFF + 1, CUFF + 3))
+# the shoulder: the upper arm carries a round cap (r = 62 px about the joint), so it can swing without leaving a stub on the body
+cap = np.clip((66 - np.hypot(xx - S[0], yy - S[1])) / 6, 0, 1) * np.clip((34 - q) / 8, 0, 1)   # not the hair (q > 34)
+upper_w = np.maximum(band * ramp(s, 6, 14), cap) * (1 - ramp(s, CUFF + 1, CUFF + 3))
 fore_w = band * ramp(s, CUFF - 22, CUFF - 14)
-body_w = 1 - band * ramp(s, 52, 62)
+body_w = 1 - band * ramp(s, 14, 22)
 crop = lambda a: a[fy0:fy1, fx0:fx1]
 rgb = crop(page3)
 def save(name, w):

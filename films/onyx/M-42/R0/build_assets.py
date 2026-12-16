@@ -25,7 +25,7 @@ im[..., 3] = np.where(hole, 255, a); cv2.imwrite(str(p), im)
 # 2 · hall plate from page 3
 pg = cv2.imread(str(M / '3.png')); H, W = pg.shape[:2]; x0, y0, x1, y1 = 412, 266, 2468, 1208
 hole = np.zeros((H, W), np.uint8)
-for f in ['troublemaker.png', 'glass.png', 'drinker.png', 'bowtie.png', 'rightman.png']:
+for f in ['troublemaker.png', 'glass.png', 'drinker.png', 'bowtie.png', 'rightman.png', 'redwoman.png', 'suitman.png']:
     c = cuts[f]; fx0, fy0, fx1, fy1 = c['figure_box']; al = cv2.imread(str(A / f), cv2.IMREAD_UNCHANGED)[..., 3]
     al = cv2.resize(al, (fx1 - fx0, fy1 - fy0)); hole[fy0:fy1, fx0:fx1] |= (al > 40).astype(np.uint8)
 # the R1 balloon 'Why fight when you can invite yourself to dinner?': bright component around its text, holes filled, outline included
@@ -60,7 +60,7 @@ cv2.imwrite(str(A / 'shot2_plate.jpg'), sh, [cv2.IMWRITE_JPEG_QUALITY, 88])
 ys, xs = np.where(inner > 0)
 json.dump({
   'hall_plate.jpg': dict(source=str(M / '3.png'), crop=[x0, y0, x1, y1], scale=round(s, 5), size=[plate.shape[1], plate.shape[0]], method='OpenCV inpaint TELEA r=9',
-                         painted_out=['speech balloon (R1 line) page px ~1520,290-2140,600', 'troublemaker.png', 'glass.png', 'drinker.png', 'bowtie.png', 'rightman.png']),
+                         painted_out=['speech balloon (R1 line) page px ~1520,290-2140,600', 'troublemaker.png', 'glass.png', 'drinker.png', 'bowtie.png', 'rightman.png', 'redwoman.png', 'suitman.png']),
   'shot2_plate.jpg': dict(source=str(M / '2.png'), crop=[c0, r0, c1, r1], scale=round(s2, 5), size=[sh.shape[1], sh.shape[0]], method='balloon interior whited out (printed text removed); scene letters the spoken line',
                           balloon_inner_page_px=[int(bx0 + xs.min()), int(by0 + ys.min()), int(bx0 + xs.max()), int(by0 + ys.max())]),
 }, open(A / 'plates.json', 'w'), indent=1)

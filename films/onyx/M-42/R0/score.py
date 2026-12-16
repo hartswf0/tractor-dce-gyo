@@ -54,6 +54,10 @@ def E(t, plane, who, what, sound=None, **k): ev.append(dict(t=round(t, 3), plane
 bite = 2.4 if not ALT else 3.6
 t = 0.9
 while t < cue['cut'] - 0.6: E(t, 'BG', 'bowtie', 'bite', 'clink_far'); t += bite
+t = 1.6
+while t < cue['cut'] - 0.8: E(t, 'BG', 'redwoman', 'bite', 'clink_far'); t += 3.1 if not ALT else 4.6
+t = 0.4
+while t < cue['cut'] - 0.8: E(t, 'MG', 'suitman', 'talk', None); t += 2.7
 sips = [cue['drinking'] - 0.35] + [cue['drinking'] - 0.35 + 4.4 * k for k in range(1, 5)]
 for s in sips:
     if s < cue['cut'] - 1.2: E(s, 'BG', 'drinker', 'sip', 'tink_far')
@@ -61,7 +65,7 @@ for s in sips:
 E(cue['two_figures'] + 0.3, 'MG', 'troublemaker', 'sip', None)
 E(cue['force2'] + 0.25, 'MG', 'troublemaker', 'sip', None)
 # FG: the Warrior's force, and its consequence on the front table (same rule every time).
-force = [('settle', cue['armor'] - 0.15, 4), ('grip', cue['sword'], 6), ('step', cue['struggle'], 16), ('stamp', cue['force1'] + 0.05, 10),
+force = [('set', cue['conflict'], 3), ('settle', cue['armor'] - 0.15, 4), ('grip', cue['sword'], 6), ('step', cue['struggle'], 16), ('stamp', cue['force1'] + 0.05, 10),
          ('stamp', cue['force2'], 10), ('set', cue['div1'] + 0.1, 6), ('set', cue['div2'], 6)]
 if ALT: force = [f for f in force if f[0] in ('step', 'stamp')]   # comparison: only the three big beats, no small ones
 for what, tt, adv in force:

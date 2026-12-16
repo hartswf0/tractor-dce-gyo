@@ -128,9 +128,10 @@ function shot1(ctx, t) {
   glow(ctx, ox, oy, 70 + 30 * Math.sin(t * 3) + 160 * api.pulse(t, C.stream - .1, C.stream + .7, .2) + 900 * api.span(t, C.this + .2, C.room, api.ease.in), .8);
   cards.filter(c => !c.back).forEach(c => c.draw(ctx));
   // the Simulator's script, from "She holds no script": IF TIME=7:00 THEN WAKEUP, flashing on his beat
-  const sIn = api.span(t, C.noscript, C.noscript + .45, api.ease.back);
-  if (sIn > 0) { api.sprite(ctx, I.balloon_ifthen, { x: 1040, y: 600 + hop * .5, pivot: [.5, .5], scale: .5 * sIn });
-    if (p < .12) { ctx.save(); ctx.strokeStyle = ORANGE; ctx.lineWidth = 6; ctx.strokeRect(1040 - 90, 600 - 34, 180, 68); ctx.restore(); } }
+  // (ease.back(0) is 2e-16, not 0: gate on the clock, not on the eased value, or anything tied to it shows before its cue)
+  const sIn = t < C.noscript ? 0 : api.span(t, C.noscript, C.noscript + .45, api.ease.back);
+  if (sIn > 0) { if (p < .12) glow(ctx, 1040, 600 + hop * .5, 150 * sIn, .55, '255,107,53');           // the beat: a warm pulse behind it
+    api.sprite(ctx, I.balloon_ifthen, { x: 1040, y: 600 + hop * .5, pivot: [.5, .5], scale: .5 * sIn }); }
   screen(ctx);
   // labels in the page's own lettering style
   const nA = api.pulse(t, C.name - .1, C.noscript + 2.5, .3);
@@ -219,15 +220,18 @@ function shotRoom(ctx, t) {
 // ===== SHOT 4 · the street, morning: wake, check, reflect (the hold), plan, walk, see Tom, refuse greet(), retrieve, speak
 function shotStreet(ctx, t) {
   const S = SIM.at(t), x = S.x;
-  const k = api.key(t, [[C.street, [1060, 800, 1.18]], [C.walk + .1, [1070, 800, 1.18]], [C.sees + .2, [1330, 805, 1.2]], [C.retrieve, [1335, 805, 1.22]],
+  const k = api.key(t, [[C.street, [1045, 800, 1.18]], [C.walk + .1, [1055, 800, 1.18]], [C.sees + .2, [1330, 805, 1.2]], [C.retrieve, [1335, 805, 1.22]],
     [C.hey, [1335, 815, 1.28]], [48.5, [1340, 818, 1.31]]]);
   const cam = camera(ctx, STREET, k[0], k[1], k[2]);
   ctx.drawImage(I.street, STREET.x, STREET.y, STREET.w, STREET.h);
   const st = S.state, since = S.since, ws = SIM.trace.find(r => r.to === 'WAKE').t;
   // the Simulacrum watches from the left; her orb answers when Isabella holds the seed
-  const sb = 5 * Math.sin(t * 2.4); shadow(ctx, 470, 1104, 120, .22);
-  api.sprite(ctx, I.simulacrum, { x: 512, y: 1098 + sb, pivot: [.5, 1] });
-  glow(ctx, 663, 788 + sb, 60 + 20 * Math.sin(t * 3) + 120 * api.pulse(t, C.reflect, C.want + .6, .4), .75);
+  // once Isabella sets off on her own plan the ghost withdraws: she drifts back and dissolves, wholly gone before the
+  // camera's push-in would cut her at the frame edge (repair: she used to stay, cropped to a hand, to the last frame)
+  const gone = api.span(t, C.walk - .3, C.walk + .9, api.ease.inOut);
+  if (gone < 1) { const sb = 5 * Math.sin(t * 2.4) - 30 * gone, gx = -70 * gone; shadow(ctx, 470 + gx, 1104, 120, .22 * (1 - gone));
+    api.sprite(ctx, I.simulacrum, { x: 512 + gx, y: 1098 + sb, pivot: [.5, 1], alpha: 1 - gone });
+    glow(ctx, 663 + gx, 788 + sb, 60 + 20 * Math.sin(t * 3) + 120 * api.pulse(t, C.reflect, C.want + .6, .4) + 90 * api.pulse(t, C.walk - .4, C.walk + .2, .2), .75 * (1 - gone)); }
   // Tom: IDLE → NOTICE (leans toward her) → LISTEN → CONSIDER (his answer belongs to the next round)
   const tomLean = S.tom === 'IDLE' ? 0 : S.tom === 'NOTICE' ? -.02 : -.035;
   shadow(ctx, TOM_X, TOM_FEET, 95); api.sprite(ctx, I.tom, { x: TOM_X, y: TOM_FEET, pivot: [.5, 1], rot: tomLean * api.span(t, SIM.trace.find(r => r.to === 'PERCEIVE').t, SIM.trace.find(r => r.to === 'PERCEIVE').t + .4), sy: 1 + .006 * Math.sin(t * 2.3) });
