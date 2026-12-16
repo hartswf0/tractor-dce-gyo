@@ -4,8 +4,12 @@
 Every output is a patch of one page, placed back at its own page coordinates (recorded in assets/derived.json):
   plate2_bells.jpg   page 2, x 2380..2800, y 850..1240: bells and CLANG! painted out (cv2.inpaint, Telea) so the cut bells can swing
   (a plate5_balloons.jpg painting out the three balloons on page 5 was built and rejected: the inpainted sky read as a grey smear)
-  grid5.png          page 5, x 700..1860, y 40..1520, half resolution: the drawn measuring grid as a grey mask (no new drawing),
-                     used only to modulate light along lines that are already on the page
+  (grid5.png, a light mask of page 5's drawn grid, was used by the first cut of the round and dropped in the repair, when
+   page 5 stopped being the round's spine; the function is kept below for the record but no longer run)
+  balc_cohesion.png, balc_order.png, balc_hierarchy.png   (repair) the three SAM 2 balloon cuts from page 5 with their edges
+                     closed: on the page each balloon's lower edge is overlapped by the next, so the cut's lower rim was ragged.
+                     The rim is closed by the convex hull of the solid part (above the tail, for HIERARCHY), filled with the
+                     balloon's own paper colour and re-inked with a 4 px outline in the page's ink. The lettering is untouched.
 """
 import json, cv2, numpy as np
 from pathlib import Path
@@ -49,7 +53,26 @@ def grid5(box=(700, 40, 1860, 1520)):
     return {'file': 'grid5.png', 'source': str(PAGES / '5.png'), 'page_box': list(box), 'scale': .5,
             'method': 'HSV threshold V>185, S<110, B>=R (the drawn grid strokes), balloons and stopwatch masked out, blur 1.2, half size'}
 
+def close_balloon(name, out, tail_from=None):
+    a = cv2.imread(str(A / name), cv2.IMREAD_UNCHANGED); al = a[:, :, 3]; h, w = al.shape
+    solid = (al > 110).astype(np.uint8); solid = cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    part = solid.copy()
+    if tail_from is not None: part[int(h * tail_from):] = 0          # hull only the body, so the tail keeps its shape
+    cs, _ = cv2.findContours(part, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); pts = np.vstack(cs)
+    m = solid.copy(); cv2.fillPoly(m, [cv2.convexHull(pts)], 1)
+    rgb = a[:, :, :3].copy(); paper = np.median(rgb[(al == 255) & (rgb.mean(2) > 200)], axis=0).astype(np.uint8)
+    fill = (m == 1) & (al < 230); rgb[fill] = paper
+    ink = np.median(rgb[(al == 255) & (rgb.mean(2) < 60)], axis=0).astype(np.uint8)
+    cs2, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    edge = np.zeros_like(m); cv2.drawContours(edge, cs2, -1, 1, 4); rgb[edge == 1] = ink
+    alpha = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .8); alpha = np.clip(alpha * 255 * 1.6, 0, 255).astype(np.uint8)
+    cv2.imwrite(str(A / out), np.dstack([rgb, alpha]))
+    return {'file': out, 'source': str(A / name), 'page_box': cuts[name]['figure_box'],
+            'method': 'alpha>110, open 5px, convex hull of the body%s, rim filled with the balloon paper colour %s, 4 px ink outline %s'
+                      % ('' if tail_from is None else ' above %.0f%% of its height' % (tail_from * 100), paper.tolist(), ink.tolist())}
+
 if __name__ == '__main__':
     recs = [patch(2, ['bell1.png', 'bell2.png', 'bell3.png', 'clang.png'], (2380, 850, 2800, 1240), 'plate2_bells.jpg'),
-            grid5()]
+            close_balloon('bal_cohesion.png', 'balc_cohesion.png'), close_balloon('bal_order.png', 'balc_order.png'),
+            close_balloon('bal_hierarchy.png', 'balc_hierarchy.png', tail_from=.72)]
     json.dump(recs, open(A / 'derived.json', 'w'), indent=1); print(json.dumps(recs, indent=1))

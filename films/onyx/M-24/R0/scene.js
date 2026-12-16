@@ -1,14 +1,14 @@
 // M-24 R0 "Bell: the temple courtyard" — SCION 76 Sacred (distributed witness, local ritual logic), board treatment,
-// with SCION 44 (multiplane) used where a layer can be lifted cleanly: the bells, the CLANG!, the three balloons, the drawn grid.
+// with SCION 44 (multiplane) used where a layer can be lifted cleanly: the bells, the CLANG!, the three balloons.
 // Three pages of the chapter, each held whole or moved through, cut on the narration's phrase breaks:
 //   p.4  the courtyard under torches (the place)            0.00 – end of "under the glare of torches"
 //   p.2  bells and gamelan, then the whole panel: two observers at its two edges, the performance in its centre
-//   p.5  one of the two: the Functionalist, his clipboard, his stopwatch, his grid laid over the crowd, his three words
+//   p.2  (repair) the same panel held for line 2: the Functionalist at its left edge with clipboard and stopwatch, the
+//        performance between, his three words (page 5's own balloons, cut) above. Page 5 is no longer shown whole.
 // Everything is pure in t. Cue times come from seg.json lines via CUES (fractions of a line, measured on the voice envelope).
 
 const P4 = '/media/ch24_THE-FUNCTIONALIST-vs-THE-SYMBOLIST/4.png';
 const P2 = '/media/ch24_THE-FUNCTIONALIST-vs-THE-SYMBOLIST/2.png';
-const P5 = '/media/ch24_THE-FUNCTIONALIST-vs-THE-SYMBOLIST/5.png';
 const PW = 2881, PH = 1621;
 // Film-wide speaker colours: the kit's api.colour() numbers speakers per segment, so R0 (narrator only) cannot ask it.
 // These are the values R4 and R5 (both speakers present) get from api.colour(): Functionalist PAIR[0], Symbolist PAIR[1].
@@ -29,7 +29,7 @@ let C = {};          // cue name -> seconds, built in setup from the real line t
 const BRIEFS = [
   { id: 'court', page: 4, place: 'BALI · TEMPLE COURTYARD · NIGHT', witness: 'the page (no observer drawn)', access: 'whole page; captions left on the plate as page art' },
   { id: 'bells', page: 2, place: 'the same court, bells and gamelan', witness: 'OBSERVER 1 at the left edge, OBSERVER 2 at the right edge', access: 'bottom panel only; balloons left as page art' },
-  { id: 'funct', page: 5, place: 'the court, his side of it', witness: 'OBSERVER 1 — THE FUNCTIONALIST', access: 'his half; the Symbolist panel kept at the right edge, dimmed, not introduced' },
+  { id: 'funct', page: 2, place: 'the same court, held: the panel as the spine of line 2', witness: 'OBSERVER 1 — THE FUNCTIONALIST at the left edge, OBSERVER 2 at the right edge', access: 'bottom panel; one detail (his stopwatch) from the top-left panel; his three balloons cut from page 5, nothing else of page 5' },
 ];
 // ---- the locally described order of the rite as this round shows it; the edit may not reorder it ---------------------
 const RITE = [
@@ -38,10 +38,10 @@ const RITE = [
   { phase: 'performance', what: 'the trance dancer with the kris, between the two observers', cue: 'performance' },
 ];
 
-let p4, p2, p5, bells = [], clang, plate2, bal = {}, grid, gridCan, gctx;
+let p4, p2, bells = [], clang, plate2, bal = {};
 
 export async function setup(api) {
-  [p4, p2, p5] = await Promise.all([api.img(P4), api.img(P2), api.img(P5)]);
+  [p4, p2] = await Promise.all([api.img(P4), api.img(P2)]);
   const L = api.seg.lines;
   for (const [k, [li, f]] of Object.entries(CUE_FRAC)) { const l = L[li]; C[k] = l.t0 + f * (l.t1 - l.t0); }
   C.cut1 = (L[0].t0 + .465 * (L[0].t1 - L[0].t0) + C.phrase2) / 2;    // in the pause after "torches"
@@ -58,10 +58,8 @@ export async function setup(api) {
     load('bell3.png', { pv: [2700, 872], ph: 1.7, amp: .11 }),
   ]);
   clang = await load('clang.png');
-  for (const k of ['cohesion', 'order', 'hierarchy']) bal[k] = await load(`bal_${k}.png`);
+  for (const k of ['cohesion', 'order', 'hierarchy']) bal[k] = { im: await api.img(`assets/balc_${k}.png`), box: dy[`balc_${k}.png`].page_box };
   plate2 = { im: await api.img('assets/plate2_bells.jpg'), box: dy['plate2_bells.jpg'].page_box };
-  grid = { im: await api.img('assets/grid5.png'), box: dy['grid5.png'].page_box };
-  gridCan = document.createElement('canvas'); gridCan.width = grid.im.width; gridCan.height = grid.im.height; gctx = gridCan.getContext('2d');
 }
 
 // ---- camera: a window [cx, cy, w] on a page (page pixels, 16:9) mapped onto the 1280x720 frame ------------------------
@@ -127,7 +125,7 @@ function court(ctx, t, api) {
 const PANEL2 = [58, 868, 2824, 1576];
 function bellsShot(ctx, t, api) {
   ctx.fillStyle = INK; ctx.fillRect(0, 0, api.W, api.H);
-  const whole = [(PANEL2[0] + PANEL2[2]) / 2, (PANEL2[1] + PANEL2[3]) / 2, (PANEL2[2] - PANEL2[0]) * 1.0];
+  const whole = spineWin(PANEL2[2] - PANEL2[0]);     // (repair) the whole panel sits where shot 3 holds it, bottom above the subtitles
   const win = api.key(t, [[C.cut1, [2420, 1115, 820]], [C.bells + .2, [2410, 1150, 820], api.ease.inOut], [C.observers - .45, [2330, 1180, 1000]], [C.watch + .2, whole, api.ease.inOut]]);
   const k = cam(win, api, [-4000, -4000, 9000, 9000]);
   drawPage(ctx, p2, k, PANEL2);
@@ -157,105 +155,123 @@ function bellsShot(ctx, t, api) {
   ctx.restore();
   // the two witnesses, situated at the two edges of the panel
   const a1 = api.span(t, C.observers - .1, C.observers + .25), a2 = api.span(t, C.observers + .25, C.observers + .6);
-  const pt = k.Y(PANEL2[1]) - 12, pb = k.Y(PANEL2[3]) + 30;
+  const pt = k.Y(PANEL2[1]) - 12;
   if (a1 > 0) { tag(ctx, api, 'OBSERVER 1 · left edge', k.X(130), pt, { alpha: a1, col: FILM_COL['THE FUNCTIONALIST'] }); }
   if (a2 > 0) { tag(ctx, api, 'OBSERVER 2 · right edge', k.X(2790), pt, { alpha: a2, col: FILM_COL['THE SYMBOLIST'], align: 'right' }); }
   const a3 = api.span(t, C.performance - .1, C.performance + .3);
-  if (a3 > 0) tag(ctx, api, 'THE PERFORMANCE', k.X(1462), pb, { alpha: a3, col: '#e8d9b5', align: 'center' });
+  if (a3 > 0) tag(ctx, api, 'THE PERFORMANCE', k.X(1440), pt, { alpha: a3, col: '#e8d9b5', align: 'center' });
   source(ctx, api, 'M-24 · page 2, bottom panel', api.span(t, C.cut1, C.cut1 + .3));
 }
 
-// ========================== shot 3 · p.5 · one of the two: the Functionalist and his instruments =====================
-const CLIP = [[627, 897], [916, 918], [776, 1298], [506, 1300]];   // the drawn clipboard's four corners, page 5 pixels
-const WATCH = [1140, 958];
-function functionalist(ctx, t, api) {
-  const A = [900, 600, 1600], A2 = [960, 640, 1540], Bw = [1050, 985, 1600], Cw = [1200, 675, 2400];
-  const win = api.key(t, [[C.cut2, A], [C.carries - .1, A2, api.ease.lin], [C.clipboard - .05, Bw, api.ease.inOut], [C.stopwatch + .9, Bw],
-    [C.sees + .35, Cw, api.ease.inOut], [C.end, [1210, 690, 2360], api.ease.lin]]);
-  const k = cam(win, api);
-  drawPage(ctx, p5, k);
-  // his three balloons wait for their words unlit: the cut of each is laid over itself darkened (painting them out was tried
-  // and rejected: the inpainted sky read as a grey smear for eight seconds)
-  for (const [b, tc] of [[bal.cohesion, C.glue], [bal.order, C.maintaining], [bal.hierarchy, api.seg.lines[1].t1 + .12]])
-    if (t < tc + .3) { ctx.save(); ctx.filter = 'brightness(0.22) saturate(0.6)'; cutAt(ctx, k, b); ctx.restore(); }
-  // the other observer stays at the right edge, held back: not his line
-  const gx = k.X(1840); if (gx < api.W) { const g = ctx.createLinearGradient(gx - 40, 0, gx + 260 * k.s / .53, 0); g.addColorStop(0, 'rgba(6,6,10,0)'); g.addColorStop(1, 'rgba(6,6,10,.42)'); ctx.fillStyle = g; ctx.fillRect(gx - 40, 0, api.W, api.H); }
-
+// ================= shot 3 · p.2 bottom panel, held as the spine of line 2 · the Functionalist at his edge ===============
+// (repair) Line 2 used to cut to page 5, whose own composition puts the Functionalist at centre-left, shrinks the court
+// to a strip behind his grid and brings in a pointed-hat witch and cracked balloons. Line 2 now stays on the page-2 panel
+// where the court is staged as the round needs it: OBSERVER 1 at the left edge, the kris dancer between, OBSERVER 2 at the
+// right edge. The camera keeps the panel's left edge on the frame's left edge (x0 = 58) and its bottom above the subtitle
+// band; its width never goes under SPINE_MIN, so his outstretched clipboard stays left of the centre line and the dancer
+// stays in the central third. Above the panel, on near-black, is the witness ledger: his name, the three he stands for,
+// a detail of his stopwatch from the panel above (page 2, top left) and his three words (page 5's own balloons, cut).
+const SPINE_MIN = 2240, SPINE_BOTTOM = 578;
+const spineWin = w => { const s = 1280 / w, h = w * 9 / 16; return [58 + w / 2, PANEL2[3] - SPINE_BOTTOM / s + h / 2, w]; };
+const CLIP2 = [[1047, 1197], [1153, 1238], [1010, 1390], [920, 1333]];   // his clipboard on the p.2 panel, page pixels
+const WATCH2 = { c: [305, 627], tip: [360, 552], r: 150 };              // his stopwatch, p.2 top-left panel, page pixels
+const MECH = [[140, 935, 467, 998], [743, 1463, 1064, 1523]];           // the page's own two "SOCIAL MECHANISM" labels
+const FLAMES = [[1180, 1420, 1], [1300, 1180, .8], [1560, 1250, .9], [1650, 1480, 1], [1360, 1530, .8], [1720, 1120, .7]];
+function spine(ctx, t, api) {
+  ctx.fillStyle = INK; ctx.fillRect(0, 0, api.W, api.H);
+  const w = api.key(t, [[C.cut2, PANEL2[2] - PANEL2[0]], [C.cut2 + .75, 2320, api.ease.out], [C.carries - .1, 2290, api.ease.lin],
+    [C.clipboard + .15, SPINE_MIN, api.ease.inOut], [C.sees - .1, SPINE_MIN], [C.order + .5, 2420, api.ease.inOut], [C.end, 2440, api.ease.lin]]);
+  const k = cam(spineWin(w), api, [-4000, -4000, 9000, 9000]);
+  drawPage(ctx, p2, k, PANEL2);
+  ctx.save(); ctx.beginPath(); ctx.rect(k.X(PANEL2[0]), k.Y(PANEL2[1]), (PANEL2[2] - PANEL2[0]) * k.s, (PANEL2[3] - PANEL2[1]) * k.s); ctx.clip();
+  // the performance goes on between the two witnesses: the drawn fire breathes, the spark at the kris keeps pulsing
+  FLAMES.forEach(([x, y, m], i) => { const n = .5 + .5 * api.noise(t * 6 + i * 2.3, i + 30);
+    glow(ctx, k.X(x), k.Y(y), 120 * m * k.s / .55, 'rgba(255,150,50,A)', (.10 + .16 * n) * m); });
+  const sp = .45 + .2 * api.noise(t * 9, 41) + .25 * api.pulse(t, C.sees - .1, C.sees + 1.2, .3);
+  glow(ctx, k.X(1462), k.Y(1315), 230 * k.s, 'rgba(255,230,170,A)', .5 * sp);
+  glow(ctx, k.X(1462), k.Y(1315), 60 * k.s, 'rgba(255,255,240,A)', .65 * sp);
+  // on his name, light runs across his glasses (p.2 panel, the lenses at x 590..700, y 985..1010)
+  const gl = api.span(t, C.functionalist - .1, C.functionalist + .55, api.ease.inOut);
+  if (gl > 0 && gl < 1) glow(ctx, k.X(api.lerp(575, 715, gl)), k.Y(998), 40 * k.s / .55, 'rgba(225,250,255,A)', .8 * Math.sin(Math.PI * gl));
   // clipboard: on the word it lights and a reading line runs down it
-  const cb = api.key(t, [[C.clipboard - .15, 0], [C.clipboard + .1, 1, api.ease.out], [C.stopwatch, .5], [C.sees, .25]]);
+  const cb = api.key(t, [[C.clipboard - .15, 0], [C.clipboard + .1, 1, api.ease.out], [C.stopwatch, .55], [C.sees, .2], [C.sees + .8, 0]]);
   if (cb > 0.01) {
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(140,230,255,${.75 * cb})`; ctx.lineWidth = 5; ctx.shadowColor = 'rgba(120,220,255,.9)'; ctx.shadowBlur = 26;
-    ctx.beginPath(); CLIP.forEach(([x, y], i) => i ? ctx.lineTo(k.X(x), k.Y(y)) : ctx.moveTo(k.X(x), k.Y(y))); ctx.closePath(); ctx.stroke();
-    const r = api.span(t, C.clipboard, C.stopwatch + .2, api.ease.inOut); if (r > 0 && r < 1) {
-      const yL = api.lerp(905, 1290, r), xa = api.lerp(627, 506, r) + 16, xb = api.lerp(916, 776, r) - 16;
-      ctx.strokeStyle = `rgba(200,245,255,${.8 * cb})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(k.X(xa), k.Y(yL)); ctx.lineTo(k.X(xb), k.Y(yL)); ctx.stroke(); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(140,230,255,${.8 * cb})`; ctx.lineWidth = 4; ctx.shadowColor = 'rgba(120,220,255,.9)'; ctx.shadowBlur = 22;
+    ctx.beginPath(); CLIP2.forEach(([x, y], i) => i ? ctx.lineTo(k.X(x), k.Y(y)) : ctx.moveTo(k.X(x), k.Y(y))); ctx.closePath(); ctx.stroke();
+    const r = api.span(t, C.clipboard, C.stopwatch + .3, api.ease.inOut);
+    if (r > 0 && r < 1) { const L = (a, b) => [api.lerp(a[0], b[0], r), api.lerp(a[1], b[1], r)];
+      const [xa, ya] = L(CLIP2[0], CLIP2[3]), [xb, yb] = L(CLIP2[1], CLIP2[2]);
+      ctx.strokeStyle = `rgba(200,245,255,${.85 * cb})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(k.X(api.lerp(xa, xb, .1)), k.Y(api.lerp(ya, yb, .1))); ctx.lineTo(k.X(api.lerp(xa, xb, .9)), k.Y(api.lerp(ya, yb, .9))); ctx.stroke(); }
     ctx.restore();
   }
-  // stopwatch: from the word on, it runs — the drawn hand is painted over and a hand ticks round, four ticks a second
-  const run = t >= C.stopwatch;
-  {
-    const [wx, wy] = [k.X(WATCH[0]), k.Y(WATCH[1])], R = 30 * k.s; const ticks = run ? Math.floor((t - C.stopwatch) * 4) : 0;
-    const ang = -Math.PI / 2 + .33 + ticks * (Math.PI / 30);
-    ctx.save(); ctx.lineCap = 'round';
-    ctx.strokeStyle = '#e6eeec'; ctx.lineWidth = 7 * k.s; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(k.X(1153), k.Y(921)); ctx.stroke();   // paint out the drawn hand
-    ctx.strokeStyle = '#1a2224'; ctx.lineWidth = 5 * k.s; ctx.beginPath(); ctx.moveTo(wx - Math.cos(ang) * 6 * k.s, wy - Math.sin(ang) * 6 * k.s); ctx.lineTo(wx + Math.cos(ang) * R, wy + Math.sin(ang) * R); ctx.stroke();
-    ctx.fillStyle = '#1a2224'; ctx.beginPath(); ctx.arc(wx, wy, 4 * k.s, 0, 7); ctx.fill(); ctx.restore();
-    const fl = api.key(t, [[C.stopwatch - .1, 0], [C.stopwatch + .1, 1, api.ease.out], [C.stopwatch + .8, .15]]);
-    if (fl > .01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(150,235,255,${.8 * fl})`; ctx.lineWidth = 4; ctx.shadowColor = '#8ef'; ctx.shadowBlur = 20;
-      ctx.beginPath(); ctx.arc(wx, wy, 52 * k.s, 0, 7); ctx.stroke(); ctx.restore(); }
-  }
-  // his grid, drawn on the page over the crowd, is lit by a sweep from his side outward: on "sees" and on "mechanism"
-  const sweep = (tc, d) => api.span(t, tc, tc + d, api.ease.inOut);
-  const s1 = sweep(C.sees - .05, 1.1), s2 = sweep(C.mechanism - .05, .9), hold = api.span(t, C.order, C.order + .6);
-  const bands = [[s1, t > C.sees - .05 && t < C.sees + 1.4], [s2, t > C.mechanism - .05 && t < C.mechanism + 1.2]];
-  {
-    gctx.setTransform(1, 0, 0, 1, 0, 0); gctx.globalCompositeOperation = 'source-over'; gctx.clearRect(0, 0, gridCan.width, gridCan.height);
-    gctx.drawImage(grid.im, 0, 0); gctx.globalCompositeOperation = 'source-in';
-    const W2 = gridCan.width; let any = false;
-    gctx.fillStyle = `rgba(255,255,255,${.18 * hold})`; gctx.fillRect(0, 0, W2, gridCan.height); any = hold > 0;
-    // (source-in keeps only the last fill, so the bands are drawn into a gradient together)
-    const g = gctx.createLinearGradient(0, 0, W2, 0); const stops = [];
-    for (const [p, on] of bands) if (on) { const c = -.25 + 1.5 * p; stops.push(c); }
-    if (stops.length || hold > 0) {
-      const base = .22 * hold; const pts = [];
-      for (let i = 0; i <= 40; i++) { const x = i / 40; let v = base; for (const c of stops) v = Math.max(v, Math.exp(-Math.pow((x - c) / .09, 2))); pts.push([x, v]); }
-      pts.forEach(([x, v]) => g.addColorStop(x, `rgba(255,255,255,${v.toFixed(3)})`)); gctx.fillStyle = g; gctx.fillRect(0, 0, W2, gridCan.height); any = true;
-    }
-    if (any) { const [x0, y0, x1, y1] = grid.box; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .95; ctx.drawImage(gridCan, k.X(x0), k.Y(y0), (x1 - x0) * k.s, (y1 - y0) * k.s); ctx.restore(); }
-  }
-  // his three balloons arrive on their words: "social glue" → SOCIAL COHESION, "maintaining order" → MAINTAIN ORDER,
-  // and in the silence after the line, HIERARCHY REINFORCEMENT (the page's third balloon; the round ends on the whole page)
-  const pop = (b, tc, pv) => { if (t < tc - .02) return; const sc = api.key(t, [[tc - .02, .82], [tc + .28, 1, api.ease.back]]); cutAt(ctx, k, b, { pv, scale: sc, alpha: api.span(t, tc - .02, tc + .12), shadow: 10 }); };
-  pop(bal.cohesion, C.glue, [900, 240]);
-  pop(bal.order, C.maintaining, [930, 330]);
-  pop(bal.hierarchy, (api.seg.lines[1].t1 + .12), [880, 520]);
+  // "He sees the ritual as a social glue": his look crosses the court, a cold band of light from his eyes over the dancer;
+  // again on "mechanism", when the page's own two SOCIAL MECHANISM labels light
+  const band = (tc, d) => { const p = api.span(t, tc, tc + d, api.ease.inOut); if (p <= 0 || p >= 1) return;
+    const x = k.X(api.lerp(700, 1900, p)), bw = 150 * k.s / .55, a = .30 * Math.sin(Math.PI * p);
+    const g = ctx.createLinearGradient(x - bw, 0, x + bw, 0); g.addColorStop(0, 'rgba(140,220,255,0)'); g.addColorStop(.5, `rgba(140,220,255,${a.toFixed(3)})`); g.addColorStop(1, 'rgba(140,220,255,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(x - bw, k.Y(PANEL2[1]), 2 * bw, (PANEL2[3] - PANEL2[1]) * k.s); ctx.restore(); };
+  band(C.sees - .05, 1.3); band(C.mechanism - .05, 1.1);
+  const mech = api.key(t, [[C.mechanism - .1, 0], [C.mechanism + .15, 1, api.ease.out], [C.mechanism + 1.2, .45], [C.end, .35]]);
+  if (mech > .01) MECH.forEach(([x0, y0, x1, y1]) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(150,235,255,${.85 * mech})`;
+    ctx.lineWidth = 3; ctx.shadowColor = '#8ef'; ctx.shadowBlur = 16; ctx.strokeRect(k.X(x0), k.Y(y0), (x1 - x0) * k.s, (y1 - y0) * k.s); ctx.restore(); });
+  ctx.restore();
+  api.vignette(ctx, .25);
 
-  // on his name, light runs across his glasses (the drawn lenses, page 5 x 494..741, y 412..494)
-  const gl = api.span(t, C.functionalist - .1, C.functionalist + .55, api.ease.inOut);
-  if (gl > 0 && gl < 1) { const gxp = api.lerp(470, 770, gl); glow(ctx, k.X(gxp), k.Y(452), 60 * k.s, 'rgba(225,250,255,A)', .75 * Math.sin(Math.PI * gl)); }
-  api.vignette(ctx, .35);
-  // the witness chain: OBSERVER 1 from the panel is named here, then the three he stands for
-  const col = FILM_COL['THE FUNCTIONALIST'], fade = 1 - api.span(t, C.sees - .2, C.sees + .3);
-  const a0 = api.span(t, C.functionalist - .1, C.functionalist + .25) * fade;
-  if (a0 > 0) {
-    const X = 884, Y = 336;          // over his grid, clear of his face, his instruments and both sets of balloons
-    tag(ctx, api, 'OBSERVER 1 · THE FUNCTIONALIST', X, Y, { alpha: a0, col, size: 15 });
-    const names = [['Durkheim', C.durkheim], ['Malinowski', C.malinowski], ['Radcliffe-Brown', C.radcliffe]];
-    const ar = api.span(t, C.durkheim - .6, C.durkheim - .3) * fade;
-    if (ar > 0) api.text(ctx, 'representing', X + 12, Y + 32, { font: 'JetBrains Mono', size: 13, color: '#bdb6aa', alpha: ar, stroke: 'rgba(0,0,0,.7)', strokeW: 4 });
-    names.forEach(([n, tc], i) => { const a = api.span(t, tc - .08, tc + .2) * fade; if (a <= 0) return; const dy = (1 - api.ease.out(api.span(t, tc - .08, tc + .3))) * 10;
-      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(8,8,10,.74)'; ctx.fillRect(X, Y + 44 + i * 40 + dy, 300, 34); ctx.fillStyle = col; ctx.fillRect(X, Y + 44 + i * 40 + dy, 3, 34); ctx.restore();
-      api.text(ctx, n, X + 14, Y + 70 + i * 40 + dy, { font: 'Merriweather', size: 21, weight: 700, color: '#f4f1ea', alpha: a }); });
+  // ---- the witness row just above the panel: the same three tags as the pull-out, held -------------------------------
+  const col = FILM_COL['THE FUNCTIONALIST'], pt = k.Y(PANEL2[1]) - 12;
+  const named = api.span(t, C.functionalist - .1, C.functionalist + .3);
+  tag(ctx, api, 'OBSERVER 1 · left edge', k.X(130), pt, { alpha: 1 - named, col });
+  if (named > 0) tag(ctx, api, 'OBSERVER 1 · THE FUNCTIONALIST', k.X(130), pt, { alpha: named, col });
+  tag(ctx, api, 'THE PERFORMANCE', k.X(1440), pt, { col: '#e8d9b5', align: 'center' });
+  tag(ctx, api, 'OBSERVER 2 · right edge', Math.min(k.X(2790), api.W - 14), pt, { col: FILM_COL['THE SYMBOLIST'], align: 'right' });
+  source(ctx, api, 'M-24 · page 2, bottom panel');
+
+  // ---- the ledger above: the three he stands for, each on its name; they give way to his own words on "sees" ----------
+  const fade = 1 - api.span(t, C.sees - .3, C.sees + .1);
+  const ar = api.span(t, C.durkheim - .6, C.durkheim - .3) * fade;
+  if (ar > 0) api.text(ctx, 'representing', 30, 40, { font: 'JetBrains Mono', size: 13, color: '#bdb6aa', alpha: ar });
+  let nx = 26;
+  for (const [n, tc] of [['Durkheim', C.durkheim], ['Malinowski', C.malinowski], ['Radcliffe-Brown', C.radcliffe]]) {
+    ctx.save(); ctx.font = '700 21px Merriweather'; const bw = ctx.measureText(n).width + 28; ctx.restore();
+    const a = api.span(t, tc - .08, tc + .2) * fade;
+    if (a > 0) { const dy = (1 - api.ease.out(api.span(t, tc - .08, tc + .3))) * 10;
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(28,26,24,.9)'; ctx.fillRect(nx, 54 + dy, bw, 36); ctx.fillStyle = col; ctx.fillRect(nx, 54 + dy, 3, 36); ctx.restore();
+      api.text(ctx, n, nx + 14, 80 + dy, { font: 'Merriweather', size: 21, weight: 700, color: '#f4f1ea', alpha: a }); }
+    nx += bw + 12;
   }
-  const a4 = api.span(t, C.sees + .2, C.sees + .6);
-  if (a4 > 0) tag(ctx, api, 'OBSERVER 1', k.X(80), k.Y(215), { alpha: a4, col });   // under the page's own name caption
-  source(ctx, api, 'M-24 · page 5', api.span(t, C.cut2, C.cut2 + .3));
+  // his stopwatch, from the panel above his (page 2, top left), shown as a detail on "stopwatch": the drawn hand is painted
+  // over with the dial's paper and a hand ticks round, four ticks a second
+  const wa = api.span(t, C.stopwatch - .12, C.stopwatch + .12) * (1 - api.span(t, C.sees - .2, C.sees + .3));
+  if (wa > 0) {
+    const R = 58, cx = 700, cy = 82 - 8 * (1 - api.ease.out(api.span(t, C.stopwatch - .12, C.stopwatch + .3))), ss = R / WATCH2.r;
+    const X = px => cx + (px - WATCH2.c[0]) * ss, Y = py => cy + (py - WATCH2.c[1]) * ss;
+    ctx.save(); ctx.globalAlpha = wa; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.save(); ctx.clip();
+    ctx.drawImage(p2, WATCH2.c[0] - WATCH2.r, WATCH2.c[1] - WATCH2.r, 2 * WATCH2.r, 2 * WATCH2.r, cx - R, cy - R, 2 * R, 2 * R);
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#e7e6d6'; ctx.lineWidth = 9 * ss; ctx.beginPath(); ctx.moveTo(X(WATCH2.c[0] + 4), Y(WATCH2.c[1] - 6)); ctx.lineTo(X(WATCH2.tip[0] + 3), Y(WATCH2.tip[1] - 3)); ctx.stroke();
+    const ticks = Math.max(0, Math.floor((t - C.stopwatch) * 4)), ang = -Math.PI / 2 + .9 + ticks * (Math.PI / 30), L = 88 * ss;
+    ctx.strokeStyle = '#1b1d1c'; ctx.lineWidth = 5 * ss; ctx.beginPath(); ctx.moveTo(X(WATCH2.c[0]), Y(WATCH2.c[1])); ctx.lineTo(X(WATCH2.c[0]) + Math.cos(ang) * L, Y(WATCH2.c[1]) + Math.sin(ang) * L); ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+    const fl = api.key(t, [[C.stopwatch - .1, 0], [C.stopwatch + .1, 1, api.ease.out], [C.stopwatch + .8, .2]]);
+    if (fl > .01) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(150,235,255,${.8 * fl})`; ctx.lineWidth = 4; ctx.shadowColor = '#8ef'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.arc(cx, cy, R + 5, 0, 7); ctx.stroke(); }
+    ctx.restore();
+    api.text(ctx, 'detail · page 2, top panel', cx + R + 12, cy + 5, { font: 'JetBrains Mono', size: 11, color: '#bdb6aa', alpha: wa * .9 });
+  }
+  // his three words, on their words: "social glue" → SOCIAL COHESION, "maintaining order" → MAINTAIN ORDER, and in the
+  // silence after the line, HIERARCHY REINFORCEMENT. They arrive from nothing (no unlit copy waits for them).
+  const BS = .5, y0 = 30;
+  const pop = (b, tc, x, y) => { if (t < tc - .02) return; const sc = api.key(t, [[tc - .02, .8], [tc + .28, 1, api.ease.back]]), [bx0, by0, bx1, by1] = b.box;
+    const bw = (bx1 - bx0) * BS, bh = (by1 - by0) * BS;
+    ctx.save(); ctx.globalAlpha = api.span(t, tc - .02, tc + .12); ctx.translate(x + bw / 2, y + bh / 2); ctx.scale(sc, sc); ctx.drawImage(b.im, -bw / 2, -bh / 2, bw, bh); ctx.restore(); };
+  pop(bal.cohesion, C.glue, 24, y0 + 4);
+  pop(bal.order, C.maintaining, 24 + 164 + 14, y0 + 14);
+  pop(bal.hierarchy, api.seg.lines[1].t1 + .12, 24 + 164 + 14 + 232 + 14, y0 - 4);
 }
 
 export function draw(ctx, t, api) {
   ctx.fillStyle = INK; ctx.fillRect(0, 0, api.W, api.H);
   if (t < C.cut1) court(ctx, t, api);
   else if (t < C.cut2) bellsShot(ctx, t, api);
-  else functionalist(ctx, t, api);
+  else spine(ctx, t, api);
 }
 // house subtitles stay on (drawn by the stage after draw())
