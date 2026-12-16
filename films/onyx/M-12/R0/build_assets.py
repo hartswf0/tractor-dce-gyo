@@ -18,11 +18,12 @@ sys.path.insert(0, str(REPO / 'tools' / 'onyx')); from cut import sam2  # noqa: 
 PAGES = REPO / 'media' / 'ch12_THE-BISHOP-vs-THE-FOREMAN'
 A = HERE / 'assets'; T = HERE / 'tmp'
 PANEL = (62, 56, 2819, 1560)            # page 1's drawn panel inside its cream border (page px)
+PAD = (60, 260, 640, 640)               # plate margins (top, bottom, left, right) reflected outward, in page px
 
 # name, page, [prompt runs: (box, pos, neg)], options
 LAYERS = [
     ('bishop_front', 1, [((432, 514, 1307, 1513), [(900, 1100), (1270, 965)], [(370, 1241), (1200, 1250)])], dict(largest=True, repair='bishop_notch')),
-    ('foreman_front', 1, [((1790, 525, 2356, 1539), [(2050, 1100), (2180, 640)], []),
+    ('foreman_front', 1, [((1790, 525, 2356, 1539), [(2050, 1100), (2180, 640)], []), ((1785, 700, 1990, 860), [(1812, 785), (1900, 760)], []),
                           ((1790, 525, 2356, 1539), [(2050, 1100), (2180, 640), (2139, 1124), (2299, 1034), (2200, 1080), (2080, 1170)], [])],
      dict(largest=True, holes=2500)),
     ('slab', 1, [((998, 1152, 1883, 1441), [(1400, 1300)], [])], dict(largest=True)),
@@ -35,9 +36,10 @@ LAYERS = [
                             ((1680, 1025, 2160, 1215), [(1745, 1120), (1880, 1095), (2050, 1080)], [])], dict(largest=True, holes=4000)),
 ]
 # lettering on page 1 (title, banner, balloons, sound effects, captions): painted out of the plate, never cut in half
-TEXT = [(95, 66, 2790, 262), (745, 262, 2140, 392), (1025, 449, 1395, 663), (2227, 436, 2577, 642), (1160, 1005, 1365, 1118),
+TEXT = [(95, 66, 2790, 262), (745, 262, 2140, 392), (1025, 428, 1395, 663), (2227, 436, 2577, 642), (1160, 1005, 1365, 1118),
         (1556, 980, 1890, 1162), (305, 1194, 628, 1286), (2264, 1194, 2638, 1290), (1045, 1436, 1828, 1543)]
 STRUCTURES = [(62, 206), (206, 340), (2346, 2408), (2527, 2631), (2695, 2819)]   # page x of things that stand through the title band
+POSTS = [[], [(2320, 2410), (2540, 2577)], [], [], [], [], []]   # per lettering box after the first two: vertical steel to continue
 VERTICAL = 2    # the first two (title, banner) lie across sky and vertical structures: filled column-wise, the rest by shifted copies
 CAPTIONS = [('card_bishop', (305, 1194, 628, 1286)), ('card_foreman', (2264, 1194, 2638, 1290))]   # page 1's own name boxes, cropped whole
 
@@ -120,6 +122,7 @@ def main():
     # plate: page 1 panel, every page-1 layer and all lettering painted out (all painted regions are inventions)
     X0, Y0, X1, Y1 = PANEL; hole = np.zeros(p1.shape[:2], np.uint8)
     for m in masks1: hole |= m
+    figs = cv2.dilate(hole, np.ones((17, 17), np.uint8))[Y0:Y1, X0:X1].astype(bool)
     hole = cv2.dilate(hole, np.ones((17, 17), np.uint8))
     for x0, y0, x1, y1 in TEXT: hole[y0 - 6:y1 + 6, x0 - 6:x1 + 6] = 1
     img = p1[Y0:Y1, X0:X1].astype(np.float32); hl = hole[Y0:Y1, X0:X1].astype(bool); Hp, Wp = hl.shape; out = img.copy()
@@ -148,15 +151,28 @@ def main():
             src = (img[y, np.clip(xl, 0, Wp - 1)] * wl[:, None] + img[y, np.clip(xr, 0, Wp - 1)] * wr[:, None]) / np.maximum(ws, 1e-6)[:, None]
             k = np.clip(ws, 0, 1)[:, None] * np.clip(1 - d[y, a0:b0] / R, 0, 1)[:, None] ** .5
             out[y, a0:b0] = src * k + tel[y, a0:b0] * (1 - k)
+    for (x0, y0, x1, y1), posts in zip(TEXT[VERTICAL:VERTICAL + 2], POSTS):   # the two balloons over sky and beams: each row bridged from its left edge to its right edge
+        x0, x1, y0, y1 = max(1, x0 - 6 - X0), min(Wp - 2, x1 + 6 - X0), max(0, y0 - 6 - Y0), min(Hp, y1 + 6 - Y0)
+        for y in range(y0, y1):
+            L = out[y, max(0, x0 - 5):x0].mean(0); R = out[y, x1:x1 + 5].mean(0); u = ((np.arange(x0, x1) - x0 + .5) / (x1 - x0))[:, None]
+            m = ~figs[y, x0:x1]; out[y, x0:x1][m] = (L * (1 - u) + R * u)[m]
+        for xa, xb in posts:                                # standing steel crosses the balloon: continued straight up from below it
+            for x in range(xa - X0, xb - X0): out[y0:y1, x] = img[min(Hp - 1, y1 + 3), x]
     soft = cv2.GaussianBlur(hl.astype(np.float32), (0, 0), 2.5)[..., None]
     sm = cv2.GaussianBlur(out, (0, 0), 1.2); out = np.where(hl[..., None], sm, out); out = img * (1 - soft) + out * soft
     rng = np.random.default_rng(12); grain = cv2.GaussianBlur(rng.normal(0, 6, (Hp, Wp)).astype(np.float32), (0, 0), 1.0)[..., None]
     out = np.clip(out + grain * soft, 0, 255).astype(np.uint8)
-    cv2.imwrite(str(A / 'plate.jpg'), out, [cv2.IMWRITE_JPEG_QUALITY, 86])
-    cv2.imwrite(str(A / 'plate_invented_mask.png'), cv2.resize((hl * 255).astype(np.uint8), None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA))
+    # margins: the panel's ink frame trimmed off, then the drawing reflected outward so a moving camera never sees past the page (invention)
+    I = 8; core = out[I:-I, I:-I]; hm = (hl[I:-I, I:-I] * 255).astype(np.uint8); T_, B_, L_, R_ = PAD
+    padded = cv2.copyMakeBorder(core, T_, B_, L_, R_, cv2.BORDER_REFLECT); pm = cv2.copyMakeBorder(hm, T_, B_, L_, R_, cv2.BORDER_CONSTANT, value=255)
+    fadeb = np.clip((np.arange(padded.shape[0]) - (T_ + core.shape[0])) / 160.0, 0, 1)[:, None, None]       # reflected ground below the panel fades to plain sand
+    padded = (padded * (1 - fadeb * .5) + np.array([120, 170, 205]) * fadeb * .5).astype(np.uint8)
+    cv2.imwrite(str(A / 'plate.jpg'), padded, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    cv2.imwrite(str(A / 'plate_invented_mask.png'), cv2.resize(pm, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA))
+    plate_origin = [X0 + I - L_, Y0 + I - T_]
     hole = hole.astype(np.uint8)
-    recs.append(dict(file='plate.jpg', source='media/ch12_THE-BISHOP-vs-THE-FOREMAN/1.png', page=1, method='panel crop; page-1 layers (dilated 8 px) and lettering painted out: smooth Telea fill at 1/4 scale (panel frame excluded) everywhere; standing structures continued straight up through the title band; within 70 px of every other edge the drawing beside it mirrored in and faded toward the smooth fill (Telea at 1/4 scale where neither side exists), grain',
-                     figure_box=list(PANEL), page_size=[2881, 1621], scale=1.0, invented_region='plate_invented_mask.png (quarter scale, white = invented)',
+    recs.append(dict(file='plate.jpg', source='media/ch12_THE-BISHOP-vs-THE-FOREMAN/1.png', page=1, method='panel crop (ink frame trimmed, margins reflected outward and the lower margin faded to sand: inventions); page-1 layers (dilated 8 px) and lettering painted out: smooth Telea fill at 1/4 scale (panel frame excluded) everywhere; standing structures continued straight up through the title band; within 70 px of every other edge the drawing beside it mirrored in and faded toward the smooth fill (Telea at 1/4 scale where neither side exists), grain',
+                     figure_box=list(PANEL), plate_origin_page_px=plate_origin, pad_tblr=list(PAD), page_size=[2881, 1621], scale=1.0, invented_region='plate_invented_mask.png (quarter scale, white = invented)',
                      invented_fraction=round(float(hole[Y0:Y1, X0:X1].mean()), 4), rights='project-owned page art; painted-out regions are inventions'))
     merge(recs)
 

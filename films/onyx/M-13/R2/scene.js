@@ -14,8 +14,8 @@ let flakes = [];
 const rot = (p, c, th) => { const dx = p[0] - c[0], dy = p[1] - c[1], C = Math.cos(th), S = Math.sin(th); return [c[0] + dx * C - dy * S, c[1] + dx * S + dy * C]; };
 
 function camera(t, api) {
-  const c = R.c, k = api.key(t, [[0, [1440, 810, 1.0]], [c.insult, [1440, 810, 1.0]], [c.insultEnd, [1380, 820, 1.04]], [c.scan + 1.2, [1640, 860, 1.10]],
-    [c.restEnd, [1650, 860, 1.10]], [c.understood + 1.4, [1500, 832, 1.05]], [c.end, [1490, 828, 1.06]]]);
+  const c = R.c, k = api.key(t, [[0, [1440, 810, 1.0]], [c.insult, [1440, 810, 1.0]], [c.insultEnd, [1380, 842, 1.04]], [c.scan + 1.2, [1640, 884, 1.10]],
+    [c.restEnd, [1650, 884, 1.10]], [c.understood + 1.4, [1500, 850, 1.05]], [c.end, [1490, 852, 1.06]]]);
   let [cx, cy, z] = k; const hw = 1440.5 / z, hh = 810.5 / z; cx = api.clamp(cx, hw, 2881 - hw); cy = api.clamp(cy, hh, 1621 - hh);
   // a short jolt when the claw strikes the green cube, and when it sets it down
   const j = (t0, a) => t >= t0 && t < t0 + 0.5 ? a * Math.exp(-(t - t0) * 9) * Math.sin((t - t0) * 70) : 0;
@@ -66,7 +66,7 @@ export function draw(ctx, t, api) {
   // ---- the Golem: upper arm behind the torso, torso leaning about the waist, forearm+claw in front ----
   const S = p.S, E = p.E, H = p.H;
   { const ua = P.upperarm, a = Math.atan2(S[1] - E[1], S[0] - E[0]), L = Math.hypot(S[0] - E[0], S[1] - E[1]);
-    ctx.save(); ctx.translate(E[0], E[1]); ctx.rotate(a); ctx.scale((L + 70) / ua.size[0], 0.74); ctx.drawImage(im.upperarm, -20 * ua.size[0] / (L + 70), -ua.axis_y); ctx.restore(); }
+    ctx.save(); ctx.translate(E[0], E[1]); ctx.rotate(a); ctx.scale((L + 50) / ua.size[0], 0.74); ctx.drawImage(im.upperarm, 12 * ua.size[0] / (L + 50), -ua.axis_y); ctx.restore(); }
   ctx.save(); ctx.translate(Pv[0], Pv[1]); ctx.rotate(p.lean); ctx.translate(-Pv[0], -Pv[1]); ctx.drawImage(im.torso, P.torso.origin[0], P.torso.origin[1]); ctx.restore();
   // eye: dark until it whirs to life, then it breathes with the Golem's voice; red when the reach is refused
   const eye = rot(P.torso.eye, Pv, p.lean), on = api.span(t, c.wake, c.wake + 0.5, api.ease.out) * (1 - 0.25 * api.span(t, c.rest, c.rest + 1));
@@ -91,7 +91,7 @@ export function draw(ctx, t, api) {
     ctx.strokeStyle = `rgba(127,227,255,${0.7 * sc})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(x, y + 15, 130, 28, -0.1, 0, 7); ctx.stroke(); ctx.restore(); }
   // the red block is identified as the target
   const idA = api.span(t, c.red - 0.05, c.red + 0.3) * (1 - api.span(t, c.problem + 0.6, c.problem + 1.2)) + api.pulse(t, c.goal - 0.1, c.obstacle - 0.2, 0.2) + api.pulse(t, T.tRelease + 0.2, T.tGripR + 0.5, 0.25);
-  if (idA > 0) { outline(ctx, P.red, Rd, CYAN, Math.min(1, idA)); if (!Rd.held) label(ctx, 'TARGET  red block', 1250, 1360 - 30, CYAN, Math.min(1, idA) * (t < c.path + 1 || (t > c.goal - .1 && t < c.obstacle) ? 1 : 0), 38); }
+  if (idA > 0) { outline(ctx, P.red, Rd, CYAN, Math.min(1, idA)); if (!Rd.held) label(ctx, 'TARGET  red block', 1240, 1190, CYAN, Math.min(1, idA) * (t < c.path + 1 || (t > c.goal - .1 && t < c.obstacle) ? 1 : 0), 38, 'right'); }
   // the planned path: drawn from the claw to the red grip point, then cut by the green cube
   const pathA = api.span(t, c.path, c.path + 0.2) * (1 - api.span(t, c.problem + 0.5, c.problem + 1.1));
   if (pathA > 0) { const a = R.pose(c.path).H, b = T.gR, m = [1453, 620], q = u => [(1 - u) * (1 - u) * a[0] + 2 * u * (1 - u) * m[0] + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * u * (1 - u) * m[1] + u * u * b[1]];
@@ -103,16 +103,16 @@ export function draw(ctx, t, api) {
   // contact: the reach is refused by the green cube; the residual is the distance it could not cover
   if (t >= R.tBlock) {
     const obA = api.span(t, R.tBlock, R.tBlock + 0.15) * (1 - api.span(t, T.tGripG - 0.3, T.tGripG));
-    if (obA > 0) { const pul = 0.75 + 0.25 * Math.sin(t * 9); outline(ctx, P.green, G, RED, obA * pul); label(ctx, 'OBSTACLE  green cube', 1110, 735, RED, obA * (t < c.problem + 1 || (t > c.obstacle - 0.1 && t < c.subgoal + 0.4) ? 1 : 0), 38); }
+    if (obA > 0) { const pul = 0.75 + 0.25 * Math.sin(t * 9); outline(ctx, P.green, G, RED, obA * pul); label(ctx, 'OBSTACLE  green cube', 1290, 790, RED, obA * (t < c.problem + 1 || (t > c.obstacle - 0.1 && t < c.subgoal + 0.4) ? 1 : 0), 38, 'right'); }
     const rA = api.pulse(t, R.tBlock, c.problem + 0.6, 0.12);
     if (rA > 0) { ctx.save(); ctx.globalAlpha = rA; ctx.strokeStyle = RED; ctx.lineWidth = 5; ctx.setLineDash([14, 12]); ctx.beginPath(); ctx.moveTo(1640, 822); ctx.lineTo(1640, T.gR[1]); ctx.stroke(); ctx.setLineDash([]);
       for (const y of [822, T.gR[1]]) { ctx.beginPath(); ctx.moveTo(1622, y); ctx.lineTo(1658, y); ctx.stroke(); } ctx.restore();
-      label(ctx, `reach residual ${Math.round(p.residual)} px`, 1675, 935, RED, rA, 36); }
+      label(ctx, `reach residual ${Math.round(R.pose(Math.min(t, c.notice + 1.2)).residual)} px`, 1675, 935, RED, rA, 36); }
   }
   // grip readouts: zero residual at each grasp, and the order of the clearing
-  const gripA = api.pulse(t, T.tGripG - 0.05, T.tGripG + 1.1, 0.12); if (gripA > 0) label(ctx, `grip  ·  residual ${Math.round(p.residual)} px`, H[0] - 470, H[1] + 330, OK, gripA, 36);
-  const placeA = api.pulse(t, T.tPlace - 0.02, T.tPlace + 1.0, 0.12); if (placeA > 0) label(ctx, 'set down  ·  release', 1990, 1000, OK, placeA, 36);
-  const gripR = api.pulse(t, T.tGripR - 0.05, c.rest + 0.3, 0.15); if (gripR > 0) label(ctx, `grip red  ·  residual ${Math.round(p.residual)} px`, 1080, 1330, OK, gripR, 36);
+  const gripA = api.pulse(t, T.tGripG - 0.05, T.tGripG + 1.1, 0.12); if (gripA > 0) label(ctx, `grip  ·  residual ${Math.round(p.residual)} px`, 1240, 1000, OK, gripA, 36, "right");
+  const placeA = api.pulse(t, T.tPlace - 0.02, T.tPlace + 1.0, 0.12); if (placeA > 0) label(ctx, 'set down  ·  release', 1240, 1190, OK, placeA, 36, 'right');
+  const gripR = api.pulse(t, T.tGripR - 0.05, c.rest + 0.3, 0.15); if (gripR > 0) label(ctx, `grip red  ·  residual ${Math.round(p.residual)} px`, 1240, 1190, OK, gripR, 36, 'right');
   ctx.restore();
 
   // ---- HUD: the goal stack the Golem holds (SCION 48) ----
@@ -121,13 +121,13 @@ export function draw(ctx, t, api) {
   ctx.save(); ctx.globalAlpha = 1 - api.span(t, 3, 4); api.text(ctx, 'M-13 · R2 · Clear the green cube', 30, 44, { size: 15, font: 'JetBrains Mono', weight: 700, color: '#ff6b35' }); ctx.restore();
   // final state line
   const fin = api.span(t, c.changed + 0.2, c.changed + 0.8);
-  if (fin > 0) { ctx.save(); ctx.globalAlpha = fin; ctx.font = '700 17px "JetBrains Mono"'; ctx.fillStyle = 'rgba(6,10,14,.8)'; const s1 = 'before  on(GREEN, RED)', s2 = 'after   on(GREEN, TABLE) · holding(RED)';
-    ctx.beginPath(); ctx.roundRect(420, 104, 460, 62, 8); ctx.fill(); ctx.fillStyle = '#9aa6ad'; ctx.fillText(s1, 436, 128); ctx.fillStyle = OK; ctx.fillText(s2, 436, 154); ctx.restore(); }
+  if (fin > 0) { ctx.save(); ctx.globalAlpha = fin; ctx.font = '700 15px "JetBrains Mono"'; ctx.fillStyle = 'rgba(6,10,14,.8)'; const s1 = 'before  on(GREEN, RED)', s2 = 'after   on(GREEN, TABLE) · holding(RED)';
+    ctx.beginPath(); ctx.roundRect(330, 104, 400, 58, 8); ctx.fill(); ctx.fillStyle = '#9aa6ad'; ctx.fillText(s1, 346, 128); ctx.fillStyle = OK; ctx.fillText(s2, 346, 154); ctx.restore(); }
   api.vignette(ctx, 0.32);
 }
 
 function drawGoals(ctx, t, api, goals, eye, cam) {
-  const x = 420, w = 460, col = { planned: CYAN, active: CYAN, blocked: RED, waiting: '#8e9aa3', done: OK, pushed: CYAN, present: RED, cleared: '#8e9aa3' };
+  const x = 330, w = 410, col = { planned: CYAN, active: CYAN, blocked: RED, waiting: '#8e9aa3', done: OK, pushed: CYAN, present: RED, cleared: '#8e9aa3' };
   const word = { planned: 'PLANNED', active: 'ACTIVE', blocked: 'BLOCKED', waiting: 'WAITING', done: 'DONE ✓', pushed: 'PUSHED', present: 'IN THE WAY', cleared: 'CLEARED' };
   const sub = goals.find(g => g.id === 'sub'), subIn = sub ? api.span(t, sub.t0, sub.t0 + 0.45, api.ease.back) : 0, subOut = sub ? api.span(t, sub.t1, sub.t1 + 0.5, api.ease.in) : 0;
   const stackY = 40 + 66 * subIn * (1 - subOut);                   // the goal card is pushed down when a sub-goal is pushed on top of it

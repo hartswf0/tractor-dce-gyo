@@ -5,7 +5,7 @@ import { makeRig, fabrik, LIMITS } from './rig.js';
 const D = path.dirname(fileURLToPath(import.meta.url)); const seg = JSON.parse(fs.readFileSync(path.join(D, 'seg.json'), 'utf8'));
 const R = makeRig(seg), { L1, L2 } = R.constants; const fails = [], notes = [];
 const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); const check = (ok, msg) => { if (!ok) fails.push(msg); };
-let side0 = null, maxFab = 0, rows = ['t,residual_px,reach,lean_deg,elbow_deg,blocked'], events = [], prev = '';
+let side0 = null, maxFab = 0, rows = ['t,residual_px,reach,lean_deg,elbow_deg,blocked,hand_x,hand_y,target_x,target_y'], events = [], prev = '';
 for (let f = 0; f < seg.frames; f++) {
   const t = f / seg.fps, p = R.pose(t);
   check(Math.abs(d(p.S, p.E) - L1) < 1e-6 && Math.abs(d(p.E, p.H) - L2) < 1e-6, `bone length drift at ${t.toFixed(2)}`);
@@ -17,7 +17,7 @@ for (let f = 0; f < seg.frames; f++) {
   if (p.red.held) check(d([p.red.base[0], p.red.base[1] - 265], p.H) < 1e-6, `red not in the claw at ${t.toFixed(2)}`);
   if (t < R.T.tGripG) check(!(p.H[0] > 1315 && p.H[0] < 1595 && p.H[1] > 822 + 1e-6), `claw passed through the green cube at ${t.toFixed(2)}`);
   if (p.residual < 0.5) { const n = fabrik(p.S, p.target, L1, L2, p.pole); maxFab = Math.max(maxFab, d(n.E, p.E)); }
-  rows.push([t.toFixed(4), p.residual.toFixed(2), p.reach.toFixed(4), (p.lean * 180 / Math.PI).toFixed(3), (p.interior * 180 / Math.PI).toFixed(2), p.blockedBy ? 1 : 0].join(','));
+  rows.push([t.toFixed(4), p.residual.toFixed(2), p.reach.toFixed(4), (p.lean * 180 / Math.PI).toFixed(3), (p.interior * 180 / Math.PI).toFixed(2), p.blockedBy ? 1 : 0, p.H[0].toFixed(2), p.H[1].toFixed(2), p.asked[0].toFixed(2), p.asked[1].toFixed(2)].join(','));
   const k = JSON.stringify(R.contactsAt(t)); if (k !== prev) { events.push({ t: +t.toFixed(3), frame: f, contacts: R.contactsAt(t) }); prev = k; }
 }
 const T = R.T, at = t => R.pose(t);

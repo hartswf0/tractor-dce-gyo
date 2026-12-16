@@ -53,7 +53,8 @@ export function targets(c) {
     [tGripG + 0.25, gG], [tGripG + 0.95, [1520, 640]], [c.movesIt + 0.35, [1815, 900]], [tPlace, gP],       // lift, carry, set down
     [tRelease, gP], [tRelease + 0.45, [1790, 880]],
     [c.returns + 0.55, [1453, 860]], [tGripR, gR],                                                         // return, grasp the red block
-    [tGripR + 0.22, gR], [tLiftR + 0.85, [1495, 865]], [c.rest + 0.6, [1505, 880]], [c.end, [1505, 884]],   // lift it, then rest holding it
+    [tGripR + 0.22, gR], [tLiftR + 0.85, [1495, 865]], [c.rest + 0.6, [1505, 880]], [c.understood + 0.1, [1505, 884]],   // lift it, then rest holding it
+    [c.understood + 1.3, [1430, 770]], [c.changed + 0.4, [1425, 772]], [c.world + 0.2, [1440, 745]], [c.end, [1442, 748]],              // presents it to the paper-man
   ];
   return { K, tGripG, tPlace, tRelease, tGripR, tLiftR, gG, gR, gP, READY, REST };
 }

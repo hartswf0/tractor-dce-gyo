@@ -8,14 +8,15 @@
 // ground-plane model, zg(y). Things whose contact the page does not show are marked with an explicit reason.
 
 export const S0 = 0.49, D0 = 1000, P0 = [1440.5, 808], YS = 1520, YH = 905, ZBACK = 4000, W = 1280, H = 720;
-export const PANEL = [62, 56, 2819, 1560];                       // plate.jpg = this box of page 1
+export const PANEL = [62, 56, 2819, 1560];                       // page 1's drawn panel
+export const PLATE = { x0: -570, y0: 4, w: 4021, h: 1808 };       // plate.jpg in page px: the panel, its margins reflected outward (assets.json)
 export const zg = y => (y <= YH + 1 ? ZBACK : Math.min(ZBACK, D0 * (YS - YH) / (y - YH) - D0));   // ground plane: contact row -> depth
 
 // ---- the depth scene graph (plane depths, contact rows, dramaturgical function) ----
 // fn: shield | reveal | lure | confine | distant witness  (§7 of the swarm: depth planes as dramaturgical functions)
 export const LAYERS = {
-  backdrop:        { src: 'plate', rows: [56, 1028], z: ZBACK, fn: 'distant witness', why: 'old city, towers, sky: above the horizon row 905 and the ground rows that zg puts at the cap' },
-  ground:          { src: 'plate', rows: [1028, 1560], step: 12, fn: 'confine', why: 'one strip per 12 rows, each at zg(row): a tilted plane, so feet stay planted while the camera moves' },
+  backdrop:        { src: 'plate', rows: [4, 1028], z: ZBACK, fn: 'distant witness', why: 'old city, towers, sky: above the horizon row 905 and the ground rows that zg puts at the cap' },
+  ground:          { src: 'plate', rows: [1028, 1812], step: 12, fn: 'confine', why: 'one strip per 12 rows, each at zg(row): a tilted plane, so feet stay planted while the camera moves' },
   ibeam:           { src: 'ibeam.webp', contactY: 1040, fn: 'lure', why: 'steel column, base on the page at row 1040' },
   stub_column:     { src: 'stub_column.webp', contactY: 1340, fn: 'confine', why: 'broken drum behind the Bishop, base at 1340 (hidden by the caption on the page; extended, see assets.json)' },
   column:          { src: 'column.webp', contactY: 1545, fn: 'shield', why: 'big ruined column, plinth front edge at 1545' },
@@ -23,8 +24,8 @@ export const LAYERS = {
   stairs:          { src: 'stairs.webp', contactY: 1515, fn: 'confine', why: 'steel stair stringers, lowest beam at 1515' },
   bishop_front:    { src: 'bishop_front.webp', contactY: 1513, fn: 'reveal', why: 'feet at 1513' },
   foreman_front:   { src: 'foreman_front.webp', contactY: 1540, fn: 'reveal', why: 'boots at 1540' },
-  bishop_profile:  { src: 'bishop_profile.webp', page: 6, z: -300, g: 0.5, anchor: [[440, 420], [905, 520]], fn: 'shield',
-                     why: 'page 6 profile, cut at the thigh by its panel: contact not on screen, so he is set 300 in front of the ground line (stylistic: he has stepped toward us); every shot that holds him keeps his cut edge below frame' },
+  bishop_profile:  { src: 'bishop_profile.webp', page: 6, z: -450, g: 1.0, anchor: [[440, 420], [1100, 470]], fn: 'shield',
+                     why: 'page 6 profile, cut at the thigh by its panel: contact not on screen, so he is set 450 in front of the ground line (he has stepped toward us); at that depth g=1.0 keeps his world size within ~10% of his page-1 size; every shot that holds him keeps his cut edge below frame' },
   foreman_profile: { src: 'foreman_profile.webp', page: 6, contactY: 1540, g: 0.8, anchor: [[2300, 1540], [2090, 1540]], fn: 'reveal', why: 'page 6 profile, boots at the same ground row as his front view' },
   card_bishop:     { src: 'card_bishop.webp', z: -520, fn: 'shield', why: 'page 1 caption box used as a sign on a typographic plane in front of the world (stylistic exception, flagged)' },
   card_foreman:    { src: 'card_foreman.webp', z: -520, fn: 'shield', why: 'same, for the Foreman' },
@@ -70,14 +71,16 @@ export function cameraKeys(seg) {
   const zb = Z.bishop_front.z, zf = Z.foreman_front.z;
   return [
     // the page, held whole (its lettering dissolves), then the push through its planes into the city
-    { t: 0, look: [1440.5, 808, 0], D: 1000, fz: 1, focus: 0 },
+    { t: 0, look: [1440.5, 810.5, 0], D: 1000, fz: 0.9067, focus: 0 },                 // the whole page, its cream border included
+    { t: 0.45, look: [1440.5, 810.5, 0], D: 1000, fz: 0.9067, focus: 0 },
+    { t: T('hold_end') - 0.3, look: [1440.5, 808, 0], D: 1000, fz: 1, focus: 0, e: 'inOut' },   // into the panel
     { t: T('hold_end'), look: [1440.5, 808, 0], D: 1000, fz: 1, focus: 0 },
     { t: T('city_old'), look: [1560, 760, 0], D: 230, fz: 1.25, focus: ZBACK, e: 'inOut' },
     // "a sprawling labyrinth of twisting alleyways" — the old town, left
-    { t: T('alleys'), look: [560, 520, ZBACK], D: 220, fz: 1.55, focus: ZBACK },
+    { t: T('alleys'), look: [780, 540, ZBACK], D: 220, fz: 1.55, focus: ZBACK },
     // "modern boulevards" — the towers; "haphazard extensions" — scaffolds and steel, right
     { t: T('boulevards'), look: [1430, 560, ZBACK], D: 220, fz: 1.6, focus: ZBACK },
-    { t: T('extensions'), look: [2280, 640, ZBACK], D: 240, fz: 1.6, focus: ZBACK },
+    { t: T('extensions'), look: [2150, 660, ZBACK], D: 240, fz: 1.6, focus: ZBACK },
     // "two figures stand amidst a dusty construction site" — back out through the planes; the men come in from the sides
     { t: T('figures'), look: [2000, 700, ZBACK], D: 300, fz: 1.45, focus: 2000 },
     { t: T('site'), look: [1440, 860, 0], D: 1000, fz: 1.08, focus: 0, e: 'inOut' },
@@ -98,10 +101,10 @@ export function cameraKeys(seg) {
     { t: T('velvet') + 0.1, look: [975, 800, zb], D: 450, fz: 1, focus: zb },
     { t: T('gesture') - 0.05, look: [880, 1180, zb], D: 560, fz: 1, focus: zb, e: 'inOut' },
     // CUT "He gestures with a pointed finger" — the profile (page 6), in front of the world, pointing into it
-    { t: T('gesture'), look: [1100, 780, 0], D: 760, fz: 1, focus: -300, cut: true },
-    { t: T('baptize'), look: [1180, 790, 0], D: 700, fz: 1, focus: -300, e: 'inOut' },
+    { t: T('gesture'), look: [1380, 860, 0], D: 860, fz: 1, focus: -450, cut: true },
+    { t: T('baptize'), look: [1420, 860, 0], D: 840, fz: 1, focus: -450, e: 'inOut' },
     // "as if baptizing the world with nouns." — follow the finger: slab, beam, city get their names
-    { t: T('other') - 0.05, look: [1500, 820, 0], D: 760, fz: 1, focus: 400, e: 'inOut' },
+    { t: T('other') - 0.05, look: [1640, 860, 0], D: 860, fz: 1, focus: 600, e: 'inOut' },
     // CUT "The other is THE FOREMAN" — found behind his name, as the Bishop was
     { t: T('other'), look: [1700, 900, zf], D: 760, fz: 1, focus: zf, cut: true },
     { t: T('foreman_named') + 0.4, look: [2090, 900, zf], D: 740, fz: 1, focus: zf, e: 'out' },
@@ -114,7 +117,8 @@ export function cameraKeys(seg) {
     { t: T('glue_pots') + 0.15, look: [2010, 1030, zf], D: 380, fz: 1, focus: zf, e: 'inOut' },
     { t: T('diagrams') + 0.15, look: [2120, 900, zf], D: 360, fz: 1, focus: zf, e: 'inOut' },
     // CUT the face-off: both profiles, reference and use, the slab between them
-    { t: T('faceoff'), look: [1560, 900, 0], D: 860, fz: 1, focus: 0, cut: true },
+    { t: T('faceoff'), look: [1560, 900, 0], D: 860, fz: 1, focus: -450, cut: true },
+    { t: T('windup') - 0.1, look: [1580, 910, 0], D: 830, fz: 1, focus: 0, e: 'inOut' },     // focus passes from the pointing man to the working one
     { t: T('end'), look: [1600, 920, 0], D: 800, fz: 1, focus: 0, e: 'lin' },
   ];
 }

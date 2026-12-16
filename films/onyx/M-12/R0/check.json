@@ -1,0 +1,160 @@
+{
+ "invariants": [
+  {
+   "name": "parallax ratio strictly falls with depth",
+   "pass": true,
+   "planes": [
+    [
+     "card_bishop",
+     -520,
+     2.083
+    ],
+    [
+     "card_foreman",
+     -520,
+     2.083
+    ],
+    [
+     "bishop_profile",
+     -450,
+     1.818
+    ],
+    [
+     "column",
+     -39,
+     1.041
+    ],
+    [
+     "foreman_front",
+     -31,
+     1.033
+    ],
+    [
+     "foreman_profile",
+     -31,
+     1.033
+    ],
+    [
+     "stairs",
+     8,
+     0.992
+    ],
+    [
+     "bishop_front",
+     12,
+     0.989
+    ],
+    [
+     "stub_column",
+     414,
+     0.707
+    ],
+    [
+     "ground@1300",
+     557,
+     0.642
+    ],
+    [
+     "ground@1100",
+     2154,
+     0.317
+    ],
+    [
+     "ibeam",
+     3556,
+     0.22
+    ],
+    [
+     "backdrop",
+     4000,
+     0.2
+    ]
+   ]
+  },
+  {
+   "name": "proof glide: near planes move faster on screen than far ones (px/frame)",
+   "pass": true,
+   "from_s": 16.98,
+   "to_s": 18.1,
+   "speeds": [
+    [
+     "card",
+     25.58
+    ],
+    [
+     "column",
+     10.42
+    ],
+    [
+     "bishop",
+     8.99
+    ],
+    [
+     "stub_column",
+     6.27
+    ],
+    [
+     "ibeam",
+     1.51
+    ],
+    [
+     "backdrop",
+     1.49
+    ]
+   ]
+  },
+  {
+   "name": "rest view = the page (max layer misplacement, px)",
+   "pass": true,
+   "max_error_px": 0
+  },
+  {
+   "name": "contact points stay on the ground plane (max slip, px)",
+   "pass": true,
+   "max_slip_px": 0
+  },
+  {
+   "name": "far plane + ground cover the frame",
+   "pass": false,
+   "frames_uncovered": 174,
+   "at_s": [
+    0,
+    0.04,
+    0.08,
+    0.13,
+    0.17,
+    0.21,
+    0.25,
+    0.29,
+    0.33,
+    0.38,
+    0.42,
+    0.46
+   ]
+  },
+  {
+   "name": "profile Bishop: panel cut never on screen",
+   "pass": false,
+   "frames": 27,
+   "at_s": [
+    31,
+    31.04,
+    31.08,
+    31.13,
+    31.17,
+    31.21,
+    31.25,
+    31.29,
+    31.33,
+    31.38
+   ]
+  },
+  {
+   "name": "largest cut-out magnification below 1.8 (screen px per source px)",
+   "pass": false,
+   "max": 3.571,
+   "layer": "column",
+   "at_s": 3.75
+  }
+ ]
+}

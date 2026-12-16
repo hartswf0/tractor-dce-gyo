@@ -2,11 +2,14 @@
 """M-27 R0 — build step for the cutout kit, the Morse clock and the sound.
 
 Run from the repository root:  python3 films/onyx/M-27/R0/build_assets.py
-Inputs : the SAM 2 cuts made by tools/onyx/cut.py (assets/tx2.png, rt2.png, horse1.png, arrow8.png, listed in assets/assets.json),
+Inputs : the SAM 2 cuts made by tools/onyx/cut.py (assets/tx2.png, rt2.png, arrow8.png, listed in assets/assets.json),
          the figure pages in media/ch27_THE-TRANSMITTER-vs-THE-RITUALIST/, seg.json and voice.wav of this segment.
 Outputs: assets/tx2_body.png  assets/tx2_arm.png   (the Transmitter split at the elbow so the key hand can tap)
          assets/rt2.png (holes filled, the page's name label taken out of her mask)
-         assets/p2_plate.jpg p1_plate.jpg p8_plate.jpg   (pages with the moving pieces painted out, full page resolution)
+         assets/bub2.png (the Ritualist's speech bubble, lifted out so the board can raise it clear of the subtitle band)
+         assets/p2_plate.jpg p8_plate.jpg   (pages with the moving pieces painted out, full page resolution)
+Repair (after the independent critique): page 1 and page 5 are no longer used. They draw the Transmitter as other men, so
+every Transmitter shot is now staged on the one page-2 puppet (the cast rule in scene.js).
          assets/morse.json   (the Morse clock: every key-down of the round, shot by shot — the scene's cutting pattern)
          round.wav           (voice.wav + a synthetic telegraph sounder: click on key-down, clack on key-up; mono 24 kHz)
 Everything here is deterministic: same inputs, same bytes."""
@@ -60,14 +63,20 @@ body = tx.copy(); body[fore > 0] = 0
 derived.append(save_piece(p2, body, 'tx2_body.png', extra=dict(derived_from='tx2.png', source=rtx['source'], note='Transmitter minus forearm; holes filled')))
 derived.append(save_piece(p2, arm, 'tx2_arm.png', extra=dict(derived_from='tx2.png', source=rtx['source'], pivot_page=[668, 872], note='forearm + key hand, overlaps the elbow')))
 derived.append(save_piece(p2, rt, 'rt2_clean.png', extra=dict(derived_from='rt2.png', source=rrt['source'], note='Ritualist with newspaper; holes filled; label removed')))
+# the Ritualist's bubble: its white inside, flood-filled from the middle, holes (the lettering) filled, grown 15 px over its ink outline.
+# On the full board the page puts its last lines ('...SHARE THE MESSAGE at all.') in the house subtitle band (page y > ~1290 at z 1),
+# so the board template lifts the bubble by BUB_DY. Its old place is painted out of the plate.
+BUB_DY = -210
+wht = (p2 > 215).all(2).astype(np.uint8); ff = wht.copy(); cv2.floodFill(ff, np.zeros((p2.shape[0] + 2, p2.shape[1] + 2), np.uint8), (1700, 1000), 2)
+inside = fill_holes(((ff == 2) * 255).astype(np.uint8)); bub = cv2.dilate(inside, np.ones((15, 15), np.uint8))
+ys, xs = np.where((inside > 0) & (p2.max(2) < 120)); text_box = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
+assert text_box[3] + BUB_DY < 1240, text_box                       # the lifted text ends above the subtitle band on the board
+derived.append(save_piece(p2, bub, 'bub2.png', extra=dict(source=rtx['source'], method='flood fill of the bubble + hole fill + 15 px dilation',
+    dy_page=BUB_DY, text_box=text_box, note="the Ritualist's speech bubble, drawn BUB_DY higher on the board")))
 hole = cv2.dilate(((tx > 20) | (rt > 20)).astype(np.uint8), np.ones((13, 13), np.uint8))
-cv2.imwrite(str(A / 'p2_plate.jpg'), cv2.inpaint(p2, hole, 9, cv2.INPAINT_TELEA), [cv2.IMWRITE_JPEG_QUALITY, 86])
-derived.append(dict(file='p2_plate.jpg', source=rtx['source'], note='page 2 with both figures painted out (cv2 TELEA)'))
-
-# ---------- page 1: the horse runs on the 'SPEED IS EVERYTHING' arrow ----------
-p1 = page(1); hs, rh = load_cut('horse1.png')
-cv2.imwrite(str(A / 'p1_plate.jpg'), cv2.inpaint(p1, cv2.dilate((hs > 20).astype(np.uint8), np.ones((11, 11), np.uint8)), 7, cv2.INPAINT_TELEA), [cv2.IMWRITE_JPEG_QUALITY, 86])
-derived.append(dict(file='p1_plate.jpg', source=rh['source'], note='page 1 with the horse painted out'))
+hole |= cv2.dilate(bub, np.ones((9, 9), np.uint8)) > 0            # the whole old bubble, so no lettering bleeds into the fill below the lifted one
+cv2.imwrite(str(A / 'p2_plate.jpg'), cv2.inpaint(p2, hole.astype(np.uint8), 9, cv2.INPAINT_TELEA), [cv2.IMWRITE_JPEG_QUALITY, 86])
+derived.append(dict(file='p2_plate.jpg', source=rtx['source'], note="page 2 with both figures and the Ritualist's bubble painted out (cv2 TELEA)"))
 
 # ---------- page 8: the arrow travels the DATA pipe ----------
 p8 = page(8); ar, ra = load_cut('arrow8.png')
@@ -127,6 +136,6 @@ mix = v + fx; peak = np.abs(mix).max(); mix = mix / max(1.0, peak / 0.98)
 out = wave.open(str(SEG / 'round.wav'), 'wb'); out.setnchannels(1); out.setsampwidth(2); out.setframerate(sr)
 out.writeframes((np.clip(mix, -1, 1) * 32767).astype(np.int16).tobytes()); out.close()
 
-recs = [r for r in json.load(open(A / 'assets.json')) if r['file'] not in {d['file'] for d in derived} and r['file'] != 'arm2.png'] + derived
+recs = [r for r in json.load(open(A / 'assets.json')) if r['file'] not in {d['file'] for d in derived} | {'arm2.png', 'horse1.png', 'p1_plate.jpg'}] + derived
 json.dump(recs, open(A / 'assets.json', 'w'), indent=1)
 print('phrases', [[round(a, 2), round(b, 2)] for a, b in phr]); print('shots', [(s['name'], round(s['t0'], 2), s['word']) for s in shots]); print('keys', len(keys))
