@@ -1,0 +1,51 @@
+{
+ "film": "M-38",
+ "seg": "R0",
+ "swarm": 2,
+ "swarm_title": "Lotte Reiniger — Articulated Shadow Theater",
+ "prompt_sha1": "bd9bbdef708d552bc503bc72bbc97d10d5885693",
+ "supports": [
+  5
+ ],
+ "mode": "make",
+ "frames": 644,
+ "status": "made",
+ "thesis": "A huge black giant on all fours and a thin groping figure show their lacks through joints that fail and hands that close on nothing: strength that cannot stand, eyes and a voice that cannot feed themselves; the Tantalus reach on 'reach' is the defining passage.",
+ "primitives": [
+  "backlit character shapes: drawGiant(), drawParasite() cut-paper pieces on offscreen glass with destination-out holes (eyes, emblem cut-outs) (scene.js)",
+  "pinned joints: fk() chains in giantPose()/paraPose(), hinged jaw, two-segment fingers and thumb, pinned hoisted vine vinePose() (rig.js)",
+  "joint-angle limits: LIMITS + link() clamp and log every joint; test_rig.mjs counts clamps",
+  "foreground/midground shadows: glass planes buildSky/buildFar/buildMid/banquet/road/foreground with parallax and haze() banks (Norstein reveal)",
+  "replacement profiles: GHAND flat/open/reach/claw/fist/grip; PHEAD_C/PHEAD_O mouth; shut slit / open ring eye",
+  "contact planes: ground(x) road; gait() pins stance hands, knees, feet; contactEvents() -> dust and sound",
+  "exposure sheets: xsheet(lines) keyed tracks re-timed to seg.json lines, onTwos() at 12 fps, solved xsheet.csv and cues.json"
+ ],
+ "sources": [
+  "no figure pages for M-38: all figures, props and backdrop drawn in code from the script",
+  "voice.wav: synthetic narration (Kokoro-82M)",
+  "foley synthesized in sfx.py from cues.json; no outside recordings",
+  "no archive clips (forage.py not used)"
+ ],
+ "substitutions": [
+  "Remotion -> tools/onyx/render.mjs",
+  "glass multiplane table -> offscreen canvas planes with parallax, haze gradients, canvas blur",
+  "pinned card puppets -> fk() with clamped relative angles (rig.js)",
+  "IK tool -> hand-written two-bone ik()",
+  "SAM 2 / GrabCut / alpha matting -> not used (no pages)",
+  "exposure-sheet paper -> xsheet() tracks + xsheet.csv",
+  "recorded foley -> numpy synthesis (sfx.py), mixed into round.wav",
+  "operator page -> not made"
+ ],
+ "gaps": [
+  "the SCION gate-climb proof scene was not made; the round's own reach and grasp passage served as proof",
+  "soundtrack levels measured, not listened to; slam may sit heavy under 'but cannot walk'",
+  "far limbs only slightly lighter than near limbs; near-merge at thumbnail size",
+  "failed stand is short (about 0.8 s)",
+  "emblem labels small on a phone",
+  "Parasite fairly static 17.3-19.9 s",
+  "speaker colours inconsistent across rounds in the kit (api.colour); used Producer #ffb347, Parasite #6fc3ff",
+  "'stumbling blindly' vs 'has eyes' staged as eyes shut then opening on 'eyes' (interpretation)",
+  "Reiniger/Norstein/BFI references not inspected",
+  "no operator page"
+ ]
+}

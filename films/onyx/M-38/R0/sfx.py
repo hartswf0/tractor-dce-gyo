@@ -30,7 +30,7 @@ def swish(d):
 def breath(d): t = t_(d); return (hp(lp(rng.standard_normal(len(t)), 0.18), 0.04) * 0.7 + 0.25 * np.sin(2 * np.pi * 330 * t) * lp(rng.standard_normal(len(t)), 0.01) * 6) * np.sin(np.pi * t / d) ** 2
 SND = {
   'hand': lambda s: 0.22 * s * thud(0.35, 62, 0.09, 0.6), 'knee': lambda s: 0.18 * s * thud(0.3, 52, 0.08, 0.5),
-  'slam': lambda s: mixp(0.55 * thud(1.4, 38, 0.35, 1.2, 0.02), 0.12 * scuff(1.0, 0.5, 0.25)), 'collapse': lambda s: mixp(0.42 * thud(1.0, 44, 0.22, 1.0, 0.03), 0.08 * scuff(0.6, 0.4, 0.15)),
+  'slam': lambda s: mixp(0.28 * thud(1.4, 38, 0.35, 1.2, 0.02), 0.12 * scuff(1.0, 0.5, 0.25)), 'collapse': lambda s: mixp(0.22 * thud(1.0, 44, 0.22, 1.0, 0.03), 0.08 * scuff(0.6, 0.4, 0.15)),
   'step': lambda s: 0.10 * scuff(0.12, 0.3, 0.035), 'trip': lambda s: mixp(0.14 * scuff(0.25, 0.35, 0.07), 0.08 * thud(0.2, 90, 0.05, 0.3)),
   'kneel': lambda s: 0.14 * thud(0.3, 70, 0.07, 0.6), 'clack': lambda s: 0.10 * clack(), 'bell': lambda s: 0.16 * bell(),
   'grind': lambda s: 0.10 * scuff(0.45, 0.2, 0.18), 'rustle': lambda s: 0.06 * rustle(1.0), 'swish': lambda s: 0.12 * swish(0.4), 'grab': lambda s: 0.05 * scuff(0.08, 0.5, 0.02),
@@ -42,11 +42,11 @@ for c in cues:
     if i >= n: continue
     m = min(len(s), n - i); fx[i:i + m] += s[:m]
 # a low dust wind under everything, edges kept continuous for hard cuts
-wind = lp(lp(rng.standard_normal(n), 0.01), 0.05).astype(np.float32); wind *= 0.012 / (np.std(wind) + 1e-9) * (0.8 + 0.2 * np.sin(2 * np.pi * np.arange(n) / SR / 7.0))
+wind = lp(lp(rng.standard_normal(n), 0.01), 0.05).astype(np.float32); wind *= 0.008 / (np.std(wind) + 1e-9) * (0.8 + 0.2 * np.sin(2 * np.pi * np.arange(n) / SR / 7.0))
 fx += wind
 # keep the narration on top: duck the foley under the voice envelope
 ve = np.convolve(np.abs(voice), np.ones(2400) / 2400, mode='same'); duck = 1 - 0.45 * np.clip(ve / (ve.max() + 1e-9) * 3, 0, 1)
-mix = voice + fx * duck
+mix = voice + 0.6 * fx * duck
 peak = np.abs(mix).max(); mix = mix / peak * 0.89 if peak > 0.89 else mix
 out = wave.open(os.path.join(H, 'round.wav'), 'wb'); out.setnchannels(1); out.setsampwidth(2); out.setframerate(SR); out.writeframes((mix * 32767).astype(np.int16).tobytes()); out.close()
 print(f'round.wav {n / SR:.3f}s  cues {len(cues)}  voice rms {np.sqrt(np.mean(voice**2)):.4f}  foley rms {np.sqrt(np.mean(fx**2)):.4f}  peak {np.abs(mix).max():.3f}')
