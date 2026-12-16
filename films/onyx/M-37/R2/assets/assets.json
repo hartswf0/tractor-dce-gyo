@@ -88,7 +88,7 @@
  {
   "file": "steam_soup.png",
   "source": "media/ch37_THE-HOST-vs-THE-PARASITE/2.png",
-  "method": "difference matte: NS inpaint background at 1/4 res, alpha=(lum(I)-lum(B)-3)/70 feathered, colour unmixed C=(I-(1-a)B)/a, split by excess hue",
+  "method": "difference matte: background per column interpolated from wall rows above (25th pct, y150-260) and below (15th pct, y905-1120), alpha=(lum(I)-lum(B)-8)/70 feathered, colour unmixed C=(I-(1-a)B)/a, split by excess hue",
   "figure_box": [
    1280,
    440,
@@ -109,7 +109,7 @@
  {
   "file": "breath_plume.png",
   "source": "media/ch37_THE-HOST-vs-THE-PARASITE/2.png",
-  "method": "difference matte: NS inpaint background at 1/4 res, alpha=(lum(I)-lum(B)-3)/70 feathered, colour unmixed C=(I-(1-a)B)/a, split by excess hue",
+  "method": "difference matte: background per column interpolated from wall rows above (25th pct, y150-260) and below (15th pct, y905-1120), alpha=(lum(I)-lum(B)-8)/70 feathered, colour unmixed C=(I-(1-a)B)/a, split by excess hue",
   "figure_box": [
    1240,
    230,
@@ -146,5 +146,58 @@
    2881,
    1621
   ]
+ },
+ {
+  "file": "parasite5.png",
+  "source": "media/ch37_THE-HOST-vs-THE-PARASITE/5.png",
+  "method": "sam2",
+  "box": [
+   1760.0,
+   240.0,
+   2700.0,
+   1350.0
+  ],
+  "pos": [
+   [
+    2200.0,
+    400.0
+   ],
+   [
+    2050.0,
+    1000.0
+   ],
+   [
+    2400.0,
+    900.0
+   ]
+  ],
+  "neg": [
+   [
+    1500.0,
+    1050.0
+   ],
+   [
+    2600.0,
+    500.0
+   ]
+  ],
+  "predicted_iou": 0.942,
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1767,
+   242,
+   2696,
+   1352
+  ],
+  "saved_size": [
+   929,
+   1110
+  ],
+  "scale": 1.0,
+  "plate": "p5_plate.jpg",
+  "coverage": 0.1127
  }
 ]

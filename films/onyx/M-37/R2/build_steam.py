@@ -3,11 +3,11 @@
 
 Page 2 draws two vapours: a grey-white breath plume leaving the Parasite's lips and warm brown steam rising from the soup.
 Both are semi-transparent paint over a soft-focus plank wall. This script
-  1. estimates the wall behind them (difference matte: inpaint the vapour region at low resolution, Navier-Stokes,
-     which carries the vertical plank seams through the hole),
+  1. estimates the wall behind them (difference matte): the wall is soft-focus vertical planks, so each column is
+     interpolated between low percentiles of the wall rows seen above and below the vapour; plank seams survive,
   2. takes alpha from how much the page is brighter than that wall, and un-mixes the vapour colour
      C = (I - (1-a)·B) / a, so the layers have soft edges and no wall baked into them,
-  3. splits the vapour by hue: warm excess -> soup steam, neutral/blue excess -> breath plume,
+  3. splits the vapour by region, and by hue where the regions overlap (warm excess -> soup steam, grey -> breath),
   4. writes a plate with both vapours, the hand (thumb.png, fingers.png) and the printed caption painted out.
 Run from the repository root:  python3 films/onyx/M-37/R2/build_steam.py
 Outputs (assets/): plate2.jpg, steam_soup.png, breath_plume.png; records appended to assets/assets.json."""
@@ -28,27 +28,38 @@ cv2.fillPoly(vap, [np.array(PLUME, np.int32)], 1); cv2.fillPoly(vap, [np.array(S
 vap_d = cv2.dilate(vap, np.ones((25, 25), np.uint8))
 
 # 1 · the wall behind the vapour
-s = 0.25; small = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA).astype(np.uint8)
-hole = cv2.resize(vap_d, (small.shape[1], small.shape[0]), interpolation=cv2.INTER_NEAREST)
-bg_small = cv2.inpaint(small, hole, 9, cv2.INPAINT_NS)
-B = cv2.resize(bg_small, (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+# the wall is soft-focus vertical planks: per column, interpolate between the wall seen above and below the vapour
+T = np.percentile(img[150:260], 25, axis=0)                                      # (W,3) rows above the plume
+Bt = np.percentile(img[905:1120], 15, axis=0)                                    # rows below it (15th pct skips the thin soup wisps)
+Bt[2050:] = np.percentile(img[880:935, 2050:], 25, axis=0)                       # the thumb starts at y≈950 on the right
+T[:1640] = Bt[:1640]                                                             # left of x=1640 the nose is above: use below only
+T = cv2.GaussianBlur(T[None], (0, 0), 3)[0]; Bt = cv2.GaussianBlur(Bt[None], (0, 0), 3)[0]
+yy = np.clip((np.arange(H) - 260) / (905 - 260), 0, 1)[:, None, None]
+Bo = T[None] * (1 - yy) + Bt[None] * yy
+# the soup steam is thin strands over a lit, seamed wall: there a grey opening with a 61 px disc is the better wall
+Bs = cv2.GaussianBlur(cv2.morphologyEx(img, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61))), (0, 0), 5)
+sp = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(SOUP, np.int32)], 1).astype(np.float32), (0, 0), 25)[..., None]
+Bo = Bo * (1 - sp) + np.minimum(Bs, Bo) * sp
+wr0 = cv2.GaussianBlur(vap_d.astype(np.float32), (0, 0), 6)[..., None]
+B = img * (1 - wr0) + Bo * wr0
 B = cv2.GaussianBlur(B, (0, 0), 3)
 
 # 2 · alpha from brightness excess, colour un-mixed
 lum = lambda x: x[..., 0] * .114 + x[..., 1] * .587 + x[..., 2] * .299      # BGR
 E = img - B; d = lum(img) - lum(B)
 soft = cv2.GaussianBlur(vap.astype(np.float32), (0, 0), 14)                    # feathered region weight
-a = np.clip((d - 3) / 70.0, 0, 1) * soft
+a = np.clip((d - 8) / 70.0, 0, 1) * soft
 a = cv2.GaussianBlur(a, (0, 0), 1.2)
 C = np.where(a[..., None] > .04, (img - (1 - a[..., None]) * B) / np.maximum(a[..., None], .04), img)
 C = np.clip(C, 0, 255)
 
-# 3 · split by hue of the excess: warm -> soup steam, neutral/cool -> breath
+# 3 · split: soup polygon -> soup steam, plume polygon -> breath; where they overlap, warm excess -> soup
 Er, Eb = E[..., 2], E[..., 0]; El = np.maximum(np.abs(E).sum(-1) / 3, 4)
 warm = np.clip(((Er - Eb) / El - .15) / .45, 0, 1)
 warm = cv2.GaussianBlur(warm, (0, 0), 4)
 soupmask = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(SOUP, np.int32)], 1).astype(np.float32), (0, 0), 10)
-w_soup = np.clip(warm * 1.2, 0, 1) * np.clip(soupmask * 1.5, 0, 1)
+inplume = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(PLUME, np.int32)], 1).astype(np.float32), (0, 0), 10)
+w_soup = np.clip(soupmask * 1.5, 0, 1) * (1 - inplume + inplume * np.clip(warm * 1.2, 0, 1))   # hue decides only where they overlap
 a_soup, a_plume = a * w_soup, a * (1 - w_soup)
 
 def save_layer(name, alpha, box, scale=.6):
@@ -56,7 +67,7 @@ def save_layer(name, alpha, box, scale=.6):
     rgba = np.dstack([C[y0:y1, x0:x1], np.clip(alpha[y0:y1, x0:x1] * 255, 0, 255)]).astype(np.uint8)
     rgba = cv2.resize(rgba, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     cv2.imwrite(str(A / name), rgba)
-    return dict(file=name, source=PAGE, method='difference matte: NS inpaint background at 1/4 res, alpha=(lum(I)-lum(B)-3)/70 feathered, '
+    return dict(file=name, source=PAGE, method='difference matte: background per column interpolated from wall rows above (25th pct, y150-260) and below (15th pct, y905-1120), alpha=(lum(I)-lum(B)-8)/70 feathered, '
                 'colour unmixed C=(I-(1-a)B)/a, split by excess hue', figure_box=list(box), saved_size=[rgba.shape[1], rgba.shape[0]],
                 scale=scale, plate='plate2.jpg', page_size=[W, H])
 recs = [save_layer('steam_soup.png', a_soup, (1280, 440, 2000, 1140)), save_layer('breath_plume.png', a_plume, (1240, 230, 2460, 900))]

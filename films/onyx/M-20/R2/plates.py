@@ -92,6 +92,7 @@ room = build(p3, [
     ('rows', alpha_mask(S, 'w_orb.png', 31) | ell(S, (1425, 810, 260, 230)) | alpha_mask(S, 'w_isabella.png', 41) | alpha_mask(S, 'w_simulacrum.png', 41)),
     ('cols', alpha_mask(S, 'w_valentine.png', 15)),                                                          # keeps the picture frame's edge upright
 ])
+room[686:716, 960:1300] = np.linspace(room[684, 960:1300].astype(float), room[718, 960:1300].astype(float), 30).astype(np.uint8)   # one stray bright row
 X0, Y0, X1, Y1 = 148, 58, 2733, 1301
 out = cv2.resize(room[Y0:Y1, X0:X1], None, fx=0.62, fy=0.62, interpolation=cv2.INTER_AREA)
 cv2.imwrite(str(A / 'room.jpg'), out, [cv2.IMWRITE_JPEG_QUALITY, 88]); print('room', out.shape[1::-1])

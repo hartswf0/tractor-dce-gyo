@@ -27,6 +27,28 @@ hole = ((men > 40) | (wave > 0.15)).astype(np.uint8)
 s = 1600 / W; sm = cv2.resize(page, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
 hs = cv2.dilate(cv2.resize(hole, (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_NEAREST), np.ones((7, 7), np.uint8))
 plate = cv2.inpaint(sm, hs, 9, cv2.INPAINT_TELEA)
+# repair pass: the '?' balloon is no longer drawn (the men's turns carry the reaction), so its hole is on screen for the whole
+# panel shot. TELEA leaves radial streaks there; refill it as a smooth membrane (repeated blur of the hole only), add the wall's
+# own print grain (high-pass of a clean wall patch, tiled), and carry the white panel divider through it along its own slope.
+q = cv2.resize(cv2.dilate(mask('q_balloon.png'), np.ones((15, 15), np.uint8)), (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+mm = cv2.resize(cv2.erode(np.maximum(mask('jovial.png'), mask('doctrine.png')), np.ones((9, 9), np.uint8)), (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_NEAREST) > 40
+q &= ~mm
+f = plate.astype(np.float32)
+for i in range(400): b = cv2.blur(f, (7, 7)); f[q] = b[q]
+gp = sm[int(1380 * s):int(1460 * s), int(1290 * s):int(1420 * s)].astype(np.float32); gp = gp - cv2.GaussianBlur(gp, (0, 0), 4)
+gh, gw = gp.shape[:2]; tile = np.zeros_like(f); rng = np.random.default_rng(7)
+for y in range(0, f.shape[0], gh):
+    for x in range(0, f.shape[1], gw):
+        g2 = gp[::rng.choice([1, -1]), ::rng.choice([1, -1])]; tile[y:y + gh, x:x + gw] = g2[:f.shape[0] - y, :f.shape[1] - x]
+f[q] += tile[q]
+YY, XX = np.mgrid[0:sm.shape[0], 0:sm.shape[1]]; Yp, Xp = YY / s, XX / s
+off = Xp - (1688 - 0.3215 * (Yp - 31))                      # signed distance (page px, horizontal) from the divider's centre line
+band = q & (np.abs(off) < 26)
+sy = np.minimum(Yp + 230, 1452); sx = (1688 - 0.3215 * (sy - 31)) + off  # the same offset across the divider, 230 page px lower, where the page draws it clean
+src = cv2.remap(sm.astype(np.float32), (sx * s).astype(np.float32), (sy * s).astype(np.float32), cv2.INTER_LINEAR)
+wgt = np.clip((26 - np.abs(off)) / 8, 0, 1)[..., None]
+f[band] = (f * (1 - wgt) + src * wgt)[band]
+plate = np.clip(f, 0, 255).astype(np.uint8)
 cv2.imwrite(S + 'plate7.jpg', plate, [cv2.IMWRITE_JPEG_QUALITY, 88])
 rgba = np.dstack([page, (wave * 255).astype(np.uint8)])[Y0:Y1, X0:X1]
 rgba = cv2.resize(rgba, None, fx=0.6, fy=0.6, interpolation=cv2.INTER_AREA); cv2.imwrite(S + 'wave7.png', rgba)

@@ -34,7 +34,7 @@ export async function setup(api) {
 }
 // the collar lines (page px, left to right) along which each man's head is parted from his body
 const CUT_J = [[29, 640], [395, 640], [470, 700], [560, 765], [615, 700], [680, 720], [820, 690]];
-const CUT_D = [[2100, 600], [2215, 572], [2305, 618], [2400, 562], [2480, 542], [2560, 560], [2640, 580]];
+const CUT_D = [[2100, 600], [2215, 568], [2300, 620], [2350, 590], [2420, 553], [2462, 532], [2490, 535], [2560, 552], [2640, 575]];
 
 // ---------- camera and placement (page pixels) ----------
 function cam(ctx, cx, cy, zoom, B = [0, 0, PW, PH]) {   // the page point (cx,cy) at the centre of the frame, page shown at BASE*zoom; clamped inside B (default: the page)
@@ -60,7 +60,8 @@ function trace(ctx, lp, E, kind, t, reach = 1) {                     // a pulse 
   const dx = M[0] - E[0], dy = M[1] - E[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, n = 160;
   const pts = []; let any = 0;
   for (let i = 0; i <= n * reach; i++) {
-    const u = i / n, p = lp.pulse(t - u * TAU).v, taper = Math.sin(Math.PI * Math.min(1, u * 1.1 + .05)) ** .5;
+    const u = i / n; if (lp.gain(t - u * TAU) < .01) { if (pts.length) break; continue; }   // repair: only sound actually emitted is drawn: a stopped loop's line leaves the mouth
+    const p = lp.pulse(t - u * TAU).v, taper = Math.sin(Math.PI * Math.min(1, u * 1.1 + .05)) ** .5;
     const car = kind === 'laugh' ? Math.sin(u * 2 * Math.PI * 15) * .75 + Math.sin(u * 2 * Math.PI * 37 + 1) * .25 : (Math.abs(((u * 6) % 1) - .5) * 4 - 1);
     const d = (kind === 'laugh' ? 70 : 58) * p * taper * car; any = Math.max(any, p);
     pts.push([E[0] + dx * u + nx * d, E[1] + dy * u + ny * d]);
@@ -90,15 +91,15 @@ function jovial(ctx, t) {
   const p = L.HA.pulse(t).v, hold = sm((t - T.breath[0]) / (T.breath[1] - T.breath[0] - .05)) * (t < T.breath[1] ? 1 : 0);
   const turn = sm((t - T.turnJ[0]) / (T.turnJ[1] - T.turnJ[0])), breathe = .004 * Math.sin(t * 2.4);
   const shut = sm((t - T.shut[0]) / (T.shut[1] - T.shut[0]));                 // the laugh breaks off: the mouth closes
-  rig(ctx, 'jovial', { pivot: [560, 1480], rot: -.02 * p + .045 * turn + (t < T.breath[1] ? -.012 * hold : 0), dy: -12 * p, dx: 34 * turn,
+  rig(ctx, 'jovial', { pivot: [560, 1480], rot: -.02 * p + .06 * turn + (t < T.breath[1] ? -.012 * hold : 0), dy: -12 * p, dx: 40 * turn,
     sy: 1 + .015 * hold + (t > T.stopJ ? breathe : 0) - .01 * p, sx: 1 - .006 * hold },
-  { pivot: [560, 720], rot: -.06 * p + .17 * turn - .03 * shut, dx: 22 * turn, dy: -5 * p + 8 * turn },     // laughing: thrown back on every pulse; turning: brought forward and down toward him
+  { pivot: [560, 720], rot: -.06 * p + .23 * turn - .03 * shut, dx: 30 * turn, dy: -5 * p + 10 * turn },     // laughing: thrown back on every pulse; turning: brought forward and down toward him
   shut > 0 ? (g) => { const r = R.jovial_shut, [a0, b0, a1, b1] = r.figure_box; g.save(); g.globalAlpha = shut; g.drawImage(A.jovial_shut, a0, b0, a1 - a0, b1 - b0); g.restore(); } : null);
 }
 function doctrine(ctx, t) {
   const p = L.DOC.pulse(t).v, turn = sm((t - T.turnD[0]) / (T.turnD[1] - T.turnD[0])), breathe = .003 * Math.sin(t * 2.1 + 1);
-  rig(ctx, 'doctrine', { pivot: [2250, 1480], rot: .008 * p - .035 * turn, dy: 5 * p, dx: -30 * turn, sy: 1 + (t > T.stopD ? breathe : 0) },
-    { pivot: [2330, 610], rot: .035 * p - .13 * turn, dx: -26 * turn, dy: 8 * p, sx: 1 - .07 * turn });   // a nod on every pulse; turning: head rolls and yaws toward the Jovial Man
+  rig(ctx, 'doctrine', { pivot: [2250, 1480], rot: .008 * p - .05 * turn, dy: 5 * p, dx: -40 * turn, sy: 1 + (t > T.stopD ? breathe : 0) },
+    { pivot: [2330, 610], rot: .035 * p - .22 * turn, dx: -44 * turn, dy: 8 * p + 8 * turn, sx: 1 - .1 * turn });   // a nod on every pulse; turning: head rolls and yaws toward the Jovial Man
 }
 function haBalloon(ctx, t) {
   const p = L.HA.pulse(t).v, on = sm((t - T.breath[1]) / .12), off = 1 - sm((t - T.stopJ - .05) / .35);
@@ -148,7 +149,7 @@ const TAGS = [
 ];
 function tag(ctx, t, i, api) {
   const Y = i === 5 ? 512 : 18;
-  const a = sm((t - T.cut[i] - .1) / .3) * (1 - sm((t - T.cut[i + 1] + .25) / .2)); if (a <= 0) return;
+  const a = sm((t - T.cut[i] - .1) / .3) * (1 - sm((t - T.cut[i + 1] + .25) / .2)) * (1 - sm((t - T.cut[i] - 3.4) / .4)); if (a <= 0) return;   // repair: a tag reads for 3.4 s, then leaves the picture to the figures
   const [l1, l2] = TAGS[i], src = l2.startsWith('SOURCE');
   ctx.save(); ctx.globalAlpha = a; ctx.font = '700 13px "JetBrains Mono"'; const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width * 11 / 13) + 30;
   ctx.fillStyle = 'rgba(8,8,10,.72)'; ctx.beginPath(); ctx.roundRect(20, Y, w, 52, 6); ctx.fill();
@@ -184,7 +185,7 @@ function shotPanel7(ctx, t, api) {                // S4–S6: page 7, first each
 function shotTable1(ctx, t, api) {                // S7: page 1, the whisper and the birth
   const u = (t - T.cut[6]) / (T.cut[7] - T.cut[6]), down = sm((t - T.N[5][0] + .3) / 1.8);
   // repair: framed inside the right panel (page x 1465..2770), so neither the gutter nor the grey page edge enters the frame
-  cam(ctx, 2118, 860 + 150 * down, 2.26 + .04 * u, [1465, 45, 2770, 1565]); { const r = R.plate1.figure_box; ctx.drawImage(A.plate1, r[0], r[1], r[2] - r[0], r[3] - r[1]); }
+  cam(ctx, 2118, 860 + 60 * down, 2.26 + .04 * u, [1465, 45, 2770, 1565]); { const r = R.plate1.figure_box; ctx.drawImage(A.plate1, r[0], r[1], r[2] - r[0], r[3] - r[1]); }
   diners(ctx, t);
   // the thought balloon: whole at "A miracle.", its second line only when "An agreement." is said
   const g = api.env('THE SILENT GUEST', t), pop = sm((t - T.G[0][0] + .05) / .3);
@@ -203,10 +204,10 @@ function shotTable1(ctx, t, api) {                // S7: page 1, the whisper and
 // repair: the page draws these two diners laughing together at one table (SOURCE), so their laughs may answer each other.
 // Two loops of their own (2.5 and 1.9 Hz) that recover through the whisper, rest, and then both heads lift toward the bird as it is born.
 function diners(ctx, t) {
-  const t0 = T.cut[6], g = clampv((t - t0) / .2) * (1 - .55 * sm((t - T.G[1][1]) / .5)), lift = sm((t - T.born[0] + .2) / 1.0);
+  const t0 = T.cut[6], g = clampv((t - t0) / .2) * (1 - .4 * sm((t - T.G[1][1]) / .5)), lift = sm((t - T.born[0] + .2) / 1.0);
   const pb = laughPulse((t - t0) * 2.5 + .3).v * g * (1 - .7 * lift), pg = laughPulse((t - t0) * 1.9 + .75).v * g * (1 - .7 * lift);
-  cut(ctx, 'diner_bald', { pivot: [1655, 1065], rot: -.07 * pb + .09 * lift, dy: -6 * pb - 5 * lift, dx: 6 * lift });
-  cut(ctx, 'diner_grey', { pivot: [1885, 1010], rot: -.06 * pg + .08 * lift, dy: -5 * pg - 4 * lift, dx: 5 * lift });
+  cut(ctx, 'diner_bald', { pivot: [1655, 1065], rot: -.11 * pb + .1 * lift, dy: -10 * pb - 6 * lift, dx: 7 * lift });
+  cut(ctx, 'diner_grey', { pivot: [1885, 1010], rot: -.1 * pg + .09 * lift, dy: -9 * pg - 5 * lift, dx: 6 * lift });
 }
 const clampv = x => Math.min(1, Math.max(0, x));
 function shotRepeat(ctx, t, api) {                // S8: "not a repetition of the old": the mirrors repeat one loop, the bird crosses off the beat
