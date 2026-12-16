@@ -110,9 +110,9 @@ export function draw(ctx, t, api) {
       label(ctx, `reach residual ${Math.round(p.residual)} px`, 1675, 935, RED, rA, 36); }
   }
   // grip readouts: zero residual at each grasp, and the order of the clearing
-  const gripA = api.pulse(t, T.tGripG - 0.05, T.tGripG + 1.1, 0.12); if (gripA > 0) label(ctx, 'grip  ·  residual 0 px', 1180, 560, OK, gripA, 36);
+  const gripA = api.pulse(t, T.tGripG - 0.05, T.tGripG + 1.1, 0.12); if (gripA > 0) label(ctx, `grip  ·  residual ${Math.round(p.residual)} px`, H[0] - 470, H[1] + 330, OK, gripA, 36);
   const placeA = api.pulse(t, T.tPlace - 0.02, T.tPlace + 1.0, 0.12); if (placeA > 0) label(ctx, 'set down  ·  release', 1990, 1000, OK, placeA, 36);
-  const gripR = api.pulse(t, T.tGripR - 0.05, c.rest + 0.3, 0.15); if (gripR > 0) label(ctx, `grip red  ·  lean ${Math.round(-p.lean * 180 / Math.PI)}°  ·  residual 0 px`, 1060, 1360 - 30 - 0 - Math.max(0, Rd.lift), OK, gripR, 36);
+  const gripR = api.pulse(t, T.tGripR - 0.05, c.rest + 0.3, 0.15); if (gripR > 0) label(ctx, `grip red  ·  residual ${Math.round(p.residual)} px`, 1080, 1330, OK, gripR, 36);
   ctx.restore();
 
   // ---- HUD: the goal stack the Golem holds (SCION 48) ----
@@ -122,7 +122,7 @@ export function draw(ctx, t, api) {
   // final state line
   const fin = api.span(t, c.changed + 0.2, c.changed + 0.8);
   if (fin > 0) { ctx.save(); ctx.globalAlpha = fin; ctx.font = '700 17px "JetBrains Mono"'; ctx.fillStyle = 'rgba(6,10,14,.8)'; const s1 = 'before  on(GREEN, RED)', s2 = 'after   on(GREEN, TABLE) · holding(RED)';
-    ctx.beginPath(); ctx.roundRect(420, 236, 460, 62, 8); ctx.fill(); ctx.fillStyle = '#9aa6ad'; ctx.fillText(s1, 436, 260); ctx.fillStyle = OK; ctx.fillText(s2, 436, 286); ctx.restore(); }
+    ctx.beginPath(); ctx.roundRect(420, 104, 460, 62, 8); ctx.fill(); ctx.fillStyle = '#9aa6ad'; ctx.fillText(s1, 436, 128); ctx.fillStyle = OK; ctx.fillText(s2, 436, 154); ctx.restore(); }
   api.vignette(ctx, 0.32);
 }
 
