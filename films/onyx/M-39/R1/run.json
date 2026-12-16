@@ -1,0 +1,44 @@
+{
+ "film": "M-39",
+ "seg": "R1",
+ "swarm": 8,
+ "swarm_title": "Ivan Sutherland — Constraint Sketchpad Swarm",
+ "prompt_sha1": "397ca729a3d5a1c35c706f937ddbf1532d0cb93b",
+ "supports": [
+  33
+ ],
+ "mode": "cut",
+ "frames": 325,
+ "status": "made",
+ "thesis": "A machine is a relation: the animator keys only the ducks' intentions and switches on three contacts (two beaks, one bite) on one rigid stick, and a relaxation solver finds where the stick and the tortoise must be, so the flight follows.",
+ "primitives": [
+  "constraint graph as data: rig().relations (held-by, rigid, supported-on, behind, aligned-with)",
+  "points and lines: stick A/M/B, tortoise Fb/Ff/C/J, duck body/beak particles in simulate()",
+  "joint hierarchy: duck body->beak bone + shoulder-hinged wing (drawDuck, wingAngle); rigid tortoise anchored at back feet (tortoisePose); hinged jaws (hingeJaw)",
+  "equality and contact constraints: dist(), pin() with engagement ramp, ground() with static-friction anchor; 40 relaxation passes per 240 Hz substep",
+  "interactive manipulation: on-screen light pen creating each relation (penAt); solver jitter input used by tests as a pointer",
+  "reach IK with planted feet and unreachable reporting: tortoiseReach()",
+  "live residual dashboard drawn from the solver each frame (dashboard())"
+ ],
+ "sources": [
+  "media/ch39_THE-TORTOISE-vs-THE-DUCK/3.png: tortoise.png, duck_a.png, duck_b.png (SAM 2 cuts, fix_cuts.py), sky_plate.jpg (make_plate.py), paper grain",
+  "voice.wav: synthetic voices (Kokoro-82M)",
+  "sound effects synthesised in sfx.py from events.json; no recordings; no archive clips"
+ ],
+ "substitutions": [
+  "Remotion -> render.mjs + scene module with data-driven cues",
+  "interactive constraint editor -> editable relation list in rig(); no live drag UI",
+  "IK/physics package -> hand-written position-based relaxation solver and two-point reach IK",
+  "alpha matting -> not needed; SAM edges eroded and colour-decontaminated",
+  "operator page, separate dashboard app, standalone 10 s proof film -> not made; in-frame dashboard, proof passage 9.2-13.2 s, solver_trace.json"
+ ],
+ "gaps": [
+  "opening 0-4.5 s carries only small motion (tortoise walk, duck idle)",
+  "rigid duck cut-outs grab the stick by a near-vertical dive (no neck joint)",
+  "held stick crosses in front of the near duck and over the tortoise shell",
+  "far duck's flight is fast (up to ~56 px/frame at the dive)",
+  "post-lift swing of ~40 deg may read loose",
+  "sound mix rendered, not listened; film looked at as frames, not watched at normal speed",
+  "basket from page 3 rides on the back rather than hanging from the stick"
+ ]
+}

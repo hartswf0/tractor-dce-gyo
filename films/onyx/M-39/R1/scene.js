@@ -69,7 +69,7 @@ function drawDuck(ctx, name, P, th, f, wing, jaw) {                 // two piece
   ctx.save(); ctx.shadowColor = 'rgba(30,30,20,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
   ctx.save(); ctx.clip(rest, 'evenodd'); ctx.drawImage(im, 0, 0); ctx.restore();
   hingeJaw(ctx, im, d.jaw, jaw);
-  ctx.save(); ctx.clip(wp); ctx.shadowColor = 'transparent'; ctx.fillStyle = backCol[name]; ctx.beginPath(); ctx.ellipse(d.back[0], d.back[1], d.back[2], d.back[3], 0, 0, 7); ctx.fill(); ctx.restore();   // the back under the wing
+  ctx.save(); ctx.clip(wp); ctx.shadowColor = 'transparent'; ctx.fillStyle = backCol[name]; ctx.beginPath(); for (const e of d.back) { ctx.moveTo(e[0] + e[2], e[1]); ctx.ellipse(e[0], e[1], e[2], e[3], 0, 0, 7); } ctx.fill(); ctx.restore();   // the back under the wing
   ctx.translate(d.shoulder[0], d.shoulder[1]); ctx.rotate(wing); ctx.translate(-d.shoulder[0], -d.shoulder[1]); ctx.clip(wp); ctx.drawImage(im, 0, 0); ctx.restore();
   ctx.restore();
 }
@@ -103,8 +103,8 @@ function penAt(t, st) {                                             // the light
 }
 const api_span = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 function ring(ctx, p, r, a, w = 2, col = ORANGE) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.stroke(); ctx.restore(); }
-function tag(ctx, str, x, y, a, o = {}) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${o.size || 13}px "JetBrains Mono"`; const w = ctx.measureText(str).width;
-  ctx.fillStyle = 'rgba(16,14,12,.72)'; ctx.fillRect(x - 5, y - (o.size || 13) - 2, w + 10, (o.size || 13) + 8); ctx.fillStyle = o.col || ORANGE; ctx.fillText(str, x, y); ctx.restore(); }
+function tag(ctx, str, x, y, a, o = {}) { if (a <= 0) return; ctx.save(); ctx.font = `700 ${o.size || 13}px "JetBrains Mono"`; const w = ctx.measureText(str).width;
+  ctx.globalAlpha = a * a * a; ctx.fillStyle = 'rgba(16,14,12,.72)'; ctx.fillRect(x - 5, y - (o.size || 13) - 2, w + 10, (o.size || 13) + 8); ctx.globalAlpha = a; ctx.fillStyle = o.col || ORANGE; ctx.fillText(str, x, y); ctx.restore(); }
 function dashed(ctx, a, b, al) { if (al <= 0) return; ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = ORANGE; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.restore(); }
 function sketchpad(ctx, t, st, api) {
   const P = st.P, vis = api_span(t, C.find - .2, C.find + .2);
@@ -114,7 +114,7 @@ function sketchpad(ctx, t, st, api) {
   if (traced > 0) { ctx.save(); ctx.globalAlpha = lineA; ctx.strokeStyle = ORANGE; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(255,107,53,.7)'; ctx.shadowBlur = 8;
     const e = V.add(P.A, V.mul(V.sub(P.B, P.A), traced)); ctx.beginPath(); ctx.moveTo(P.A[0], P.A[1] - 12); ctx.lineTo(e[0], e[1] - 12); ctx.stroke(); ctx.restore();
     for (const [k, f] of [['A', 0], ['M', .5], ['B', 1]]) if (traced >= f) { const q = P[k]; ctx.save(); ctx.globalAlpha = lineA; ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.arc(q[0], q[1] - 12, 4, 0, 7); ctx.fill(); ctx.restore();
-      tag(ctx, k, q[0] - 5, q[1] - 22, lineA * (1 - api_span(t, C.lift1, C.lift1 + .4)), { size: 14 }); }
+      tag(ctx, k, q[0] - 5, q[1] - 22, lineA * (1 - api_span(t, C.lift1 - .15, C.lift1 + .05)), { size: 14 }); }
     tag(ctx, `L = ${L}  rigid`, (P.A[0] + P.B[0]) / 2 + 40, P.M[1] - 30, api_span(t, C.findEnd - .2, C.findEnd) * (1 - api_span(t, C.tapA + .2, C.tapA + .5)), { size: 13 });
   }
   // each relation: the pen's dashed proposal, then a locked ring with its letter at the contact
@@ -125,7 +125,7 @@ function sketchpad(ctx, t, st, api) {
     const lock = api_span(t, on, on + .1), fade = 1 - .5 * api_span(t, on + 1.2, on + 1.8);
     if (lock > 0) { ring(ctx, to, 10 + 8 * (1 - lock), lock * fade, 2.2); ring(ctx, to, 22 * api_span(t, on, on + .35), (1 - api_span(t, on, on + .35)) * .9, 2);
       ctx.save(); ctx.globalAlpha = lock * fade; ctx.fillStyle = ORANGE; ctx.font = '700 11px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.fillText(k, to[0], to[1] - 14); ctx.restore(); }
-    tag(ctx, label, to[0] + 16, to[1] + (k === 'M' ? 34 : -20), api_span(t, tap, tap + .15) * (1 - api_span(t, on + .7, on + 1.0)), { size: 12 });
+    tag(ctx, label, to[0] + 16, to[1] + (k === 'M' ? 34 : -20), api_span(t, tap, tap + .15) * (1 - api_span(t, on + .75, on + .95)), { size: 12 });
   }
   // supported-on: the planted back feet, until the ground lets go
   if (st.dyn.dynT || t >= C.reach0) { const planted = st.feet.Fb; const a = api_span(t, C.reach0, C.reach0 + .2) * (planted ? 1 : 1 - api_span(t, S.events.find(e => e.type === 'liftoff')?.t ?? 99, (S.events.find(e => e.type === 'liftoff')?.t ?? 99) + .4));

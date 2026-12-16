@@ -17,9 +17,9 @@ export const BODY = {
   tortoise: { img: 'assets/tortoise.png', w: 543, h: 344, s: 0.56, Fb: [95, 334], Ff: [318, 314], C: [260, 170], J: [528, 106],
               jaw: { x0: 466, y0: 111, x1: 534, y1: 140 } },
   duck_a: { img: 'assets/duck_a.png', w: 342, h: 279, s: 0.58, P: [207, 160], b: [332, 47], feet: [173, 267], shoulder: [195, 140],
-            wing: [[0, 192], [195, 140], [206, 104], [200, 0], [0, 0]], back: [205, 176, 190, 42], jaw: { x0: 276, y0: 51, x1: 334, y1: 62 } },
+            wing: [[0, 168], [195, 140], [206, 104], [200, 0], [0, 0]], back: [[205, 176, 190, 42], [198, 132, 26, 30]], jaw: { x0: 276, y0: 51, x1: 334, y1: 62 } },
   duck_b: { img: 'assets/duck_b.png', w: 372, h: 264, s: 0.54, P: [230, 160], b: [362, 52], feet: [170, 253], shoulder: [222, 135],
-            wing: [[0, 205], [222, 135], [236, 100], [232, 0], [0, 0]], back: [228, 176, 200, 42], jaw: { x0: 300, y0: 55, x1: 364, y1: 66 } },
+            wing: [[0, 205], [222, 135], [236, 100], [232, 0], [0, 0]], back: [[228, 176, 200, 42], [224, 128, 28, 32]], jaw: { x0: 300, y0: 55, x1: 364, y1: 66 } },
 };
 export const L = 560;                                    // stick length (px): the one dimension the swarm declares rigid
 export const G = { tortoise: 570, duck_a: 556, duck_b: 566, stick: 582 };   // supported-on planes (depth lanes of one meadow)
@@ -90,7 +90,8 @@ export function rig(seg) {
   const up = (p, k = 1) => [p[0] + DRIFT * k, p[1] + UP * k];
   // per duck: [t, [Px, Py, th, f, wingAmp, flapHz]] ; th in radians, f = facing
   const duck_a = [
-    [0, [...Pa.stand, 0, -1, 0, 0]], [c.find - .1, [...Pa.stand, 0, -1, 0, 0]], [c.find + .15, [Pa.stand[0] - 6, Pa.stand[1], -deg(14), -1, 0, 0]],
+    [0, [...Pa.stand, 0, -1, 0, 0]], [c.help, [...Pa.stand, 0, -1, 0, 0]], [c.help + .3, [Pa.stand[0], Pa.stand[1], deg(6), -1, 0, 0]], [c.hold, [...Pa.stand, 0, -1, 0, 0]],
+    [c.holdWord + .1, [Pa.stand[0] - 4, Pa.stand[1], -deg(12), -1, 0, 0]], [c.d2.t1, [...Pa.stand, 0, -1, 0, 0]], [c.find - .1, [...Pa.stand, 0, -1, 0, 0]], [c.find + .15, [Pa.stand[0] - 6, Pa.stand[1], -deg(14), -1, 0, 0]],
     [c.find + .3, [Pa.stand[0] - 20, Pa.stand[1] - 30, -deg(10), -1, .9, 5]],
     [c.find + .64, [900, 330, -deg(6), -1, 1, 5], 'cr'],
     [c.find + 1.0, [620, 300, -deg(4), -1, 1, 5], 'cr'],
@@ -103,7 +104,7 @@ export function rig(seg) {
     [c.end, [...up(Pa.hold), climbTh, 1, 1, 5.5], 'out'] ];
   const duck_b = [
     [0, [...Pb.stand, 0, -1, 0, 0]], [c.look, [...Pb.stand, 0, -1, 0, 0]], [c.lookEnd, [Pb.stand[0] - 4, Pb.stand[1], -deg(4), -1, 0, 0]],
-    [c.help, [Pb.stand[0] - 8, Pb.stand[1], -deg(2), -1, 0, 0]], [c.help + .35, [Pb.stand[0] - 34, Pb.stand[1] - 10, deg(3), -1, .5, 3]],
+    [c.help, [Pb.stand[0] - 8, Pb.stand[1], -deg(2), -1, 0, 0]], [c.help + .35, [Pb.stand[0] - 34, Pb.stand[1] - 22, deg(4), -1, .9, 4]],
     [c.helpEnd + .1, [Pb.stand[0] - 40, Pb.stand[1], 0, -1, 0, 0]],
     [c.hold, [Pb.stand[0] - 40, Pb.stand[1], -deg(4), -1, 0, 0]], [c.holdWord, [Pb.stand[0] - 52, Pb.stand[1] + 2, -deg(16), -1, 0, 0]],
     [c.d2.t1 + .1, [Pb.stand[0] - 44, Pb.stand[1], -deg(5), -1, 0, 0]],
@@ -135,7 +136,9 @@ export function rig(seg) {
 }
 
 // kinematic duck pose from keys: P, th, f, wing amplitude, flap rate
-export function duckKey(R, name, t) { const v = key(t, R[name]); return { P: [v[0], v[1]], th: v[2], f: clamp(v[3], -1, 1), amp: clamp(v[4], 0, 1.1), hz: v[5] }; }
+export function duckKey(R, name, t) {                  // keyed pose + a standing duck's idle (breath and head bob), which fades out as the wings start
+  const v = key(t, R[name]), idle = 1 - clamp(v[4] * 10), ph = name === 'duck_a' ? 1.9 : 0;
+  return { P: [v[0], v[1] - idle * 1.6 * (1 + Math.sin(2 * Math.PI * .8 * t + ph)) / 2], th: v[2] + idle * .035 * Math.sin(2 * Math.PI * .45 * t + ph * 1.3), f: clamp(v[3], -1, 1), amp: clamp(v[4], 0, 1.1), hz: v[5] }; }
 export function wingAngle(R, name, t) {                // radians; 0 = the page's raised wing, negative = downstroke
   const k = duckKey(R, name, t); if (k.amp < .02) return -deg(30) * clamp(1 - k.amp * 4);   // standing: folded down over the back
   const ph = t * (k.hz || 4) + (name === 'duck_a' ? .37 : 0); return -deg(55) * k.amp * (1 - Math.cos(2 * Math.PI * ph)) / 2 - deg(4);
