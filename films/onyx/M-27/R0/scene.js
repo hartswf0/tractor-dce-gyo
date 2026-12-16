@@ -99,7 +99,7 @@ function spark(ctx, x, y, r, t) {
   ctx.restore();
 }
 // the bolt on page 2 and the sky beyond it: the path every message follows
-const WIRE = [[975, 880], [905, 770], [1345, 600], [1285, 678], [1660, 605], [1815, 550], [1960, 410], [2150, 200], [2950, 95]];
+const WIRE = [[975, 880], [905, 770], [1345, 600], [1285, 678], [1660, 605], [1815, 550], [1960, 410], [2120, 215], [2950, 140]];
 const WL = (() => { const L = [0]; for (let i = 1; i < WIRE.length; i++) L.push(L[i - 1] + Math.hypot(WIRE[i][0] - WIRE[i - 1][0], WIRE[i][1] - WIRE[i - 1][1])); return L; })();
 function along(s) { s = Math.max(0, s); let i = 1; while (i < WL.length - 1 && WL[i] < s) i++; const u = Math.min(1, (s - WL[i - 1]) / (WL[i] - WL[i - 1])); return [WIRE[i - 1][0] + (WIRE[i][0] - WIRE[i - 1][0]) * u, WIRE[i - 1][1] + (WIRE[i][1] - WIRE[i - 1][1]) * u]; }
 function messages(ctx, t, shot, v = 650) {                                                // each key-down leaves as a dot or dash and rides the wire
@@ -148,8 +148,8 @@ function tape(ctx, t, api) {
   ctx.fillStyle = INK;
   for (const k of M.keys) { if (k.t0 > t) break; const xa = HEAD - (t - k.t0) * V, xb = HEAD - (t - Math.min(t, k.t1)) * V; if (xb < X0) continue;
     ctx.beginPath(); ctx.roundRect(xa, Y + 8, Math.max(8, xb - xa), 11, 5); ctx.fill(); }
-  ctx.font = '700 18px "JetBrains Mono"'; ctx.textBaseline = 'alphabetic';
-  for (const s of M.shots) for (const l of s.letters) { if (l.t1 > t) continue; const xa = HEAD - (t - l.t0) * V; if (xa < X0 - 20) continue; ctx.fillStyle = s.name === cur(t).name ? '#d9480f' : '#4a4036'; ctx.fillText(l.ch, xa, Y + 41); }
+  ctx.font = '700 18px "JetBrains Mono"'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+  for (const s of M.shots) for (const l of s.letters) { if (l.t1 > t) continue; const xa = HEAD - (t - (l.t0 + l.t1) / 2) * V; if (xa < X0 - 20) continue; ctx.fillStyle = s.name === cur(t).name ? '#d9480f' : '#4a4036'; ctx.fillText(l.ch, xa, Y + 41); }
   ctx.restore();
   ctx.save(); ctx.fillStyle = INK; ctx.fillRect(HEAD, Y - 3, 5, Hh + 6); ctx.fillStyle = press(t) > .5 ? ORANGE : '#3a332c'; ctx.beginPath(); ctx.arc(HEAD + 20, Y + Hh / 2, 8, 0, 7); ctx.fill(); ctx.restore();
 }
@@ -216,7 +216,7 @@ function shotH(ctx, t, api) {                                                   
   return c;
 }
 function shotI(ctx, t, api) {                                                             // “for the purpose of control.”
-  const c = clampCam(TEMPLATES.insert(1, 580, 685, 2.45 + .12 * api.span(t, WORD.control, WORD.control + .3, api.ease.out))); view(ctx, c);
+  const c = clampCam(TEMPLATES.insert(1, 620, 685, 2.45 + .12 * api.span(t, WORD.control, WORD.control + .3, api.ease.out))); view(ctx, c);
   const ks = started('I', t), k = ks[ks.length - 1], u = k ? api.clamp((t - k.t0) / .16) : 1, side = ks.length % 2 ? 1 : -1;   // a cutout gallop: one bound per key-down
   page1(ctx, t, [8 * Math.sin(Math.PI * u), -26 * Math.sin(Math.PI * u), side * .09 * Math.sin(Math.PI * u)]);
   card(ctx, api, 'CONTROL', 820, 150, ORANGE, t, WORD.control, { size: 64, rot: -.07 });
