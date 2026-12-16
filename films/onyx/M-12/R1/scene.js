@@ -50,7 +50,7 @@ function armPose(t, api) {
   const { wag, press, spin } = TL;
   if (wag) p.hb += 0.32 * Math.sin((tq - wag.t0) * 2 * Math.PI * 2.4) * api.pulse(tq, wag.t0, wag.t1, 0.2);
   if (press) { const s = api.pulse(tq, press.t0, press.t1 + 0.1, 0.15); p.k += 0.035 * s * Math.sin(tq * 2 * Math.PI * 6); p.r += 0.012 * s * Math.sin(tq * 2 * Math.PI * 5); }
-  if (spin && tq > spin.t0 && tq < spin.t1) p.r -= 2 * Math.PI * api.ease.inOut((tq - spin.t0) / (spin.t1 - spin.t0));
+  if (spin && tq > spin.t0 && tq < spin.t1) { const u = (tq - spin.t0) / (spin.t1 - spin.t0); p.r -= 2 * Math.PI * api.ease.inOut(u); p.k += 0.8 * Math.sin(Math.PI * u); }   // windmill: the card swings wide
   for (const tl of TL.lands) { const d = t - tl; if (d >= 0 && d < 0.17) p.k -= 0.06 * (1 - d / 0.17) * Math.max(0.5, p.k / 2); }   // the jab recoils a little
   return p;
 }
@@ -160,7 +160,7 @@ function drawFrame(ctx, t, api) {
   const lg = ctx.createLinearGradient(0, -h / 2, 0, h / 2); lg.addColorStop(0, '#fff0c2'); lg.addColorStop(1, '#d6a548'); ctx.fillStyle = lg; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 6); ctx.fill();
   ctx.shadowColor = 'transparent'; ctx.strokeStyle = '#1c1006'; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#24140a'; ctx.textAlign = 'center'; ctx.font = '700 34px "Merriweather"'; ctx.fillText(F.label, 0, 8);
-  ctx.font = '400 12px "JetBrains Mono"'; ctx.fillText('NAMED BY THE BISHOP · PAPER, INK, GOLD THREAD', 0, 28); ctx.restore();
+  ctx.font = '400 12px "JetBrains Mono"'; ctx.fillText('NAMED BY THE BISHOP', 0, 28); ctx.restore();
 }
 
 export function draw(ctx, t, api) {
