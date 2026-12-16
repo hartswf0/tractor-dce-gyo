@@ -3,7 +3,8 @@
 `round.mp4`: 1280×720, 24 fps, 681 frames (28.375 s), H.264 + AAC. Rendered with
 `node tools/onyx/render.mjs films/onyx/M-14/R0 --audio round.wav`. The only change from the brief's command is `--audio round.wav`
 instead of the default voice.wav, so the synthesized route cues are in the file. `assemble.py` already uses `round.wav` for swarm rounds.
-Revision: the commit that saves this folder. Acceptance is **pending**: no independent critic has reviewed this round yet.
+Revision: the commit that saves this folder. An independent critic reviewed R0 and returned **repair** (`CRITIC.md`, `critic.json`).
+The repair is described at the end of this file. It has not been re-reviewed, so acceptance is still **pending**.
 
 ## Thesis and protected invariants
 **Thesis (what the viewer should experience):** The round travels through four of the Cartographer's maps, which differ in scale,
@@ -130,7 +131,8 @@ crops. The first paint-out of p.2's caption duplicated "THE NAVIGATOR" label and
 
 ## Known gaps
 - The Cartographer is drawn by different hands on p.2 and p.3 (young in a robe, old with a beard). The round states this as an edge
-  relation rather than hiding it. A critic may still find it confusing.
+  relation rather than hiding it. A critic may still find it confusing. (The critic did; see Repair below: one name tag now carries
+  across both drawings.)
 - Word times are estimated from pauses, not aligned. The rule-window glows and the "dense" thickening could land up to about 0.2 s
   off their words.
 - The sound cues have never been heard. They are quiet by design, but nobody has checked whether they read, or whether the slides and
@@ -141,3 +143,67 @@ crops. The first paint-out of p.2's caption duplicated "THE NAVIGATOR" label and
   rounds.
 - The house subtitle chunking sometimes shows the next phrase about 0.2 s before it is spoken (for example at the E5 cut). This comes
   from the house subtitle code and was left as is.
+
+## Repair (after independent critique)
+**What the critic found.** Verdict: repair. The largest gap was that the Cartographer reads as two different men. From 8.3 to 11.3 s he is a
+young robed man labelled CARTOGRAPHER. On "One is The Cartographer" (11.6–20.2 s) he is an unlabelled old, bearded man. From 22.9 s he is
+the young man again. The only bridge was small card text ("the same man, drawn by another hand"), on screen for about 3 s alongside a
+three-line subtitle. Two smaller faults:
+- From 26.2 to 26.6 s the outgoing card lines printed over the incoming BELIEF line and ran into the S → NP VP diagram.
+- On p.2 the map card covered the speech balloon. The printed CARTOGRAPHER and NAVIGATOR labels were cut off at the frame edges.
+
+**The cause.** The scene had no working object for *who* is drawn. The route graph knew places (`anchors`) but not people. So E3 matched a
+face to a face drawn by another hand, and the person's identity was left to the printed page labels. Those labels sat in the fog at the
+frame edges, and p.3's label was out of frame. The card carried the only other bridge. The two smaller faults had causes of the same
+kind:
+- The card was pinned to one screen corner whatever the page showed there.
+- Its rows were placed against a box height that shrank while the text was still fading. The BELIEF row then slid up through the
+  fading rows, and the text was not clipped to the box.
+
+**What changed (`scene.js`, `check_route.mjs`).**
+- `FIGURES`: one record for each drawing of each person, with who it is, the page, the head, a head-to-feet spine and a tag gap. `tagRect()`
+  pins the name tag in page pixels, so it moves with the figure. When the head is above the frame, the pin climbs down the spine (his coat
+  and legs at the stack, 17.6–20.4 s). `lost` hides the tag where the drawing disappears into the vines. `nameTags()` draws it as a dark
+  pill in the speaker's colour (Cartographer #ffb347, Navigator #6fc3ff, as lib gives them in R3).
+- The p.3 tag gap is derived from E3's declared zoom: 92 · 55 / (62 · 1.15) = 71 page px. The tag therefore lands on the same screen point on
+  both sides of the cut while the drawing under it changes: young face, then old face, same label in the same place.
+- The printed name boxes on p.2 (both) and p.3 are painted over in `PAINT_OUT` (vines, her legs, bare paper). Each person then has exactly
+  one label, and it always sits fully inside the frame.
+- The p.2 wide board was reframed from [1441, 841, 2172] to [1440, 822, 2400] (S3 and S6), with `bounds` widened to [240, 140, 2642, 1500].
+  The whole balloon, both explorers and the panel edges are now in frame. In S6 the pull-back now starts at 23.6 s instead of 23.1 s and
+  reaches the wide board at 25.0 s instead of 24.7 s.
+- The card is now laid out by `cardLayout()`, a pure function shared by the browser and node:
+  - its rows sit one under another and never share a line;
+  - the box changes size only while its text is invisible;
+  - the text is clipped to the box;
+  - in S6 the relation rows leave by 25.3 s (`CARD_HOLD`), and the BELIEF row arrives on "illusion" (25.6–26.0 s, `BELIEF`).
+- `SLOTS` places the card and the route strip for each stretch of the route, and they crossfade when they move. `KEEP_CLEAR` lists what they
+  may not cover in page pixels: the p.2 balloon and each rule label, the p.3 balloon, and the faces.
+- In S4 the card waits until the camera has drawn back from the older face (`CARD_DELAY`).
+- New measured checks in `check_route.mjs`, all passing:
+  - the E3 tag moves 0.06 px across the cut;
+  - the Cartographer carries his tag in every frame he is in from 11.6 to 20.2 s;
+  - every tag stays inside the frame and above y 575;
+  - no tag sits under the card or the strip;
+  - the card and the strip never hold over a balloon, rule label or face, and never cover p.2's balloon or diagram in 8.3–11.3 s or
+    22.9–28.4 s. One pass of one frame is reported, at 7.67 s, during the pull-back.
+- Kept: every cut time, anchor and zoom (E1–E5 still Δ 0.00 px), every event time, the opening, the bearing, the sheets, the grid floor and
+  the closing "?". `EVENTS` did not change, so `cues.wav`/`round.wav` were not regenerated.
+
+**What I saw afterwards** (watched, at full size or in dense sheets of the new `round.mp4`, 681 frames):
+- The last frame before E3 (274) and the first after it (275), with the anchor marked (`verify_cuts.py`): the same "THE CARTOGRAPHER" tag sits
+  in the same place beside the young face and then beside the old face.
+- A dense sheet over 8.0–12.5 s: the tag stays on the young man through the wide board and the push-in, then on the old man.
+- A dense sheet over 12.5–20.4 s: the tag is on him in every sampled frame where he is in the picture. It sits beside his head at the
+  windows and at the top of his coat beside the stack. During 16.3–17.1 s he is out of the picture (the VP window), and no tag is shown.
+- 9.5 s and 26.4 s at full size: the balloon "PEEL THE CHAOS, FIND THE CRYSTAL" is whole and uncovered. Both tags are fully inside the frame.
+  The card sits top right ("MAP 03 · p.2 · THE EDGE OF THE THICKET", then "BELIEF, reported · no map here surveys it" under it), clear of the
+  S → NP VP diagram.
+- A dense sheet over 22.6–28.375 s: no two card texts overlap. In the close-up the relation rows sit bottom left over fogged vines; the
+  BELIEF row comes later.
+- 28.33 s: the last frame is complete, with the grid floor, the "?" and the route strip.
+- The 24-frame `sheet.jpg`: the opening, the word-locked cuts, the compass bearing, the sheets and the grid are as before.
+- Not checked: the frames between those sampled. The film has not been played at normal speed, with or without sound.
+
+This repair has not been independently re-reviewed.
+

@@ -9,18 +9,20 @@
  ],
  "mode": "board",
  "frames": 681,
- "status": "made",
+ "status": "repaired",
  "thesis": "A narrated passage through four of the Cartographer's maps of differing scale, purpose and reliability, where his overlays stay sharp while the forest they chart stays fogged and half hidden, ending on his belief in a perfect grid below, marked as reported rather than surveyed.",
  "primitives": [
   "MAPS: map IDs, purpose, reliability, invented-map status, page source (card())",
   "anchors + entryCam(): every cut keeps its anchor's screen point, scale only by declared zoom",
+  "FIGURES: who is drawn where on each map (head, spine, tag gap); tagRect()/nameTags() pin one name tag per drawing, carried across E3 at the same screen point (repair)",
   "EDGES route graph with relations and costs; UNRESOLVED U1 at the Navigator's wall (routeStrip(), drawPath())",
   "SHOTS camera path in page-pixel coordinates (buildRoute(), camAt(), toScreen())",
   "CLAIMS with confidence; final belief tagged",
   "CONSTRAINTS C1: compass fixed on DEEP STRUCTURE steers the next camera move (roseAngle(), drawRose(), bearing line)",
   "EVENTS -> route.json -> sound.py synthesized cues per route event (cues.json)",
   "SCION 5 multiplane obscurity: veil()/drawVeil() fog, ghost haze, chartOverForest() parallax planes, drawSheets()",
-  "check_route.mjs structural checks; verify_cuts.py anchor marks on rendered frames"
+  "check_route.mjs structural checks; verify_cuts.py anchor marks on rendered frames",
+  "SLOTS / KEEP_CLEAR / cardLayout(): card rows never share a line; card and route strip placed per stretch so they never hold over a balloon, rule label or face (repair; checked in check_route.mjs)"
  ],
  "sources": [
   "media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/1.png (chart, left panel)",
@@ -40,10 +42,10 @@
   "render with --audio round.wav (voice + cues) instead of the default voice.wav"
  ],
  "gaps": [
-  "no independent critic yet; acceptance pending",
+  "repair after the independent critic (verdict: repair) has not been independently re-reviewed",
+  "Cartographer identity: the two drawings (p.2 young, p.3 old) now share one name tag that stays put across the E3 cut; whether that is enough for a viewer is unreviewed",
   "sound cues never listened to (levels measured only)",
   "word times estimated from envelope pauses (about ±0.2 s), not aligned",
-  "Cartographer drawn differently on p.2 and p.3; stated as an edge relation but may confuse",
   "map card relation line is small and brief for sound-off viewing",
   "p.7 ink splats and p.2 shattering vines hint at later rounds",
   "house subtitle chunks sometimes appear about 0.2 s early"

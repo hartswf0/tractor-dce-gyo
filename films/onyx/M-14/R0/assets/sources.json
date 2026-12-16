@@ -1,11 +1,77 @@
 {
  "note": "No cut-outs were made: scene.js loads four of the film's own figure pages directly from the repository and frames them by camera; no files are copied here. Regions and transformations below are page pixels (2881x1621).",
  "pages": [
-  {"map": "M1", "file": "/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/1.png", "region": [0, 395, 1322, 1172], "use": "the Cartographer's chart (left panel)", "transforms": ["compass rose disc r=108 at (428,803) rotated about its centre (roseAngle)", "multiplied over a blurred vine backdrop built from page 2"]},
-  {"map": "M2", "file": "/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/7.png", "region": [0, 395, 1322, 1172], "use": "the word-vine (left panel)", "transforms": ["vine band fogged: blur 3px, saturate .4, brightness .42, feathered mask, drifting noise wisps"]},
-  {"map": "M3", "file": "/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/2.png", "region": [250, 230, 2632, 1452], "use": "the edge of the thicket, both explorers", "transforms": ["printed caption box (1210-2620, 1336-1446) painted over with vines copied from just above (PAINT_OUT)", "vines fogged as M2; in S6 cross-faded to a pale haze (GHOST)", "vine crops [720,960,1215,1335] and [760,900,1600,1320] blurred as the M1 backdrop"]},
-  {"map": "M4", "file": "/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/3.png", "region": [0, 330, 1900, 1500], "use": "the rule windows, the older Cartographer, the stack and compass", "transforms": ["shattered window (x>1880) fogged", "three rhombus sheets drawn above the stack carrying copies of M1, M2, M3"]}
+  {
+   "map": "M1",
+   "file": "/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/1.png",
+   "region": [
+    0,
+    395,
+    1322,
+    1172
+   ],
+   "use": "the Cartographer's chart (left panel)",
+   "transforms": [
+    "compass rose disc r=108 at (428,803) rotated about its centre (roseAngle)",
+    "multiplied over a blurred vine backdrop built from page 2"
+   ]
+  },
+  {
+   "map": "M2",
+   "file": "/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/7.png",
+   "region": [
+    0,
+    395,
+    1322,
+    1172
+   ],
+   "use": "the word-vine (left panel)",
+   "transforms": [
+    "vine band fogged: blur 3px, saturate .4, brightness .42, feathered mask, drifting noise wisps"
+   ]
+  },
+  {
+   "map": "M3",
+   "file": "/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/2.png",
+   "region": [
+    240,
+    140,
+    2642,
+    1500
+   ],
+   "use": "the edge of the thicket, both explorers",
+   "transforms": [
+    "printed caption box (1210-2620, 1336-1446) painted over with vines copied from just above (PAINT_OUT)",
+    "printed name boxes painted over (repair): 'THE CARTOGRAPHER' (252-708, 1153-1253) with vines just below; 'THE NAVIGATOR' (2229-2603, 1195-1297) with her legs just above. FIGURES name tags drawn by the scene replace them",
+    "vines fogged as M2; in S6 cross-faded to a pale haze (GHOST)",
+    "vine crops [720,960,1215,1335] and [760,900,1600,1320] blurred as the M1 backdrop"
+   ]
+  },
+  {
+   "map": "M4",
+   "file": "/media/ch14_THE-NAVIGATOR-vs-THE-CARTOGRAPHER/3.png",
+   "region": [
+    0,
+    330,
+    1900,
+    1500
+   ],
+   "use": "the rule windows, the older Cartographer, the stack and compass",
+   "transforms": [
+    "printed 'THE CARTOGRAPHER' (596-941, 1420-1468) painted over with bare paper from (990, 1420) (repair); a FIGURES name tag replaces it",
+    "shattered window (x>1880) fogged",
+    "three rhombus sheets drawn above the stack carrying copies of M1, M2, M3"
+   ]
+  }
  ],
- "code_drawn": ["map card and route strip", "dashed charted path and '?' (unresolved link U1)", "orange bearing line", "perspective floor grid", "glows and sparks", "fog wisps (value noise)"],
+ "code_drawn": [
+  "name tags 'THE CARTOGRAPHER' / 'THE NAVIGATOR' pinned to each drawing of each person (FIGURES, tagRect, nameTags) (repair)",
+  "map card and route strip",
+  "dashed charted path and '?' (unresolved link U1)",
+  "orange bearing line",
+  "perspective floor grid",
+  "glows and sparks",
+  "fog wisps (value noise)"
+ ],
  "sound": "round.wav = voice.wav (synthetic, Kokoro-82M) + cues.wav (all cues synthesized by sound.py; list in cues.json)"
 }

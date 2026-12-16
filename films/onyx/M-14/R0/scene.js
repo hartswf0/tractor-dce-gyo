@@ -28,9 +28,9 @@ export const MAPS = {
 // (the tag climbs down it when the head is out of frame); side = +1 tag right of the pin, -1 left; gap = pin→tag in page px.
 // The p.3 gap is chosen so the tag lands on the same screen point at E3: 92 · 55 / (62 · 1.15) = 71.
 export const FIGURES = [
-  { who: 'THE CARTOGRAPHER', map: 'M3', drawn: 'young, robed, holding an overlay and a pocket compass', head: [465, 500], spine: [[465, 500], [470, 700], [460, 900], [450, 1150]], side: 1, gap: 92 },
-  { who: 'THE NAVIGATOR', map: 'M3', drawn: 'cutting vines through a glass grid', head: [2336, 545], spine: [[2336, 545], [2340, 760], [2330, 1000], [2330, 1300]], side: -1, gap: 90 },
-  { who: 'THE CARTOGRAPHER', map: 'M4', drawn: 'older, bearded, frock coat, book; his stack and compass beside him', head: [775, 672], spine: [[775, 672], [782, 864], [735, 1150], [730, 1358]], side: 1, gap: 71 },
+  { who: 'THE CARTOGRAPHER', map: 'M3', drawn: 'young, robed, holding an overlay and a pocket compass', head: [465, 500], spine: [[465, 500], [470, 700], [460, 900], [450, 1150]], side: 1, gap: 92, lost: 760 },   // below y 760 he is lost in the vines
+  { who: 'THE NAVIGATOR', map: 'M3', drawn: 'cutting vines through a glass grid', head: [2336, 545], spine: [[2336, 545], [2340, 760], [2330, 1000], [2330, 1300]], side: -1, gap: 90, lost: 1000 },
+  { who: 'THE CARTOGRAPHER', map: 'M4', drawn: 'older, bearded, frock coat, book; his stack and compass beside him', head: [775, 672], spine: [[775, 672], [782, 864], [735, 1150], [730, 1358]], side: 1, gap: 71, lost: 1358 },
 ];
 export const TAG_COLOUR = { 'THE CARTOGRAPHER': '#ffb347', 'THE NAVIGATOR': '#6fc3ff' };   // as lib's PAIR gives them in R3, where both speak
 export const TAG = { h: 36, pad: 14, font: 18, charW: 10.84, top: 112, safe: [12, 12, W - 12, 575] };   // safe: tags stay inside the frame and above the subtitle band
@@ -44,7 +44,7 @@ export function tagRect(f, cam) {                            // screen rect of a
   if (sx < -60 || sx > W + 60) return null;
   let x = f.side > 0 ? sx + f.gap * s : sx - f.gap * s - w, y = sy - TAG.h / 2;
   const [l, tp, r, b] = TAG.safe; x = clamp(x, l, r - w); y = clamp(y, tp, b - TAG.h);
-  const vis = clamp(Math.min(sx + 60, W + 60 - sx) / 60);
+  const vis = clamp(Math.min(sx + 60, W + 60 - sx) / 60) * clamp((f.lost - py) * s / 40);   // fades as the pin nears where the drawing is lost
   return { x, y, w, h: TAG.h, pin: [sx, sy], vis };
 }
 export const SOURCE_STATUS ='invented maps drawn for this film (project figure pages); not surveys of any real place';
