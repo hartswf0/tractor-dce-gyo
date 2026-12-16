@@ -10,7 +10,7 @@
 export const AXIS = 640;                  // the vertical line he stands on and the pyramid is built on
 export const K = 0.6;                     // page-4 pixels → world pixels
 export const TOP = 26;                    // world y of the apex tip
-export const FLOOR = 548;                 // world y of the apron edge (the stage front he stands behind)
+export const FLOOR = 518;                 // world y of the apron edge (the stage front he stands behind; = HUMANITY's bottom)
 const Y = py => TOP + (py - 255) * K;     // page y → world y
 
 // Spoken-line cues: [line index, fraction of that line]. Line 2 = "Behold." Line 3 = the rest.
@@ -36,8 +36,8 @@ export const CUE = {
 export const TIERS = [
   { id: 'apex',     file: 'assets/t0_apex.png',     page: [1651, 255],  w: 500, h: 430, cx: 242, level: 0,      rail: 'flies', from: [AXIS, -560], lockAt: 'god',   travel: 0.95, slot: 0 },
   { id: 'values',   file: 'assets/t1_values.png',   page: [1581, 670],  w: 668, h: 148, cx: 330, level: 0.012,  rail: 'left',  from: [-420, 0],   lockAt: 'values', travel: 0.85, slot: 1 },
-  { id: 'control',  file: 'assets/t2_control.png',  page: [1515, 811],  w: 834, h: 157, cx: 404, level: -0.022, rail: 'right', from: [1700, 0],   lockAt: 'servesUs', travel: 0.85, slot: 2 },
-  { id: 'humanity', file: 'assets/t3_humanity.png', page: [1456, 930],  w: 930, h: 191, cx: 465, level: -0.050, rail: 'left',  from: [-520, 0],   lockAt: 'tool',  travel: 0.72, slot: 3 },
+  { id: 'control',  file: 'assets/t2_control.png',  page: [1515, 811],  w: 834, h: 157, cx: 404, level: -0.035, rail: 'right', from: [1700, 0],   lockAt: 'servesUs', travel: 0.85, slot: 2 },
+  { id: 'humanity', file: 'assets/t3_humanity.png', page: [1456, 930],  w: 930, h: 191, cx: 465, level: -0.060, rail: 'left',  from: [-520, 0],   lockAt: 'tool',  travel: 0.72, slot: 3 },
 ];
 for (const T of TIERS) { T.x = AXIS; T.y = Y(T.page[1]); T.top = T.y; T.bottom = T.y + T.h * K; }   // locked position: centre x, top y
 
@@ -47,9 +47,10 @@ export const PLACARD = { file: 'assets/placard.png', page: [1395, 462], w: 1140,
 // Label boxes in each tier PNG's own pixels — what must stay readable at the frame where it matters.
 export const LABELS = {
   values:   [250, 20, 430, 120],
-  control:  [180, 40, 640, 105],
+  control:  [185, 50, 635, 94],
   humanity: [300, 30, 570, 132],
-  tool:     [300, 78, 565, 132],      // "(RESOURCE/TOOL)" — the word that lands on him
+  tool:     [304, 89, 560, 132],      // "(RESOURCE/TOOL)" — the word that lands on him
+  toolTilt: 0.045,                    // the page's lettering slopes ≈ 2.6° in this tier
 };
 
 // The puppet: page 4, cut whole (man.png, 525×748, figure_box 1039,630 → 1564,1378), split in the scene into body and arm.
@@ -58,7 +59,7 @@ export const LABELS = {
 export const MAN = {
   file: 'assets/man.png', w: 525, h: 748, scale: 0.26,
   anchor: [150, 0],               // PNG point placed at (AXIS, headTop): the top of his head, on the axis
-  headTop: 418,                   // world y of the top of his head
+  headTop: 421,                   // world y of the top of his head (CONTROL's lettering ends at 416.4 above it)
   shoulder: [255, 222],           // arm pivot in PNG px
   armCut: [[236, 140], [262, 330]], // the line that separates arm (right of it) from body
   jaw: { x0: 140, y0: 110, x1: 196, y1: 137 },
@@ -70,19 +71,17 @@ export const MAN = {
 // Every move reveals one new relation: up to the god arriving over him; back to show the empty schedule between them;
 // down one slot per tier as it locks; down to him as the last tier passes in front; back to the whole pyramid.
 export const CAMERA = [
-  ['start',    0.00, [AXIS, 470, 2.50]],   // frontal medium: him, on the axis, the empty base slot behind
-  ['birthing', -0.10, [AXIS, 470, 2.50]],
+  ['start',    0.00, [AXIS, 455, 2.60]],   // frontal medium: him, on the axis, the empty base slot behind
+  ['birthing', -0.10, [AXIS, 455, 2.60]],
   ['god',      0.00, [AXIS, 178, 1.55]],   // tilt up the axis: the apex lowering above him (arrives with "god")
   ['smarter',  0.10, [AXIS, 178, 1.55]],
   ['us1',      0.05, [AXIS, 300, 1.08]],   // pull back: god above, him below, three empty slots between ("than us")
   ['align',    0.10, [AXIS, 300, 1.08]],
-  ['align',    0.80, [AXIS, 318, 1.80]],   // pan-stop 1: the HUMAN VALUES slot
+  ['align',    1.20, [AXIS, 318, 1.80]],   // pan-stop 1: the HUMAN VALUES slot, its tier arriving on the rail from the left
   ['serves',  -0.05, [AXIS, 318, 1.80]],
-  ['serves',   0.55, [AXIS, 404, 1.80]],   // pan-stop 2: the CONTROL slot, his head entering below it
-  ['servesUs', 0.05, [AXIS, 404, 1.80]],
-  ['ultimate', 0.25, [AXIS, 470, 1.85]],   // pan-stop 3: the base slot, where he stands
-  ['tool',     0.12, [AXIS, 470, 1.85]],
-  ['tool',     0.62, [AXIS, 300, 1.15]],   // back to the frontal wide: the completed pyramid, him inside its base
+  ['serves',   0.55, [AXIS, 420, 1.80]],   // pan-stop 2: CONTROL and the base slot, and him between them
+  ['tool',     0.12, [AXIS, 420, 1.80]],   //   held: CONTROL locks from the right, HUMANITY passes in front of him from the left
+  ['tool',     0.62, [AXIS, 285, 1.15]],   // back to the frontal wide: the completed pyramid, him inside its base
 ];
 
 // Sound cues written into round.wav by sound.py (newly composed, synthetic; the voice is untouched).

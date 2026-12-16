@@ -287,6 +287,7 @@ GOLD_OFF = dict(   # gold over the torso: cultural; it leaves with the cloth and
     shoulder_gold=[(1598, 826), (1648, 826), (1648, 870), (1598, 870)])
 JEWEL_AXIS = dict(armlet=(-0.5, 0.87), armband=(-0.12, 0.99), bangles=(-0.92, 0.39))   # direction of the limb under each piece
 NEAR_FOREARM = [(1384, 994), (1400, 982), (1420, 988), (1450, 1030), (1486, 1088), (1450, 1098), (1420, 1052), (1392, 1016)]   # never drawn: hangs from the elbow behind her thigh
+FACE_BOX = [(1672, 712), (1755, 705), (1762, 790), (1712, 828), (1674, 800)]   # her face (brow to chin) in page-1 pixels
 MANNEQUIN_HEAD = [(1670, 762), (1690, 714), (1730, 696), (1792, 702), (1828, 738), (1828, 802), (1792, 832), (1748, 840), (1702, 838), (1680, 818)]
 PATCH_CUT = [(1398, 1276), (1860, 1250), (1860, 1560), (1398, 1560)]   # the mirrored drape under the title (held a 2nd wrist): not cloth anyone drew
 
@@ -375,7 +376,7 @@ def split():
     # cloth = what is left; the inferred drape patch under the title is dropped (the chair of p2 is there), and cloth
     # pixels under the skin's feathered edge are kept so the two layers seal without a seam
     cut_ = _poly_a(D.shape, P(PATCH_CUT)); cut_ = cv2.GaussianBlur(cut_.astype(np.float32), (0, 0), 4.0)
-    sub = cv2.erode(closed, np.ones((5, 5), np.uint8)) | (closed & outer)      # inside the figure the cloth keeps a 2 px seal under the skin edge; on the silhouette it does not
+    sub = (cv2.erode(closed, np.ones((5, 5), np.uint8)) | (closed & outer)) & (1 - jewel)    # inside the figure the cloth keeps a 2 px seal under the skin edge; on the silhouette it does not
     a_cloth = (al.astype(np.float32) * (1 - cut_) * (1 - sub)).astype(np.uint8)
     nb, labb, stb, _ = cv2.connectedComponentsWithStats((a_cloth > 40).astype(np.uint8))
     keepc = np.isin(labb, [i for i in range(1, nb) if stb[i, cv2.CC_STAT_AREA] > 400]).astype(np.uint8)
@@ -385,10 +386,30 @@ def split():
     cap = np.zeros(al.shape, np.uint8); cv2.ellipse(cap, (int((1765 - b[0]) * sx), int((750 - b[1]) * sy)), (int(62 * sx), int(44 * sy)), 20, 0, 360, 1, -1)
     conf_s[(cap > 0) & (a_skin > 0)] = 0.25
     cs = cv2.resize((conf_s * 255).astype(np.uint8), (al.shape[1] // 2, al.shape[0] // 2), interpolation=cv2.INTER_AREA); cv2.imwrite(str(A / 'L0_skin_conf.png'), cs)
-    inf = float((conf_s[a_skin > 128] < 0.5).mean())
-    _write('L0_skin.png', np.dstack([srgb, a_skin]), rd, recs, "BIOLOGICAL, drawn part: the dancer's own skin as p1/p5 draw it (head, neck, shoulders, arms, hands, feet); skin under gold and the hair beside the crown inferred (conf 0.3/0.25)",
-           extra=dict(conf='L0_skin_conf.png', inferred_fraction=round(inf, 3), source=rd['source']))
+    # the page cut her head flat at the top (the crown's box) and at the right: the canvas is padded and the hair is
+    # completed as a rounded cap behind the face (inferred, conf 0.25)
+    PT, PR = int(round(40 * sy)), int(round(30 * sx))
+    s_rgb = cv2.copyMakeBorder(srgb, PT, 0, 0, PR, cv2.BORDER_CONSTANT, value=(0, 0, 0)); s_a = cv2.copyMakeBorder(a_skin, PT, 0, 0, PR, cv2.BORDER_CONSTANT, value=0)
+    s_conf = cv2.copyMakeBorder(conf_s, PT, 0, 0, PR, cv2.BORDER_CONSTANT, value=1.0)
+    hcap = np.zeros(s_a.shape, np.uint8); cv2.ellipse(hcap, (int((1770 - b[0]) * sx), int((744 - b[1]) * sy) + PT), (int(64 * sx), int(52 * sy)), 15, 0, 360, 1, -1)
+    hcap &= (cv2.GaussianBlur(hcap.astype(np.float32), (0, 0), 1) > 0.5).astype(np.uint8)
+    behind = (hcap > 0) & (s_a < 200)
+    s_rgb[behind] = (34, 26, 30); s_conf[behind] = 0.25
+    yy2, xx2 = np.mgrid[0:s_a.shape[0], 0:s_a.shape[1]]; pxs, pys = xx2 / sx + b[0], (yy2 - PT) / sy + b[1]
+    band = (pxs > 1688) & (pxs < 1778) & (pys < 712) & (pys > 690)          # a strip of the crown's band stayed on the forehead line
+    s_rgb[band & (hcap > 0)] = (34, 26, 30); s_a[band & (hcap == 0)] = 0; s_conf[band & (hcap > 0)] = 0.25
+    s_a = np.maximum(s_a, (cv2.GaussianBlur(hcap.astype(np.float32), (0, 0), 1.0) * 255).astype(np.uint8))
+    cs = cv2.resize((s_conf * 255).astype(np.uint8), (s_a.shape[1] // 2, s_a.shape[0] // 2), interpolation=cv2.INTER_AREA); cv2.imwrite(str(A / 'L0_skin_conf.png'), cs)
+    inf = float((s_conf[s_a > 128] < 0.5).mean())
+    fb = [b[0], b[1] - int(round(PT / sy)), b[2] + int(round(PR / sx)), b[3]]
+    _write('L0_skin.png', np.dstack([s_rgb, s_a]), rd, recs, "BIOLOGICAL, drawn part: the dancer's own skin as p1/p5 draw it (head, neck, shoulders, arms, hands, feet); skin under gold and the hair under the crown inferred (conf 0.3/0.25)",
+           extra=dict(conf='L0_skin_conf.png', inferred_fraction=round(inf, 3), source=rd['source'], figure_box=fb, saved_size=[s_a.shape[1], s_a.shape[0]]))
     if (A / 'L3_cultural_conf.png').exists(): os.remove(A / 'L3_cultural_conf.png')
+    # the veils: small islands of the veil mask (around her hand) floated loose when the stack was exploded; dropped
+    for nm in ('L1_psychological.png', 'L2_social.png'):
+        rr = _rec(recs, nm); I = _rd(SRCD / nm); nn, lb, stt, _ = cv2.connectedComponentsWithStats((I[..., 3] > 60).astype(np.uint8))
+        big = np.isin(lb, [i for i in range(1, nn) if stt[i, cv2.CC_STAT_AREA] > 800]).astype(np.uint8)
+        I[..., 3] = np.where(cv2.dilate(big, np.ones((5, 5), np.uint8)) > 0, I[..., 3], 0); _write(nm, I, rr, recs, rr['note'] + ' (islands under 800 px dropped)')
     # visibility: the lower layers' worn drawings are re-clipped to the new silhouette (cloth + skin) of the dressed dancer
     sil = np.maximum(a_cloth, a_skin)
     def sil_in(rec_t, img_t):
@@ -421,7 +442,7 @@ def split():
         shadow = np.float32([46, 50, 44]) * (0.75 + 0.35 * np.clip((py - 1160) / 260.0, 0, 1))[..., None]
         wu = cv2.GaussianBlur(under.astype(np.float32), (0, 0), 6)[..., None] * (1 - cv2.GaussianBlur(legs_d.astype(np.float32), (0, 0), 1.5))[..., None]
         rgbB = np.clip(rgbB * (1 - wu) + shadow * wu, 0, 255).astype(np.uint8)
-        aB *= np.where((under > 0), np.clip((px - 1352) / 30.0, 0, 1), 1)          # no straight edge where the shadow meets the floor
+        aB *= np.where((under > 0), np.clip((px - 1400) / 70.0, 0, 1), 1)          # no straight edge where the shadow between her legs meets the floor
         # 3b. her near forearm (never drawn, the sash covers it on p1): hangs from the elbow and passes behind the thigh (inferred)
         fa = PB(chaikin(NEAR_FOREARM, 2)); fam = _poly_a(I.shape, fa) & (1 - legs_d)
         rgbB[fam > 0] = (np.float32([112, 158, 204]) * 0.9).astype(np.uint8); ink = np.zeros(I.shape[:2], np.uint8); cv2.polylines(ink, [fa], True, 1, 3, cv2.LINE_AA)
@@ -437,14 +458,33 @@ def split():
                extra=dict(conf='L0_biological_conf.png', inferred_fraction=rr.get('inferred_fraction')) if nm == 'L0_biological.png' else None)
     cfm = _rd(SRCD / 'L0_biological_conf.png'); fa_s = cv2.resize(FA_MASK, (cfm.shape[1], cfm.shape[0]), interpolation=cv2.INTER_AREA)
     cfm[fa_s > 0] = 76; cv2.imwrite(str(A / 'L0_biological_conf.png'), cfm)   # the forearm is inferred (conf 0.3)
-    # ---------------- plate: the painted-out caption box left of the Anatomist (a flat dark rectangle) is refilled
-    pl = cv2.imread(str(SRCD / 'plate.jpg')).astype(np.float32); hb = np.zeros(pl.shape[:2], np.float32)
-    x0, y0, x1, y1 = [v // 2 for v in (330, 870, 830, 1000)]; hb[y0:y1, x0:x1] = 1; hb = cv2.GaussianBlur(hb, (0, 0), 9)
-    top, bot = pl[y0 - 6:y0 - 2, x0:x1].mean(0), pl[y1 + 2:y1 + 6, x0:x1].mean(0)
-    rows = np.linspace(0, 1, y1 - y0 + 40)[:, None, None]; grad = top[None] * (1 - rows) + bot[None] * rows
-    fill = pl.copy(); fill[y0 - 20:y1 + 20, x0:x1] = cv2.GaussianBlur(grad, (0, 0), 6)
-    fill = cv2.GaussianBlur(fill, (0, 0), 3); plate = pl * (1 - hb[..., None]) + fill * hb[..., None]
+    # ---------------- the name label 'THE ANATOMIST' on p2 covered his coat tail and knee (page 360-790 x 890-975). Its hole
+    # was a flat rectangle in the plate and a rectangular bite out of his silhouette: the 'dark band' left of him.
+    pl = cv2.imread(str(SRCD / 'plate.jpg')).astype(np.float32); H2, W2 = pl.shape[:2]
+    x0, y0, x1, y1 = 300 // 2, 845 // 2, 820 // 2, 1010 // 2
+    top, bot = pl[y0 - 8:y0 - 3, x0:x1].mean(0), pl[y1 + 3:y1 + 8, x0:x1].mean(0)
+    rows = np.linspace(0, 1, y1 - y0)[:, None, None]; grad = top[None] * (1 - rows) + bot[None] * rows
+    grad = cv2.GaussianBlur(grad, (0, 0), 4)
+    noise = cv2.GaussianBlur(pl[y0 - (y1 - y0) - 8:y0 - 8, x0:x1], (0, 0), 2) - cv2.GaussianBlur(pl[y0 - (y1 - y0) - 8:y0 - 8, x0:x1], (0, 0), 10)   # texture borrowed from above
+    fill = pl.copy(); fill[y0:y1, x0:x1] = grad + 0.6 * noise[::-1]
+    hb = np.zeros((H2, W2), np.float32); hb[y0 + 3:y1 - 3, x0 + 3:x1 - 3] = 1; hb = cv2.GaussianBlur(hb, (0, 0), 5)[..., None]
+    plate = pl * (1 - hb) + fill * hb
     cv2.imwrite(str(A / 'plate.jpg'), np.clip(plate, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 86])
+    ra = _rec(recs, 'anatomist_body.png'); I = _rd(SRCD / 'anatomist_body.png'); ba, sxa, sya, PA = _to_asset(ra, I)
+    rgbA, aA = I[..., :3].astype(np.float32), I[..., 3].copy()
+    def ay(y): return int(round((y - ba[1]) * sya))
+    def ax(x): return int(round((x - ba[0]) * sxa))
+    notch = _poly_a(I.shape, PA([(655, 881), (818, 881), (818, 990), (704, 990), (700, 940)])) & (aA < 250)
+    split_line = lambda x: 884 + (748 - x) * (56 / 48.0)        # coat tail above this line, trouser below
+    ys, xs = np.nonzero(notch)
+    for yv, xv in zip(ys, xs):
+        px_ = xv / sxa + ba[0]; py_ = yv / sya + ba[1]
+        if py_ < split_line(px_): rgbA[yv, xv] = I[ay(878), xv, :3] * 0.92
+        else: rgbA[yv, xv] = I[ay(990):ay(1012), xv, :3].astype(np.float32).mean(0) * 0.85
+    aA[notch > 0] = 255
+    edge = PA([(655, 884), (700, 940), (704, 979)]); cv2.polylines(rgbA, [edge], False, (24, 22, 26), 3, cv2.LINE_AA)
+    sl = PA([(748, 884), (700, 940)]); cv2.polylines(rgbA, [sl], False, (30, 28, 32), 2, cv2.LINE_AA)
+    _write('anatomist_body.png', np.dstack([np.clip(rgbA, 0, 255).astype(np.uint8), aA]), ra, recs, ra['note'] + '; split stage: the bite left by the p2 name label is closed (coat tail and trouser continued, inferred)')
     # ---------------- contours, records, manifest
     cont = json.load(open(SRCD / 'contours.json'))
     m_ = (a_cloth > 128).astype(np.uint8); c, _ = cv2.findContours(m_, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(c, key=cv2.contourArea); c = cv2.approxPolyDP(c, 2.5, True)[:, 0]
@@ -454,6 +494,9 @@ def split():
     json.dump(recs, open(A / 'assets.json', 'w'), indent=1)
     man['layer_order_bottom_to_top'] = ['L0_biological', 'L0_skin', 'L1_psychological', 'L2_social', 'L3_cultural', 'L3h_headdress']
     man['L0_note'] = 'BIOLOGICAL = L0_biological (p2 body + chair, toned; under the veil inferred) + L0_skin (her drawn skin, p1/p5). Her head belongs to the bedrock and never leaves.'
+    face = _poly_a(D.shape, P(FACE_BOX))   # identity check: her face must be in the layer that stays, never in the one that is peeled
+    man['identity'] = dict(face_box=FACE_BOX, face_alpha_in_L3_cultural=round(float((a_cloth[face > 0] > 128).mean()), 4), face_alpha_in_L0_skin=round(float((a_skin[face > 0] > 128).mean()), 4))
+    print('identity', man['identity'])
     man['low_confidence'] = {r['file']: r['inferred_fraction'] for r in recs if r.get('inferred_fraction') is not None}
     json.dump(man, open(A / 'manifest.json', 'w'), indent=1)
 
@@ -463,6 +506,6 @@ if __name__ == '__main__':
     if 'layers' in stages:
         layers(); SRCD.mkdir(exist_ok=True)   # the split stage reads this snapshot of the `layers` output
         import shutil
-        for f in ('L3_cultural.png', 'L3_cultural_conf.png', 'L0_biological.png', 'L0_biological_worn.png', 'L0_biological_conf.png', 'L1_psychological_worn.png', 'L2_social_worn.png', 'plate.jpg', 'assets.json', 'contours.json', 'manifest.json'):
+        for f in ('anatomist_body.png', 'L1_psychological.png', 'L2_social.png', 'L3_cultural.png', 'L3_cultural_conf.png', 'L0_biological.png', 'L0_biological_worn.png', 'L0_biological_conf.png', 'L1_psychological_worn.png', 'L2_social_worn.png', 'plate.jpg', 'assets.json', 'contours.json', 'manifest.json'):
             shutil.copy(A / f, SRCD / f)
     if 'split' in stages: split()

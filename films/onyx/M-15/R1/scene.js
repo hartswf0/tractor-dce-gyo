@@ -2,15 +2,19 @@
 // SCION 15 (learned layered puppet) with SCION 45 (who is in front).
 // The dancer is a layered puppet built by build_layers.py from three drawings of the same panel (pages 1, 2, 5) registered
 // into one template frame (page-1 pixels). The working state is the layer stack, bottom to top:
-//   L0 BIOLOGICAL (p2 mannequin + chair) · L1 PSYCHOLOGICAL (p2 veil, lower) · L2 SOCIAL (p2 veil, upper) · L3 CULTURAL (p1/p5 dancer) · L3h headdress
+//   L0 BIOLOGICAL = L0_biological (p2 body + chair, toned to her skin; under the veil inferred) + L0_skin (her own drawn skin and head, p1/p5)
+//   L1 PSYCHOLOGICAL (p2 veil, lower) · L2 SOCIAL (p2 veil, upper) · L3 CULTURAL (p1/p5: her cloth and gold only) · L3h headdress
 // The Anatomist lifts them off in that order, on the words that name them; each lands on the heap of costumes and stays there.
+// Her head, face and skin belong to the bedrock: they never leave the chair (repair after independent critique, see RUN.md).
 // Everything is drawn in page space through a camera; draw() is a pure function of t.
 
 const PW = 2881, PH = 1621;
 const ORANGE = '#ff6b35';
 const STACK = ['L0_biological', 'L1_psychological', 'L2_social', 'L3_cultural', 'L3h_headdress'];      // template order (invariant)
+// draw order: her drawn skin (part of L0, never removed) lies over the veils and under the cloth, as p1 draws her
+const DRAW = ['L0_biological', 'L1_psychological', 'L2_social', 'L0_skin', 'L3_cultural', 'L3h_headdress'];
 const NAMES = { L0_biological: 'BIOLOGICAL', L1_psychological: 'PSYCHOLOGICAL', L2_social: 'SOCIAL', L3_cultural: 'CULTURAL', L3h_headdress: 'HEADDRESS' };
-const SRC = { L0_biological: 'p2 · body under veil inferred', L1_psychological: 'p2 · veil, lower', L2_social: 'p2 · veil, upper', L3_cultural: 'p1 + p5 registered' };
+const SRC = { L0_biological: 'her skin p1 · body under veil inferred', L1_psychological: 'p2 · veil, lower', L2_social: 'p2 · veil, upper', L3_cultural: 'p1 + p5 registered' };
 const IM = {}, REC = {}; let CONT = null, MAN = null, HATCH = {}, P3 = null, P5 = null, PN = null, EV = null, api0 = null;
 
 // ---------------------------------------------------------------- cues from the voice (pauses in the envelope)
@@ -50,12 +54,12 @@ export async function setup(api) {
   api0 = api;
   const recs = await api.json('assets/assets.json'); for (const r of recs) REC[r.file.replace(/\.(png|jpg)$/, '')] = r;
   const names = ['plate', 'L0_biological', 'L0_biological_worn', 'L1_psychological', 'L1_psychological_worn', 'L2_social', 'L2_social_worn', 'L3_cultural', 'L3h_headdress',
-    'anatomist_body', 'anatomist_arm_grasp', 'anatomist_arm_calipers', 'architect', 'L0_biological_conf', 'L3_cultural_conf'];
+    'anatomist_body', 'anatomist_arm_grasp', 'anatomist_arm_calipers', 'architect', 'L0_biological_conf', 'L0_skin', 'L0_skin_conf'];
   await Promise.all(names.map(async n => { IM[n] = await api.img('assets/' + n + (n === 'plate' ? '.jpg' : '.png')); }));
   CONT = await api.json('assets/contours.json'); MAN = await api.json('assets/manifest.json');
   P3 = phrases(api, 3, T3); P5 = phrases(api, 5, T5); PN = phrases(api, 4, TN); EV = events(P3, P5, PN);
   // uncertainty estimate -> a hatch overlay: orange diagonal lines where confidence < 0.5
-  for (const n of ['L0_biological', 'L3_cultural']) {
+  for (const n of ['L0_biological', 'L0_skin']) {
     const c = IM[n + '_conf'], w = c.width, h = c.height, cv = new OffscreenCanvas(w, h), g = cv.getContext('2d'); g.drawImage(c, 0, 0);
     const d = g.getImageData(0, 0, w, h), al = IM[n], av = new OffscreenCanvas(w, h), ga = av.getContext('2d'); ga.drawImage(al, 0, 0, w, h); const ad = ga.getImageData(0, 0, w, h).data;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4, low = d.data[k] < 128 && ad[k + 3] > 100, line = ((x + y) % 7) < 2;
@@ -178,15 +182,15 @@ export function draw(ctx, t, api) {
   const breathe = 1 + 0.007 * Math.sin(t * 2 * Math.PI / 4.3) * (1 - span(t, PN[0].t0, PN[0].t0 + 1));
   const ec = EV.L3_cultural, wornOff = span(t, ec.tGrab + 0.1, ec.tToss + 0.15);
   const explode = span(t, P3[6].t0 - 0.1, P3[6].t0 + 0.8, ease.inOut) * (1 - span(t, P3[7].t1 - 0.1, P3[8].t0 + 0.25, ease.inOut));
-  const EX = { L0_biological: [0, 0], L1_psychological: [-80, -55], L2_social: [-170, -115], L3_cultural: [-270, -180], L3h_headdress: [-270, -180] };
+  const EX = { L0_biological: [0, 0], L0_skin: [0, 0], L1_psychological: [-80, -55], L2_social: [-170, -115], L3_cultural: [-270, -180], L3h_headdress: [-270, -180] };
   ctx.save(); ctx.translate(1550, 1540); ctx.scale(1, breathe); ctx.translate(-1550, -1540);
   const pending = [];
-  for (const n of STACK) {
+  for (const n of DRAW) {
     const s = peel(n, t, po.hand); if (s.mode === 'fly') continue;
     if (s.mode === 'mesh') { pending.push([n, s]); continue; }
     const ex = EX[n], dx = ex[0] * explode, dy = ex[1] * explode;
     ctx.save(); ctx.translate(dx, dy);
-    if (explode > 0.02 && n !== 'L0_biological') { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 30 * explode; ctx.shadowOffsetX = 14 * explode; ctx.shadowOffsetY = 18 * explode; }
+    if (explode > 0.02 && n !== 'L0_biological' && n !== 'L0_skin') { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 30 * explode; ctx.shadowOffsetX = 14 * explode; ctx.shadowOffsetY = 18 * explode; }
     if (n === 'L3_cultural') {      // "we must strip him": the costume lifts off its body for a moment, then settles
       const b = pulse(t, P3[2].at('strip'), P3[2].t1 + 0.1, 0.25); if (b > 0) { ctx.translate(-4 * b, -12 * b); ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 22 * b; ctx.shadowOffsetY = 10 * b; }
     }
@@ -203,7 +207,7 @@ export function draw(ctx, t, api) {
   if (lensA > 0.01) {
     const c = api.key(t, [[P3[8].t0, [1600, 990]], [P3[9].t0 + 0.2, [1600, 980]], [P3[9].t1, [1745, 800]], [P3[10].at('time'), [1290, 1240]], [P3[10].t1 + 0.2, [1590, 1000]], [99, [1590, 1000]]]);
     const r = 155 * lensA * (1 + 0.04 * Math.sin(t * 3)); lens = [c[0], c[1], r];
-    ctx.save(); ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 7); ctx.clip(); ctx.drawImage(IM.plate, 0, 0, PW, PH); drawL(ctx, 'L0_biological');
+    ctx.save(); ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 7); ctx.clip(); ctx.drawImage(IM.plate, 0, 0, PW, PH); drawL(ctx, 'L0_biological'); drawL(ctx, 'L0_skin');
     ctx.fillStyle = 'rgba(255,107,53,.06)'; ctx.fillRect(c[0] - r, c[1] - r, 2 * r, 2 * r); ctx.restore();
   }
 
@@ -258,7 +262,7 @@ export function draw(ctx, t, api) {
     tag(ctx, 'INFERRED · NOT DRAWN ON ANY PAGE', 1840, 690, hA, lw, 'left'); }
   // bedrock revealed: its uncertainty map shows where the body was guessed, and asks for a human
   const bA = span(t, P5[5].at('bedrock') - 0.2, P5[5].at('bedrock') + 0.4) * (1 - span(t, P5[6].t1 + 0.6, P5[7].t0 + 0.6));
-  if (bA > 0) { drawL(ctx, 'L0_biological', bA * (0.55 + 0.25 * Math.sin(t * 5)), HATCH.L0_biological);
+  if (bA > 0) { drawL(ctx, 'L0_biological', bA * (0.55 + 0.25 * Math.sin(t * 5)), HATCH.L0_biological); drawL(ctx, 'L0_skin', bA * (0.55 + 0.25 * Math.sin(t * 5)), HATCH.L0_skin);
     tag(ctx, `BEDROCK · ${Math.round(MAN.low_confidence['L0_biological.png'] * 100)}% NEVER DRAWN · INFERRED`, 1110, 1040, bA, lw, 'left');
     tag(ctx, 'LOW CONFIDENCE → FLAG FOR HUMAN CORRECTION', 1110, 1040 + lw(30), bA * span(t, P5[5].at('bedrock') + 0.3, P5[5].at('bedrock') + 0.7), lw, 'left'); }
 
@@ -303,6 +307,7 @@ function hud(ctx, t, api) {
     ctx.fillStyle = lifting > 0 && gone < 1 ? 'rgba(255,107,53,.28)' : named > 0 ? `rgba(255,107,53,${0.15 + 0.25 * named})` : 'rgba(40,38,44,.95)'; ctx.fillRect(x, y, sw, sh);
     ctx.fillStyle = '#ff6b35'; ctx.fillRect(x, y, 4, sh);
     const im = IM[n], th = sh - 6, tw = Math.min(56, im.width / im.height * th); ctx.drawImage(im, x + sw - tw - 4, y + 3, tw, th);
+    if (n === 'L0_biological') { const bb = box('L0_biological'), bs = box('L0_skin'), k = th / bb.h; ctx.drawImage(IM.L0_skin, x + sw - tw - 4 + (bs.x - bb.x) * k, y + 3 + (bs.y - bb.y) * k, bs.w * k, bs.h * k); }
     api.text(ctx, NAMES[n], x + 12, y + sh / 2 + (big ? 0 : 4), { size: big ? 15 : 13, weight: 700, color: '#f4f1ea' });
     if (big > 0) api.text(ctx, SRC[n] + (n === 'L3_cultural' && hd > 0 ? ' · crown off' : ''), x + 12, y + sh / 2 + 15, { font: 'JetBrains Mono', size: 10, color: '#c9c2b8', alpha: big });
     if (gone > 0) { ctx.strokeStyle = '#f4f1ea'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 10, y + sh / 2); ctx.lineTo(x + 10 + (sw - 80) * gone, y + sh / 2); ctx.stroke(); }

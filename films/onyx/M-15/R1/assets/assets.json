@@ -64,164 +64,6 @@
   "predicted_iou": 0.748
  },
  {
-  "file": "L2_social.png",
-  "source": [
-   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
-  ],
-  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
-  "note": "the veil printed SOCIETY, upper part (above the lap line (1300,1020)-(1670,1170)); includes the corner the Anatomist holds",
-  "page_size": [
-   2881,
-   1621
-  ],
-  "figure_box": [
-   1357,
-   697,
-   1645,
-   1148
-  ],
-  "saved_size": [
-   230,
-   361
-  ],
-  "scale": 0.8,
-  "coverage": 0.0148,
-  "prompts": {
-   "crop": [
-    1050,
-    600,
-    2100,
-    1600
-   ],
-   "pos": [
-    [
-     1430,
-     810
-    ],
-    [
-     1490,
-     870
-    ],
-    [
-     1300,
-     1150
-    ],
-    [
-     1350,
-     1370
-    ],
-    [
-     1550,
-     980
-    ]
-   ],
-   "neg": [
-    [
-     1650,
-     930
-    ],
-    [
-     1750,
-     770
-    ],
-    [
-     1900,
-     1000
-    ],
-    [
-     1720,
-     1380
-    ]
-   ],
-   "box": [
-    1080,
-    680,
-    1700,
-    1560
-   ],
-   "predicted_iou": 0.826
-  }
- },
- {
-  "file": "L1_psychological.png",
-  "source": [
-   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
-  ],
-  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
-  "note": "the veil printed PSYCHOLOGY, lower part (legs)",
-  "page_size": [
-   2881,
-   1621
-  ],
-  "figure_box": [
-   1082,
-   1039,
-   1605,
-   1532
-  ],
-  "saved_size": [
-   418,
-   394
-  ],
-  "scale": 0.8,
-  "coverage": 0.0272,
-  "prompts": {
-   "crop": [
-    1050,
-    600,
-    2100,
-    1600
-   ],
-   "pos": [
-    [
-     1430,
-     810
-    ],
-    [
-     1490,
-     870
-    ],
-    [
-     1300,
-     1150
-    ],
-    [
-     1350,
-     1370
-    ],
-    [
-     1550,
-     980
-    ]
-   ],
-   "neg": [
-    [
-     1650,
-     930
-    ],
-    [
-     1750,
-     770
-    ],
-    [
-     1900,
-     1000
-    ],
-    [
-     1720,
-     1380
-    ]
-   ],
-   "box": [
-    1080,
-    680,
-    1700,
-    1560
-   ],
-   "predicted_iou": 0.826
-  }
- },
- {
   "file": "L0_biological_model.png",
   "source": [
    "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
@@ -244,30 +86,6 @@
   ],
   "scale": 0.8,
   "coverage": 0.081
- },
- {
-  "file": "anatomist_body.png",
-  "source": [
-   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
-  ],
-  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
-  "note": "the Anatomist from p2 (no title type over his legs), forearm removed at x>1150",
-  "page_size": [
-   2881,
-   1621
-  ],
-  "figure_box": [
-   535,
-   334,
-   1183,
-   1477
-  ],
-  "saved_size": [
-   518,
-   914
-  ],
-  "scale": 0.8,
-  "coverage": 0.0565
  },
  {
   "file": "anatomist_arm_grasp.png",
@@ -517,25 +335,73 @@
    "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/5.png"
   ],
   "method": "sam2 (hiera small, onnx) + rules in build_layers.py + split stage (GrabCut in hand-placed regions)",
-  "note": "BIOLOGICAL, drawn part: the dancer's own skin as p1/p5 draw it (head, neck, shoulders, arms, hands, feet); skin under gold and the hair beside the crown inferred (conf 0.3/0.25)",
+  "note": "BIOLOGICAL, drawn part: the dancer's own skin as p1/p5 draw it (head, neck, shoulders, arms, hands, feet); skin under gold and the hair under the crown inferred (conf 0.3/0.25)",
   "page_size": [
    2881,
    1621
   ],
   "figure_box": [
    1040,
-   698,
-   1832,
+   658,
+   1862,
    1537
   ],
   "saved_size": [
-   634,
-   671
+   658,
+   703
   ],
   "scale": 0.8,
   "coverage": 0.0701,
   "conf": "L0_skin_conf.png",
-  "inferred_fraction": 0.313
+  "inferred_fraction": 0.324
+ },
+ {
+  "file": "L1_psychological.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py + split stage (GrabCut in hand-placed regions)",
+  "note": "the veil printed PSYCHOLOGY, lower part (legs) (islands under 800 px dropped)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1082,
+   1039,
+   1605,
+   1532
+  ],
+  "saved_size": [
+   418,
+   394
+  ],
+  "scale": 0.8,
+  "coverage": 0.0272
+ },
+ {
+  "file": "L2_social.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py + split stage (GrabCut in hand-placed regions)",
+  "note": "the veil printed SOCIETY, upper part (above the lap line (1300,1020)-(1670,1170)); includes the corner the Anatomist holds (islands under 800 px dropped)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1357,
+   697,
+   1645,
+   1148
+  ],
+  "saved_size": [
+   230,
+   361
+  ],
+  "scale": 0.8,
+  "coverage": 0.0148
  },
  {
   "file": "L1_psychological_worn.png",
@@ -634,5 +500,29 @@
   ],
   "scale": 0.8,
   "coverage": 0.0785
+ },
+ {
+  "file": "anatomist_body.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py + split stage (GrabCut in hand-placed regions)",
+  "note": "the Anatomist from p2 (no title type over his legs), forearm removed at x>1150; split stage: the bite left by the p2 name label is closed (coat tail and trouser continued, inferred)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   535,
+   334,
+   1183,
+   1477
+  ],
+  "saved_size": [
+   518,
+   914
+  ],
+  "scale": 0.8,
+  "coverage": 0.0565
  }
 ]

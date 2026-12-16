@@ -28,6 +28,10 @@ export function makeScene(mode = 'final') {
       q.globalCompositeOperation = 'destination-out'; q.drawImage(im, 4, 4);
       q.globalCompositeOperation = 'destination-over'; q.drawImage(silhouette(im, diag ? '#bbb' : 'rgba(150,120,90,.16)'), 4, 4);
       slots[T.id] = s;
+      if (T.id === 'apex') {          // the apex cut carries the clipped title letters; its slot is the plain triangle
+        q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, s.width, s.height); q.beginPath(); q.moveTo(4 + 241, 4 + 2); q.lineTo(4 + 6, 4 + 421); q.lineTo(4 + 493, 4 + 410); q.closePath();
+        q.fillStyle = diag ? '#bbb' : 'rgba(150,120,90,.16)'; q.fill(); q.lineWidth = 4; q.strokeStyle = diag ? '#555' : 'rgba(120,52,30,.55)'; q.stroke();
+      }
     }
     // halftone: the page's printed dot, as a world-space pattern so it moves with the camera
     dots = canvas(8, 8); g = dots.getContext('2d'); g.fillStyle = CREAM; g.fillRect(0, 0, 8, 8); g.fillStyle = 'rgba(110,80,50,.13)'; g.beginPath(); g.arc(4, 4, 1.25, 0, 7); g.fill();
@@ -103,7 +107,8 @@ export function makeScene(mode = 'final') {
     const Hm = TIERS[3], sh = tierState(Hm, t, api);
     if (sh.visible) drawTier(ctx, Hm, sh, { shadow: true, after: (c, ox) => {
       const b = LABELS.tool, k = api.span(t, C.tool + 0.02, C.tool + 0.16, api.ease.out);
-      if (k > 0) { c.strokeStyle = diag ? '#000' : ORANGE; c.lineWidth = 5; c.beginPath(); c.roundRect(ox + b[0] - 6, b[1] - 4, (b[2] - b[0] + 12) * k, b[3] - b[1] + 8, 8); c.stroke(); }
+      if (k > 0) { const mx = ox + (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2; c.save(); c.translate(mx, my); c.rotate(LABELS.toolTilt); c.strokeStyle = diag ? '#000' : ORANGE; c.lineWidth = 5; c.beginPath();
+        c.roundRect(-(b[2] - b[0]) / 2 - 6, -(b[3] - b[1]) / 2 - 4, (b[2] - b[0] + 12) * k, b[3] - b[1] + 8, 8); c.stroke(); c.restore(); }   // follows the page's sloping lettering
     } });
 
     // the apron and the ceiling: the stage's own frame, in front of everything that stands behind it
