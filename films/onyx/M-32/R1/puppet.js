@@ -111,7 +111,7 @@ export function makeScene(mode = 'edited') {
     for (let k = 2; k < 4; k++) { const y0 = PAPER.line - 200 + (k - feed) * BH; ctx.save(); ctx.globalAlpha = api.clamp((y0 + 140) / 120); if (ctx.globalAlpha > 0) drawBlock(ctx, k, y0, t, api); ctx.restore(); }
     // landed stamps are ink on the paper (multiplied, so the thing they condemn still reads) and travel with it
     ctx.save(); ctx.beginPath(); ctx.rect(PAPER.x - 40, PAPER.y, PAPER.w + 80, PAPER.h); ctx.clip(); ctx.globalCompositeOperation = 'multiply';
-    take.stamps.forEach((s, i) => { if (t >= s.t) drawStamp(ctx, s, i, PAPER.line - 200 + (s.block - feed) * BH, t, api, true); });
+    take.stamps.forEach((s, i) => { const y0 = PAPER.line - 200 + (s.block - feed) * BH; if (t >= s.t) { ctx.globalAlpha = api.clamp((y0 + 100) / 100); if (ctx.globalAlpha > 0) drawStamp(ctx, s, i, y0, t, api, true); } });
     ctx.restore();
     // stamps still in the air are not clipped
     take.stamps.forEach((s, i) => { if (t < s.t && t > s.t - .2) drawStamp(ctx, s, i, PAPER.line - 200 + (s.block - feed) * BH, t, api, false); });

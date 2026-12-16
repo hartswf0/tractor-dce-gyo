@@ -1,0 +1,42 @@
+{
+ "film": "M-32",
+ "seg": "R1",
+ "swarm": 22,
+ "swarm_title": "Adobe Character Animator — Live Performance Capture",
+ "prompt_sha1": "2bb52bf2bdcd0c6455438d3dc5d46ff9fe7992ba",
+ "supports": [],
+ "mode": "cut",
+ "frames": 382,
+ "status": "made",
+ "thesis": "The Sceptic's own voice drives his machine-headed puppet only through gates and editable beats: he asks, holds a verdict on 'Absurd', lights his 'soul' on the word, and stamps a silent teleprinter once per 'cannot' while it answers with nothing but a cursor.",
+ "primitives": [
+  "webcam landmarks: typed per-frame capture channels lean/pitch/lid/gy/brow/jaw from liveTake()/editedTake() in perf.js (voice-derived; no camera)",
+  "phoneme/viseme triggers: visemes() gated rest/M/E/O/A classes with 2-frame hold (perf.js)",
+  "puppet layer naming: RIG with +Head, +Body, Jaw, Mouth, Right Eye, Brow, Gears, Tubes; buildHead(), drawSceptic() (puppet.js)",
+  "gesture controls: BEATS beat sheet, resolveBeats(), impulse(), POSES (perf.js)",
+  "performance recording: phrases() gates and word-anchor snapping on the recorded voice; scene_live.js keeps the raw take for comparison"
+ ],
+ "sources": [
+  "media/ch32_THE-SCEPTIC-vs-THE-CHILD-MACHINE/6.png: sceptic.png, teleprinter.png, stamp.png, plate6.jpg",
+  "media/ch32_THE-SCEPTIC-vs-THE-CHILD-MACHINE/4.png: strawberry.png, cream.png",
+  "media/ch32_THE-SCEPTIC-vs-THE-CHILD-MACHINE/5.png: zero_one.png",
+  "voice.wav: synthetic voice (Kokoro-82M)"
+ ],
+ "substitutions": [
+  "Adobe Character Animator -> Canvas 2D puppet (puppet.js) + performance layer (perf.js)",
+  "webcam tracking -> voice envelope as the only capture; live sensor jitter simulated with noise()",
+  "phoneme lip sync -> loudness viseme classes",
+  "Remotion -> tools/onyx/render.mjs",
+  "operator page -> index.html (critic verdict pending)"
+ ],
+ "gaps": [
+  "mouth is loudness-driven, not phoneme-shaped",
+  "no hands: gestures are head, brow, lid, lean and the stamp",
+  "profile-only eyeline; redrawn eye cleaner than page ink",
+  "faint light outline around the teleprinter notch from the page art",
+  "blurred page backdrop reads murky",
+  "typed paper text is small on screen",
+  "word anchors depend on the syllable table in perf.js",
+  "lip sync not judged by listening"
+ ]
+}
