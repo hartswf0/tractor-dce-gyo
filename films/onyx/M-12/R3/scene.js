@@ -98,7 +98,7 @@ export async function setup(api) {
     point0: piece(L, 8).t0, point: cue(L, 8, 'point'), no: piece(L, 9).t0,
     notObj0: piece(L, 10).t0, object: cue(L, 10, 'object'), proc0: piece(L, 11).t0, proc: cue(L, 11, 'procedure'),
     gear0: piece(L, 12).t0, gear: cue(L, 12, 'gear'), counting: cue(L, 12, 'counting'),
-    ghost0: piece(L, 13).t0, slabW: cue(L, 13, 'slab'), ghost: cue(L, 13, 'ghost'), end: piece(L, 13).t1,
+    ghost0: piece(L, 13).t0, five3: cue(L, 13, 'five'), slabW: cue(L, 13, 'slab'), ghost: cue(L, 13, 'ghost'), end: piece(L, 13).t1,
   };
 }
 
@@ -216,7 +216,7 @@ function chartDemo(ctx, api, t, box) {       // DRAWN DEMONSTRATION: no archive 
   const sw = (w - 60) / 6, sy = y + 90, sh = 150;
   cols.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x + 30 + i * sw + 4, sy, sw - 8, sh); ctx.strokeStyle = '#2a1d10'; ctx.lineWidth = 2.5; ctx.strokeRect(x + 30 + i * sw + 4, sy, sw - 8, sh);
     ctx.font = '400 14px "Inter"'; ctx.fillStyle = '#2a1d10'; ctx.textAlign = 'center'; ctx.fillText(names[i], x + 30 + (i + .5) * sw, sy + sh + 22); });
-  ctx.font = '700 22px "Merriweather"'; ctx.fillStyle = '#2a1d10'; ctx.textAlign = 'left'; ctx.fillText('COLOUR CHART', x + 30, y + 52);
+  ctx.font = '700 22px "Merriweather"'; ctx.fillStyle = '#2a1d10'; ctx.textAlign = 'right'; ctx.fillText('COLOUR CHART', x + w - 30, y + h - 60);
   // the apple is carried along the chart and stops at the swatch that matches, landing on the word "red"
   const pos = api.key(t, [[B.chart0, 0], [B.chart, .6], [B.red2 + .1, 2]], api.ease.inOut);
   const ax = x + 30 + (pos + .5) * sw, ay = sy - 34 + 6 * Math.sin(t * 7) * (1 - api.span(t, B.red2 - .2, B.red2 + .2));
@@ -230,8 +230,10 @@ function chartDemo(ctx, api, t, box) {       // DRAWN DEMONSTRATION: no archive 
 // ---------- sections ----------
 function museum(ctx, t, api) {               // the Bishop's claim on page 3, 0 → the Foreman's first line
   const k = PLATE.width / 2881;
-  const cam = api.key(t, [[0, [820, 720, .60]], [B.mind, [1450, 900, .62]], [B.arose0 + .2, [1450, 620, .56]], [B.meaning, [1400, 650, .52]],
-    [B.acted - .3, [1600, 860, .56]], [B.fore0 - .1, [1600, 860, .56]], [B.fore0 + .55, [2300, 760, .56]], [B.furniture - .2, [2300, 760, .56]], [B.furniture + .5, [1440, 810, .4443]]]);
+  // camera keys [cx, s]; cy keeps the top of the page (and the lifted slab) in frame
+  const cs = api.key(t, [[0, [820, .60]], [B.mind, [1500, .58]], [B.arose0 + .2, [1450, .55]], [B.meaning, [1400, .52]],
+    [B.acted - .3, [1600, .56]], [B.fore0 - .1, [1600, .56]], [B.fore0 + .55, [2300, .56]], [B.furniture - .2, [2300, .56]], [B.furniture + .5, [1440, .4443]]]);
+  const cam = [cs[0], 360 / cs[1] + 12, cs[1]];
   const v = pageView(ctx, PLATE, api, cam[0], cam[1], cam[2], [0, 0, 1280, 720], k);
   // the slab rises on "arose", glows with the meaning, sinks and greys on "furniture"
   const rise = 70 * api.span(t, B.arose0, B.arose + .4, api.ease.out) - 70 * api.span(t, B.furniture, B.foreEnd, api.ease.in);
@@ -252,12 +254,12 @@ function museum(ctx, t, api) {               // the Bishop's claim on page 3, 0 
   const a2 = api.span(t, B.meaning - .2, B.meaning + .3) * (1 - api.span(t, B.fore0, B.fore0 + .4));
   if (a2 > 0) {
     const pulse = 1 + .08 * api.pulse(t, B.object - .1, B.object + .4, .15);
-    ctx.save(); ctx.globalAlpha = a2; ctx.translate(slabC[0], slabC[1] - 150 * v.s * 2); ctx.scale(pulse, pulse);
+    ctx.save(); ctx.globalAlpha = a2; ctx.translate(slabC[0], slabC[1] + 330 * v.s); ctx.scale(pulse, pulse);
     label(ctx, api, 'MEANING = THE OBJECT ?', 0, 0, { size: 22, align: 'center', color: '#111', bg: api.colour('THE BISHOP') }); ctx.restore();
     if (t > B.acted - .2) {
-      const b = api.span(t, B.acted - .2, B.acted + .4), hand = v.map(1840, 1290);
+      const b = api.span(t, B.acted - .2, B.acted + .4), hand = v.map(1700, 1080);
       ctx.save(); ctx.globalAlpha = a2; ctx.strokeStyle = api.colour('THE BISHOP'); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(slabC[0], slabC[1] + 90); ctx.lineTo(api.lerp(slabC[0], hand[0], b), api.lerp(slabC[1] + 90, hand[1] - 70, b)); ctx.stroke(); ctx.restore();
-      if (b > .9) label(ctx, api, '→ and so he acts', hand[0] - 90, hand[1] - 40, { alpha: a2, bar: api.colour('THE BISHOP') });
+      if (b > .9) label(ctx, api, '→ and so he acts', hand[0] - 300, hand[1] + 10, { size: 15, alpha: a2, color: '#111', bg: api.colour('THE BISHOP') });
     }
   }
   // "furniture of the mind": the plaques are rung one after another
@@ -322,7 +324,7 @@ function countScene(ctx, t, api, replay) {   // EX3: the finger over the beans; 
     ctx.font = '700 72px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.fillStyle = i === 4 ? ORANGE : INK; ctx.fillText(String(i + 1), 0, 0); ctx.restore();
   });
   if (!replay) {
-    const a = api.span(t, B.fiveC, B.fiveC + .3);
+    const a = api.span(t, B.one, B.one + .3);
     if (a > 0) card(ctx, api, 720, 270, 520, ['"five": no drawer, no swatch. The hand repeats one step; the number is where the repeating stops.'], { head: 'CLAIM · C1 ← EX3 0:00–0:03', alpha: a, size: 17 });
   } else {
     // the empty slot: where would the hand point?
@@ -344,6 +346,8 @@ function handScene(ctx, t, api) {           // EX4: the handing over, with a res
   ctx.fillStyle = BG; ctx.fillRect(0, 0, 1280, 720);
   const clipT = t - B.fruit + 1.45 - .1;      // two hands meet on the word "fruit"
   drawExcerpt(ctx, api, 'handover', clipT, [300, 74, 680, 456], { tag: 'a note, not fruit: the last step of the routine' });
+  card(ctx, api, 30, 120, 252, ['"five": no drawer, no swatch.', 'The hand repeats one step; the number is where the repeating stops.'], { head: 'CLAIM · C1 ← EX3, EX4', size: 15, colors: [INK, MUTED] });
+  card(ctx, api, 1000, 120, 252, ['Release: the note leaves one hand for another.', 'Nothing in it is "five".'], { head: 'EX4 · phases', edge: '#c9c2b8', size: 15, colors: [INK, MUTED], alpha: api.span(t, B.fruit, B.fruit + .3) });
   // duration of the held contact (1.35–2.5 s in clip time) drawn as it happens
   const c0 = 1.35, c1 = 2.5, d = api.clamp(clipT - c0, 0, c1 - c0);
   if (clipT > c0) { ctx.fillStyle = ORANGE; ctx.fillRect(300, 548, 680 * d / (4.17), 4); label(ctx, api, `contact held ${d.toFixed(1)} s`, 990, 556, { size: 12, color: ORANGE }); }
@@ -401,9 +405,13 @@ function ghostScene(ctx, t, api) {          // "…as if it were a slab, you are
     ctx.save(); ctx.globalAlpha = inA * (1 - gone); ctx.filter = gone > 0 ? `blur(${(gone * 10).toFixed(1)}px)` : 'none';
     ctx.drawImage(SLAB, x - w / 2, y - h / 2 - 30 * (1 - inA), w, h); ctx.restore();
   }
+  // the word being looked for, in the page's own smoke: ringed on "five"
+  const fr = api.span(t, B.five3 - .1, B.five3 + .35) * (1 - api.span(t, B.ghost + .1, B.ghost + .6));
+  if (fr > 0) { const [fx, fy] = v.map(2450, 735), rr = (80 + 30 * (1 - fr)) * v.s; ring(ctx, fx, fy, rr, ORANGE, fr, [10, 8]);
+    label(ctx, api, 'looking for "five" as a thing', Math.min(fx + 10, 1270), fy + rr + 34, { size: 14, alpha: fr, color: '#111', bg: ORANGE, align: 'center' }); }
   const la = api.span(t, B.slabW, B.slabW + .3) * (1 - out);
   if (la > 0) label(ctx, api, '"five" looked for as if it were a slab', 640, 90, { size: 16, align: 'center', alpha: la, bar: api.colour('THE FOREMAN') });
-  const end = api.span(t, B.end, B.end + .4);
+  const end = api.span(t, B.end, B.end + .4) * (1 - api.span(t, api.dur - .35, api.dur - .1));
   if (end > 0) label(ctx, api, 'back to the whole page: the counter, the drawers, the Bishop', 640, 708, { size: 14, align: 'center', alpha: end * .95 });
 }
 

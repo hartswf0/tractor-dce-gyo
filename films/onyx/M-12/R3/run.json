@@ -1,0 +1,49 @@
+{
+ "film": "M-12",
+ "seg": "R3",
+ "swarm": 92,
+ "swarm_title": "Hands of Bresson — Gesture Evidence Before a Generalization",
+ "prompt_sha1": "8268b4e84d718e342906e614dc19cbbf3591fff2",
+ "supports": [
+  85
+ ],
+ "mode": "forage",
+ "frames": 1125,
+ "status": "made",
+ "thesis": "In the shop routine the hand reaches a thing for 'apples' (a drawer label) and for 'red' (a swatch), but for 'five' it only repeats one step and stops, so 'five' shows up as a procedure the hands perform, not as something they can point to; the label and swatch cases are kept on screen as the resisting case that limits the claim to 'five'.",
+ "primitives": [
+  "EXCERPTS ledger (source id, title, year, source in-point, context, gesture phases)",
+  "drawExcerpt(): framed excerpt with live source timecode, 1x speed, phase bar + playhead, held-frame flag",
+  "CLAIMS graph C1 <- EX3/EX4, K1 limits C1, checked in setup()",
+  "beats()/cue(): sentence and word cues from voice-envelope pauses",
+  "subs(): house-style subtitles timed to the beats",
+  "routineRail(): SCION 85 stable five-step order with thing / no-thing slots",
+  "pageCrop(): comparison layout, archive vs film page",
+  "handScene() contact-duration marker",
+  "gear()/procScene(): the procedure figure",
+  "slab cut-out from page 3 (SAM 2) with painted plate"
+ ],
+ "sources": [
+  "MIA 4313fbcd-4620-5f00-89c1-113c36d4b4ab What Is Money? (1947) src 358.892-372.405, cut 4.6-11.6",
+  "MIA dd470e66-675f-57ce-8262-42f4535a66b8 Banks And Credits (1948) src 39.506-44.311",
+  "MIA 904dbb6a-bc95-5a89-ba3b-6d49736ed5d9 Science and Agriculture: The Soy Bean (1952) src 33.634-36.803",
+  "MIA c33d39ad-836b-52cf-b434-5d5677d4217e What Is Money? (1947) src 189.256-193.427",
+  "film pages 3 and 4 (media/ch12_THE-BISHOP-vs-THE-FOREMAN), slab cut + plate from page 3",
+  "voice: synthetic, Kokoro-82M"
+ ],
+ "substitutions": [
+  "Remotion -> house render.mjs (Playwright canvas + ffmpeg)",
+  "gesture tracker -> phases annotated by hand from 12 fps frame sheets",
+  "no archive colour chart found -> drawn colour chart, labelled DRAWN DEMONSTRATION",
+  "alpha matting / occlusion -> not needed (one hard-edged cut)"
+ ],
+ "gaps": [
+  "archive excerpts are stand-ins (bank tray, soybeans, money), not a grocer; tags carry the honesty",
+  "colour chart is drawn, so half of the resisting case is drawn",
+  "EX3 finger does not visibly count five beans; numerals are an essay marker",
+  "word cues by character position, about 0.2-0.3 s accuracy; not listened to",
+  "no separate context-expanded comparison cut file",
+  "small mono labels may be hard to read at phone size",
+  "independent critic not yet run; acceptance pending"
+ ]
+}
