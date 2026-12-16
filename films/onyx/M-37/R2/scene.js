@@ -126,7 +126,7 @@ function shotA(ctx, t, api, c) {
   ctx.save(); ctx.translate(px, py); ctx.rotate(lean); ctx.scale(k, k * sy);
   ctx.drawImage(PAR, -PAR.width / 2, -PAR.height); ctx.restore();
   // name tag in the Parasite's colour (THE HOST is #ffb347, THE PARASITE #6fc3ff across the film), on his hair
-  drawTag(ctx, c, api.span(t, wordAt(0, 'Parasite') - .05, wordAt(0, 'Parasite') + .35, api.ease.out), [1735, 262], [1960, 330], api);
+  drawTag(ctx, c, api.span(t, wordAt(0, 'Parasite') - .05, wordAt(0, 'Parasite') + .35, api.ease.out), [1765, 430], [1950, 360], api);
 }
 // drawTag: THE PARASITE, text at page point `at` (right end), a line to page point `to` on the man; drawn in screen pixels
 function drawTag(ctx, c, a, at, to, api, align = 'right') {
@@ -234,7 +234,7 @@ function bendPiece(ctx, c, box, rig, rot, curl) {
 // changes both ways inside 5.0–6.5 s); a small curl again on "cold" and on "No". The fingers follow at a smaller angle.
 function flex(t, api) {
   const h = wordAt(2, 'hands'), w = wordAt(2, 'warm'), cold = wordAt(3, 'cold'), no = wordAt(4, 'No');
-  return api.key(t, [[0, 0], [h + .02, 0], [w + .05, .34], [w + .22, .34], [w + .55, -.13], [w + .85, 0],
+  return api.key(t, [[0, 0], [h + .02, 0], [w + .05, .34], [w + .22, .34], [w + .55, -.10], [w + .85, 0],
     [cold + .18, 0], [cold + .36, .16], [cold + .7, 0], [no + .06, 0], [no + .2, .13], [no + .5, 0]]);
 }
 
@@ -263,7 +263,7 @@ function drawLabels(ctx, t, api) {
 export function draw(ctx, t, api) {
   const c = camera(t);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0a09'; ctx.fillRect(0, 0, 1280, 720);
-  if (c.page === 11) { shotA(ctx, t, api, c); api.vignette(ctx, .5); return; }
+  if (c.page === 11) { shotA(ctx, t, api, c); ctx.setTransform(1, 0, 0, 1, 0, 0); api.vignette(ctx, .5); return; }
   pageTransform(ctx, c);
   ctx.drawImage(P2, 0, 0, PW, PH);
   // soup steam: breath response with a short travel lag; strength drops after each blow on the soup (it is cooling)

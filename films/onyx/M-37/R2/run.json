@@ -9,7 +9,7 @@
  ],
  "mode": "cut",
  "frames": 254,
- "status": "made",
+ "status": "repaired",
  "thesis": "The Parasite's breath is never drawn as a thing of its own: it is seen only in the soup's steam bending away and thinning (cooled) and in the frost melting off his hand as the fingers flex (warmed), so one mouth visibly makes hot and cold.",
  "primitives": [
   "breath ledger BREATHS / breathEvent(): cause, target, onset-expand-hold-release-recover markers, amplitude (7 events, from voice word times via phrases()/wordAt())",
@@ -17,21 +17,23 @@
   "surface response regions REGIONS: lips, soup steam box + rim, plume box, thumb, fingers",
   "drawSteam(): row-wise warp of the matted soup steam (push, flatten, thin; strength drops = cooling); drawTorn(); drawRipple()",
   "drawPlume(): page-drawn breath vapour revealed from the lips toward the cold hand, then released",
-  "drawHandPiece()/warmth()/flex(): frost tint + rime melting tip-to-base, warm flush, thumb and finger flex about knuckle pivots",
+  "drawHandPiece()/warmth()/flex()/bendPiece(): frost tint + rime melting tip-to-base, warm flush, thumb and fingers bent at their joint (curl on 'warm', open, settle)",
   "cause labels: human breath on every event; environmental (heat) sway of steam; no mechanical cause in this round",
-  "camera()/pageTransform(): shot list in page pixels; drawPaths()/drawLabels(): one mouth, two effects, COOLS/WARMS -> YES/NO"
+  "camera()/pageTransform(): shot list in page pixels; drawPaths()/drawLabels(): one mouth, two effects, COOLS/WARMS -> YES/NO",
+  "drawTag(): THE PARASITE tag on page 11 and carried across the cut onto the page-2 face (repair)"
  ],
  "sources": [
   "media/ch37_THE-HOST-vs-THE-PARASITE/2.png (project figure page: mouth, bowl, steam, breath vapour, hand)",
-  "media/ch37_THE-HOST-vs-THE-PARASITE/5.png (project figure page: the table, the Parasite cut out)",
+  "media/ch37_THE-HOST-vs-THE-PARASITE/11.png (project figure page: the table, the Satyr, the bowl, the Parasite cut out; replaces page 5 in the repair)",
   "voice.wav / seg.json: synthetic narration, Kokoro-82M af_heart, unedited; no other audio"
  ],
  "substitutions": [
   "Remotion -> tools/onyx/render.mjs in Chromium",
   "alpha-matting model -> difference matte in build_steam.py (column-wise wall estimate + grey opening, colour un-mixing)",
   "fluid/particle steam simulation -> row-wise displacement warp of the matted drawn steam plus torn-wisp patches",
-  "rig/mesh deformation -> thumb and finger cut pieces rotating about knuckle pivots",
-  "breath/contact recordings -> none; the breath is silent"
+  "rig/mesh deformation -> bendPiece(): cut pieces drawn as 2-px columns along a spine that bends smoothly at the joint",
+  "breath/contact recordings -> none; the breath is silent",
+  "plate for the sitting figure -> make_sit_layer.py: SAM 2 cut-out plus a soft halo of the page, stretched from its bottom edge"
  ],
  "gaps": [
   "no mechanical (fan) comparison: not in this round's script, so SCION 63's mechanical-comparison criterion is not met here",
@@ -39,9 +41,17 @@
   "the steam is a warp of a drawing, not a simulation; at the strongest bend it smears more than it curls",
   "the plate is an estimate behind the painted-out breath cloud and has an inpaint smudge where the printed caption was (visible only in the last 0.7 s, low on the bowl)",
   "frost and warm flush are colour overlays with uniform rime dots",
-  "the page-5 Parasite and the page-2 bearded man are drawn differently",
   "the house subtitles show the second half of the line as one card from about 4.0 s",
   "the lower finger piece is partly under the subtitle band; the flex reads mainly in the thumb",
-  "independent critic review pending; normal-speed playback not watched (sheets and stills only)"
- ]
+  "page 11 and page 2 still draw the Parasite with different beard lengths; the tag carried across the cut, hair and olive cloth carry the identity",
+  "when the thumb opens (~6.1 s) a small dark patch of the page-2 plate shows under its tip for about 0.2 s",
+  "repair after the independent critic's 'repair' verdict has not been independently re-reviewed; normal-speed playback not watched (sheets, crops and stills only)"
+ ],
+ "repair": {
+  "critic_verdict": "repair",
+  "largest_gap": "the man named THE PARASITE (page 5, clean-shaven) was not the man who breathes (page 2, bearded); fingers did not flex",
+  "cause": "establishing shot cast from page 5, which draws a different man; hand pieces turned rigidly by <=0.07 rad about a pivot at the thumb tip",
+  "change": "shot A from page 11 (same man as page 2) with the tag carried across the cut; bendPiece() folds the thumb at its joint: curl 5.2-5.9 s, open ~6.1 s, rest 6.5 s",
+  "re_reviewed": false
+ }
 }

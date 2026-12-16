@@ -3,7 +3,7 @@
 **Lead swarm:** SCION 63 Breath: Invisible Force, Visible Consequence (prompt SHA-1 `be5ec997da879e3aaf12987e7092dee5cbc78c71`).
 **Support:** SCION 31 Alpha Matting, used for the steam and the breath vapour.
 **Treatment:** cut. **Output:** `round.mp4`, 1280×720, 24 fps, 254 frames, 10.58 s, H.264 + AAC (the synthetic voice).
-**Revision:** this commit. Critic verdict: **pending**. An independent critic reviews the round after this run. No critic session happened in this run.
+**Revision:** this commit. Critic verdict on the first version: **repair** (CRITIC.md, critic.json). This version is the one repair pass after that verdict; see **Repair** at the end. The repair has not been independently re-reviewed.
 
 ## Thesis and protected invariants
 
@@ -20,11 +20,11 @@ Invariants I kept:
 
 | time (s) | shot | what moves | on the word |
 |---|---|---|---|
-| 0.00–1.83 | Page 5, the table. The Parasite is cut out of the page. | He lowers into his seat: a stretch from tall to seated with a small give. A tag "THE PARASITE" in his film colour #6fc3ff. The bowl's steam shimmers. | "sits" 1.35 |
-| 1.83 (hard cut, in the voice's pause) | Page 2, close on the mouth and the soup | The matted steam rises and sways | |
+| 0.00–1.83 | Page 11, the table: the Satyr holding the steaming bowl, and the Parasite (brown hair, beard, olive jacket), cut out of the page. *(Repair: was page 5.)* | He lowers into his seat: a stretch from tall to seated with a small give. A tag "THE PARASITE" in his film colour #6fc3ff points at him. The camera pushes in to his face. The bowl's steam shimmers. | "sits" 1.35 |
+| 1.83 (hard cut, in the voice's pause) | Page 2, close on the mouth and the soup | The same THE PARASITE tag now points at this bearded face and fades before the first blow. The matted steam rises and sways | |
 | 2.19–4.20 | same shot | **b1:** the steam is pushed right, away from the mouth, and flattened toward the soup. Wisps tear off and drift away, and rings spread on the soup surface. The steam then recovers slowly and thinner, because the soup has cooled. **b2** is a second, shorter blow. | "blows" 2.15, "cool" 3.39 |
 | 3.79–4.43 | the camera moves right to include the hand | The thumb and fingers, cut from the page, are frosted: a blue tint and rime | |
-| 4.29–6.66 | mouth and hand | **b3:** the page's own drawn breath vapour grows from the lips to the hand. The frost melts from the fingertip toward the knuckle. A warm flush. The thumb grips and flexes twice and the fingers follow. The same air drifts over the steam and leans it a little. | "blows" 4.24, "hands" 5.16, "warm" 5.61 |
+| 4.29–6.66 | mouth and hand | **b3:** the page's own drawn breath vapour grows from the lips to the hand. The frost melts from the fingertip toward the knuckle. A warm flush. The thumb's end segment folds down over the rim (5.2–5.9 s), opens past rest (about 6.1 s) and settles (6.5 s); the fingers follow at a smaller angle. The same air drifts over the steam and leans it a little. | "blows" 4.24, "hands" 5.16, "warm" 5.61 |
 | 6.20–6.85 | the camera pulls back to the whole page | | |
 | 6.98–8.9 | whole page | Two dashed paths grow from the one mouth: a blue one to the soup and an orange one to the hand. On "hot" the soup path lights, the steam bends (**b4**) and "COOLS" appears. On "cold" the hand path lights, a puff of vapour reaches the hand (**b5**), the hand flushes and "WARMS" appears. | "same" 6.98, "hot" 7.89, "cold" 8.32 |
 | 8.92–9.94 | whole page | "Yes" gives a small blow on the steam (**b6**) and COOLS turns into **YES**. "No" gives a small puff toward the hand and a thumb twitch (**b7**), and WARMS turns into **NO**. | "Yes" 8.96, "No" 9.59 |
@@ -52,9 +52,9 @@ The house subtitles stay on.
   - `drawRipple()` spreads rings on the soup surface.
   - `drawPlume()` turns the vapour toward the hand, reveals it from the lips outward, then lets it drift and fade.
   - `drawHandPiece()` draws the frost (tint and rime), melts it from tip to base, and adds the warm flush.
-  - `flex()` gives the thumb and finger rotations about their knuckle pivots.
+  - `flex()` gives the thumb's fold at its joint over time (keyframes from the word times), and `bendPiece()` draws each hand piece bent at that joint (repair; before it, the pieces only turned rigidly).
   - `warmth()` only rises; a hand does not cool again in this round.
-- **Human, mechanical and environmental cause labels.** Each event's `cause` is `'human breath (the Parasite, page 2)'`. The steam's sway in `drawSteam()` and the page-5 shimmer in `shotA()` are commented as an environmental cause (heat). There is **no mechanical cause** in this round; see the gaps.
+- **Human, mechanical and environmental cause labels.** Each event's `cause` is `'human breath (the Parasite, page 2)'`. The steam's sway in `drawSteam()` and the page-11 shimmer in `shotA()` are commented as an environmental cause (heat). There is **no mechanical cause** in this round; see the gaps.
 - **Timing and documentary-context ledger.** This file, the `BREATHS` ledger, and `assets/assets.json`, which records every cut and matte with its page and box.
 
 Other functions:
@@ -77,7 +77,7 @@ The plate still showed the page's printed caption "The same orifice produces opp
 
 ## How the cuts and mattes were made (SCION 31 / 29 / 30 roles)
 
-- `thumb.png` and `fingers.png` are cut from page 2, and `parasite5.png` with plate `p5_plate.jpg` from page 5. All three were cut with `tools/onyx/cut.py` (SAM 2, box and points, keep-largest). The prompts and predicted IoU are in `assets/assets.json`. I looked at each on magenta before using it.
+- `thumb.png` and `fingers.png` are cut from page 2, and `parasite11.png` from page 11 (repair; it replaces `parasite5.png` and `p5_plate.jpg` from page 5, which are removed). All three were cut with `tools/onyx/cut.py` (SAM 2, box and points, keep-largest). `parasite11_halo.png` is made from that cut by `make_sit_layer.py` (see Repair). The prompts and predicted IoU are in `assets/assets.json`. I looked at each on magenta before using it.
 - `steam_soup.png`, `breath_plume.png` and `plate2.jpg` come from `build_steam.py`, a difference matte I wrote for this round:
   - **Wall estimate.** The wall behind the vapour is estimated column by column, from low percentiles of the wall seen above and below the vapour, so the plank seams continue. Where the thin soup wisps are, a grey-level opening with a 61 px disc is used instead.
   - **Alpha and colour.** Alpha is (page luminance − wall luminance − 8) / 70, feathered. The colour is un-mixed as C = (I − (1−a)·B)/a, so a layer carries no wall.
@@ -88,7 +88,7 @@ The plate still showed the page's printed caption "The same orifice produces opp
 ## Sources
 
 - `media/ch37_THE-HOST-vs-THE-PARASITE/2.png`: this project's own figure page. It gives the mouth, the bowl, the drawn steam, the drawn breath vapour and the hand.
-- `media/ch37_THE-HOST-vs-THE-PARASITE/5.png`: this project's own figure page. It gives the table, the Satyr and the Parasite.
+- `media/ch37_THE-HOST-vs-THE-PARASITE/11.png`: this project's own figure page (copied as `assets/page11.jpg`). It gives the table, the Satyr, the steaming bowl and the Parasite. (Page 5 was used before the repair and is no longer in the round.)
 - `voice.wav` / `seg.json`: the **synthetic** narration (Kokoro-82M, voice af_heart), made by `tools/onyx/voice.py`.
 - No archive clips, no foraged footage, and nothing from outside the project.
 
@@ -128,6 +128,32 @@ The plate still showed the page's printed caption "The same orifice produces opp
 3. **The steam is a warp of a drawing, not a simulation.** At the strongest bend the top of the steam smears sideways more than it curls.
 4. **The plate has rough patches.** The wall behind the vapour is an estimate, so a soft area shows where the breath cloud was painted out. There is a dark inpaint smudge on the bowl's lower body where the printed caption was; it is under the subtitle band except in the last 0.7 s.
 5. **The frost and flush are colour overlays on the cut pieces,** with uniform rime dots, not a painted frost.
-6. **The man on page 5 and the bearded man on page 2 are drawn differently.** The round relies on the cut, the narration and the shared bowl to say they are the same Parasite.
+6. **Page 11 and page 2 are still two drawings of the Parasite.** They share brown hair, a beard and olive cloth, but his beard is shorter on page 11 and page 2 shows only the lower face. The tag that crosses the cut carries the rest.
 7. **The house subtitles show the second half of the line as one card from about 4.0 s,** so "From the same mouth…" is on screen before it is spoken. That is the house chunking.
 8. **The lower finger piece and the bowl's body are partly under the subtitle band.** The finger flex reads mainly in the thumb, which is above the band.
+
+## Repair
+
+**What the critic found** (CRITIC.md, verdict **repair**). The largest gap: the man who breathes is not the man who is named. At 1.2 s the THE PARASITE tag pointed to the clean-shaven, dark-haired man with a napkin on page 5. From the cut at 1.84 s, every breath comes from a man with a full beard and a green hood, who looks more like the horned, bearded figure on page 5. So the viewer cannot be sure whose breath causes the effects. A second, smaller gap: the fingers do not flex. The hand only changes colour, frosted blue to brown (4.2–5.8 s), and keeps its pose. The repair condition: from 1.84 s on, the man who blows must clearly be the man labelled at 1.2 s, or the wide shot must show and label the bearded man; and between 5.0 and 6.5 s, the fingers on the bowl rim must visibly change shape (curl, then open) in a crop of the hand.
+
+**The causes.**
+- *Identity.* This was a casting error in the establishing shot, not a labelling or timing problem. I took the opening from page 5, where the guest is drawn as a different man (clean-shaven, grey vest) from the man on page 2 who does all the breathing (full beard, olive hood). Nothing in the edit bridged the two drawings. My own gap list had already named this (gap 6) and I left it as acceptable. Page 11 draws the guest as the page-2 man: brown hair, a beard, olive-green cloth, at the same table with the steaming bowl and the Satyr.
+- *Flex.* This was in the rig, not in the timing. I reproduced it in stills at 4.4, 5.65 and 6.35 s: the thumb had the same shape in all three. `flex()` turned each hand piece as one rigid card by at most 0.07 rad (4°). The thumb's pivot was at [.9, .5], which is its rounded tip, not its base. A rigid turn that small, about the wrong end, never changes the drawn shape of a finger.
+
+**What changed** (`scene.js`, assets):
+- **Shot A is now page 11.** `parasite11.png` was cut with SAM 2 (box 1730,190–2690,1300; 4 positive and 3 negative points; predicted IoU 0.96; checked on magenta). The camera starts wide inside the page's printed frame (`ART11`, which keeps the printed caption box out of the picture) and pushes in to his face by the cut. The cut is now face to face.
+- **The tag crosses the cut.** `drawTag()` puts THE PARASITE on him on page 11 (from "Parasite", 0.6 s). The same tag, in the same colour, points at the bearded face on page 2 from the cut and fades during the first blow (2.2–2.6 s).
+- **"Sits" without a ghost.** The first stretch on page 11 showed a ghost of his own face beside the cut-out when the page was the base. With the cut.py plate as the base, it would have shown an inpaint smudge instead. `make_sit_layer.py` builds `parasite11_halo.png`: the cut-out plus a soft halo of the page around it (alpha 1 out to 34 px, 0 at 96 px). It is stretched up from its bottom edge by at most 5 % (was 7.5 %), so the halo always covers where he was. The unused plate `p11_plate.jpg` was deleted.
+- **The thumb bends.** `bendPiece()` draws each hand piece as 2-px columns along a spine. The spine's angle grows smoothly across a joint, so the segment past the joint folds. The thumb's base is now at its tapered left end [.1, .55]; the joint is at 33–47 % of its width (the knuckle creases) and the tip is to the right. `flex()` is now a keyframed fold: none until "hands" (5.16 s), curled +0.34 rad by "warm" (5.66 s), held, opened to −0.10 rad (about 6.16 s), back to rest by 6.46 s, plus small curls on "cold" and "No". The fingers piece bends at its own joint by −0.4 times the fold.
+- I also fixed a bug I introduced while making these changes: `shotA()` could leave the page transform set, which drew the vignette as a dark rectangle in the top-left corner. `draw()` now resets the transform before the vignette.
+- Unchanged: the breath ledger, the steam, the plume, the frost and thaw, the paths and labels, the camera from 1.83 s on, and the voice.
+
+**What I saw afterwards** (final render, `round.mp4`, 254 frames, checked with ffprobe):
+- **watched:** a 12-frame dense sheet over 0.6–2.6 s, plus full frames at 1.75 s and 1.88 s. The tag sits on the page-11 man (brown hair, beard, olive jacket) through the push-in. The cut lands on the bearded, olive-hooded face, and the same tag points at it.
+- **watched:** a crop of the hand at ten frames from 5.0 to 6.58 s. At 5.0–5.25 s the thumb is straight and frosted. At 5.58–5.92 s the end segment is folded down over the rim; the outline itself has changed shape. At 6.08 s it is lifted open, at 6.25 s it is coming back, and at 6.42 s it is at rest.
+- **watched:** stills at 0, 0.5, 0.8, 1.1, 1.3 and 1.6 s, plus a crop of his face at 0.8 s. There is no ghost face and no smudge around the stretched figure.
+- **watched:** the new 24-frame `sheet.jpg`, and the first and last frames. The first frame is wide (Satyr, steaming bowl, candle, the Parasite) and complete. The last frame is unchanged: face, bowl, warm hand, YES/NO. The strengths the critic listed are still in place: the steam shears right on "blows on his hot soup" (2.2–2.6 s), the plume rolls to the frosted hand and it thaws, the quiet beats remain, COOLS/WARMS turn to YES/NO on "Yes and No", and the subtitles are unchanged.
+- **seen, not fixed:** when the thumb lifts open (about 6.1 s), a small dark patch of the page-2 plate shows under its tip for about 0.2 s. That is why I kept the open to −0.10 rad. The two drawings of the man still differ in beard length (gap 6).
+- **not done:** playback at normal speed and listening. The audio track is the same voice.wav.
+
+This repair has not been independently re-reviewed.
