@@ -27,7 +27,7 @@ replay = [r0 + (c['t'] - ws) / (we - ws) * (r1 - r0) for c in roll['supplied']]
 def inout(x): return 4 * x ** 3 if x < .5 else 1 - (-2 * x + 2) ** 3 / 2
 scan, last = [], 9
 for k in range(1, 400):
-    t = find + k * (improbable - find) / 400; x = min(1, max(0, (t - find) / (improbable - find - .05))); j = round(9 + (4 - 9) * inout(x))
+    t = find + k * (improbable - find) / 400; x = min(1, max(0, (t - find) / (improbable - find - .05))); j = round(9 + (4 - 9) * x)
     if j != last: scan.append(t); last = j
 sr = 24000
 with wave.open(str(D / 'voice.wav')) as w: v = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768; assert w.getframerate() == sr

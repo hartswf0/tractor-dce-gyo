@@ -30,7 +30,10 @@ for fid, ts, page, box, tags, note in ROLL:
     im.save(A / f'{fid}.jpg', quality=86)
     caps.append({'id': fid, 'event_time': ts, 't': secs(ts), 'page': page, 'crop': box, 'tags': tags, 'note': note,
                  'file': f'assets/{fid}.jpg', 'transform': 'crop, resize to 800x450 (aspect of the crop box is ~16:9)'})
-p13 = Image.open(PAGES / '13.png').convert('RGB'); p13.resize((1920, 1080), Image.LANCZOS).save(A / 'p13.jpg', quality=86)
+p13 = Image.open(PAGES / '13.png').convert('RGB').resize((1920, 1080), Image.LANCZOS)
+import numpy as np   # darken the bottom of the page (its caption box) so it does not sit under the house subtitles
+arr = np.asarray(p13).astype(np.float32); ramp = np.clip((np.arange(1080) - 780) / 120, 0, 1) * .92
+arr *= (1 - ramp)[:, None, None]; Image.fromarray(arr.astype(np.uint8)).save(A / 'p13.jpg', quality=86)
 roll = {
   'event': 'the Functionary photographs the hunt in the forest (staged; drawn pages of this film)',
   'recorder': 'THE FUNCTIONARY',
@@ -41,7 +44,7 @@ roll = {
   'supplied': caps,
   'selection': {'at_click': 'F10', 'final': 'F05'},
   'filters': {'deer': [c['id'] for c in caps if 'deer' in c['tags']]},
-  'board': {'file': 'assets/p13.jpg', 'page': 13, 'transform': 'whole page resized to 1920x1080', 'role': 'opening board page; not a frame on the roll'},
+  'board': {'file': 'assets/p13.jpg', 'page': 13, 'transform': 'whole page resized to 1920x1080; rows below y=780 (of 1080) darkened up to 92% so the page caption box stays out from under the subtitles', 'role': 'opening board page; not a frame on the roll'},
 }
 (A / 'roll.json').write_text(json.dumps(roll, indent=1))
 print('roll', len(caps), 'frames')

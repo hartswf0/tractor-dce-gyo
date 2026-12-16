@@ -81,7 +81,7 @@ function boardState(t) {        // which frame the board shows, the event clock,
   }
   if (t < cue.find) return { id: 'F12', rate: 'HOLD  last frame on the roll' };
   if (t < cue.improbable) {     // scan back along the strip at even steps
-    const a = idx('F10'), b = idx('F05'), k = Math.round(lerp(a, b, ease.inOut(clamp((t - cue.find) / (cue.improbable - cue.find - .05)))));
+    const a = idx('F10'), b = idx('F05'), k = Math.round(lerp(a, b, clamp((t - cue.find) / (cue.improbable - cue.find - .05))));
     return { id: caps[k].id, rate: 'SCAN  even steps, back along the roll' };
   }
   return { id: 'F05', rate: 'HOLD  event clock stopped' };
@@ -90,7 +90,7 @@ const lerp = (a, b, x) => a + (b - a) * x, clamp = (x, a = 0, b = 1) => Math.min
 const ease = { inOut: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, out: x => 1 - Math.pow(1 - x, 3) };
 function circlePos(t) {          // the grease-pencil circle: on F10 from "You see?", travels to F05 on "find", closes on "improbable"
   if (t < cue.find) return evenX(idx('F10'));
-  const a = idx('F10'), b = idx('F05'); return lerp(evenX(a), evenX(b), ease.inOut(clamp((t - cue.find) / (cue.improbable - cue.find - .05))));
+  const a = idx('F10'), b = idx('F05'); return lerp(evenX(a), evenX(b), clamp((t - cue.find) / (cue.improbable - cue.find - .05)));
 }
 function boardRect(t) {
   const s = ease.inOut(clamp((t - cue.realized) / .7)) * (1 - ease.inOut(clamp((t - cue.find) / .8)));
@@ -117,9 +117,9 @@ function hatch(ctx, x0, y0, x1, y1, alpha) {
 function potential(ctx, t, api, br) {   // the camera's program: dashed cells = images it could make, none of them taken
   const a = clamp((t - cue.realized - .35) / .5) * (1 - clamp((t - cue.find) / .5)); if (a <= 0) return;
   // cell size: a few neighbours on "a possibility", shrinking to a field of thousands on "millions"
-  const size = t < cue.millions ? 96 : lerp(96, 9, ease.out(clamp((t - cue.millions) / (cue.exhaust - cue.millions + .3))));
-  const cw = size, ch = size * 9 / 16, gx = cw * .12, gy = ch * .16, ox = br.cx, oy = br.cy;
-  const reveal = clamp((t - cue.realized - .35) / (cue.millions - cue.realized - .5));
+  const size = t < cue.millions ? 120 : lerp(120, 9, ease.out(clamp((t - cue.millions) / (cue.exhaust - cue.millions + .3))));
+  const cw = size, ch = size * 9 / 16, gx = cw * .117, gy = ch * .237, ox = br.cx, oy = br.cy;
+  const reveal = clamp((t - cue.realized - .35) / 1.2);
   const maxR = t < cue.millions ? lerp(0, 3.2, reveal) : 99;
   ctx.save(); ctx.globalAlpha = a; ctx.lineWidth = size > 30 ? 1.2 : .8; ctx.setLineDash(size > 30 ? [5, 4] : [2, 2]);
   const nx = Math.ceil(700 / (cw + gx)), ny = Math.ceil(200 / (ch + gy)); let count = 0;
@@ -127,12 +127,12 @@ function potential(ctx, t, api, br) {   // the camera's program: dashed cells = 
     const x = ox + i * (cw + gx) - cw / 2, y = oy + j * (ch + gy) - ch / 2;
     if (y + ch < 4 || y > 312 || x + cw < 0 || x > 1280) continue;
     if (x + cw > br.cx - br.w / 2 - 6 && x < br.cx + br.w / 2 + 6 && y + ch > br.cy - br.h / 2 - 6 && y < br.cy + br.h / 2 + 6) continue;
-    const r = Math.hypot(i * (cw + gx) / 170, j * (ch + gy) / 100); if (r > maxR) continue;
+    const r = Math.hypot(i * (cw + gx) / 170, j * (ch + gy) / 100) * (size > 100 ? 1 : 1.6); if (r > maxR) continue;
     const ripple = cue && t > cue.r0 && t < cue.r1 ? .25 * Math.max(0, 1 - Math.abs(r * 0.35 - ((t * 3) % 6))) : 0;
     ctx.strokeStyle = `rgba(201,194,184,${.45 + ripple})`; ctx.strokeRect(x, y, cw, ch); count++;
-    if (size > 60 && Math.abs(j) <= 1 && Math.abs(i) <= 2) {   // the program's settings on the nearest neighbours
+    if (size > 100 && Math.abs(j) <= 1 && Math.abs(i) <= 2) {   // the program's settings on the nearest neighbours
       const st = ['f/2 · 1/60', 'f/4 · 1/250', 'f/8 · 1/1000', 'f/11 · 1/30', 'f/2.8 · 1/4000', 'f/16 · 1/8', 'f/5.6 · 1/125', 'f/1.4 · 1/2000', 'f/22 · 2s', 'f/3.5 · 1/15'];
-      ctx.setLineDash([]); api.text(ctx, st[((i + 2) * 3 + (j + 1) * 7) % 10], x + cw / 2, y + ch / 2 + 4, { size: 10, font: 'JetBrains Mono', color: DIM, align: 'center' }); ctx.setLineDash([5, 4]);
+      ctx.setLineDash([]); api.text(ctx, st[((i + 2) * 3 + (j + 1) * 7 + Math.floor(t * 4)) % 10], x + cw / 2, y + ch / 2 + 4, { size: 12, font: 'JetBrains Mono', color: '#c9c2b8', align: 'center' }); ctx.setLineDash([5, 4]);
     }
   }
   ctx.restore();
@@ -155,7 +155,7 @@ export function draw(ctx, t, api) {
     const sx = lerp(s0.x, F10[0], asm), sy = lerp(s0.y, F10[1], asm), sw = lerp(s0.w, F10[2] - F10[0], asm), sh = lerp(s0.h, F10[3] - F10[1], asm);
     const dx = lerp(0, br.cx - br.w / 2, asm), dy = lerp(0, br.cy - br.h / 2, asm), dw = lerp(W, br.w, asm), dh = lerp(H, br.h, asm);
     ctx.drawImage(p13, sx, sy, sw, sh, dx, dy, dw, dh);
-    if (asm === 0) { const g = ctx.createLinearGradient(0, 500, 0, 600); g.addColorStop(0, 'rgba(12,11,10,0)'); g.addColorStop(1, 'rgba(12,11,10,.94)'); ctx.fillStyle = g; ctx.fillRect(0, 500, W, 220); }
+    if (asm < 1) { ctx.save(); ctx.globalAlpha = 1 - asm; const g = ctx.createLinearGradient(0, 500, 0, 584); g.addColorStop(0, 'rgba(12,11,10,0)'); g.addColorStop(1, 'rgba(12,11,10,1)'); ctx.fillStyle = g; ctx.fillRect(0, 500, W, 220); ctx.restore(); }
   }
   if (asm > 0) {
     const im = st.id === 'p13' ? null : imgs[st.id], bx = br.cx - br.w / 2, by = br.cy - br.h / 2;
@@ -178,8 +178,10 @@ export function draw(ctx, t, api) {
     const close = ir < .08 ? ease.out(clamp(ir / .08)) : 1 - ease.out(clamp((ir - .08) / .2)), R = lerp(820, 0, close);
     ctx.save(); ctx.fillStyle = '#050505'; ctx.beginPath(); ctx.rect(0, 0, W, H);
     for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI * 2 + close * .6, px = W / 2 + Math.cos(a) * R, py = H / 2 + Math.sin(a) * R; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.fill('evenodd'); ctx.restore();
-    if (ir > .08) { ctx.fillStyle = `rgba(255,250,240,${.55 * (1 - clamp((ir - .08) / .22))})`; ctx.fillRect(0, 0, W, H); }
+    ctx.fill('evenodd');
+    if (ir > .08) { ctx.beginPath(); for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI * 2 + close * .6, px = W / 2 + Math.cos(a) * R, py = H / 2 + Math.sin(a) * R; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.fillStyle = `rgba(255,250,240,${.6 * (1 - clamp((ir - .08) / .22))})`; ctx.fill(); }
+    ctx.restore();
   }
   if (asm <= 0) { drawClocks(ctx, t, api, st, 0); return; }
   const ui = ease.out(clamp((t - cue.click - .35) / .6));
@@ -266,7 +268,7 @@ function drawClocks(ctx, t, api, st, ui) {
   api.text(ctx, 'hunt on the roll: 20 min · this round: 20.08 s', x, y + 150, { size: 11, font: 'JetBrains Mono', color: DIM, alpha: ui });
 }
 function drawRecord(ctx, t, api, st, ui, nPot) {
-  const x = 966, y = 40; ctx.save(); ctx.globalAlpha = ui; ctx.fillStyle = 'rgba(10,9,8,.82)'; ctx.beginPath(); ctx.roundRect(x - 12, y - 26, 302, 196, 6); ctx.fill();
+  const x = 980, y = 40; ctx.save(); ctx.globalAlpha = ui; ctx.fillStyle = 'rgba(10,9,8,.82)'; ctx.beginPath(); ctx.roundRect(x - 12, y - 26, 302, 196, 6); ctx.fill();
   const fil = t > cue.filterOn && t < cue.filterOff;
   const rows = [
     ['ROLL', '12 frames supplied', INK],

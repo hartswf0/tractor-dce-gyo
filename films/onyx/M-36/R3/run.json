@@ -1,0 +1,48 @@
+{
+ "film": "M-36",
+ "seg": "R3",
+ "swarm": 104,
+ "swarm_title": "The Whale Hunt — Sampling Rhythm as Narrative",
+ "prompt_sha1": "087db6b13937d72fb4be47fccd823e2fc1d98422",
+ "supports": [
+  57
+ ],
+ "mode": "board",
+ "frames": 482,
+ "status": "made",
+ "thesis": "The Functionary's picture is one frame chosen from a roll whose rhythm, not the deer, is the record: showing the roll at even spacing and at its source intervals side by side lets a viewer see the burst of clicks, the choice and the unknown gaps as three different things.",
+ "primitives": [
+  "assets/roll.json supplied[]: 12 stills with staged event time, page, crop, tags",
+  "roll.capture_log {complete:false, basis} -> densityLabel(r) (SELECTED-SAMPLE DENSITY) and gaps(r) (unknown)",
+  "roll.selection + circlePos/grease (chosen), cross (on roll, not chosen), hatch '?' (no known frame)",
+  "tags drawn as H/D/S/C participant and motif marks in drawStrip",
+  "densityBins(r, 120 s) drawn and recomputed in check.py",
+  "roll.filters.deer + frameAlpha (filter dims only, times kept)",
+  "playback policies: evenX (contact strip) vs sourcePlay/sourceEvent (replay at 202x source intervals); boardState(t) gives frame, event clock and rate",
+  "onsets(): cue times from the voice envelope",
+  "potential(): the program's possible images as dashed cells, never counted as captures",
+  "sound.py: composed clicks at the replay times, labelled composed"
+ ],
+ "sources": [
+  "media/ch36_THE-HUNTER-vs-THE-FUNCTIONARY pages 2,3,4,5,6,11,13 (this project's own drawings; crops in assets/roll.json)",
+  "script lines 7-9 and synthetic voices (Kokoro-82M) from seg.json/voice.wav",
+  "composed shutter clicks (sound.py), not recordings",
+  "no archive clips; The Whale Hunt (2007) known only through the prompt's textual description, not viewed"
+ ],
+ "substitutions": [
+  "Remotion -> tools/onyx/render.mjs compiling scene.js + seg.json + roll.json",
+  "SAM 2 / GrabCut / matting / occlusion not used: frames are rectangular crops on a contact strip, no cut-out figures",
+  "no capture log exists: labelled selected-sample density, gaps unknown",
+  "interactive timeline -> linear round performing filter, clear, even vs source playback and return to an overlooked interval on screen",
+  "independent critic not played; acceptance pending"
+ ],
+ "gaps": [
+  "roll is staged: drawn pages with event times assigned by the film; the final state is only the last staged frame",
+  "at source intervals the 06:27 burst lasts ~0.27 s, each burst frame holds about one video frame and may read as a glitch",
+  "much small mono text (11-13 px); density caption and legend may not be readable in one pass",
+  "flash at 2.6-2.8 s lights a hexagon of empty background for a few frames",
+  "board crop of the print keeps a sliver of its cyan glow",
+  "no interaction although SCION 104 asks for an operable timeline",
+  "mix not listened to; only levels measured"
+ ]
+}
