@@ -1,0 +1,33 @@
+{
+  "film": "M-39",
+  "seg": "R1",
+  "verdict": "repair",
+  "evidence": [
+    {"t": 0.0, "saw": "First frame stands as an image: cut-paper tortoise with basket at left on a road, two mallard cut-outs at right, the stick lying in the grass between them. No subtitle yet; clean cut edges, feet on the road."},
+    {"t": 0.625, "saw": "'THE TORTOISE / I am tired of the back roads.' plate appears (line starts 0.50); tortoise walks slowly right, ducks idle. Readable, nothing important behind it."},
+    {"t": 3.67, "saw": "'I want to see the country.' on screen; tortoise raises its head toward the horizon."},
+    {"t": 5.25, "saw": "'THE DUCK / We can help.' on screen; front duck leans forward toward the tortoise."},
+    {"t": 6.07, "saw": "'But you must hold on.' on screen. Frames 0-7.4 s are low-amplitude idle and gesture only (frame-difference stays flat around 0.3-0.5) but never fully frozen."},
+    {"t": 7.58, "saw": "Narration plate 'They find a stick. The Ducks take the ends in their beaks.'; CONSTRAINTS panel fades in top-left; A, M, B handles appear on the stick lying on the ground."},
+    {"t": 8.75, "saw": "Rear duck flies up and over the tortoise, flipping edge-on as a thin sliver; a dashed orange line drags from handle A to it; panel: A/B/M greyed, L |AB|=560 rigid 0.00 px, 2 planted, SOLVED."},
+    {"t": 9.25, "saw": "Duck snaps onto A, panel flips to amber RELAXING with A residual 0.53 px, then back to SOLVED; a pointer crosshair is visible near handle B."},
+    {"t": 9.5, "saw": "Both ducks are down at the stick ends, beaks on A and B, 'held-by duck_a.beak' / 'held-by duck_b.beak' tags, residuals 0.01/0.02 px."},
+    {"t": 9.96, "saw": "Stick rises with both ducks; for about six frames it is drawn sliding up across the tortoise's legs, basket and shell before it clears the top of the shell."},
+    {"t": 11.0, "saw": "Narration plate 'The Tortoise bites the middle. They lift off.'; tortoise lifts its head to M, 'held-by tortoise.jaw' tag. The right-hand duck (B) faces right with its beak at the right end, so the stick runs straight through its breast and wing, drawn on top of the body."},
+    {"t": 11.33, "saw": "Panel: A, B and M all held, 0.00 px each, L 0.06 px, 1 planted, SOLVED within tolerance. Duck B still visibly skewered by the stick."},
+    {"t": 12.6, "saw": "Lift-off: T row turns red 'airborne', L 0.41 px; tortoise's feet leave the road, head at M; duck B still pierced through the body."},
+    {"t": 13.0, "saw": "Camera rises; tortoise hangs by its jaw from the middle of the stick and swings, ducks at each end, residuals 0.00/0.00/0.00, L 0.20 px."},
+    {"t": 13.5, "saw": "Last frame stands as a complete image: two ducks carrying the stick, tortoise dangling by its bite against the sky, road far below. Narration plate has cleared (line ended 12.83)."}
+  ],
+  "largest_gap": "The second beak contact is false to the eye: from about 9.9 s to 12.6 s the right-hand duck (B) faces outward with its beak on the right end, so the beam is drawn running back through its breast and wing — the duck reads as skewered, in the centre of the frame, while the panel reports B held at 0.00 px. The solver satisfies the point contact but not the figure, which undercuts the 'two beaks and one bite on a single beam' the round has to prove. A smaller instance: at 9.9-10.1 s the rising stick is drawn across the tortoise's legs, basket and shell for about six frames.",
+  "repair_condition": "In every frame from 9.5 s to the end, the stick does not overlap duck B's body or wing in front of it: either duck B faces left (toward the stick) with the beam leaving its beak away from its body, or the beam is layered behind duck B with only the beak in front of it; and in the 9.9-10.1 s frames the stick is not drawn over the tortoise's legs, basket or shell (it passes behind the tortoise or rises in front of its head). The panel residuals and timing stay as they are.",
+  "strengths_to_keep": [
+    "The constraint panel is the theorem made visible: A/B/M held-by rows switch on as each contact engages, residuals in px, a rigid |AB| = 560 row, feet planted -> airborne, and a status line that goes amber RELAXING on each snap and green SOLVED within tolerance.",
+    "Contacts engage on the words: ducks take the ends during 'The Ducks take the ends in their beaks', the jaw engages after 'The Tortoise bites the middle', lift-off on 'They lift off'.",
+    "The payoff: once airborne the tortoise hangs and swings from its bite with residuals still 0.00 px, and the camera rises — the body responds coherently to the beam, no teleport.",
+    "Cut-paper art is clean: no halos, holes or stray fragments; feet sit on the road until the airborne flag.",
+    "Subtitle plates are readable, sit low and centred, appear within three frames of each line, and hide nothing important.",
+    "First and last frames both stand as complete images; file is 13.54 s, 24 fps, with an audible voice (mean -25.4 dB, peak -3.5 dB)."
+  ],
+  "sheets_read": 8
+}
