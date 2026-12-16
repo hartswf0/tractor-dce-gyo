@@ -1,0 +1,51 @@
+{
+ "film": "M-43",
+ "seg": "R3",
+ "swarm": 16,
+ "swarm_title": "JibJab — Recastable Performance Studio",
+ "prompt_sha1": "c6253fb9f0f023ccade968f9d8ac4dad5a46209b",
+ "supports": [
+  46,
+  7
+ ],
+ "mode": "cut",
+ "frames": 602,
+ "status": "made",
+ "thesis": "Amphitryon's one recorded take is replayed, not re-acted: Jupiter, the Parasite and the White Domino are fitted into it behind the sword-guard, and its outline then runs through bull, swan and gold.",
+ "primitives": [
+  "body plate: bodyGeom() + body_torso/upper/fore.png with joints (two-bone arm via api.ik)",
+  "face slots: assets/head_<cast>.png with neck stubs",
+  "landmark alignment: similarity() + headMatrix() (crown/eye/chin least squares + per-cast view fix)",
+  "cast manifest: assets/cast.json + castAt(t)",
+  "hair/neck matte: feathered mattes in tools/rig.py + neckShadow()",
+  "tracking curves: TAKE keyframes + trackCurve()",
+  "timecoded occlusion and contact: drawFigure() layer order, TAKE.guard/TAKE.swap/TAKE.strike",
+  "Foldes metamorphosis: morph()/resample()/align()"
+ ],
+ "sources": [
+  "media/ch43_THE-SPECTATOR-vs-THE-PARASITE/1.png (supper plate)",
+  "media/ch43_THE-SPECTATOR-vs-THE-PARASITE/2.png (Parasite cut)",
+  "media/ch43_THE-SPECTATOR-vs-THE-PARASITE/6.png (corridor plate, Domino cut)",
+  "media/ch43_THE-SPECTATOR-vs-THE-PARASITE/7.png (court plate, Amphitryon body plate, Jupiter cut)",
+  "media/ch43_THE-SPECTATOR-vs-THE-PARASITE/9.png (bedchamber plate)",
+  "voice.wav (synthetic, Kokoro-82M)",
+  "no archive clips"
+ ],
+ "substitutions": [
+  "hand-placed landmarks + least-squares similarity + numeric seam test instead of a face tracker",
+  "render.mjs + declarative TAKE/cast table instead of Remotion",
+  "keyframed puppet take instead of a plate tracker",
+  "voice track only; no sound effects",
+  "in-film four-up shot instead of a separate comparison viewer"
+ ],
+ "gaps": [
+  "Parasite and Domino heads are frontal on a three-quarter-rear body; seam coverage 58% and 49% (Jupiter 92%)",
+  "the guard covers the eyes but not the whole face at the swap",
+  "cut waists of body plates hidden only by frame edge/subtitle box/cloud",
+  "bedroom shot is 1.1 s and its two men are plate, not puppets",
+  "no sound effects",
+  "no operator page or separate comparison viewer",
+  "cue times inside long lines are typed from the envelope, not word timings",
+  "not watched at normal speed with sound"
+ ]
+}

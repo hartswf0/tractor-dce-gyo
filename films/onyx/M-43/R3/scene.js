@@ -228,8 +228,8 @@ export function draw(ctx, t, api) {
   }
   // ============ 2 · he sleeps with Alcmene (page 9): two identical men in the room
   else if (t < C.limit) {
-    const z = 1.02 + .12 * api.span(t, C.bedroom, C.limit, api.ease.inOut), m = coverMap(P9, z, .5, .56, api.W, api.H);
-    api.cover(ctx, P9, 0, 0, api.W, api.H, { zoom: z, cx: .5, cy: .56 });
+    const z = 1.02 + .12 * api.span(t, C.bedroom, C.limit, api.ease.inOut), m = coverMap(P9, z, .5, .5, api.W, api.H);
+    api.cover(ctx, P9, 0, 0, api.W, api.H, { zoom: z, cx: .5, cy: .5 });
     const fl = .06 * (1 + api.noise(t * 6, 2)); ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = `rgba(255,160,70,${fl})`; ctx.fillRect(0, 0, api.W, api.H); ctx.restore();
     const sw = api.span(t, C.bedroom + .55, C.bedroom + .8), L = m.at(880, 470), R = m.at(2050, 500), names = ['AMPHITRYON?', 'JUPITER?'];
     tag(ctx, api, sw < .5 ? names[0] : names[1], L[0] - 60, L[1], sw < .5 ? ORANGE : '#9fd0ff', api.span(t, C.bedroom + .1, C.bedroom + .3) * Math.abs(1 - 2 * sw));
@@ -286,10 +286,10 @@ export function draw(ctx, t, api) {
     const u = api.span(t, C.power, api.dur, api.ease.inOut), z = 1.06 + .08 * u, m = coverMap(P6, z, .5, .4, api.W, api.H);
     api.cover(ctx, P6, 0, 0, api.W, api.H, { zoom: z, cx: .5, cy: .4 });
     const feet = m.at(1385, 1555), step = Math.sin((t - C.power) * 5.2), grow = 1 + .14 * u;
+    const hp = [feet[0] + (1451 - 1385) * m.s * grow, feet[1] + (440 - 1555) * m.s * grow], pw = api.span(t, C.powerWord - .05, C.powerWord + .35, api.ease.back);
+    halo(ctx, hp[0] - 4, hp[1] - 10, (60 + 30 * pw) * m.s * grow, api.span(t, C.power, C.power + .2) * (.7 + .3 * pw));   // behind the mask
     ctx.save(); ctx.translate(feet[0], feet[1] - 4 * Math.abs(step) * (1 - u * .3)); ctx.rotate(.012 * step); ctx.scale(m.s * grow, m.s * grow); ctx.translate(-1385, -1555);
     ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.drawImage(domFull, 1076, 356); ctx.restore();
-    const hp = [feet[0] + (1451 - 1385) * m.s * grow, feet[1] + (440 - 1555) * m.s * grow], pw = api.span(t, C.powerWord - .05, C.powerWord + .35, api.ease.back);
-    halo(ctx, hp[0] - 4, hp[1] - 10, (60 + 30 * pw) * m.s * grow, api.span(t, C.power, C.power + .2) * (.7 + .3 * pw));
     if (pw > 0) { ctx.save(); ctx.globalCompositeOperation = 'screen'; const g = ctx.createRadialGradient(hp[0], hp[1], 10, hp[0], hp[1], 420); g.addColorStop(0, `rgba(255,220,140,${.45 * pw})`); g.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, api.W, api.H); ctx.restore(); }
     flash(ctx, api, t, C.powerWord, .3, .3, '255,225,160');
   }
