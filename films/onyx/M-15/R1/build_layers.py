@@ -204,6 +204,17 @@ def layers():
     conf = np.ones((H, W), np.float32); conf[under > 0] = 0.3
     save_layer('L0_biological', out, bed, [S2], 'p2 mannequin and chair; inside the veil footprint the body was never drawn: printed words inpainted, light areas repainted as bare mannequin with an inferred outline, the rest darkened (conf 0.3)', conf=conf,
                extra=dict(prompts=P['bedrock']))
+    # ---------- visibility: the 'worn' state of each lower layer is clipped to the costume silhouette (what p1 shows) ----------
+    cs_ = cv2.erode(cult | cap, np.ones((5, 5), np.uint8))
+    worn0 = bed & (cs_ | cv2.dilate(m('chair_p1'), np.ones((9, 9), np.uint8)) | (closeup & (yy > 1262)))
+    save_layer('L0_biological_worn', out, worn0, [S2], 'bedrock as visible while the costume is on: clipped to costume silhouette + chair of p1')
+    save_layer('L1_psychological_worn', p2, keep_largest(psy) & cs_, [S2], 'psychological veil clipped to the costume silhouette')
+    save_layer('L2_social_worn', p2, keep_largest(soc) & cs_, [S2], 'social veil clipped to the costume silhouette (the corner held up in p2 is folded away)')
+    cont = {}
+    for nm, mk in [('L3_cultural', cult), ('L2_social', keep_largest(soc)), ('L1_psychological', keep_largest(psy)), ('L0_biological', bed), ('L3h_headdress', head)]:
+        c, _ = cv2.findContours(mk, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(c, key=cv2.contourArea); c = cv2.approxPolyDP(c, 3.0, True)[:, 0]
+        cont[nm] = c.tolist()
+    json.dump(cont, open(A / 'contours.json', 'w'))
     # ---------- fighters ----------
     armpoly = poly([(1085, 545), (1200, 520), (1580, 600), (1580, 880), (1280, 830), (1120, 725), (1095, 690)])
     an = fill_holes(keep_largest(m('anatomist_p2') | (armpoly & m('anatomist_p2'))))
