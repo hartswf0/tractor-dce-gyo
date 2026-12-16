@@ -127,3 +127,43 @@ The archive clips came as frames only, so the round has **no site sound**. The e
 - **Jaw and arm.** When the jaw opens, its left outline shows a small step. A trace of the plate's inpaint can show above the fingers on a press.
 - **No site sound.** The ending's “ordinary view” is silent apart from the voice.
 - **The Ritualist does not appear in this round.** Whether the argument stays “not a ladder of progress” rests on the return to the riders. Only a viewer can say whether it does.
+
+## Repair (after independent critique)
+The sections above describe the round as first made. Where they describe S4, S5, the page framing or the "This Nation's Power" clip, this section supersedes them.
+
+**What the critic found.** Verdict: repair (`CRITIC.md`, `critic.json`). The largest gap was the train, the third of the three speeds. From 12.65 to 16.7 s it did not read as a train or as a speed. The screen showed three small, dark, nearly identical crops of a carriage side on a black field, and the locomotive was visible for only a few frames. Just before it, the still page came back from 8.83 to 12.5 s, and for about 1.7 s only the slip moved by a few pixels. The first frame had a cut-off "THE TRANSMITTER" caption at the top and a "YOU A / OBSESS" balloon fragment at the bottom right.
+
+**The cause.** I reproduced the defect by laying out all 71 frames of the old parent clip (`a7c94f0b…`, "This Nation's Power", 0–5.9 s). Only frames 0–4 (0.4 s) show the locomotive. The other 66 frames are one low-angle view of a dark carriage side whose only motion is in a surface with no texture. So the derivatives were cut from a source in which the train barely travels. Looping its first 4.5 s just showed the same static grey side three times. Making the copies smaller and staggered was a layout answer to a source problem. In S4, the cause was in the data: the key was pressed once (on "send"), and the slip waited at the bolt's tail until "Chicago", so nothing was scheduled to move between 9.8 and 10.8 s. The first-frame defect came from a framing (`F1`) chosen to keep the speech balloon whole. At 16:9 it could not hold both the caption at the top and the key without catching the Ritualist's balloon at the bottom right.
+
+**What changed.**
+- **S5, the train: new parent shot.** I foraged again on "express train" and looked at six candidate clips as 1 fps sheets. I chose `55a22f8d-57c9-586e-8b19-af4ca25ff40c`, "The Big Train (Part II)" (1950), Moving Image Archive, clip interval in the film 162.663–213.18 s. Page: https://www.movingimagearchive.com/sources/big-train-the-part-ii-b8c82d6e?clip=55a22f8d-57c9-586e-8b19-af4ca25ff40c. The shot is a streamliner that comes towards the camera under telegraph poles and passes it. It was fetched at 13.0–23.9 s, 12 fps, into `assets/bigtrain/`, and clip time 13.4–21.566 s is used. Its records report public-domain collection footage; that is reported, not checked. The old `assets/train/` is removed, and it stays in git history.
+- **S5, the derivatives (`build.py` → `derivs`; `scene.js` → `derivTime()`, `trainView()`, `ANCHOR`/`anchorAt()`, `S5`).** The derivatives no longer loop. Each one runs forward on its own clock (`t_at`, `src_at`, `rate`), and each is mirrored so the train travels left to right, as the message does.
+  - 12.75–14.13 s ("We can control"): **D1** fills the frame, re-timed at 2:1, with the slip riding the locomotive's nose. The nose position comes from hand keyframes read off the frames; there is no tracker here.
+  - On "markets": D1 splits into three full-height panels, D3 (×1.5, behind), D1 (×2) and D2 (×2.5, ahead). They show the same train at three moments, and each moves and carries its own slip.
+  - On "unite": all three take D1's clock and merge back into one full frame as the train passes the camera. "ONE CLOCK" appears, and one slip rides the passing side to where the riders pick it up at the next cut.
+  - The lineage line now reads: `DERIVATIVES of "The Big Train (Part II)" (1950) · 55a22f8d · 13.4–21.6 s · cropped, mirrored, duplicated, re-timed · not a record of the Chicago–New York run`. Each panel carries its id, operations, rate and current source time. Asserted check in `build.py`: S5 output 4.083 s × 2 = source 8.166 s (13.4–21.566 s), inside the fetched cut, and every derivative's parent interval lies inside the fetched cut.
+  - The locomotive carries "New York Central" lettering. The slip covers the name plate, and the lineage line says the footage is not a record of this route.
+- **S4, the page (`build.py` → `keying`; `scene.js` → `presses()`, `press()`, `S4`).**
+  - The Transmitter now keys the message: 10 presses, short and long, from "We can send" to "seconds", never more than 0.5 s apart (asserted). This is not claimed to be real Morse.
+  - Each press sparks at the key and sends a pulse of light up the page's own bolt.
+  - The slip leaves the key on "send", creeps up the bolt while the key works, then runs from CHICAGO to NEW YORK and arrives on "seconds".
+  - The slow push-in that cropped the balloon text is gone: the page camera holds still in S4. The score's S4 clicks now sit on the same presses (a down click and a softer up click), so sound and picture share one list.
+- **Page framing (`F1`, `F1_END`, `PAGE_FLOOR`).** The page is now framed from its top edge, so the whole "THE TRANSMITTER" caption shows. An ink band closes the image below page y = 938, where the subtitles sit, so no part of the Ritualist's balloon shows. S1 keeps a 1% push that crops nothing. In S4 the route strip starts right of the page's caption, and the lineage tag sits at the lower left.
+- **Strengths kept.** These are unchanged: the one slip carried across every cut, the riders arriving on "Before" at 1:1, the wire passage at 2:1 with the light, the on-screen lineage and status tags, the subtitles, and the ending on the unaltered riders.
+
+**What I saw afterwards** (watched: frames of the new render).
+- `round.mp4` is 490 frames, 1280×720, 24 fps, H.264 + AAC, 20.417 s. It was rendered with `--audio round.wav`, rebuilt by `build.py`; the score is 17.9 dB under the voice.
+- Dense sheet, 12.7–16.7 s, 24 frames: every frame shows the train across the full frame width. The slip's position and the train's size or position change from frame to frame. From "markets" to "unite", three panels each show their own moving train and their own slip. After "unite" the train passes in one frame under "ONE CLOCK".
+- Dense sheet, 8.8–12.7 s: every frame has a moving pulse on the bolt, a key spark or a slip move. CHICAGO lands at the bolt's tail and NEW YORK at its head. The slip no longer runs off the right edge at arrival; I fixed that after the first stills.
+- Frame 0, full size: the whole "THE TRANSMITTER" caption, the whole speech balloon and the whole thought bubble, with an ink band at the bottom. There is no "YOU A / OBSESS" fragment.
+- 24-frame sheet of the whole round (`sheet.jpg`): S1–S6 are in order, and the subtitles are readable.
+
+**Remaining limitations.**
+- The S4 page still shows its own balloon, with the round's last line ("Communication is transportation WITHOUT THE BODY"), from frame 0. That is the page as drawn.
+- The approach in the first second of D1 is slow even at 2:1. Its motion is mostly the slip, the growing locomotive and the poles.
+- The 1902 schedule figure sits over 1950 footage, and it is still not checked.
+- The merge on "unite" briefly shows panel edges, for about 0.3 s.
+- No one has listened to the mix.
+- The archive rights records of the new clip are reported, not checked.
+
+This repair has not been independently re-reviewed.

@@ -210,15 +210,33 @@
    "mode": "mediated",
    "t0": 12.75,
    "t1": 16.833,
-   "what": "three labelled derivatives of one train shot, out of phase; on \"unite\" they lock into one band",
-   "clip": "train",
+   "what": "one train shot, mirrored and re-timed 2:1, full frame (D1); on \"markets\" it splits into three labelled derivatives, each on its own clock; on \"unite\" they lock into one frame on one clock. The slip rides the locomotive",
+   "clip": "bigtrain",
+   "src_t0": 13.4,
+   "ratio": 2.0,
    "derivs": [
     "D1",
     "D2",
     "D3"
    ],
-   "ratio": null,
-   "out_dur": 4.083
+   "out_dur": 4.083,
+   "src_t1": 21.566,
+   "check": "output 4.083 s x 2 = source 8.166 s (13.4-21.566 s of the fetched clip)",
+   "source": {
+    "id": "55a22f8d-57c9-586e-8b19-af4ca25ff40c",
+    "title": "Big Train, The (Part II)",
+    "year": 1950,
+    "page": "https://www.movingimagearchive.com/sources/big-train-the-part-ii-b8c82d6e?clip=55a22f8d-57c9-586e-8b19-af4ca25ff40c",
+    "fetched": [
+     13.0,
+     23.9
+    ],
+    "fps": 12,
+    "clip_interval_in_film": [
+     162.663,
+     213.18
+    ]
+   }
   },
   {
    "id": "S6",
@@ -249,117 +267,149 @@
    }
   }
  ],
+ "keying": [
+  [
+   8.875,
+   0.1
+  ],
+  [
+   9.292,
+   0.24
+  ],
+  [
+   9.692,
+   0.09
+  ],
+  [
+   9.922,
+   0.24
+  ],
+  [
+   10.302,
+   0.09
+  ],
+  [
+   10.532,
+   0.09
+  ],
+  [
+   10.762,
+   0.24
+  ],
+  [
+   11.142,
+   0.24
+  ],
+  [
+   11.522,
+   0.09
+  ],
+  [
+   11.752,
+   0.24
+  ]
+ ],
  "derivs": [
   {
    "id": "D1",
-   "parent": "train",
-   "parent_interval": [
-    0.0,
-    4.5
-   ],
+   "parent": "bigtrain",
+   "t_at": 12.75,
+   "src_at": 13.4,
+   "rate": 2.0,
+   "panel": "centre (full frame before \"markets\" and after \"unite\")",
    "ops": [
-    "crop x 0.00-1.00 y 0.05-0.95",
-    "mirror (so the train runs left to right)",
-    "re-time: offset +0.00 s, rate 1.0"
+    "crop to the frame or panel, following the locomotive",
+    "mirror (so the train travels left to right, as the message does)",
+    "re-time: rate 2.0 (2:1) from 13.4 s"
    ],
-   "offset": 0.0,
-   "rate": 1.0,
-   "crop": [
-    0.0,
-    0.05,
-    1.0,
-    0.9
+   "parent_interval": [
+    13.4,
+    21.566
    ],
    "source": {
-    "id": "a7c94f0b-4305-5bb6-b2c4-250871352913",
-    "title": "This Nations Power",
-    "year": 1940,
-    "page": "https://www.movingimagearchive.com/sources/this-nations-power-3a1f9b16?clip=a7c94f0b-4305-5bb6-b2c4-250871352913",
+    "id": "55a22f8d-57c9-586e-8b19-af4ca25ff40c",
+    "title": "Big Train, The (Part II)",
+    "year": 1950,
+    "page": "https://www.movingimagearchive.com/sources/big-train-the-part-ii-b8c82d6e?clip=55a22f8d-57c9-586e-8b19-af4ca25ff40c",
     "fetched": [
-     0.0,
-     5.9
+     13.0,
+     23.9
     ],
     "fps": 12,
     "clip_interval_in_film": [
-     206.899,
-     227.961
+     162.663,
+     213.18
     ]
    },
-   "status": "DERIVATIVE: altered archive image, not documentary evidence of any place named on screen"
+   "status": "DERIVATIVE: altered archive image, not documentary evidence of any place or route named on screen"
   },
   {
    "id": "D2",
-   "parent": "train",
-   "parent_interval": [
-    0.0,
-    4.5
-   ],
+   "parent": "bigtrain",
+   "t_at": 14.129,
+   "src_at": 17.2,
+   "rate": 2.5,
+   "panel": "right",
    "ops": [
-    "crop x 0.00-1.00 y 0.05-0.95",
+    "crop to a 1:1.7 panel, following the locomotive",
     "mirror",
-    "re-time: offset +1.25 s, rate 1.5"
+    "re-time: rate 2.5 from 17.2 s (ahead of D1)",
+    "duplicate of D1's parent"
    ],
-   "offset": 1.25,
-   "rate": 1.5,
-   "crop": [
-    0.0,
-    0.05,
-    1.0,
-    0.9
+   "parent_interval": [
+    17.2,
+    20.342
    ],
    "source": {
-    "id": "a7c94f0b-4305-5bb6-b2c4-250871352913",
-    "title": "This Nations Power",
-    "year": 1940,
-    "page": "https://www.movingimagearchive.com/sources/this-nations-power-3a1f9b16?clip=a7c94f0b-4305-5bb6-b2c4-250871352913",
+    "id": "55a22f8d-57c9-586e-8b19-af4ca25ff40c",
+    "title": "Big Train, The (Part II)",
+    "year": 1950,
+    "page": "https://www.movingimagearchive.com/sources/big-train-the-part-ii-b8c82d6e?clip=55a22f8d-57c9-586e-8b19-af4ca25ff40c",
     "fetched": [
-     0.0,
-     5.9
+     13.0,
+     23.9
     ],
     "fps": 12,
     "clip_interval_in_film": [
-     206.899,
-     227.961
+     162.663,
+     213.18
     ]
    },
-   "status": "DERIVATIVE: altered archive image, not documentary evidence of any place named on screen"
+   "status": "DERIVATIVE: altered archive image, not documentary evidence of any place or route named on screen"
   },
   {
    "id": "D3",
-   "parent": "train",
-   "parent_interval": [
-    0.0,
-    4.5
-   ],
+   "parent": "bigtrain",
+   "t_at": 14.129,
+   "src_at": 14.9,
+   "rate": 1.5,
+   "panel": "left",
    "ops": [
-    "crop x 0.00-1.00 y 0.05-0.95",
+    "crop to a 1:1.7 panel, following the locomotive",
     "mirror",
-    "re-time: offset +2.50 s, rate 0.7"
+    "re-time: rate 1.5 from 14.9 s (behind D1)",
+    "duplicate of D1's parent"
    ],
-   "offset": 2.5,
-   "rate": 0.7,
-   "crop": [
-    0.0,
-    0.05,
-    1.0,
-    0.9
+   "parent_interval": [
+    14.9,
+    16.785
    ],
    "source": {
-    "id": "a7c94f0b-4305-5bb6-b2c4-250871352913",
-    "title": "This Nations Power",
-    "year": 1940,
-    "page": "https://www.movingimagearchive.com/sources/this-nations-power-3a1f9b16?clip=a7c94f0b-4305-5bb6-b2c4-250871352913",
+    "id": "55a22f8d-57c9-586e-8b19-af4ca25ff40c",
+    "title": "Big Train, The (Part II)",
+    "year": 1950,
+    "page": "https://www.movingimagearchive.com/sources/big-train-the-part-ii-b8c82d6e?clip=55a22f8d-57c9-586e-8b19-af4ca25ff40c",
     "fetched": [
-     0.0,
-     5.9
+     13.0,
+     23.9
     ],
     "fps": 12,
     "clip_interval_in_film": [
-     206.899,
-     227.961
+     162.663,
+     213.18
     ]
    },
-   "status": "DERIVATIVE: altered archive image, not documentary evidence of any place named on screen"
+   "status": "DERIVATIVE: altered archive image, not documentary evidence of any place or route named on screen"
   }
  ],
  "route": {
@@ -788,94 +838,73 @@
    "unit": "S3"
   },
   {
+   "t": 8.875,
+   "kind": "key",
+   "pitch": null,
+   "gain": 0.3,
+   "unit": "S4"
+  },
+  {
    "t": 9.292,
    "kind": "key",
    "pitch": null,
-   "gain": 0.35,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
-   "t": 10.782,
-   "kind": "wire-click",
+   "t": 9.692,
+   "kind": "key",
    "pitch": null,
-   "gain": 0.14,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
-   "t": 10.893,
-   "kind": "wire-click",
+   "t": 9.922,
+   "kind": "key",
    "pitch": null,
-   "gain": 0.14,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
-   "t": 11.004,
-   "kind": "wire-click",
+   "t": 10.302,
+   "kind": "key",
    "pitch": null,
-   "gain": 0.14,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
-   "t": 11.115,
-   "kind": "wire-click",
+   "t": 10.532,
+   "kind": "key",
    "pitch": null,
-   "gain": 0.14,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
-   "t": 11.226,
-   "kind": "wire-click",
+   "t": 10.762,
+   "kind": "key",
    "pitch": null,
-   "gain": 0.14,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
-   "t": 11.338,
-   "kind": "wire-click",
+   "t": 11.142,
+   "kind": "key",
    "pitch": null,
-   "gain": 0.14,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
-   "t": 11.449,
-   "kind": "wire-click",
+   "t": 11.522,
+   "kind": "key",
    "pitch": null,
-   "gain": 0.14,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
-   "t": 11.56,
-   "kind": "wire-click",
+   "t": 11.752,
+   "kind": "key",
    "pitch": null,
-   "gain": 0.14,
-   "unit": "S4"
-  },
-  {
-   "t": 11.671,
-   "kind": "wire-click",
-   "pitch": null,
-   "gain": 0.14,
-   "unit": "S4"
-  },
-  {
-   "t": 11.782,
-   "kind": "wire-click",
-   "pitch": null,
-   "gain": 0.14,
-   "unit": "S4"
-  },
-  {
-   "t": 11.893,
-   "kind": "wire-click",
-   "pitch": null,
-   "gain": 0.14,
-   "unit": "S4"
-  },
-  {
-   "t": 12.004,
-   "kind": "wire-click",
-   "pitch": null,
-   "gain": 0.14,
+   "gain": 0.3,
    "unit": "S4"
   },
   {
@@ -942,100 +971,58 @@
    "unit": "S5"
   },
   {
-   "t": 13.062,
+   "t": 14.129,
    "kind": "phase-D2",
    "pitch": 57,
    "gain": 0.055,
    "unit": "S5"
   },
   {
-   "t": 13.303,
+   "t": 14.417,
    "kind": "phase-D2",
    "pitch": 60,
    "gain": 0.055,
    "unit": "S5"
   },
   {
-   "t": 13.543,
+   "t": 14.705,
    "kind": "phase-D2",
    "pitch": 64,
    "gain": 0.055,
    "unit": "S5"
   },
   {
-   "t": 13.783,
+   "t": 14.993,
    "kind": "phase-D2",
    "pitch": 62,
    "gain": 0.055,
    "unit": "S5"
   },
   {
-   "t": 14.023,
+   "t": 15.281,
    "kind": "phase-D2",
    "pitch": 57,
    "gain": 0.055,
    "unit": "S5"
   },
   {
-   "t": 14.263,
-   "kind": "phase-D2",
-   "pitch": 60,
-   "gain": 0.055,
-   "unit": "S5"
-  },
-  {
-   "t": 14.503,
-   "kind": "phase-D2",
-   "pitch": 64,
-   "gain": 0.055,
-   "unit": "S5"
-  },
-  {
-   "t": 14.743,
-   "kind": "phase-D2",
-   "pitch": 62,
-   "gain": 0.055,
-   "unit": "S5"
-  },
-  {
-   "t": 14.983,
-   "kind": "phase-D2",
-   "pitch": 57,
-   "gain": 0.055,
-   "unit": "S5"
-  },
-  {
-   "t": 15.223,
-   "kind": "phase-D2",
-   "pitch": 60,
-   "gain": 0.055,
-   "unit": "S5"
-  },
-  {
-   "t": 13.375,
+   "t": 14.129,
    "kind": "phase-D3",
    "pitch": 50,
    "gain": 0.055,
    "unit": "S5"
   },
   {
-   "t": 13.889,
+   "t": 14.609,
    "kind": "phase-D3",
    "pitch": 53,
    "gain": 0.055,
    "unit": "S5"
   },
   {
-   "t": 14.404,
+   "t": 15.089,
    "kind": "phase-D3",
    "pitch": 57,
-   "gain": 0.055,
-   "unit": "S5"
-  },
-  {
-   "t": 14.918,
-   "kind": "phase-D3",
-   "pitch": 55,
    "gain": 0.055,
    "unit": "S5"
   },

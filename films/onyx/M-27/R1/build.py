@@ -2,7 +2,7 @@
 """M-27 R1 "The speed of a horse" — build step: the temporal-mode timeline and the original score.
 
 Run from the repository root:  python3 films/onyx/M-27/R1/build.py
-Inputs : seg.json (lines, voice envelope), voice.wav, assets/{rider,wire,train}/frames.json (forage.py), assets/assets.json (cut.py).
+Inputs : seg.json (lines, voice envelope), voice.wav, assets/{rider,wire,bigtrain}/frames.json (forage.py), assets/assets.json (cut.py).
 Outputs: assets/timeline.json  the native working state of SCION 79 for this round:
            cues    word cues found from the voice envelope (phrase onsets), so a re-voice moves every cut and action;
            units   mode-tagged shot units (speaker | embodied | infrastructure | mediated) with source id, source interval,
@@ -44,7 +44,7 @@ cues = {
 estimated = ['send', 'chicago', 'newyork', 'markets', 'unite', 'without', 'body']
 
 # ---------- clips ----------
-clip = {k: json.load(open(A / k / 'frames.json')) for k in ('rider', 'wire', 'train')}
+clip = {k: json.load(open(A / k / 'frames.json')) for k in ('rider', 'wire', 'bigtrain')}
 def src(k): m = clip[k]; return dict(id=m['id'], title=m['title'], year=m['year'], page=m['page'], fetched=m['cut'], fps=m['fps'], clip_interval_in_film=m['interval'])
 
 # ---------- mode-tagged shot units (cut on the word) ----------
@@ -58,8 +58,8 @@ units = [
          clip='wire', src_t0=26.05, ratio=2.0),
     dict(id='S4', mode='mediated', t0=c['we_send'], t1=c['control'], what='page 2 again: key on "send", the slip runs the page\'s own bolt from CHICAGO to NEW YORK, arriving on "seconds"',
          source='media/ch27_THE-TRANSMITTER-vs-THE-RITUALIST/2.png (drawn, this film)', ratio=None),
-    dict(id='S5', mode='mediated', t0=c['control'], t1=c['communication'], what='three labelled derivatives of one train shot, out of phase; on "unite" they lock into one band',
-         clip='train', derivs=['D1', 'D2', 'D3'], ratio=None),
+    dict(id='S5', mode='mediated', t0=c['control'], t1=c['communication'], what='one train shot, mirrored and re-timed 2:1, full frame (D1); on "markets" it splits into three labelled derivatives, each on its own clock; on "unite" they lock into one frame on one clock. The slip rides the locomotive',
+         clip='bigtrain', src_t0=13.4, ratio=2.0, derivs=['D1', 'D2', 'D3']),
     dict(id='S6', mode='embodied', t0=c['communication'], t1=round(DUR, 4), what='the riders again, unaltered, normal speed; on "without" the slip leaves them at the speed of light; the bodies ride on',
          clip='rider', src_t0=17.6, ratio=1.0),
 ]
@@ -73,12 +73,33 @@ for u in units:
 assert abs(units[-1]['t1'] - DUR) < 1e-3 and all(abs(units[i]['t1'] - units[i + 1]['t0']) < 1e-9 for i in range(len(units) - 1))
 
 # ---------- derivative lineage (mediated images) ----------
+# repair (after independent critique): the parent is now a shot in which the train itself travels (a streamliner approaching under
+# telegraph poles and passing the camera), not a 4.5 s loop of a dark, static carriage side. Every derivative runs forward on its own clock
+# from the moment it appears (t_at, src_at, rate); at "unite" all of them take D1's clock. No loops.
+P0 = 13.4
 derivs = [
-    dict(id='D1', parent='train', parent_interval=[0.0, 4.5], ops=['crop x 0.00-1.00 y 0.05-0.95', 'mirror (so the train runs left to right)', 're-time: offset +0.00 s, rate 1.0'], offset=0.0, rate=1.0, crop=[0.0, 0.05, 1.0, 0.9]),
-    dict(id='D2', parent='train', parent_interval=[0.0, 4.5], ops=['crop x 0.00-1.00 y 0.05-0.95', 'mirror', 're-time: offset +1.25 s, rate 1.5'], offset=1.25, rate=1.5, crop=[0.0, 0.05, 1.0, 0.9]),
-    dict(id='D3', parent='train', parent_interval=[0.0, 4.5], ops=['crop x 0.00-1.00 y 0.05-0.95', 'mirror', 're-time: offset +2.50 s, rate 0.7'], offset=2.5, rate=0.7, crop=[0.0, 0.05, 1.0, 0.9]),
+    dict(id='D1', parent='bigtrain', t_at=c['control'], src_at=P0, rate=2.0, panel='centre (full frame before "markets" and after "unite")',
+         ops=['crop to the frame or panel, following the locomotive', 'mirror (so the train travels left to right, as the message does)', 're-time: rate 2.0 (2:1) from 13.4 s'],
+         parent_interval=[P0, round(P0 + 2.0 * (c['communication'] - c['control']), 3)]),
+    dict(id='D2', parent='bigtrain', t_at=c['markets'], src_at=17.2, rate=2.5, panel='right',
+         ops=['crop to a 1:1.7 panel, following the locomotive', 'mirror', 're-time: rate 2.5 from 17.2 s (ahead of D1)', 'duplicate of D1\'s parent'],
+         parent_interval=[17.2, round(17.2 + 2.5 * (c['unite'] - c['markets']), 3)]),
+    dict(id='D3', parent='bigtrain', t_at=c['markets'], src_at=14.9, rate=1.5, panel='left',
+         ops=['crop to a 1:1.7 panel, following the locomotive', 'mirror', 're-time: rate 1.5 from 14.9 s (behind D1)', 'duplicate of D1\'s parent'],
+         parent_interval=[14.9, round(14.9 + 1.5 * (c['unite'] - c['markets']), 3)]),
 ]
-for d in derivs: d['source'] = src(d['parent']); d['status'] = 'DERIVATIVE: altered archive image, not documentary evidence of any place named on screen'
+for d in derivs:
+    d['source'] = src(d['parent']); d['status'] = 'DERIVATIVE: altered archive image, not documentary evidence of any place or route named on screen'
+    lo, hi = clip['bigtrain']['cut']; assert lo <= d['parent_interval'][0] and d['parent_interval'][1] <= hi, (d['id'], d['parent_interval'])
+
+# ---------- the key in S4: the Transmitter keys the message, one press at least every 0.5 s (repair: the S4 page held still for 1.7 s) ----------
+keying = [[c['we_send'], .10], [c['send'], .24]]
+_pat = [.09, .24, .09, .09, .24, .24, .09, .24, .09, .09]      # held times of the presses (short / long), not a claim of real Morse
+t = c['send'] + .40; j = 0
+while t < c['seconds'] - .12:
+    h = _pat[j % len(_pat)]; keying.append([round(t, 3), h]); t += h + .14; j += 1
+assert all(b[0] - a[0] <= .5 for a, b in zip(keying, keying[1:]))
+
 
 route = dict(a='CHICAGO', b='NEW YORK', carriers={
     'horse': dict(label='HORSE RELAY', time='about 4 days (estimate: ~790 mi at Pony-Express-like relay pace)'),
@@ -127,14 +148,13 @@ while t < c['light']:
     note(t, m, g, dec=.07, bright=.4); ev.append((round(t, 3), 'pulse', m, round(g, 3), 'S3')); t += 1 / 12; i += 1
 drone(c['light'], U['S3']['t1'] + .2, 81, .035); ev.append((c['light'], 'light', 81, .035, 'S3'))
 # S4 mediated (the page): the key on "send", then the phrase spelled as a click train while the slip runs the bolt; a ping on arrival
-click(c['send'], .35); ev.append((c['send'], 'key', None, .35, 'S4'))
-run0, run1 = c['chicago'], c['seconds']
-for j, tt in enumerate(np.arange(run0, run1, 1 / 9)):
-    click(float(tt), .14 + .06 * (j % 4 == 0)); ev.append((round(float(tt), 3), 'wire-click', None, .14, 'S4'))
+run1 = c['seconds']
+for k0, hold in keying:                        # the sounder: a click down and a softer click up for every press the picture shows
+    click(k0, .3); click(k0 + hold, .12); ev.append((k0, 'key', None, .3, 'S4'))
 note(run1, 81, .09, dec=.6, bright=.1); ev.append((run1, 'arrive', 81, .09, 'S4'))
 # S5 mediated (derivatives): three voices of the phrase, each on its derivative's re-timed clock, out of phase; on "unite" one chord
 for d, base in zip(derivs, (62, 57, 50)):
-    per = .36 / d['rate']; t = U['S5']['t0'] + d['offset'] * .25; i = 0
+    per = .72 / d['rate']; t = d['t_at']; i = 0
     while t < c['unite'] - .05:
         note(t, base + MOTIF[i % 4] - 62, .055, dec=.18, bright=.3); ev.append((round(t, 3), 'phase-' + d['id'], base + MOTIF[i % 4] - 62, .055, 'S5')); t += per; i += 1
 for m in (50, 62, 65, 69): note(c['unite'], m, .06, dec=.9, bright=.15)
@@ -156,7 +176,7 @@ mix = v + out; pk = np.max(np.abs(mix)); mix = mix / pk * .89 if pk > .89 else m
 ww = wave.open(str(SEG / 'round.wav'), 'wb'); ww.setnchannels(1); ww.setsampwidth(2); ww.setframerate(SR); ww.writeframes((mix * 32767).astype(np.int16).tobytes()); ww.close()
 score_db = 20 * np.log10(rms(out) / vr)
 
-json.dump(dict(film='M-27', seg='R1', fps=FPS, duration=DUR, phrases=P, cues=cues, cues_estimated_within_phrase=estimated, units=units,
+json.dump(dict(film='M-27', seg='R1', fps=FPS, duration=DUR, phrases=P, cues=cues, cues_estimated_within_phrase=estimated, units=units, keying=keying,
                derivs=derivs, route=route, motif=MOTIF, score_vs_voice_db=round(float(score_db), 1),
                score_events=[dict(t=float(e[0]), kind=e[1], pitch=e[2], gain=e[3], unit=e[4]) for e in ev]), open(A / 'timeline.json', 'w'), indent=1)
 print('cues', cues); [print(u['id'], u['mode'], u['t0'], u['t1'], u.get('check', '')) for u in units]; print('score vs voice dB', round(float(score_db), 1))
