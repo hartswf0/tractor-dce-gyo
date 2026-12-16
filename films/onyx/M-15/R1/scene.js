@@ -144,7 +144,7 @@ function peel(n, t, hand) {
 
 // ---------------------------------------------------------------- camera (page point at screen centre, scale page->screen)
 function camera(t) {
-  const W1 = [0.52, 1420, 930], W2 = [0.55, 1420, 940];
+  const W1 = [0.52, 1420, 930], W2 = [0.6, 1460, 960];
   const k = [
     [0, W1], [P3[0].t0, W2], [P3[1].t1, [0.64, 1450, 960]], [P3[2].t1, [0.7, 1440, 960]],
     [P3[3].t0 + 0.3, [0.8, 1440, 990]], [P3[5].t1, [0.82, 1430, 1000]], [P3[6].t0 + 0.6, [0.6, 1360, 930]], [P3[7].t1, [0.62, 1370, 930]],
@@ -175,7 +175,7 @@ export function draw(ctx, t, api) {
   for (const [n, s] of flying) if (s.u >= 1) heapItem(n, s.e.heap[0], s.e.heap[1], s.e.hr, s.e.hs);
 
   // the stack, bottom to top, with visibility rules: a lower layer shows its 'worn' drawing while the costume is on
-  const breathe = 1 + 0.004 * Math.sin(t * 2 * Math.PI / 4.3) * (1 - span(t, PN[0].t0, PN[0].t0 + 1));
+  const breathe = 1 + 0.007 * Math.sin(t * 2 * Math.PI / 4.3) * (1 - span(t, PN[0].t0, PN[0].t0 + 1));
   const ec = EV.L3_cultural, wornOff = span(t, ec.tGrab + 0.1, ec.tToss + 0.15);
   const explode = span(t, P3[6].t0 - 0.1, P3[6].t0 + 0.8, ease.inOut) * (1 - span(t, P3[7].t1 - 0.1, P3[8].t0 + 0.25, ease.inOut));
   const EX = { L0_biological: [0, 0], L1_psychological: [-80, -55], L2_social: [-170, -115], L3_cultural: [-270, -180], L3h_headdress: [-270, -180] };

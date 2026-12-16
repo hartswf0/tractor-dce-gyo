@@ -1,0 +1,46 @@
+{
+ "film": "M-15",
+ "seg": "R1",
+ "swarm": 15,
+ "swarm_title": "Omid Poursaeed — Learned Layered Puppet",
+ "prompt_sha1": "c564365e664f58714225c9039734deaa91bcd5e1",
+ "supports": [
+  45
+ ],
+ "mode": "cut",
+ "frames": 1112,
+ "status": "made",
+ "thesis": "The sleeping dancer is one layered figure cut from three drawings of the same panel; the Anatomist lifts off Cultural, Social and Psychological layers on the words that name them, and the 'Biological bedrock' left behind is shown as the one part no page ever drew.",
+ "primitives": [
+  "2.5D layered mesh template: page-1 template frame, STACK order, meshL()/tri() triangle-mesh deformation, peel(), bodyM()/armSolve() rig",
+  "sparse example drawings: p1 (dancer), p5 (dancer, legs clear), p2 (mannequin under veil); two arm drawings (calipers p1, grasp p2)",
+  "correspondence: register_p5() SIFT + RANSAC affine (median residual 0.91 px), register_p2() phase correlation (<0.5 px) — not a learned network",
+  "differentiable render loss: not built (registration residual as the measured stand-in)",
+  "visibility layers: *_worn drawings clipped to the costume silhouette, cross-faded in draw() as the costume leaves; x-ray lens drawing the bedrock layer inside a clip",
+  "uncertainty estimates: *_conf.png maps and inferred_fraction per layer; HATCH overlay and on-screen flags for the inferred hair cap and bedrock body (25%)",
+  "human override path: BEDROCK_CORRECTION outlines in build_layers.py replace the heuristic model output (kept as L0_biological_model.png, compare_bedrock.jpg)"
+ ],
+ "sources": [
+  "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/1.png (dancer upper body, calipers hand, plate)",
+  "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png (mannequin, chair, veils, Anatomist body and grasping arm, Architect, plate floor)",
+  "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/5.png (dancer legs, headdress; registered to p1)",
+  "voice.wav (synthetic, Kokoro-82M)"
+ ],
+ "substitutions": [
+  "Neural Puppet learned correspondence/deformation -> SAM 2 mask proposals + SIFT/RANSAC registration + hand-keyed mesh deformation timed from the voice envelope",
+  "differentiable renderer -> none; registration residual measured",
+  "Remotion -> tools/onyx/render.mjs canvas renderer",
+  "generative inpainting -> OpenCV Telea and push-pull pyramid fill",
+  "alpha matting -> not needed (SAM masks, 1.6 px feather)"
+ ],
+ "gaps": [
+  "no learned model: layers and motion are cut and keyed",
+  "costume peel bends the dancer like rubber rather than lifting cloth",
+  "inferred, never-drawn regions: drape under the title (mirrored), hair under the crown, bedrock body under the veil (hand-authored), Architect tunic strip; only hair and bedrock are flagged on screen",
+  "blurred plate fill shows a darker hard-edged band beside the Anatomist's coat when he leans; thin chair-drape fringe at the chair's right edge",
+  "Architect silent and nearly static",
+  "voice track only, no sound design",
+  "not played in real time with sound; sync checked by frames at cue times",
+  "mobile operator page, out-of-distribution tests and a standalone rigid-rig baseline clip not made"
+ ]
+}
