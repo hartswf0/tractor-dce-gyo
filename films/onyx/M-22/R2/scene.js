@@ -79,9 +79,10 @@ function stage8(ctx, t, api) {
   holoTablet(ctx, t, api); ctx.restore();
 
   // tags: "(representing Geometric Thinking, or Interactive Graphics)"
+  livePanel(ctx, t);
   const tagOut = 1 - win(t, c.glowing - 0.3, 0.5);
-  tag(ctx, 'GEOMETRIC THINKING', 1470, 520, win(t, c.geometric - 0.1, 0.25) * tagOut, t - c.geometric);
-  tag(ctx, 'INTERACTIVE GRAPHICS', 1470, 600, win(t, c.interactive - 0.1, 0.25) * tagOut, t - c.interactive);
+  tag(ctx, 'GEOMETRIC THINKING', 1545, 445, win(t, c.geometric - 0.1, 0.25) * tagOut, t - c.geometric);
+  tag(ctx, 'INTERACTIVE GRAPHICS', 1545, 525, win(t, c.interactive - 0.1, 0.25) * tagOut, t - c.interactive);
 
   // "You are blind!" — the page's own balloon, cut as its own piece, pops on the line
   if (t > c.blind - 0.05) {
@@ -94,6 +95,19 @@ function stage8(ctx, t, api) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const gb = ctx.createLinearGradient(0, 540, 0, 720); gb.addColorStop(0, 'rgba(6,6,10,0)'); gb.addColorStop(0.4, 'rgba(6,6,10,0.8)'); gb.addColorStop(0.75, 'rgba(6,6,10,0.97)'); gb.addColorStop(1, 'rgba(6,6,10,0.97)');
   ctx.fillStyle = gb; ctx.fillRect(0, 540, 1280, 180); ctx.restore();
   return cam;
+}
+// a live screen on her side of the page (it also covers where the "You are blind!" balloon was painted out of the plate)
+function livePanel(ctx, t) {
+  const x0 = 1500, y0 = 298, x1 = 1996, y1 = 600; ctx.save();
+  ctx.fillStyle = 'rgba(6,16,32,0.96)'; ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(110,230,255,0.85)'; ctx.lineWidth = 5; ctx.shadowColor = CYAN; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(110,200,255,0.10)'; ctx.lineWidth = 2; for (let x = x0 + 40; x < x1; x += 40) { ctx.beginPath(); ctx.moveTo(x, y0 + 8); ctx.lineTo(x, y1 - 8); ctx.stroke(); }
+  for (const [k, col, a] of [[0, '#ffd166', 1], [1, '#b6ff8a', 0.8]]) {
+    const pts = []; for (let i = 0; i <= 80; i++) { const u = i / 80, x = x0 + 20 + (x1 - x0 - 40) * u; const p = 2 * Math.PI * (u * 3 - t * 0.5) + k;
+      pts.push([x, (y0 + y1) / 2 + 30 - 55 * (Math.sin(p) * 0.7 + 0.3 * Math.sin(3 * p + t))]); }
+    glowLine(ctx, pts, col, 4, 10, 0.75 * a);
+  }
+  ctx.restore();
 }
 function shadowAt(ctx, x, y, w) { ctx.save(); const g = ctx.createRadialGradient(x, y, 0, x, y, w); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.scale(1, .18); ctx.beginPath(); ctx.arc(x, y / .18, w, 0, 7); ctx.fill(); ctx.restore(); }
 function tag(ctx, s, x, y, a, dt) {
@@ -276,8 +290,8 @@ function drawV(ctx, q, col, w, ph, neon) {
 function scope(ctx, t, api, key, cue, ck, ph) {
   const c = C, S = SCOPES[key], [x0, y0, x1, y1] = S.box; const g = Math.min(1, Math.max(0, (t - cue + 0.05) / 0.5)); if (g <= 0) return;
   const s = api.ease.back(g), w = x1 - x0, h = y1 - y0, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-  const glitchOn = key === 'C' && ck.glitch, spot = key === 'C' ? win(t, c.glitch - 0.05, 0.2) * (1 - win(t, c.understanding + 0.2, 0.6)) : 0,
-        wrong = key === 'C' ? win(t, c.wrong - 0.25, 0.25) * (1 - win(t, c.understanding + 0.2, 0.6)) : 0;
+  const glitchOn = key === 'C' && ck.glitch, spot = key === 'C' ? win(t, c.glitch - 0.05, 0.2) * (1 - win(t, c.picture - 0.2, 0.5)) : 0,
+        wrong = key === 'C' ? win(t, c.wrong - 0.25, 0.25) * (1 - win(t, c.picture - 0.2, 0.5)) : 0;
   // leader: the graph is attached-to its component
   glowLine(ctx, [S.from, [S.from[0] + (mx - S.from[0]) * g, S.from[1] + (my - S.from[1]) * g]], 'rgba(255,255,255,0.6)', 3, 8, 0.8);
   ctx.save(); ctx.translate(S.from[0] + (mx - S.from[0]) * s, S.from[1] + (my - S.from[1]) * s); ctx.scale(s, s); ctx.translate(-mx, -my);

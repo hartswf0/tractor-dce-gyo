@@ -135,7 +135,7 @@ const FDISP = 0.85;                                                    // displa
 export function phaseAt(t, c) { let ph = 0; const dt = 1 / 96; for (let s = 0; s < t; s += dt) ph += 2 * Math.PI * FDISP * ratioOf(sliderU(s, c)) * Math.min(dt, t - s); return ph; }
 export function circuitAt(t, c, ph) {
   const r = ratioOf(sliderU(t, c)), mag = 1 / Math.sqrt(1 + r * r), lag = -Math.atan(r);
-  const glitch = t > c.glitch - 0.9 && t < c.understanding + 0.4;
+  const glitch = t > c.glitch - 0.9 && t < c.picture + 0.3;        // found, flagged, then gone before the last sentence ends
   // v_s = sin φ ; v_C = |H| sin(φ + lag) ; i = (v_s − v_C)/R ; v_R = i·R. Values normalised to the source amplitude.
   const at = (phi, dtau = 0) => {
     const vs = Math.sin(phi), vc = mag * Math.sin(phi + lag), i = vs - vc;

@@ -1,0 +1,45 @@
+{
+ "film": "M-22",
+ "seg": "R2",
+ "swarm": 8,
+ "swarm_title": "Ivan Sutherland — Constraint Sketchpad Swarm",
+ "prompt_sha1": "397ca729a3d5a1c35c706f937ddbf1532d0cb93b",
+ "supports": [
+  6
+ ],
+ "mode": "cut",
+ "frames": 1099,
+ "status": "made",
+ "thesis": "The animator moves one thing - her hand to a slider - and a solver bends the cut-out arm and torso around it while the same slider drives a live RC circuit, so every waveform on the board answers the drag.",
+ "primitives": [
+  "constraint graph: rig.js GRAPH (attached-to, held-by, supported-on, aligned-with, drives), drawn by links() and scope() leaders",
+  "points and lines: RIG joints in page px, TRACK, CIRCUIT nodes/wires; partPts/loopPath/polyAt",
+  "joint hierarchy: hip(pinned) -> torso lean -> shoulder -> elbow -> hand, solvePose(); sprites viz3_body/upper/fore placed by puppet()",
+  "equality and contact constraints: bone lengths, hip pin, hand held-by knob, knob supported-on track; residuals() vs TOL",
+  "interactive manipulation: only freeGoal() and sliderU() are authored; pose, frequency, phase, waveforms and transfer marker derive from them (circuitAt, phaseAt)",
+  "residual dashboard hud(), solver trace trace.json and 12 unit tests in probe.mjs (all pass)"
+ ],
+ "sources": [
+  "media/ch22_THE-SYMBOLIST-vs-THE-VISUALIZER/3.png (Visualizer at board, plate3) - project's own",
+  "media/ch22_THE-SYMBOLIST-vs-THE-VISUALIZER/8.png (Visualizer, Symbolist, 'You are blind!' balloon, plate8) - project's own",
+  "voice.wav - synthetic voices (Kokoro-82M), project script",
+  "effects synthesized by build_sound.py (numpy), no recordings; no archive clips used",
+  "computerhistory.org Sketchpad page - not inspected (no web access)"
+ ],
+ "substitutions": [
+  "Sketchpad constraint editor/solver library -> small hierarchical solver in rig.js (golden-section torso lean + analytic two-bone IK)",
+  "Remotion -> kit render.mjs (Chromium canvas + ffmpeg)",
+  "user pointer testing -> per-frame 1 px perturbation test in probe.mjs",
+  "operator page, 10 s proof film, checkpoint branch -> not made (one round tonight)"
+ ],
+ "gaps": [
+  "word cues estimated over voiced frames (~+/-0.15 s); R/C/V least certain",
+  "page-8 puppets only sway/breathe/flinch/jaw; she does not point at him on 'You are blind.'",
+  "jaw flaps are small; inpainted plate smears are covered but could edge-show when a puppet leans",
+  "current dots slosh only slightly; some board text (scope titles, transfer readout, dashboard) is small at 720p",
+  "arm range is modest because the source arm is drawn nearly straight; no user-steered solver variant or live editor",
+  "mix measured for level only, not listened to; no normal-speed viewing; independent critique pending"
+ ],
+ "audio": "round.wav = voice + synthesized effects (build_sound.py); render.mjs --audio round.wav",
+ "tests": "node films/onyx/M-22/R2/probe.mjs -> 12/12 PASS"
+}
