@@ -53,11 +53,11 @@ export async function setup(api) {
     ...[1, 4, 11].map((pg, i) => ({ a: T.pass[i], b: T.pass[i] + pass, pg, loop: i, rec: ['A', 'B', 'C'][i],
       keys: [[T.pass[i], [PW / 2, PH / 2, FULL]], [T.pass[i] + pass, [PW / 2, 760, FULL * 1.1]]], over: shotLoop })),
     { a: T.blank, b: T.p2, pg: 0, over: shotBlank },
-    { a: T.p2, b: T.believe - 0.14, pg: 2, rec: 'D', keys: [[T.p2, [1680, 430, 1.05]], [T.and, [1680, 450, 1.0]], [T.p4end - 0.25, [1560, 860, 0.56]]], over: shotCap },
+    { a: T.p2, b: T.believe - 0.14, pg: 2, rec: 'D', keys: [[T.p2, [1660, 470, 0.86]], [T.and, [1660, 490, 0.82]], [T.p4end - 0.25, [1560, 860, 0.56]]], over: shotCap },
     { a: T.believe - 0.14, b: T.whatever - 0.05, pg: 2, rec: 'D', keys: [[T.believe - 0.14, [1880, 600, 0.6]], [T.whatever, [1900, 590, 0.63]]], over: shotBelieve },
-    { a: T.whatever - 0.05, b: T.pigeon - 0.11, pg: 1, rec: 'A', keys: [[T.whatever - 0.05, [2000, 560, 0.85]], [T.pigeon, [2010, 555, 0.9]]], over: shotDo },
+    { a: T.whatever - 0.05, b: T.pigeon - 0.11, pg: 1, rec: 'A', keys: [[T.whatever - 0.05, [2215, 515, 0.97]], [T.pigeon, [2220, 505, 1.0]]], over: shotDo },
     { a: T.pigeon - 0.11, b: T.stamp - 0.09, pg: 2, rec: 'D', keys: [[T.pigeon - 0.11, [1250, 1290, 0.78]], [T.stamp, [1300, 1290, 0.8]]], over: shotLedger },
-    { a: T.stamp - 0.09, b: T.mirror - 0.06, pg: 3, rec: 'E', keys: [[T.stamp - 0.09, [1800, 1255, 0.78]], [T.mirror, [1830, 1260, 0.8]]], over: shotLedger },
+    { a: T.stamp - 0.09, b: T.mirror - 0.06, pg: 3, rec: 'E', keys: [[T.stamp - 0.09, [1800, 1285, 0.78]], [T.mirror, [1830, 1290, 0.8]]], over: shotLedger },
     { a: T.mirror - 0.06, b: T.restore, pg: 2, rec: 'D', keys: [[T.mirror - 0.06, [1650, 1290, 0.78]], [T.restore, [1620, 1290, 0.8]]], over: shotLedger },
     { a: T.restore, b: 1e9, pg: 1, rec: 'A', keys: [[T.restore, [PW / 2, PH / 2, FULL]]], over: shotRestore },
   ];
@@ -81,7 +81,7 @@ function plate(ctx, x, y, rows, o = {}) {
   ctx.save(); ctx.globalAlpha *= (o.a ?? 1);
   let w = 0; const hs = rows.map(r => { ctx.font = fontOf(r); w = Math.max(w, ctx.measureText(r.s).width); return Math.round((r.size || 15) * SZ) * 1.36; });
   const pad = 10, bw = w + pad * 2 + (o.bar ? 4 : 0), bh = hs.reduce((a, b) => a + b, 0) + pad * 1.2;
-  const bx = o.al === 'c' ? x - bw / 2 : o.al === 'r' ? x - bw : x;
+  const bx = Math.min(1272 - bw, Math.max(8, o.al === 'c' ? x - bw / 2 : o.al === 'r' ? x - bw : x));   // kept inside the frame
   ctx.fillStyle = o.bg || INK; ctx.beginPath(); ctx.roundRect(bx, y, bw, bh, 5); ctx.fill();
   if (o.dash) { ctx.setLineDash([6, 4]); ctx.strokeStyle = o.dash; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
   if (o.bar) { ctx.fillStyle = o.bar; ctx.fillRect(bx, y, 4, bh); }
@@ -109,7 +109,6 @@ function offAir(ctx, x, y, a) {
   ctx.fillStyle = 'rgba(20,20,22,.85)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 4); ctx.fill(); ctx.strokeStyle = DIM; ctx.lineWidth = 2; ctx.stroke();
   ctx.font = '700 15px "JetBrains Mono"'; ctx.fillStyle = GREY; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText('OFF AIR', x, y + 1); ctx.restore();
 }
-function leader(ctx, x0, y0, x1, y1, col, a) { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore(); }
 
 // ---------- the film's own top line: three clocks (event / record / broadcast) and the page rail ----------
 function topBar(ctx, t, sh, api) {
@@ -146,7 +145,7 @@ function tally(ctx, t) {
 
 // ---------- shots ----------
 function shotMarket(ctx, t, c, api) {
-  const a0 = 1 - api.span(t, T.two - 0.3, T.two);
+  const a0 = 1 - api.span(t, T.history - 0.25, T.history);
   plate(ctx, 14, 40, [{ s: 'RECORD A · page 1 of 12', w: 700, size: 14, c: ORANGE }, { s: 'a drawn broadcast frame of the scene the narration describes', size: 13 }, { s: 'not a recording of it · no date on the page', size: 13, c: GREY }], { a: a0, bar: ORANGE });
   const k1 = ap(t, T.market), r1 = c.R(880, 790, 1120, 1010); corners(ctx, r1, CREAM, k1);
   plate(ctx, r1[2] + 4, r1[3] + 8, [{ s: 'MARKETPLACE', w: 700, size: 13 }, { s: 'shown: stalls, a crowd', size: 13, c: GREY }], { al: 'r', a: k1 });
@@ -211,7 +210,7 @@ function shotCap(ctx, t, c, api) {
     ctx.ellipse((cx0 + cx1) / 2, (cy0 + cy1) / 2, (cx1 - cx0) / 2 + 14 * (1 - kc) + 6, (cy1 - cy0) / 2 + 14 * (1 - kc) + 4, 0, 0, 7); ctx.stroke(); ctx.restore(); }
   plate(ctx, cx1 + 18, cy0, [{ s: 'CAP', w: 700, size: 14, c: C_POP }, { s: 'shown on pages 1, 2, 11', size: 13 }, { s: 'not on page 4', size: 13, c: GREY }], { a: kc * (1 - api.span(t, T.list - 0.2, T.list + 0.1)), bar: C_POP });
   const kl = ap(t, T.list), rl = c.R(1640, 715, 1965, 1240); corners(ctx, rl, C_POP, kl);
-  plate(ctx, rl[2] + 16, rl[1] + 70, [{ s: 'INVENTORY LIST', w: 700, size: 14, c: C_POP }, { s: 'shown: page 2, and in his hand', size: 13 }, { s: 'on pages 1 and 4', size: 13 }], { a: kl, bar: C_POP });
+  const [lx, ly] = c.P(1985, 950); plate(ctx, lx, ly, [{ s: 'INVENTORY LIST', w: 700, size: 14, c: C_POP }, { s: 'shown: page 2, and in his hand', size: 13 }, { s: 'on pages 1 and 4', size: 13 }], { a: kl, bar: C_POP });
   // no megaphone on this page: the channel's host wears the microphone, so the lamp goes to him
   const ka = ap(t, T.vast), [mx, my] = c.P(790, 742);
   if (ka > 0.01) { corners(ctx, [mx - 16, my - 16, mx + 16, my + 16], RED, ka); onAir(ctx, mx, my + 46, ka, lv);
@@ -220,7 +219,7 @@ function shotCap(ctx, t, c, api) {
 }
 function shotBelieve(ctx, t, c, api) {
   const k1 = ap(t, T.believe);
-  plate(ctx, 24, 300, [{ s: 'HE BELIEVES', w: 700, size: 14, c: ORANGE }, { s: "the narrator's claim about his mind", size: 13 }, { s: 'a page can show only what he says', size: 13, c: GREY }], { a: k1, bar: ORANGE });
+  plate(ctx, 24, 410, [{ s: 'HE BELIEVES', w: 700, size: 14, c: ORANGE }, { s: "the narrator's claim about his mind", size: 13 }, { s: 'a page can show only what he says', size: 13, c: GREY }], { a: k1, bar: ORANGE });
   const k2 = ap(t, T.popcult), rb = c.R(2005, 695, 2625, 925); corners(ctx, rb, C_POP, k2);
   plate(ctx, rb[0], rb[1] - 58, [{ s: 'HIS WORDS · page 2 balloon', w: 700, size: 13, c: C_POP }, { s: 'verbatim, in his own frame', size: 13 }], { a: k2, bar: C_POP });
   const k3 = ap(t, T.simply), rr = c.R(2055, 135, 2605, 445); corners(ctx, rr, CREAM, k3);
@@ -228,25 +227,25 @@ function shotBelieve(ctx, t, c, api) {
 }
 function shotDo(ctx, t, c, api) {
   const lv = api.env('NARRATOR', t), k = ap(t, T.whatever + 0.02), rb = c.R(1740, 228, 2112, 532); corners(ctx, rb, C_POP, k);
-  plate(ctx, rb[2] + 150, rb[1] + 4, [{ s: 'HIS WORDS · page 1 balloon', w: 700, size: 14, c: C_POP }, { s: '"IT\'S WHAT THE PEOPLE DO!"', size: 14 }, { s: 'narration: "whatever the people do"', size: 13, c: GREY }, { s: 'a close paraphrase', size: 13, c: GREY }], { a: k, bar: C_POP });
-  const [mx, my] = c.P(1700, 690); onAir(ctx, mx - 30, my, 1, lv, 'AUTHENTIC');
+  plate(ctx, 1268, 44, [{ s: 'HIS WORDS · page 1 balloon', w: 700, size: 14, c: C_POP }, { s: '"IT\'S WHAT THE PEOPLE DO!"', size: 14 }, { s: 'narration: "whatever the people do"', size: 13, c: GREY }, { s: 'a close paraphrase', size: 13, c: GREY }], { al: 'r', a: k, bar: C_POP });
+  const [mx, my] = c.P(1760, 640); onAir(ctx, mx - 30, my, 1, lv, 'AUTHENTIC');
 }
 // the ledger: the narrator's inventory checked, item by item, against the pages
 function shotLedger(ctx, t, c, api, sh) {
   const rows = [
     [T.pigeon, '"pigeon-fancying"', '"PIGEON TIPS", page 2 ticker', 'SHOWN, as tips', CREAM],
-    [T.stamp, '"stamp-collecting"', "a STAMP COLLECTING badge, page 3: on THE HEGEMON's APPROVED roll", 'SHOWN, other hands', ORANGE],
+    [T.stamp, '"stamp-collecting"', 'a "STAMP COLLE…" badge, page 3: on THE HEGEMON\'s APPROVED roll', 'SHOWN, other hands', ORANGE],
     [T.mirror, '"the Daily Mirror"', 'named on no page; nearest: "TABLOID CLIPPINGS", page 2', 'NOT SHOWN BY NAME', GREY],
   ];
-  ctx.save(); ctx.fillStyle = 'rgba(6,6,8,.88)'; ctx.fillRect(0, 31, 1280, 104);
-  ctx.font = '700 11px "JetBrains Mono"'; ctx.fillStyle = ORANGE; ctx.textBaseline = 'middle';
-  ctx.fillText('SAID (narration)', 24, 46); ctx.fillText('ON THE PAGES', 230, 46); ctx.fillText('STATUS', 1060, 46);
-  rows.forEach(([t0, said, shown, st, col], i) => { const k = ap(t, t0, 0.2), y = 70 + i * 23; if (k <= 0.01) return; ctx.globalAlpha = k;
+  ctx.save(); ctx.fillStyle = 'rgba(6,6,8,.88)'; ctx.fillRect(0, 31, 1280, 122);
+  ctx.font = '700 13px "JetBrains Mono"'; ctx.fillStyle = ORANGE; ctx.textBaseline = 'middle';
+  ctx.fillText('SAID (narration)', 20, 48); ctx.fillText('ON THE PAGES', 214, 48); ctx.fillText('STATUS', 1050, 48);
+  rows.forEach(([t0, said, shown, st, col], i) => { const k = ap(t, t0, 0.2), y = 76 + i * 27; if (k <= 0.01) return; ctx.globalAlpha = k;
     const cur = (i === 2 && t >= T.mirror) || (i === 1 && t >= T.stamp && t < T.mirror) || (i === 0 && t < T.stamp);
-    if (cur) { ctx.fillStyle = 'rgba(255,107,53,.14)'; ctx.fillRect(12, y - 11, 1256, 22); }
-    ctx.font = 'italic 400 14px "Merriweather"'; ctx.fillStyle = CREAM; ctx.fillText(said, 24, y);
-    ctx.font = '400 13px "JetBrains Mono"'; ctx.fillStyle = CREAM; ctx.fillText(shown, 230, y);
-    ctx.font = '700 13px "JetBrains Mono"'; ctx.fillStyle = col; ctx.fillText(st, 1060, y); ctx.globalAlpha = 1; });
+    if (cur) { ctx.fillStyle = 'rgba(255,107,53,.14)'; ctx.fillRect(10, y - 13, 1260, 26); }
+    ctx.font = 'italic 400 16px "Merriweather"'; ctx.fillStyle = CREAM; ctx.fillText(said, 20, y);
+    ctx.font = '400 14.5px "JetBrains Mono"'; ctx.fillStyle = CREAM; ctx.fillText(shown, 214, y);
+    ctx.font = '700 14.5px "JetBrains Mono"'; ctx.fillStyle = col; ctx.fillText(st, 1050, y); ctx.globalAlpha = 1; });
   ctx.restore();
   if (sh.pg === 2 && t < T.stamp) corners(ctx, c.R(752, 1372, 1185, 1492), CREAM, ap(t, T.pigeon));
   if (sh.pg === 3) { corners(ctx, c.R(1985, 1385, 2235, 1545), ORANGE, ap(t, T.stamp + 0.05)); corners(ctx, c.R(1130, 955, 1720, 1185), RED, ap(t, T.stamp + 0.45));
