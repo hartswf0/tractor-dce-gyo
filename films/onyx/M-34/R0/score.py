@@ -21,14 +21,14 @@ def pauses():                                   # same rule as narratorPauses() 
             if run is not None and i - run >= 5: out.append((run / FPS, i / FPS))
             run = None
     return [p for p in out if p[0] > .1]
-p = pauses(); cut = [round((p[k][0] + p[k][1]) / 2 * FPS) / FPS for k in (1, 2, 4, 5, 6)]   # A|B, B|C, C|D, D|E, E|F
+p = pauses(); cut = [np.floor((p[k][0] + p[k][1]) / 2 * FPS + .5) / FPS for k in (1, 2, 4, 5, 6)]   # A|B, B|C, C|D, D|E, E|F
 sees = seg['lines'][1]['t1'] - 2.6                                                          # the wipe in scene.js starts here
 
 PHRASES = [  # name, entry, exit, attack, release, gain (dBFS of the phrase's own peak), what it is
-  dict(name='hum: the wires',     t0=cut[0], t1=cut[1], att=.35, rel=.25, db=-30, voice='hum',   note='enters on the cut to the wires; leaves on the cut to the empty bank'),
-  dict(name='hum: the pylon',     t0=cut[2], t1=cut[3], att=.25, rel=.6,  db=-29, voice='hum',   note='returns on the cut to the pylon; decays into the drawing'),
-  dict(name='paper: two tones',   t0=cut[3], t1=DUR - .12, att=1.4, rel=.5, db=-33, voice='fifth', note='a low open fifth under the blueprint, held into the last shot'),
-  dict(name='hum: under the drawing', t0=sees, t1=DUR - .12, att=1.5, rel=.3, db=-31, voice='hum', note='the wires’ figure comes back as the drawing is laid over the river'),
+  dict(name='hum: the wires',     t0=cut[0], t1=cut[1], att=.35, rel=.25, db=-24, voice='hum',   note='enters on the cut to the wires; leaves on the cut to the empty bank'),
+  dict(name='hum: the pylon',     t0=cut[2], t1=cut[3], att=.25, rel=.6,  db=-23, voice='hum',   note='returns on the cut to the pylon; decays into the drawing'),
+  dict(name='paper: two tones',   t0=cut[3], t1=DUR - .12, att=1.4, rel=.5, db=-27, voice='fifth', note='a low open fifth under the blueprint, held into the last shot'),
+  dict(name='hum: under the drawing', t0=sees, t1=DUR - .12, att=1.5, rel=.3, db=-25, voice='hum', note='the wires’ figure comes back as the drawing is laid over the river'),
 ]
 t = np.arange(int(round(DUR * SR))) / SR
 def env(ph):

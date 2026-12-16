@@ -1,0 +1,50 @@
+{
+ "film": "M-34",
+ "seg": "R0",
+ "swarm": 77,
+ "swarm_title": "Baraka — Contemplative Counterpoint Across Scales",
+ "prompt_sha1": "3cea6c5e0020f21e859fbcd0bfb97ce96c269469",
+ "supports": [],
+ "mode": "forage",
+ "frames": 515,
+ "status": "made",
+ "thesis": "Before any person stands on the bank, river and grid hold the screen at their own source speeds, and the engineer enters only as his still drawing laid over water that keeps moving.",
+ "primitives": [
+  "SHOTS: observed intervals with scale, framing/horizon and movement-density annotations (scene.js)",
+  "narratorPauses(): duration annotations from the voice envelope; cuts in mid-pause",
+  "sourceTime(): the protected 1x source-speed rule",
+  "PAIRS: comparison pairs with documented differences (wires/reeds, river/river, reeds/pylon)",
+  "score.json + score.py: four composed phrases with explicit entry and exit seconds; score.wav and voice.wav kept as separate stems",
+  "drawMeasure(): page-10 line art wiped over the river, formula on 'energy potential'",
+  "drawTag(): on-screen source identity (ARCHIVE / DRAWN)",
+  "phraseCards(): subtitle cards that change on the cuts",
+  "check_speed.py: measured source-speed/order check",
+  "round_unscored.mp4: deliberately unscored diagnostic export"
+ ],
+ "sources": [
+  "cadf0de7-4181-5511-b736-abb4122232b4 Winter River 1 (2006) 0-4.58s, Moving Image Archive, reported PD",
+  "04e7ce53-e0fa-5ab6-8a4a-23227e67099e Singing Wires (1951) clip 26.0-28.17s and 32.1-35.3s, Moving Image Archive, reported PD",
+  "d1263901-c012-512e-a650-59e1a2240493 Parker River National Wildlife Refuge (2006) clip 17.0-20.58s, Moving Image Archive, reported PD",
+  "c286c27c-8654-5875-b5d7-9aa19b1914ef Winter River 2 (2006) 0-3.54s, Moving Image Archive, reported PD",
+  "media/ch34_THE-ENGINEER-vs-THE-WOODCUTTER/10.png (project's own drawn page): blueprint plate and line art",
+  "voice.wav: synthetic (Kokoro-82M)",
+  "score.wav: newly composed synthetic sound (numpy), not a recording"
+ ],
+ "substitutions": [
+  "Remotion -> tools/onyx/render.mjs with data-driven SHOTS and pause-derived cuts, rendered with --audio round.wav (voice + score)",
+  "listening tool (earshot, not installed) -> loudness measured with ffmpeg ebur128 only; archive soundtracks not used",
+  "SAM 2 / GrabCut / matting / occlusion -> not needed: no cut-out figures; page line art keyed to alpha by luminance",
+  "stem separation -> score.wav and voice.wav kept separately; round_unscored.mp4 for the unscored diagnostic"
+ ],
+ "gaps": [
+  "sound unheard: score checked only by loudness meter (score -35.3 LUFS under voice -21.0 LUFS)",
+  "no site ambience: river sources are silent, other soundtracks unlistened",
+  "no footage is the Rhine (US archive stand-ins, tagged on shot A)",
+  "no observed human action (casting: no people yet); hard hat not shown; no pine on screen",
+  "prompt's 80 s bench/reeds proof not made; proof was the round's first 10.33 s",
+  "shot A holds 4.6 s with little movement",
+  "page-10 blueprint lettering is garbled page art",
+  "pylon shot includes the source's own dissolve; its speed check is inconclusive (A, B, C, F measured within +-1 frame)",
+  "independent critique pending"
+ ]
+}

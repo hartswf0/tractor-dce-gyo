@@ -13,13 +13,13 @@ export const SHOTS = [
   { id: 'A', clip: 'river_mist',   src0: 0.0, kind: 'archive', scale: 'environmental', horizon: .52, density: .15,
     frame: { cx: .5, cy: .5, z0: 1.00, z1: 1.03 }, words: 'In a forest near the Rhine river, the air is thick with the smell of pine',
     tag: 'ARCHIVE · Winter River 1 · 2006 · stand-in, not the Rhine' },
-  { id: 'B', clip: 'wires',        src0: 0.1, kind: 'archive', scale: 'human-made',    horizon: null, density: .3,
-    frame: { cx: .5, cy: .5, z0: 1.00, z1: 1.00 }, words: 'and the hum of high-voltage wires',
+  { id: 'B', clip: 'wires',        src0: 0.0, kind: 'archive', scale: 'human-made',    horizon: null, density: .3,
+    grade: 'brightness(1.28) contrast(1.08)', frame: { cx: .5, cy: .5, z0: 1.00, z1: 1.00 }, words: 'and the hum of high-voltage wires',
     tag: 'ARCHIVE · Singing Wires · 1951' },
   { id: 'C', clip: 'bank_reeds',   src0: 0.0, kind: 'archive', scale: 'environmental', horizon: .55, density: .55,
     frame: { cx: .5, cy: .5, z0: 1.00, z1: 1.00 }, words: 'Two figures stand on the bank. One is The Engineer',
     tag: 'ARCHIVE · Parker River National Wildlife Refuge · 2006 · the bank, empty' },
-  { id: 'D', clip: 'pylon',        src0: 0.0, kind: 'archive', scale: 'human-made',    horizon: .78, density: .35,
+  { id: 'D', clip: 'pylon',        src0: 0.3, kind: 'archive', scale: 'human-made',    horizon: .78, density: .35,
     frame: { cx: .5, cy: .42, z0: 1.00, z1: 1.00 }, words: '(representing Instrumental, Modern Technology)',
     tag: 'ARCHIVE · Singing Wires · 1951' },
   { id: 'E', img: 'blueprint',                kind: 'drawn',   scale: 'paper',         horizon: .27, density: .2,
@@ -54,6 +54,28 @@ export async function setup(api) {
   const b = [1, 2, 4, 5, 6].map((k, i) => mid(k) ?? fall[i]);
   cuts = [0, ...b.map(x => Math.round(x * api.fps) / api.fps), api.dur];
   SHOTS.forEach((s, i) => { s.t0 = cuts[i]; s.t1 = cuts[i + 1]; });
+  phraseCards(api, p);
+}
+// Subtitle cards that change on the cuts. The house chunker splits a line by length, which put "and the" at the end of a card
+// and showed "He sees the river" over the blueprint. Here every word gets an estimated time (speaking rate taken as even
+// across the line's voiced stretches between pauses) and a line breaks into cards at the cut times. The house renderer
+// (api.subtitles) draws them unchanged: we only hand it the cards (l._c) it would otherwise compute.
+function phraseCards(api, p) {
+  for (const l of api.seg.lines) {
+    const gaps = p.filter(g => g[0] > l.t0 && g[1] < l.t1), voiced = []; let a = l.t0;
+    for (const g of gaps) { voiced.push([a, g[0]]); a = g[1]; } voiced.push([a, l.t1]);
+    const total = voiced.reduce((s, v) => s + v[1] - v[0], 0), words = l.text.split(/\s+/), chars = words.map(w => w.length + 1), sum = chars.reduce((x, y) => x + y, 0);
+    let acc = 0; const at = words.map((w, i) => { let x = acc / sum * total; acc += chars[i];
+      for (const v of voiced) { if (x <= v[1] - v[0] + 1e-6) return v[0] + x; x -= v[1] - v[0]; } return l.t1; });
+    // a break before word k is natural if word k-1 ends a clause or word k opens a parenthesis; snap to one within 3 words
+    const natural = k => /[.,;:)]["”’]?$/.test(words[k - 1]) || /^\(/.test(words[k]);
+    const breaks = cuts.filter(c => c > l.t0 && c < l.t1).map(c => { let k = at.findIndex(x => x >= c); if (k < 1) return null;
+      for (let d = 0; d <= 3; d++) for (const j of [k - d, k + d]) if (j >= 1 && j < words.length && natural(j)) return [j, c]; return [k, c]; }).filter(Boolean);
+    const cards = []; let i0 = 0, t0 = l.t0;
+    for (const [k, c] of breaks) { cards.push({ text: words.slice(i0, k).join(' '), t0, t1: c }); i0 = k; t0 = c; }
+    cards.push({ text: words.slice(i0).join(' '), t0, t1: l.t1 });
+    l._c = cards.filter(c => c.text); l._m = 84;
+  }
 }
 // The protected-speed rule: an archive shot shows source second (src0 + time since the cut), nothing else. No ramps, no loops.
 export function sourceTime(s, t) { return s.src0 + (t - s.t0); }
@@ -63,7 +85,9 @@ function drawShot(ctx, s, t, api) {
   const u = api.clamp((t - s.t0) / (s.t1 - s.t0)), f = s.frame;
   if (s.clip) {
     const c = clips[s.clip], im = c.at(sourceTime(s, t), false);
+    if (s.grade) ctx.filter = s.grade;                     // a recorded tonal lift (B only): the 1951 print is dim; no time change
     api.cover(ctx, im, 0, 0, api.W, api.H, { zoom: api.lerp(f.z0, f.z1, u), cx: f.cx, cy: f.cy });
+    ctx.filter = 'none';
   } else {                                // the drawn page: a slow read along the dam crest, left to right
     ctx.fillStyle = '#f3f1ec'; ctx.fillRect(0, 0, api.W, api.H);
     api.cover(ctx, blueprint, 0, 0, api.W, api.H, { zoom: api.lerp(f.z0, f.z1, u), cx: api.lerp(f.cx0, f.cx1, api.ease.inOut(u)), cy: f.cy });
