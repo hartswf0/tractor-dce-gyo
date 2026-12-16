@@ -1,0 +1,54 @@
+{
+ "film": "M-12",
+ "seg": "R2",
+ "swarm": 33,
+ "swarm_title": "Inverse Kinematics — Contact and Reach Swarm",
+ "prompt_sha1": "a13bb3488f0955c242a2de10a2a69fa946d30bdf",
+ "supports": [
+  84
+ ],
+ "mode": "cut",
+ "frames": 1255,
+ "status": "made",
+ "thesis": "On the Foreman's \"Slab!\" the page-5 builder, a paper puppet on a two-bone IK rig with locked feet and real grip contacts, bends, strains, heaves a stone overhead and marches it onto the wall on \"Now.\", while the Bishop's museum case shatters and the brass name plaques fall off everything the work touches.",
+ "primitives": [
+  "world-space targets: page-5 pixel space; gripOnCourse(), STACK_X/WALL_X/wallTop, slabs() lift path via() ground->heave->overhead, carryAt(pelvis) (rig.js)",
+  "joint-angle limits: LIM (lean -25..100 deg, elbow, knee) clamped in solveBody(), pelvis lowered by reach() when out of range",
+  "pole vectors: poleSide() against world pole points; poleRef schedule in slabs() keeps the elbow branch through the lift; LEG_POLE/ARM_POLE from the drawn pose",
+  "two-bone IK: ik2() analytic solver; ccd2() numerical CCD cross-check (0.173 px max disagreement)",
+  "contact states: per-stone rest/resist/bear/carry/place/set/placed + bound in slabs(); bound stones drawn at the solved hand (object transfer stack -> hands -> wall, swarm 84)",
+  "planted-foot locks: steps schedule + foot(name,t) with planted flag; planted ankles fixed IK targets",
+  "counterbalance: COM of body + stone weighted by cbW pulled over the feet in pose()",
+  "residual metrics: probe.mjs per-frame assertions -> contacts.json (65 events), errors.json, errors.svg; all PASS",
+  "paper turns: facing(t) draw scale through zero; card pieces hung by bone() in scene.js",
+  "sound from contacts: build_sound.py synthesizes steps/thuds/scrape/strain/glass/clank from contacts.json into round.wav"
+ ],
+ "sources": [
+  "media/ch12_THE-BISHOP-vs-THE-FOREMAN/5.png (plate, Builder B cards, stones, Foreman, balloon, streak, FX, CLANK, lever inset)",
+  "media/ch12_THE-BISHOP-vs-THE-FOREMAN/6.png (thought cloud, mallet)",
+  "voice.wav (synthetic voices, Kokoro-82M)",
+  "sound effects synthesized in build_sound.py (no recordings)",
+  "no archive clips"
+ ],
+ "substitutions": [
+  "Remotion -> tools/onyx/render.mjs + scene.js, rendered with --audio round.wav",
+  "Blender / IK rig software -> rig.js (ik2, ccd2, poleSide, foot locks, LIM, counterbalance) + canvas card transforms (bone())",
+  "physics engine -> closed-form ballistic fall() with bounce for plaques and shards",
+  "forced alignment -> word cues from voice-envelope phrase edges, estimated within phrases",
+  "sound library -> numpy synthesis in build_sound.py",
+  "interactive constraint scene -> per-frame probe residuals and errors.svg"
+ ],
+ "gaps": [
+  "plate fill made of tiled shifted copies: repeated building patches and seams visible",
+  "idle forearm hangs at an odd angle; upper arm fixed to the torso card",
+  "stacked stones show a dark hand-repaired underside",
+  "fallen plaques and glass shards sit in the subtitle band (non-essential)",
+  "wall close to the right frame edge in wide shots; second bend puts the head low",
+  "lever inset small at 720p",
+  "Foreman is one card: only mouth and fist arm move",
+  "word cues estimated; landings may be a few frames off",
+  "sound measured, never heard",
+  "'onto his shoulder' played as an overhead carry",
+  "no independent critic yet; no interactive constraint scene; operator page not made"
+ ]
+}

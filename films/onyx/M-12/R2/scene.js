@@ -70,11 +70,11 @@ function fall(t, t0, x, y, vx, vy, floor, rot0, vr) {
   if (d2 < tb) return { x: x1 + vx * .3 * d2, y: floor + vb * d2 + .5 * g * d2 * d2, rot: rot0 + vr * tl + vr * .3 * d2, landed: false, bounce: true };
   const rr = rot0 + vr * tl + vr * .3 * tb; return { x: x1 + vx * .3 * tb, y: floor, rot: Math.round(rr / Math.PI) * Math.PI + (rr % .3) * .2, landed: true, tl: t0 + tl };
 }
-function dust(ctx, t, t0, x, y, size, a = .5) {                        // a puff where something touched the ground
-  const u = (t - t0) / .7; if (u < 0 || u > 1) return;
-  ctx.save(); for (const p of puffs) { const r = size * (.35 + .9 * Math.sqrt(u)) * p.s, d = size * p.d * (.3 + 1.2 * u);
-    ctx.globalAlpha = a * (1 - u) * (1 - u); ctx.fillStyle = '#e6c99a'; ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x + Math.cos(p.a) * d * 1.6, y - Math.abs(Math.sin(p.a)) * d * .7 - r * .3, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+function dust(ctx, t, t0, x, y, size, a = .5) {                        // a puff where something touched the ground: soft, low, spreading
+  const u = (t - t0) / .8; if (u < 0 || u > 1) return;
+  ctx.save(); for (const p of puffs) { const r = size * (.4 + 1.1 * Math.sqrt(u)) * p.s, dx = size * p.d * (.4 + 1.6 * u) * Math.cos(p.a) * 1.8, dy = -Math.abs(Math.sin(p.a)) * size * p.d * (.2 + .8 * u) - r * .25;
+    const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); g.addColorStop(0, `rgba(226,196,150,${a * .55 * (1 - u)})`); g.addColorStop(1, 'rgba(226,196,150,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 function pop(t, a, b, over = .18) { if (t < a || t > b) return 0; const u = (t - a) / over; const sIn = u < 1 ? 1.18 * Math.sin(u * Math.PI / 2) + (u > .7 ? -.18 * (u - .7) / .3 : 0) : 1; return Math.max(0, sIn) * Math.min(1, (b - t) / .25); }
