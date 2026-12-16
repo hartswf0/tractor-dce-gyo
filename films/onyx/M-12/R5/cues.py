@@ -66,7 +66,15 @@ for name, (li, k, word, end) in WORDS.items():
     spk = next(l['speaker'] for l in seg['lines'] if l['i'] == li)
     near = [o for o in onsets(spk) if abs(o - t) <= .12 and p['t0'] - .05 <= o <= p['t1']]
     W[name] = round(min(near, key=lambda o: abs(o - t)) if near else t, 3)
-json.dump(dict(pieces={str(k): v for k, v in P.items()}, words=W), open(HERE / 'cues.json', 'w'), indent=1)
+# EVENTS: the round's passage boundaries (opening, flows, pause, use, closure ...), all derived from the voice
+F = P[17]; C = W
+EV = dict(whip=C['sweeps'] - .22, p7=C['sweeps'] - .1, armUp0=C['sweeps'] + .02, armUp1=C['across'] + .05, travel1=C['language'] - .1,
+          calc0=C['language'], crack=C['bishop'], dive0=F[0]['t1'] + .15, city=C['city'], board0=F[1]['t1'] + .2,
+          pause0=F[2]['t1'] + .12, use0=F[3]['t1'] + .3, relay0=C['meaning'] - .12, shut0=C['explanations'], dusk0=C['end'], essence=C['essence'],
+          bed0=F[6]['t1'] + .2, bedrock=C['bedrock'], ret0=C['act'] - .25)
+EV = {k: round(v, 3) for k, v in EV.items()}
+json.dump(dict(pieces={str(k): v for k, v in P.items()}, words=W, events=EV), open(HERE / 'cues.json', 'w'), indent=1)
+print(EV)
 for li, ps in P.items():
     for p in ps: print(f"{li} {p['t0']:6.2f}-{p['t1']:6.2f} [{p['timed']}] {p['text']}")
 print(' '.join(f'{k}={v}' for k, v in W.items()))
