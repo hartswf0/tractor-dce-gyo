@@ -5,13 +5,16 @@
 // plus the Sketchpad layer: a light pen that creates each relation, the relation glyphs, and a live residual dashboard.
 import { simulate, BODY, L, G, T_PTS, duckOff, duckKey, wingAngle, key, V, TOL, ITER, VERSION } from './solver.js';
 
-let S, R, C, sky, img = {}, tex, land = {};
+let S, R, C, sky, img = {}, tex, land = {}, backCol = {};
 const ORANGE = '#ff6b35', INK = '#f4f1ea';
 const deg = d => d * Math.PI / 180;
 
 export async function setup(api) {
   sky = await api.img('assets/sky_plate.jpg');
   for (const k of ['tortoise', 'duck_a', 'duck_b']) img[k] = await api.img(BODY[k].img);
+  for (const k of ['duck_a', 'duck_b']) { const c = document.createElement('canvas'); c.width = c.height = 12; const g = c.getContext('2d'); const d = BODY[k];   // the back's own colour, sampled below the wing
+    g.drawImage(img[k], d.P[0] - 6, d.P[1] + 28, 12, 12, 0, 0, 12, 12); const p = g.getImageData(0, 0, 12, 12).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < p.length; i += 4) { r += p[i]; gg += p[i + 1]; b += p[i + 2]; }
+    backCol[k] = `rgb(${r / 144 | 0},${gg / 144 | 0},${b / 144 | 0})`; }
   S = simulate(api.seg); R = S.R; C = S.cues;                       // the whole round is solved once, then read per frame (pure in t)
   tex = paperTexture(sky);
   land.far = layer(api, 380, 470, (x) => 452 + 16 * Math.sin(x / 170 + .6) + 9 * Math.sin(x / 61 + 2), '#b3b8a3', '#9ea48d');
@@ -22,9 +25,10 @@ export async function setup(api) {
 // ---------- paper: the grain of page 3's own cut-paper clouds, reused as texture for everything drawn here ----------
 function paperTexture(sk) {
   const sx = 1200 * sk.width / 1600, sy = 50 * sk.width / 1600, w = 300, h = 60, c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
-  const g = c.getContext('2d'); for (const [fx, fy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.save(); g.translate(fx < 0 ? w * 2 : 0, fy < 0 ? h * 2 : 0); g.scale(fx, fy); g.drawImage(sk, sx, sy, w, h, 0, 0, w, h); g.restore(); }
-  const d = g.getImageData(0, 0, w * 2, h * 2), p = d.data; let m = 0; for (let i = 0; i < p.length; i += 4) m += p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11; m /= p.length / 4;
-  for (let i = 0; i < p.length; i += 4) { const l = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11, v = Math.max(0, Math.min(255, 128 + (l - m) * 3.2)); p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
+  const g = c.getContext('2d'); g.drawImage(sk, sx, sy, w, h, 0, 0, w * 2, h * 2);
+  const b = document.createElement('canvas'); b.width = c.width; b.height = c.height; const bg = b.getContext('2d'); bg.filter = 'blur(5px)'; bg.drawImage(c, 0, 0);   // high-pass: fibres, not blotches
+  const d = g.getImageData(0, 0, w * 2, h * 2), p = d.data, q = bg.getImageData(0, 0, w * 2, h * 2).data;
+  for (let i = 0; i < p.length; i += 4) { const l = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11, m = q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11, v = Math.max(0, Math.min(255, 128 + (l - m) * 4)); p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
   g.putImageData(d, 0, 0); return c;
 }
 function grain(ctx, path, alpha = .45) { ctx.save(); ctx.clip(path); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = alpha; ctx.fillStyle = ctx.createPattern(tex, 'repeat'); ctx.fillRect(-50, -50, 1400, 1000); ctx.restore(); }
@@ -53,13 +57,19 @@ function nearLayer(api) {                                           // the meado
 }
 
 // ---------- puppets ----------
+function hingeJaw(ctx, im, j, open) {                              // the lower jaw swings about its back end; the mouth is the wedge it opens
+  if (open < .3) return; const w = j.x1 - j.x0, h = j.y1 - j.y0, a = Math.atan2(open, w); ctx.save(); ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#3a2418'; ctx.beginPath(); ctx.moveTo(j.x0, j.y0); ctx.lineTo(j.x1, j.y0 - 1); ctx.lineTo(j.x0 + w * Math.cos(a), j.y0 + w * Math.sin(a) + 1); ctx.closePath(); ctx.fill();
+  ctx.translate(j.x0, j.y0); ctx.rotate(a); ctx.drawImage(im, j.x0, j.y0, w, h, 0, 0, w, h); ctx.restore();
+}
 function drawDuck(ctx, name, P, th, f, wing, jaw) {                 // two pieces: body, and the wing hinged at the shoulder
   const d = BODY[name], im = img[name], s = d.s; ctx.save(); ctx.translate(P[0], P[1]); ctx.rotate(th); ctx.scale(f * s, s); ctx.translate(-d.P[0], -d.P[1]);
   const wp = new Path2D(); d.wing.forEach(([x, y], i) => i ? wp.lineTo(x, y) : wp.moveTo(x, y)); wp.closePath();
   const rest = new Path2D(); rest.rect(-20, -20, im.width + 40, im.height + 40); rest.addPath(wp);
   ctx.save(); ctx.shadowColor = 'rgba(30,30,20,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
   ctx.save(); ctx.clip(rest, 'evenodd'); ctx.drawImage(im, 0, 0); ctx.restore();
-  if (jaw > .3) { const j = d.jaw, w = j.x1 - j.x0, h = j.y1 - j.y0; ctx.shadowColor = 'transparent'; ctx.fillStyle = '#3a2418'; ctx.fillRect(j.x0 + 4, j.y0 - 1, w - 10, jaw + 2); ctx.drawImage(im, j.x0, j.y0, w, h, j.x0, j.y0 + jaw, w, h); }
+  hingeJaw(ctx, im, d.jaw, jaw);
+  ctx.save(); ctx.clip(wp); ctx.shadowColor = 'transparent'; ctx.fillStyle = backCol[name]; ctx.beginPath(); ctx.ellipse(d.back[0], d.back[1], d.back[2], d.back[3], 0, 0, 7); ctx.fill(); ctx.restore();   // the back under the wing
   ctx.translate(d.shoulder[0], d.shoulder[1]); ctx.rotate(wing); ctx.translate(-d.shoulder[0], -d.shoulder[1]); ctx.clip(wp); ctx.drawImage(im, 0, 0); ctx.restore();
   ctx.restore();
 }
@@ -67,7 +77,7 @@ function drawTortoise(ctx, Fb, J, jaw) {
   const d = BODY.tortoise, im = img.tortoise, rot = Math.atan2(J[1] - Fb[1], J[0] - Fb[0]) - Math.atan2(T_PTS.J[1], T_PTS.J[0]);
   ctx.save(); ctx.translate(Fb[0], Fb[1]); ctx.rotate(rot); ctx.scale(d.s, d.s); ctx.translate(-d.Fb[0], -d.Fb[1]);
   ctx.shadowColor = 'rgba(30,30,20,.4)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; ctx.drawImage(im, 0, 0);
-  if (jaw > .3) { const j = d.jaw, w = j.x1 - j.x0, h = j.y1 - j.y0; ctx.shadowColor = 'transparent'; ctx.fillStyle = '#3a2418'; ctx.fillRect(j.x0 + 6, j.y0 - 1, w - 14, jaw + 2); ctx.drawImage(im, j.x0, j.y0, w, h, j.x0, j.y0 + jaw, w, h); }
+  hingeJaw(ctx, im, d.jaw, jaw);
   ctx.restore(); return rot;
 }
 function drawStick(ctx, A, B) {                                     // a cut-paper stick: tapered, one knot, one twig near the right end
@@ -115,7 +125,7 @@ function sketchpad(ctx, t, st, api) {
     const lock = api_span(t, on, on + .1), fade = 1 - .5 * api_span(t, on + 1.2, on + 1.8);
     if (lock > 0) { ring(ctx, to, 10 + 8 * (1 - lock), lock * fade, 2.2); ring(ctx, to, 22 * api_span(t, on, on + .35), (1 - api_span(t, on, on + .35)) * .9, 2);
       ctx.save(); ctx.globalAlpha = lock * fade; ctx.fillStyle = ORANGE; ctx.font = '700 11px "JetBrains Mono"'; ctx.textAlign = 'center'; ctx.fillText(k, to[0], to[1] - 14); ctx.restore(); }
-    tag(ctx, label, to[0] + 16, to[1] + (k === 'M' ? 34 : -20), api_span(t, tap, tap + .15) * (1 - api_span(t, on + .9, on + 1.3)), { size: 12 });
+    tag(ctx, label, to[0] + 16, to[1] + (k === 'M' ? 34 : -20), api_span(t, tap, tap + .15) * (1 - api_span(t, on + .7, on + 1.0)), { size: 12 });
   }
   // supported-on: the planted back feet, until the ground lets go
   if (st.dyn.dynT || t >= C.reach0) { const planted = st.feet.Fb; const a = api_span(t, C.reach0, C.reach0 + .2) * (planted ? 1 : 1 - api_span(t, S.events.find(e => e.type === 'liftoff')?.t ?? 99, (S.events.find(e => e.type === 'liftoff')?.t ?? 99) + .4));
@@ -148,7 +158,8 @@ export function draw(ctx, t, api) {
   const i = Math.max(0, Math.min(S.states.length - 1, Math.round(t * api.fps))), st = S.states[i], P = st.P;
   const cam = key(t, [[0, 0], [C.up0 + .25, 0], [C.end, 128, 'in']]);
   ctx.fillStyle = '#d9d8cc'; ctx.fillRect(0, 0, 1280, 720);
-  const skW = 1440, skH = sky.height * skW / sky.width; ctx.drawImage(sky, -80 - 6 * t, -170 + cam * .32, skW, skH);
+  const skW = 1440, skH = sky.height * skW / sky.width, skY = -120 + cam * .32; ctx.drawImage(sky, -80 - 6 * t, skY, skW, skH);
+  ctx.drawImage(sky, 0, sky.height - 3, sky.width, 3, -80 - 6 * t, skY + skH - 1, skW, 400);          // the mist continues below the page's edge
   ctx.drawImage(land.far, 0, cam * .55); ctx.drawImage(land.mid, 0, cam * .75);
   ctx.save(); ctx.translate(0, cam); ctx.drawImage(land.near, 0, 0);
   // contact shadows: each body darkens its own ground lane, less the higher it is
@@ -158,7 +169,7 @@ export function draw(ctx, t, api) {
   const hS = G.stick - (P.A[1] + P.B[1]) / 2; shadow(ctx, P.M[0], G.stick + 5, 260, 8, .3 * Math.max(0, 1 - hS / 140));
   // puppets: duck_a, the tortoise, duck_b, then the stick in front (it sits in their beaks and in the tortoise's mouth)
   for (const d of ['duck_a']) duck(ctx, d, t, st, api);
-  const tjaw = 9 * api.env('THE TORTOISE', t) + 13 * api_span(t, C.reach0, C.reach0 + .15) * (1 - api_span(t, C.bite - .06, C.bite));
+  const tjaw = 10 * api.env('THE TORTOISE', t) + 14 * api_span(t, C.reach0, C.reach0 + .15) * (1 - api_span(t, C.bite - .06, C.bite));
   drawTortoise(ctx, P.TFb, P.TJ, tjaw);
   duck(ctx, 'duck_b', t, st, api);
   drawStick(ctx, P.A, P.B);
@@ -172,6 +183,6 @@ function feetYOf(d, t, P) { const b = BODY[d], o = V.mul(V.sub(b.feet, b.P), b.s
 function duck(ctx, d, t, st, api) {
   const k = duckKey(R, d, t), Pp = st.P[d + 'P'], b = st.P[d + 'b'], off = duckOff(d);
   const th = st.dyn[d === 'duck_a' ? 'dynA' : 'dynB'] ? Math.atan2(b[1] - Pp[1], b[0] - Pp[0]) - Math.atan2(off[1], off[0]) : k.th;
-  const talk = d === 'duck_b' ? 7 * api.env('THE DUCK', t) : 0;
+  const talk = d === 'duck_b' ? 9 * api.env('THE DUCK', t) : 0;
   drawDuck(ctx, d, Pp, th, Math.abs(k.f) < .04 ? .04 * Math.sign(k.f || 1) : k.f, wingAngle(R, d, t), talk);
 }

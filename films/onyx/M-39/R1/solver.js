@@ -15,11 +15,11 @@ export const TOL = { contact: 1.5, length: 0.5, rigid: 0.5 };   // declared tole
 // ---- the bodies, in their own image pixels (measured on gridded enlargements of the cuts) ----
 export const BODY = {
   tortoise: { img: 'assets/tortoise.png', w: 543, h: 344, s: 0.56, Fb: [95, 334], Ff: [318, 314], C: [260, 170], J: [528, 106],
-              jaw: { x0: 452, y0: 110, x1: 532, y1: 142 } },
+              jaw: { x0: 466, y0: 111, x1: 534, y1: 140 } },
   duck_a: { img: 'assets/duck_a.png', w: 342, h: 279, s: 0.58, P: [207, 160], b: [332, 47], feet: [173, 267], shoulder: [195, 140],
-            wing: [[0, 192], [195, 140], [206, 104], [200, 0], [0, 0]], jaw: { x0: 282, y0: 54, x1: 334, y1: 64 } },
+            wing: [[0, 192], [195, 140], [206, 104], [200, 0], [0, 0]], back: [205, 176, 190, 42], jaw: { x0: 276, y0: 51, x1: 334, y1: 62 } },
   duck_b: { img: 'assets/duck_b.png', w: 372, h: 264, s: 0.54, P: [230, 160], b: [362, 52], feet: [170, 253], shoulder: [222, 135],
-            wing: [[0, 205], [222, 135], [236, 100], [232, 0], [0, 0]], jaw: { x0: 308, y0: 58, x1: 364, y1: 70 } },
+            wing: [[0, 205], [222, 135], [236, 100], [232, 0], [0, 0]], back: [228, 176, 200, 42], jaw: { x0: 300, y0: 55, x1: 364, y1: 66 } },
 };
 export const L = 560;                                    // stick length (px): the one dimension the swarm declares rigid
 export const G = { tortoise: 570, duck_a: 556, duck_b: 566, stick: 582 };   // supported-on planes (depth lanes of one meadow)
@@ -30,10 +30,14 @@ const V = { add: (a, b) => [a[0] + b[0], a[1] + b[1]], sub: (a, b) => [a[0] - b[
 export { V };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-const EASE = { io, in: x => x * x * x, out: x => 1 - Math.pow(1 - x, 3), lin: x => x };
+const EASE = { io, in: x => x * x * x, out: x => 1 - Math.pow(1 - x, 3), lin: x => x, sine: x => (1 - Math.cos(Math.PI * x)) / 2 };
 export function key(t, ks) {                             // ks: [[t, v | [v...], ease?], ...]; the ease names the segment ending at that key
   if (t <= ks[0][0]) return ks[0][1]; const Z = ks[ks.length - 1]; if (t >= Z[0]) return Z[1];
-  let i = 1; while (ks[i][0] < t) i++; const [t0, v0] = ks[i - 1], [t1, v1, e] = ks[i], x = EASE[e || 'io']((t - t0) / (t1 - t0));
+  let i = 1; while (ks[i][0] < t) i++; const [t0, v0] = ks[i - 1], [t1, v1, e] = ks[i];
+  if (e === 'cr') {                                      // Catmull-Rom through the neighbouring keys: a flight path that does not stop at each key
+    const u = (t - t0) / (t1 - t0), a = (ks[i - 2] || ks[i - 1])[1], b = (ks[i + 1] || ks[i])[1], cr = (p0, p1, p2, p3) => .5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
+    return Array.isArray(v0) ? v0.map((v, k) => cr(a[k], v, v1[k], b[k])) : cr(a, v0, v1, b); }
+  const x = EASE[e || 'io']((t - t0) / (t1 - t0));
   return Array.isArray(v0) ? v0.map((v, k) => v + (v1[k] - v) * x) : v0 + (v1 - v0) * x;
 }
 const deg = d => d * Math.PI / 180;
@@ -86,11 +90,12 @@ export function rig(seg) {
   const up = (p, k = 1) => [p[0] + DRIFT * k, p[1] + UP * k];
   // per duck: [t, [Px, Py, th, f, wingAmp, flapHz]] ; th in radians, f = facing
   const duck_a = [
-    [0, [...Pa.stand, 0, -1, 0, 0]], [c.find, [...Pa.stand, 0, -1, 0, 0]], [c.findEnd, [Pa.stand[0] - 6, Pa.stand[1], -deg(14), -1, 0, 0]],
-    [c.flyA, [Pa.stand[0] - 10, Pa.stand[1] - 4, -deg(6), -1, .9, 5]],
-    [c.flyA + .32, [760, 300, -deg(4), -1, 1, 5]],
-    [c.flyA + .62, [400, 330, 0, 1, 1, 5]],
-    [c.grabA, [...Pa.grab, grabTh, 1, .7, 5]],
+    [0, [...Pa.stand, 0, -1, 0, 0]], [c.find - .1, [...Pa.stand, 0, -1, 0, 0]], [c.find + .15, [Pa.stand[0] - 6, Pa.stand[1], -deg(14), -1, 0, 0]],
+    [c.find + .3, [Pa.stand[0] - 20, Pa.stand[1] - 30, -deg(10), -1, .9, 5]],
+    [c.find + .64, [900, 330, -deg(6), -1, 1, 5], 'cr'],
+    [c.find + 1.0, [620, 300, -deg(4), -1, 1, 5], 'cr'],
+    [c.find + 1.38, [330, 380, deg(20), 1, 1, 5], 'cr'],
+    [c.grabA, [...Pa.grab, grabTh, 1, .7, 5], 'cr'],
     [c.lift0, [...Pa.grab, grabTh, 1, .8, 5]],
     [c.lift1, [...Pa.hold, holdTh, 1, .7, 4.5]],
     [c.up0, [Pa.hold[0], Pa.hold[1] + 4, holdTh, 1, .7, 4.5]],
@@ -103,9 +108,9 @@ export function rig(seg) {
     [c.hold, [Pb.stand[0] - 40, Pb.stand[1], -deg(4), -1, 0, 0]], [c.holdWord, [Pb.stand[0] - 52, Pb.stand[1] + 2, -deg(16), -1, 0, 0]],
     [c.d2.t1 + .1, [Pb.stand[0] - 44, Pb.stand[1], -deg(5), -1, 0, 0]],
     [c.find, [Pb.stand[0] - 44, Pb.stand[1], -deg(5), -1, 0, 0]], [c.findEnd, [Pb.stand[0] - 48, Pb.stand[1] + 2, -deg(18), -1, 0, 0]],
-    [c.flyB, [Pb.stand[0] - 50, Pb.stand[1] - 4, -deg(10), -1, .8, 5]],
-    [c.flyB + .28, [880, 430, 0, 1, 1, 5]],
-    [c.grabB, [...Pb.grab, grabTh, 1, .7, 5]],
+    [c.flyB - .1, [Pb.stand[0] - 50, Pb.stand[1] - 4, -deg(10), -1, .8, 5]],
+    [c.flyB + .3, [890, 420, deg(10), 1, 1, 5], 'cr'],
+    [c.grabB, [...Pb.grab, grabTh, 1, .7, 5], 'cr'],
     [c.lift0, [...Pb.grab, grabTh, 1, .8, 5]],
     [c.lift1, [...Pb.hold, holdTh, 1, .7, 4.5]],
     [c.up0, [Pb.hold[0], Pb.hold[1] + 4, holdTh, 1, .7, 4.5]],
@@ -113,7 +118,7 @@ export function rig(seg) {
     [c.end, [...up(Pb.hold), climbTh, 1, 1, 5.5], 'out'] ];
   // the tortoise: walk (back-feet x), then a nose-up look, a nod at "hold on", a look down at the stick
   const twalk = [[0, 150], [c.walkEnd, fbHome]];
-  const trot = [[0, T_REST], [c.t1.t0 + .3, T_REST + deg(3)], [c.walkEnd, T_REST + deg(2)], [c.look + .3, T_REST - deg(9)], [c.lookEnd, T_REST - deg(8)],
+  const trot = [[0, T_REST], [c.t1.t0 + .3, T_REST + deg(3)], [c.walkEnd, T_REST + deg(2)], [c.look + .35, T_REST - deg(14)], [c.lookEnd, T_REST - deg(13)],
     [c.lookEnd + .4, T_REST], [c.holdWord - .1, T_REST], [c.holdWord + .15, T_REST + deg(4)], [c.holdWord + .45, T_REST - deg(1)], [c.d2.t1 + .2, T_REST],
     [c.find, T_REST], [c.findEnd, T_REST + deg(5)], [c.lift0, T_REST + deg(3)], [c.lift1, T_REST - deg(6)], [c.reach0, T_REST - deg(6)]];
   const relations = [                                     // the constraint graph, as data: who is related to whom, and from when
@@ -130,7 +135,7 @@ export function rig(seg) {
 }
 
 // kinematic duck pose from keys: P, th, f, wing amplitude, flap rate
-export function duckKey(R, name, t) { const v = key(t, R[name]); return { P: [v[0], v[1]], th: v[2], f: v[3], amp: v[4], hz: v[5] }; }
+export function duckKey(R, name, t) { const v = key(t, R[name]); return { P: [v[0], v[1]], th: v[2], f: clamp(v[3], -1, 1), amp: clamp(v[4], 0, 1.1), hz: v[5] }; }
 export function wingAngle(R, name, t) {                // radians; 0 = the page's raised wing, negative = downstroke
   const k = duckKey(R, name, t); if (k.amp < .02) return -deg(30) * clamp(1 - k.amp * 4);   // standing: folded down over the back
   const ph = t * (k.hz || 4) + (name === 'duck_a' ? .37 : 0); return -deg(55) * k.amp * (1 - Math.cos(2 * Math.PI * ph)) / 2 - deg(4);
@@ -152,7 +157,9 @@ export function simulate(seg, opts = {}) {
   const dist = (a, b, len, k = 1) => { const d = V.sub(P[b], P[a]), l = V.len(d) || 1e-9, w = W[a] + W[b]; if (!w) return; const e = (l - len) / l * k / w;
     P[a] = V.add(P[a], V.mul(d, e * W[a])); P[b] = V.sub(P[b], V.mul(d, e * W[b])); };
   const pin = (a, b, k) => dist(a, b, 0, k);
-  const ground = (k, y) => { if (P[k][1] > y) { P[k][1] = y; Q[k][0] = P[k][0] + (Q[k][0] - P[k][0]) * .2; return true; } return P[k][1] > y - .5; };
+  const anchor = {};                                       // supported-on with static friction: a foot that touches stays where it touched
+  const ground = (k, y) => { if (P[k][1] >= y) { P[k][1] = y; if (anchor[k] == null) anchor[k] = P[k][0]; }
+    if (anchor[k] != null) { if (P[k][1] < y - .5) anchor[k] = null; else { P[k][0] = anchor[k]; Q[k][0] = anchor[k]; } } return anchor[k] != null; };
   const states = [], events = [], frameT = i => i / fps; let tState = { dynT: false, dynS: false, dynA: false, dynB: false, liftT: null, stickUp: null };
   const engage = (r, t) => clamp((t - r.on) / r.engage); const rel = id => R.relations.find(r => r.id === id);
   let t = 0;

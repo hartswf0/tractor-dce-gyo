@@ -151,3 +151,97 @@ Earlier still frames caught three faults, all fixed before the proof render:
 - The SCION deliverable contract's operator page, separate comparison viewer and multiple export formats were not made: this run's scope
   is one round.
 - The cue times inside long lines are measured from the envelope and typed, not read from word timings.
+
+## Repair (after the independent critique)
+
+**What the critic found.** Verdict: repair. The largest gap was the recast at the centre of the round. From 15.3 to 17.2 s, and again
+in the 21–23 s lineup, the Parasite and Mask heads were frontal, camera-facing cut-outs on a body in three-quarter profile, with no
+neck, sitting straight on the pauldron. The god's own face showed for only about 0.2 s at a time. The faces swapped over a frozen pose,
+because the sword angle did not change from 15.35 to 17.2 s. Lesser problems: the white blurred ellipse under Jupiter read as a
+placeholder, not a cloud, and the arm cut-out had a light fringe. The repair condition: in 15.3–17.2 s and 21.0–23.0 s every recast
+head is turned to Amphitryon's head angle and joins a visible neck above the pauldron; Jupiter's face holds on the husband's body for at
+least 1.5 s while the sword and arm keep moving; the ellipse is replaced by something that reads as cloud or sky.
+
+**Causes (not symptoms).**
+1. *Wrong donor view.* The face slots for the Parasite (page 2) and the Domino (page 6) were frontal heads. A 2D similarity plus a
+   horizontal squeeze cannot turn a face, so they could never meet a three-quarter body. The fix had to be in the casting, not in
+   the fit numbers.
+2. *No neck in the slot.* The host's neck is hidden by his pauldron, so the face slot ended at the jaw. Any donor head therefore sat
+   directly on the armour.
+3. *The take was clamped.* In the third replay, take time started at the guard and was clamped at the end of the take
+   (`Math.min(TAKE.dur, …)`). It reached the end at 16.37 s and then froze, and `castAt()` ran a timed carousel of heads over that
+   frozen pose. The carousel was there to show "the General Equivalent", but it destroyed the theorem (one performance, many casts).
+4. *The cloud* was nine white radial gradients, with no billows, no light direction and no base.
+
+**What changed.**
+- *Casting (`tools/rig.py`, `assets/cast.json` v2).* THE PARASITE is now the hooded figure from page 4's right panel. The script calls
+  him that: "another figure watches from the shadows. He is THE PARASITE". His head is three-quarter and already faces right. It is cut
+  by a hand polygon matte (smoothed by `chaikin()`) straight from the page and stored at 0.3 scale (`head_hood.png`), with a cool rim
+  on the cowl so it separates from a dark sky. The frontal heads `head_tart.png` and `head_dom.png` are gone. `tart.png` and
+  `domino.png` stay for the "limit" close-up and the corridor shot, where they are full figures on their own pages.
+- *The White Domino is a mask, not a head.* `dominoMask()` draws a white half-mask once, in host-landmark space (body plate pixels
+  around the host eye). Every cast is landmark-aligned to the host, so the same shape lands on any cast's eyes at the husband's head
+  angle. MASK in the lineup is the husband wearing it. On "White Domino" it lands on all four heads in turn, so a recast really is a
+  data change.
+- *Neck (`neckColumn()`, `fixMatrix()`).* Every recast head is lifted by its view fix (`fix.dy` −12 or −16 plate px). A throat in the
+  donor's own tone joins it to the collar. Its top follows the lifted head and its foot stays on the collar, and it is drawn behind the
+  head and behind the pauldron (draw order: neck < head < mask < upper arm < torso < forearm). The old `neckShadow()` was removed,
+  because it darkened the sky beside the jaw. The host's painted neck stub was pulled left of the torso's cut at x 432, where it
+  peeked out under the beard.
+- *The take (`take3Start()`, `take3Tau()`, `castAt()`).* The third replay is placed so that it ends at rest on "anything" (17.2 s),
+  where the gold outline (which is the rest pose) takes over. It plays at its recorded speed from take time 0.79 s. That puts its own
+  strike at 14.70 s (a bolt from the sky now hits the Parasite's sword) and its own swap, behind the guard, at 15.25 s, on the word
+  "God". The god's face then holds to the end of the take. The carousel is gone. "The General Equivalent" is carried by the tag
+  `AMPHITRYON = JUPITER = PARASITE = DOMINO = …` while the one face holds. One hand key (3.55 s) was removed so the recovery from the
+  bow is one movement, not a stop halfway. This change is the same in all three takes.
+- *Cloud (`tools/cloud.py`, `stormCloud()`).* Two cumulus layers, `assets/cloud_back.png` and `assets/cloud_front.png`, are built as a
+  z-buffered cluster of lit billows (light from the upper left, hollows in shade) with a flat base that dissolves into haze. The back
+  layer is behind the god and the front layer hides his cut waist. There is a faint flicker of lightning inside. The shaft of light he
+  comes down in is now soft-edged; before, it was a hard rectangle.
+- *Fringe.* The body layers are cut from a copy of the page-7 cut whose outer silhouette is eroded by 2 px. The rim colour is
+  replaced by the nearby interior colour. The internal cuts between layers are not touched, so the joints stay closed.
+- `fit_test.js` now draws the husband, the god, the Parasite and the masked husband side by side, at rest, in the bow and in the raise.
+
+**What I saw afterwards (watched: final render).** I read a 24-frame sheet of the whole round (`sheet.jpg`) and dense 24-frame sheets of
+14.0–17.7 s, 20.4–23.4 s and 6.3–10.3 s. I also looked at full-size frames and 2× head crops at 14.3, 15.0, 16.0, 16.7, 17.1, 21.5,
+22.0 and 22.9 s, and at cloud frames at 7.3, 7.6, 8.8 and 9.5 s.
+- 14.0–15.25 s: the hooded Parasite's head is three-quarter and faces right like the husband's. His cowl falls behind the pauldron, and
+  he lifts the sword. The bolt hits at 14.65–14.8 s, and the blade comes across his face.
+- 15.25 s: behind the blade, the head is Jupiter's, and the halo flares on "God". From 15.75 to 17.2 s the arm comes down, the god
+  bows, and the arm comes back up to rest. Every sheet frame shows a different sword angle. Then the figure fades into the gold outline
+  in the same pose, and the bull, swan and gold run on as before.
+- 21–23 s: HUSBAND, GOD (Jupiter, three-quarter), PARASITE (hooded, three-quarter) and MASK (the husband in the half-mask) all keep the
+  husband's head angle. On "White Domino" the mask lands on each head, left to right, and the tags flip.
+- 7–9.5 s: the god comes down in a grey billowed cloud with a darker base. His waist is inside it.
+- Strengths kept, all seen again in the same frames: the recast labels (TAKE 1 → REWIND · NO RESHOOT → REPLAY · SAME TAKE → the
+  equation), the sword in front of the face during the guard, the bull/swan/gold morph on its words, the four-up lineup flipping to
+  WHITE DOMINO, the voice-led cuts, and complete first and last frames. The subtitles are unchanged.
+
+**Measured.**
+- round.mp4: 602 frames (ffprobe count), 1280×720, 24 fps, H.264 with AAC audio, mean −25.2 dB / max −4.0 dB.
+- assets/: 5.3 MB.
+- The god's hold in the third replay, from `perf()`, frame by frame: Jupiter's face is on the body from 15.25 s to the end of the fade
+  (17.65 s). The take moves from 15.25 to 17.2 s, which is 1.95 s or 47 frames. The sword angle changes by a median of 1.23° per frame.
+  Three frames change by less than 0.05°: two in the guard's tremble (15.50 and 15.71 s), and one at the bottom of the bow, where the
+  arm reverses (16.46 s).
+- Seam test (`tools/rig.py`; rewritten so that the "bottom" is taken after the fit, which is correct for a rolled head, and so that
+  the neck column counts as backing):
+
+  | cast | head edge backed by torso, upper arm or neck column |
+  |---|---|
+  | amph | 89.9 % |
+  | jup | 100 % |
+  | hood | 51.3 % |
+
+  The part of the hood's edge that is not backed is the front fold of the cowl, which hangs beside the strap. In the frames I watched
+  it reads as cloth falling to the shoulder, not as a gap. That is perceptual, not measured. The hood's landmark residual is
+  24.4 px, because its crown is a guess under the hood; the view fix places it.
+
+**Known limits after the repair.**
+- The bearded god's throat is mostly beard, so his "visible neck" is a short dark band above the pauldron.
+- The hood's rim light reads a little like an ink line.
+- The clouds are cleaner than the photographic page.
+- The half-mask is small at the lineup's scale.
+- The god still shows for 0.2–0.5 s at a time in the second replay (9.95–11.5 s), as before. His long hold is in the third replay.
+
+This repair has not been independently re-reviewed.

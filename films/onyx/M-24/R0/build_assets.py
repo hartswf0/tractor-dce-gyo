@@ -3,7 +3,7 @@
     python3 films/onyx/M-24/R0/build_assets.py
 Every output is a patch of one page, placed back at its own page coordinates (recorded in assets/derived.json):
   plate2_bells.jpg   page 2, x 2380..2800, y 850..1240: bells and CLANG! painted out (cv2.inpaint, Telea) so the cut bells can swing
-  plate5_balloons.jpg page 5, x 740..1420, y 50..560: the three Functionalist balloons painted out so they can arrive on their words
+  (a plate5_balloons.jpg painting out the three balloons on page 5 was built and rejected: the inpainted sky read as a grey smear)
   grid5.png          page 5, x 700..1860, y 40..1520, half resolution: the drawn measuring grid as a grey mask (no new drawing),
                      used only to modulate light along lines that are already on the page
 """
@@ -51,6 +51,5 @@ def grid5(box=(700, 40, 1860, 1520)):
 
 if __name__ == '__main__':
     recs = [patch(2, ['bell1.png', 'bell2.png', 'bell3.png', 'clang.png'], (2380, 850, 2800, 1240), 'plate2_bells.jpg'),
-            patch(5, ['bal_cohesion.png', 'bal_order.png', 'bal_hierarchy.png'], (740, 50, 1420, 560), 'plate5_balloons.jpg'),
             grid5()]
     json.dump(recs, open(A / 'derived.json', 'w'), indent=1); print(json.dumps(recs, indent=1))

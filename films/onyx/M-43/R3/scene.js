@@ -169,32 +169,12 @@ function bolt(ctx, api, a, b, seed, alpha, width = 3) {
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = 'round'; ctx.shadowColor = '#bfe0ff'; ctx.shadowBlur = 24; for (const [w, c] of [[width * 3, 'rgba(150,200,255,.45)'], [width, '#f4fbff']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); } ctx.restore();
 }
 function flash(ctx, api, t, t0, len = .3, peak = .75, col = '235,245,255') { const a = t >= t0 ? peak * Math.exp(-(t - t0) / len * 3) : 0; if (a > .01) { ctx.save(); ctx.fillStyle = `rgba(${col},${a})`; ctx.fillRect(0, 0, api.W, api.H); ctx.restore(); } }
-// Jupiter's storm cloud (repair: the old cloud was nine white gradients, a blurred white ellipse that read as a placeholder).
-// Built once in setup from ~900 soft puffs: a billowed, lit top and a flat, dark, rain-heavy underside in the court's own
-// grey-blue, with ragged wisps at the edges. Two layers (back and front) so the god stands IN it, not on it.
-function makeCloud(api, seed, W = 760, H = 330) {
-  // 1) a density field: big soft blobs along a cumulus profile (billowed top, flat base) plus small blobs for texture
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), r = api.rand(seed);
-  const cx = W / 2, base = H * .72, blob = (x, y, rad, a) => { const q = g.createRadialGradient(x, y, 0, x, y, rad); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); };
-  g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 26; i++) { const u = (i + r() * .6) / 26, x = cx + (u - .5) * W * .84, env = Math.sin(u * Math.PI), rad = (34 + 70 * env) * (.75 + .5 * r()); blob(x, base - rad * .55 - 10 * r(), rad, .5); }
-  for (let i = 0; i < 40; i++) { const x = cx + (r() - .5) * W * .86; blob(x, base - 6 + r() * 10, 26 + r() * 26, .32); }                           // the flat underside
-  for (let i = 0; i < 900; i++) { const x = cx + (r() - .5) * W * .9, y = base - r() * H * .62; blob(x, y, 4 + r() * 13, .07); }                  // texture
-  g.globalCompositeOperation = 'source-over';
-  // 2) shade it: alpha from density, light from the upper left (density difference), dark and flat below the base line
-  const id = g.getImageData(0, 0, W, H), d = id.data, D = new Float32Array(W * H); for (let k = 0; k < W * H; k++) D[k] = d[4 * k] / 255;
-  const at = (x, y) => D[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))], sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const k = y * W + x, den = D[k], a = sm(.28, .62, den); if (a <= 0) { d[4 * k + 3] = 0; continue; }
-    const lit = Math.max(-1, Math.min(1, (den - at(x - 7, y - 9)) * -3.2)), under = sm(base - 40, base + 14, y), core = sm(.6, 1.3, den);
-    const v = 92 + 70 * lit - 36 * under - 20 * core + 26 * sm(base - H * .55, base - H * .2, base - y);
-    d[4 * k] = v * .93; d[4 * k + 1] = v * .97; d[4 * k + 2] = v * 1.07; d[4 * k + 3] = 255 * a * (1 - .25 * under);
-  }
-  g.putImageData(id, 0, 0); return cv;
-}
+// Jupiter's storm cloud (repair: the old cloud was nine white radial gradients, which read as a blurred white ellipse, a
+// placeholder). tools/cloud.py builds two cumulus layers as clusters of lit billows with a flat dark base (assets/cloud_*.png);
+// the back layer is behind the god, the front layer hides his cut waist, so he stands IN the cloud, not on it.
 function stormCloud(ctx, api, t, x, y, a, front) {
   if (a <= 0) return; const im = front ? cloudIm.front : cloudIm.back, w = front ? 520 : 640, h = w * im.height / im.width, drift = 6 * api.noise(t * .4, front ? 3 : 4);
-  ctx.save(); ctx.globalAlpha = a; ctx.drawImage(im, x - w / 2 + drift, y - h * .62, w, h);
+  ctx.save(); ctx.globalAlpha = a; ctx.filter = 'brightness(.82) saturate(.45)'; ctx.drawImage(im, x - w / 2 + drift, y - h * .62, w, h); ctx.filter = 'none';
   if (!front) { const fl = Math.max(0, api.noise(t * 5.3, 12)) ** 3 * 1.6; if (fl > .02) { ctx.globalCompositeOperation = 'screen'; const q = ctx.createRadialGradient(x + 40, y - 10, 5, x + 40, y - 10, 170); q.addColorStop(0, `rgba(190,215,255,${.5 * fl})`); q.addColorStop(1, 'rgba(190,215,255,0)'); ctx.fillStyle = q; ctx.fillRect(x - 220, y - 190, 440, 330); } }   // lightning inside the cloud
   ctx.restore();
 }
@@ -209,7 +189,7 @@ export async function setup(api) {
   [torso, upper, fore, jupFull, tartFull, domFull] = await Promise.all(['body_torso', 'body_upper', 'body_fore', 'jup', 'tart', 'domino'].map(f => api.img(`assets/${f}.png`)));
   CAST = await api.json('assets/cast.json'); for (const k of Object.keys(CAST.casts)) HEADS[k] = await api.img('assets/' + CAST.casts[k].file);
   C = cues(api);
-  cloudIm = { back: makeCloud(api, 17), front: makeCloud(api, 29, 640, 250) };
+  const [cb, cf] = await Promise.all(['cloud_back', 'cloud_front'].map(f => api.img(`assets/${f}.png`))); cloudIm = { back: cb, front: cf };
   // grain: one 256 px tile of fixed noise, moved per frame
   grain = document.createElement('canvas'); grain.width = grain.height = 256; const g = grain.getContext('2d'), id = g.createImageData(256, 256), r = api.rand(43);
   for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (r() - .5) * 160; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } g.putImageData(id, 0, 0);
@@ -273,7 +253,7 @@ export function draw(ctx, t, api) {
       ctx.save(); ctx.globalAlpha = 1 - jgone; const gl = api.span(t, C.jupiter, C.jupiter + 1.4); ctx.shadowColor = `rgba(190,225,255,${.9 * (1 - gl * .6)})`; ctx.shadowBlur = 40;
       api.sprite(ctx, jupFull, { x: 1035, y: jy - 40 * jgone, pivot: [.5, .5], scale: .44 * (1 - .15 * jgone), rot: -.04 + .03 * Math.sin(t * 1.7) }); ctx.restore();
       stormCloud(ctx, api, t, 1035, jy + 150 - 40 * jgone, 1 - jgone, true);    // ...and its front layer, which hides where the page cut him at the waist
-      if (gl < 1 && t > C.jupiter) { ctx.save(); const g = ctx.createLinearGradient(0, 0, 0, jy); g.addColorStop(0, 'rgba(200,230,255,0)'); g.addColorStop(1, `rgba(200,230,255,${.35 * (1 - gl)})`); ctx.fillStyle = g; ctx.fillRect(950, 0, 170, jy); ctx.restore(); }
+      if (gl < 1 && t > C.jupiter) { ctx.save(); const g = ctx.createLinearGradient(0, 0, 0, jy); g.addColorStop(0, 'rgba(200,230,255,0)'); g.addColorStop(1, `rgba(200,230,255,${.35 * (1 - gl)})`); ctx.fillStyle = g; ctx.filter = 'blur(18px)'; ctx.fillRect(950, 0, 170, jy); ctx.restore(); }   // the shaft of light he comes down (soft-edged)
     }
     if (ghost > 0) {                                  // rewind: the take runs backwards, with its echoes, along its tracking curve
       for (const d of [.5, .3]) drawFigure(ctx, api, { ...FIG, tau: Math.min(TAKE.dur, tau + d), cast, alpha: .18 * ghost, filter: 'grayscale(1) brightness(1.4)' });
