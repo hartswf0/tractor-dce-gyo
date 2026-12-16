@@ -53,6 +53,28 @@
     430,
     338
    ]
+  },
+  "neck_column": {
+   "top": [
+    [
+     322,
+     262
+    ],
+    [
+     424,
+     312
+    ]
+   ],
+   "bottom": [
+    [
+     312,
+     345
+    ],
+    [
+     428,
+     352
+    ]
+   ]
   }
  },
  "casts": {
@@ -109,11 +131,12 @@
     "rights": "this project's own figure page; the figure is a drawn character, not a real person's likeness",
     "consent": "no real performer: the authorization recorded is the project owning the page"
    },
+   "neck": null,
    "fit": {
     "scale": 1.0,
     "rot_deg": -0.0,
     "rms_px": 0.0,
-    "seam_covered": 0.904
+    "seam_covered": 0.899
    }
   },
   "jup": {
@@ -149,7 +172,7 @@
    "fix": {
     "rot": 0.0,
     "dx": -4,
-    "dy": 0,
+    "dy": -12,
     "s": 1
    },
    "source": {
@@ -164,123 +187,84 @@
     "rights": "this project's own figure page; the figure is a drawn character, not a real person's likeness",
     "consent": "no real performer: the authorization recorded is the project owning the page"
    },
+   "neck": {
+    "tone": [
+     96,
+     88,
+     82
+    ],
+    "shade": 0.85
+   },
    "fit": {
     "scale": 0.8677,
     "rot_deg": -8.33,
     "rms_px": 13.76,
-    "seam_covered": 0.925
+    "seam_covered": 1.0
    }
   },
-  "tart": {
-   "file": "head_tart.png",
+  "hood": {
+   "file": "head_hood.png",
    "crop": [
-    300,
-    3,
-    533,
-    340
+    0,
+    0,
+    294,
+    405
    ],
    "flip": false,
    "size": [
-    233,
-    337
+    294,
+    405
    ],
-   "title": "The Parasite (Tartuffe, spoon in mouth)",
-   "view": "frontal; squeezed to read three-quarter",
-   "grade": "saturate(.6) brightness(.8) contrast(1.05)",
+   "page_scale": 0.3,
+   "to_crop": "page px -> (page - crop origin) * page_scale",
+   "title": "The Parasite (the hooded observer, page 4)",
+   "view": "three-quarter front, facing right, head bowed",
+   "grade": "saturate(.45) brightness(1.25) contrast(.95) hue-rotate(-8deg)",
    "landmarks": {
     "crown": [
-     85,
-     12
+     192.9,
+     39.6
     ],
     "eye": [
-     90,
-     148
+     152.4,
+     140.1
     ],
     "chin": [
-     85,
-     287
+     99.9,
+     347.1
     ]
    },
    "fix": {
-    "rot": 0.3,
-    "dx": -28,
-    "dy": 0,
-    "s": 1.0,
-    "sx": 0.86
+    "rot": 0.1,
+    "dx": 6,
+    "dy": -16,
+    "s": 1.0
    },
    "source": {
-    "cut": "tart.png",
-    "page": "media/ch43_THE-SPECTATOR-vs-THE-PARASITE/2.png",
+    "cut": "hand polygon matte in tools/rig.py (spec poly, page px)",
+    "page": "media/ch43_THE-SPECTATOR-vs-THE-PARASITE/4.png",
     "figure_box": [
-     1032,
-     546,
-     1776,
-     1370
+     1836,
+     48,
+     2800,
+     1375
     ],
     "rights": "this project's own figure page; the figure is a drawn character, not a real person's likeness",
     "consent": "no real performer: the authorization recorded is the project owning the page"
    },
-   "fit": {
-    "scale": 0.649,
-    "rot_deg": -21.2,
-    "rms_px": 11.2,
-    "seam_covered": 0.584
-   }
-  },
-  "dom": {
-   "file": "head_dom.png",
-   "crop": [
-    310,
-    3,
-    448,
-    209
-   ],
-   "flip": false,
-   "size": [
-    138,
-    206
-   ],
-   "title": "The White Domino (masked knight)",
-   "view": "frontal mask",
-   "grade": "saturate(.55) brightness(.9)",
-   "landmarks": {
-    "crown": [
-     62,
-     5
+   "neck": {
+    "tone": [
+     20,
+     21,
+     26
     ],
-    "eye": [
-     52,
-     85
-    ],
-    "chin": [
-     55,
-     154
-    ]
-   },
-   "fix": {
-    "rot": 0.33,
-    "dx": -22,
-    "dy": 4,
-    "s": 0.85,
-    "sx": 0.9
-   },
-   "source": {
-    "cut": "domino.png",
-    "page": "media/ch43_THE-SPECTATOR-vs-THE-PARASITE/6.png",
-    "figure_box": [
-     1076,
-     356,
-     1689,
-     1558
-    ],
-    "rights": "this project's own figure page; the figure is a drawn character, not a real person's likeness",
-    "consent": "no real performer: the authorization recorded is the project owning the page"
+    "shade": 1.0
    },
    "fit": {
-    "scale": 1.2027,
-    "rot_deg": -24.69,
-    "rms_px": 12.71,
-    "seam_covered": 0.492
+    "scale": 0.5252,
+    "rot_deg": -37.23,
+    "rms_px": 24.38,
+    "seam_covered": 0.513
    }
   }
  },
@@ -658,5 +642,5 @@
    22
   ]
  ],
- "version": 1
+ "version": 2
 }

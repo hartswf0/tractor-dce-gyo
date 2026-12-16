@@ -3,10 +3,11 @@
 // heads fitted to it: Jupiter, the Parasite, the White Domino. Then the god runs through his forms (bull, swan, gold) as a
 // drawn metamorphosis of the same figure's outline. The voice track is the clock: every cue below is read from seg.json.
 // Native primitives, by name: TAKE + perf() (the performance schema), CAST/cast.json + headMatrix() (face slots, landmark
-// alignment), bodyGeom() (body plate, joints, two-bone arm), drawFigure() (timecoded occlusion: head < upper arm < torso < forearm),
-// neckShadow() (hair/neck matte), trackCurve() (tracking curves), castAt() (cast manifest switched by time), morph() (Foldès).
+// alignment), bodyGeom() (body plate, joints, two-bone arm), drawFigure() (timecoded occlusion: neck < head < mask < upper arm < torso < forearm),
+// neckColumn() (hair/neck matte: a throat between the lifted head and the collar), dominoMask() (a mask fitted in host-landmark space, so it lands on any cast),
+// trackCurve() (tracking curves), castAt() (cast manifest switched by time), morph() (Foldès), stormCloud() (Jupiter's cloud).
 
-let P1, P2, P6, P7, P9, torso, upper, fore, jupFull, tartFull, domFull, grain, CAST, HEADS = {}, SHAPES;
+let P1, P2, P6, P7, P9, torso, upper, fore, jupFull, tartFull, domFull, grain, cloudIm, CAST, HEADS = {}, SHAPES;
 const HIP = [300, 758], SH = [425, 438], E0 = [625, 440], H0 = [820, 425], NECK = [395, 330], TIP = [1100, 15];
 const L1 = Math.hypot(E0[0] - SH[0], E0[1] - SH[1]), L2 = Math.hypot(H0[0] - E0[0], H0[1] - E0[1]);
 const ORANGE = '#ff6b35', GOLD = '#e9b949';
@@ -17,7 +18,7 @@ const deg = r => r * 180 / Math.PI;
 // → resistance (holds the guard, trembling) → changed state (lowers the arm, bows, stands again). Times are take seconds.
 const TAKE = {
   dur: 4.0, strike: 1.5, guard: [1.62, 2.55], swap: 2.05,
-  hand: [[0, [820, 425]], [0.45, [815, 430]], [1.1, [690, 175]], [1.48, [700, 182]], [1.62, [478, 282]], [2.55, [486, 290]], [3.2, [760, 575]], [3.55, [770, 565]], [4.0, [820, 425]]],
+  hand: [[0, [820, 425]], [0.45, [815, 430]], [1.1, [690, 175]], [1.48, [700, 182]], [1.62, [478, 282]], [2.55, [486, 290]], [3.2, [760, 575]], [4.0, [820, 425]]],
   lean: [[0, 0], [0.45, 0.01], [1.1, -0.05], [1.48, -0.055], [1.62, 0.07], [2.55, 0.06], [3.2, 0.04], [4.0, 0]],
   head: [[0, 0], [0.3, -0.07], [0.6, -0.03], [1.1, -0.15], [1.48, -0.15], [1.62, 0.1], [2.55, 0.1], [3.2, 0.2], [3.55, 0.17], [4.0, 0]],
   shift: [[0, 0], [1.48, 0], [1.62, -22], [2.55, -16], [3.2, 0], [4.0, 0]],
@@ -35,11 +36,14 @@ function similarity(src, dst) {                       // least squares 2D simila
   let nr = 0, ni = 0, d = 0; for (let i = 0; i < n; i++) { const sx = src[i][0] - ms[0], sy = src[i][1] - ms[1], dx = dst[i][0] - md[0], dy = dst[i][1] - md[1]; nr += dx * sx + dy * sy; ni += dy * sx - dx * sy; d += sx * sx + sy * sy; }
   const ar = nr / d, ai = ni / d; return [ar, ai, md[0] - (ar * ms[0] - ai * ms[1]), md[1] - (ai * ms[0] + ar * ms[1])];
 }
+function fixMatrix(c) {                               // the per-cast view fix (lift, turn, size) about the host chin, in body plate px
+  const host = CAST.body_plate.host_landmarks, f = c.fix;
+  return new DOMMatrix().translate(host.chin[0] + (f.dx || 0), host.chin[1] + (f.dy || 0)).rotate(deg(f.rot || 0)).scale(f.s || 1).translate(-host.chin[0], -host.chin[1]);
+}
 function headMatrix(c) {                              // head PNG px → body plate px (before the neck rotation)
   const host = CAST.body_plate.host_landmarks, names = ['crown', 'eye', 'chin'], L = c.landmarks, f = c.fix;
   const [ar, ai, br, bi] = similarity(names.map(n => L[n]), names.map(n => host[n]));
-  return new DOMMatrix().translate(host.chin[0] + (f.dx || 0), host.chin[1] + (f.dy || 0)).rotate(deg(f.rot || 0)).scale(f.s || 1).translate(-host.chin[0], -host.chin[1])
-    .multiply(new DOMMatrix([ar, ai, -ai, ar, br, bi])).translate(L.chin[0], L.chin[1]).scale(f.sx || 1, 1).translate(-L.chin[0], -L.chin[1]);
+  return fixMatrix(c).multiply(new DOMMatrix([ar, ai, -ai, ar, br, bi])).translate(L.chin[0], L.chin[1]).scale(f.sx || 1, 1).translate(-L.chin[0], -L.chin[1]);
 }
 
 // ---------------------------------------------------------------- body plate geometry for a pose
@@ -57,16 +61,45 @@ function bodyGeom(api, o, pose) {
 const pt = (m, p) => { const q = m.transformPoint(new DOMPoint(p[0], p[1])); return [q.x, q.y]; };
 function put(ctx, m, im, alpha = 1, filter) { ctx.save(); ctx.setTransform(m); if (alpha < 1) ctx.globalAlpha *= alpha; if (filter) ctx.filter = filter; ctx.drawImage(im, 0, 0); ctx.restore(); }
 
-// the hair/neck matte's companion: a soft contact shadow under the jaw, on the collar, for any donor head
-function neckShadow(ctx, m, a) { if (a <= 0) return; ctx.save(); ctx.setTransform(m); const c = CAST.body_plate.host_landmarks.chin, g = ctx.createRadialGradient(c[0] - 18, c[1] + 22, 4, c[0] - 18, c[1] + 22, 70);
-  g.addColorStop(0, `rgba(0,0,0,${.45 * a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(c[0] - 100, c[1] - 30, 180, 140); ctx.restore(); }
+// neck column (repair): the host's neck is behind his pauldron, so a recast head is lifted by its view fix and joined to the
+// collar by a neck in the donor's own tone. Its top follows the lifted head (it tilts and nods with it), its foot stays on the
+// collar (root space), and it is drawn behind the head and behind the pauldron, so only the throat between them shows.
+function neckColumn(ctx, g, c, a, filter) {
+  if (!c.neck || a <= 0) return; const N = CAST.body_plate.neck_column, hf = g.head.multiply(fixMatrix(c));
+  const T = N.top.map(p => pt(hf, p)), B = N.bottom.map(p => pt(g.root, p)), [r, gg, b] = c.neck.tone, sh = c.neck.shade;
+  const mid = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u], tm = mid(T[0], T[1], .5), bm = mid(B[0], B[1], .5);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= a; if (filter) ctx.filter = filter;
+  const col = k => `rgb(${Math.round(r * k)},${Math.round(gg * k)},${Math.round(b * k)})`;
+  const gr = ctx.createLinearGradient(tm[0], tm[1], bm[0], bm[1]); gr.addColorStop(0, col(.55 * sh)); gr.addColorStop(.45, col(1.25 * sh)); gr.addColorStop(1, col(.6 * sh));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(T[0][0], T[0][1]); ctx.lineTo(T[1][0], T[1][1]);
+  const c1 = mid(T[1], B[1], .5); ctx.quadraticCurveTo(c1[0] - 6, c1[1], B[1][0], B[1][1]); ctx.lineTo(B[0][0], B[0][1]);
+  const c0 = mid(B[0], T[0], .5); ctx.quadraticCurveTo(c0[0] + 6, c0[1], T[0][0], T[0][1]); ctx.fill();
+  // the side of the throat in shadow (light comes from the front-right, as on the husband's face)
+  const gs = ctx.createLinearGradient(B[0][0], B[0][1], B[1][0], B[1][1]); gs.addColorStop(0, 'rgba(0,0,0,.45)'); gs.addColorStop(.6, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gs; ctx.fill(); ctx.restore();
+}
+// the White Domino's half-mask, drawn in host-landmark space (body plate px around the host eye). Because every cast is
+// landmark-aligned to the host, the same shape lands on any cast's eyes, at the husband's head angle: a recast as a data change.
+function dominoMask(ctx, m, a) {
+  if (a <= 0) return; ctx.save(); ctx.setTransform(m); ctx.globalAlpha *= a;
+  ctx.strokeStyle = 'rgba(16,14,13,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(400, 264); ctx.quadraticCurveTo(360, 256, 322, 262); ctx.stroke();   // the tie, round to the back of the head
+  const gr = ctx.createLinearGradient(446, 262, 396, 268); gr.addColorStop(0, '#fbf8f1'); gr.addColorStop(.5, '#e2ded5'); gr.addColorStop(1, '#9d9a94');
+  ctx.fillStyle = gr; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+  ctx.beginPath(); ctx.moveTo(398, 257); ctx.quadraticCurveTo(422, 247, 441, 251);                                                  // along the brow
+  ctx.quadraticCurveTo(448, 258, 446, 266); ctx.quadraticCurveTo(447, 274, 444, 280);                                            // down the bridge of the nose
+  ctx.quadraticCurveTo(430, 286, 418, 281); ctx.quadraticCurveTo(405, 281, 397, 275); ctx.quadraticCurveTo(394, 266, 398, 257); ctx.fill();   // under the eye, back to the temple
+  ctx.shadowColor = 'transparent'; ctx.fillStyle = '#0c0b0a'; ctx.beginPath(); ctx.ellipse(421, 266, 6.5, 3.6, -.1, 0, Math.PI * 2); ctx.fill();   // the eye hole
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(402, 257); ctx.quadraticCurveTo(422, 249, 439, 253); ctx.stroke();
+  ctx.restore();
+}
 
-// timecoded occlusion: head behind the upper arm and torso (the pauldron hides every neck seam); the forearm and sword in front of the face
+// timecoded occlusion: neck < head < mask < upper arm < torso (the pauldron hides every neck foot) < forearm and sword (in front of the face)
 function drawFigure(ctx, api, o) {
   const pose = perf(o.tau, api), g = bodyGeom(api, o, pose), a = o.alpha ?? 1, c = CAST.casts[o.cast], hm = g.head.multiply(headMatrix(c));
-  put(ctx, hm, HEADS[o.cast], a, c.grade);
+  neckColumn(ctx, g, c, a, o.filter);
+  put(ctx, hm, HEADS[o.cast], a, [c.grade, o.filter].filter(Boolean).join(' ') || undefined);
+  if (o.mask) dominoMask(ctx, g.head.multiply(fixMatrix(c)), a * o.mask);
   put(ctx, g.upper, upper, a, o.filter); put(ctx, g.root, torso, a, o.filter);
-  if (o.cast !== 'amph') neckShadow(ctx, g.root, a);
   put(ctx, g.fore, fore, a, o.filter);
   return { g, pose };
 }
@@ -90,12 +123,16 @@ function cues(api) {
     gold: 19.1, positions: 20.45, domino: 22.58, power: 23.35, powerWord: 23.55,
   };
 }
-// which head the performance carries at time t: the cast manifest switched by time (swaps happen behind the guard)
+// the third replay (repair): the take is placed so that it ENDS at rest on "anything" (where the outline takes over) and plays
+// at its recorded speed. That puts its strike at 14.70 s and its swap, behind the guard, at 15.25 s, on the word "God".
+const take3Start = () => C.anything - TAKE.dur;
+const take3Tau = t => Math.max(0, Math.min(TAKE.dur, t - take3Start()));
+// which head the performance carries at time t: the cast manifest switched by time (every swap happens behind the guard)
 function castAt(t) {
   if (t < C.take2 + TAKE.swap) return 'amph';
-  if (t < C.take3 + .6) return 'jup';
-  if (t < C.equiv + .1) return 'tart';
-  if (t < C.anything - .1) { const seq = ['jup', 'dom', 'amph', 'tart'], i = Math.max(0, Math.floor((t - C.equiv - .1) / Math.max(.09, .2 - (t - C.equiv) * .05))); return seq[i % 4]; }
+  if (t < C.take3) return 'jup';
+  if (t < take3Start() + TAKE.swap) return 'hood';                  // the Parasite carries the take until the guard...
+  if (t < C.anything + .5) return 'jup';                             // ...and the god's face holds the rest of it (1.95 s), arm moving
   return 'amph';
 }
 
@@ -132,10 +169,35 @@ function bolt(ctx, api, a, b, seed, alpha, width = 3) {
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = 'round'; ctx.shadowColor = '#bfe0ff'; ctx.shadowBlur = 24; for (const [w, c] of [[width * 3, 'rgba(150,200,255,.45)'], [width, '#f4fbff']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); } ctx.restore();
 }
 function flash(ctx, api, t, t0, len = .3, peak = .75, col = '235,245,255') { const a = t >= t0 ? peak * Math.exp(-(t - t0) / len * 3) : 0; if (a > .01) { ctx.save(); ctx.fillStyle = `rgba(${col},${a})`; ctx.fillRect(0, 0, api.W, api.H); ctx.restore(); } }
-function cloud(ctx, api, t, x, y, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a;
-  for (let i = 0; i < 9; i++) { const dx = (i - 4) * 38 + 10 * api.noise(t * .8 + i, 6), dy = -Math.abs(i - 4) * -4 + 8 * api.noise(t + i * 3, 8), r = 70 - Math.abs(i - 4) * 6;
-    const g = ctx.createRadialGradient(x + dx, y + dy, 4, x + dx, y + dy, r); g.addColorStop(0, 'rgba(225,235,245,.95)'); g.addColorStop(.55, 'rgba(190,205,220,.75)'); g.addColorStop(1, 'rgba(160,175,195,0)'); ctx.fillStyle = g; ctx.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); }
-  ctx.restore(); }
+// Jupiter's storm cloud (repair: the old cloud was nine white gradients, a blurred white ellipse that read as a placeholder).
+// Built once in setup from ~900 soft puffs: a billowed, lit top and a flat, dark, rain-heavy underside in the court's own
+// grey-blue, with ragged wisps at the edges. Two layers (back and front) so the god stands IN it, not on it.
+function makeCloud(api, seed, W = 760, H = 330) {
+  // 1) a density field: big soft blobs along a cumulus profile (billowed top, flat base) plus small blobs for texture
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), r = api.rand(seed);
+  const cx = W / 2, base = H * .72, blob = (x, y, rad, a) => { const q = g.createRadialGradient(x, y, 0, x, y, rad); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); };
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) { const u = (i + r() * .6) / 26, x = cx + (u - .5) * W * .84, env = Math.sin(u * Math.PI), rad = (34 + 70 * env) * (.75 + .5 * r()); blob(x, base - rad * .55 - 10 * r(), rad, .5); }
+  for (let i = 0; i < 40; i++) { const x = cx + (r() - .5) * W * .86; blob(x, base - 6 + r() * 10, 26 + r() * 26, .32); }                           // the flat underside
+  for (let i = 0; i < 900; i++) { const x = cx + (r() - .5) * W * .9, y = base - r() * H * .62; blob(x, y, 4 + r() * 13, .07); }                  // texture
+  g.globalCompositeOperation = 'source-over';
+  // 2) shade it: alpha from density, light from the upper left (density difference), dark and flat below the base line
+  const id = g.getImageData(0, 0, W, H), d = id.data, D = new Float32Array(W * H); for (let k = 0; k < W * H; k++) D[k] = d[4 * k] / 255;
+  const at = (x, y) => D[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))], sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x, den = D[k], a = sm(.28, .62, den); if (a <= 0) { d[4 * k + 3] = 0; continue; }
+    const lit = Math.max(-1, Math.min(1, (den - at(x - 7, y - 9)) * -3.2)), under = sm(base - 40, base + 14, y), core = sm(.6, 1.3, den);
+    const v = 92 + 70 * lit - 36 * under - 20 * core + 26 * sm(base - H * .55, base - H * .2, base - y);
+    d[4 * k] = v * .93; d[4 * k + 1] = v * .97; d[4 * k + 2] = v * 1.07; d[4 * k + 3] = 255 * a * (1 - .25 * under);
+  }
+  g.putImageData(id, 0, 0); return cv;
+}
+function stormCloud(ctx, api, t, x, y, a, front) {
+  if (a <= 0) return; const im = front ? cloudIm.front : cloudIm.back, w = front ? 520 : 640, h = w * im.height / im.width, drift = 6 * api.noise(t * .4, front ? 3 : 4);
+  ctx.save(); ctx.globalAlpha = a; ctx.drawImage(im, x - w / 2 + drift, y - h * .62, w, h);
+  if (!front) { const fl = Math.max(0, api.noise(t * 5.3, 12)) ** 3 * 1.6; if (fl > .02) { ctx.globalCompositeOperation = 'screen'; const q = ctx.createRadialGradient(x + 40, y - 10, 5, x + 40, y - 10, 170); q.addColorStop(0, `rgba(190,215,255,${.5 * fl})`); q.addColorStop(1, 'rgba(190,215,255,0)'); ctx.fillStyle = q; ctx.fillRect(x - 220, y - 190, 440, 330); } }   // lightning inside the cloud
+  ctx.restore();
+}
 function halo(ctx, x, y, r, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = '#ffd98a'; ctx.shadowBlur = 30; ctx.strokeStyle = '#ffe7a8'; ctx.lineWidth = Math.max(2, r * .09); ctx.beginPath(); ctx.ellipse(x, y, r, r * .98, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 function field(ctx, api, t, dim = 1) {                // the court: page 7's lower panel (mud, warriors in the haze, grey sky)
   api.cover(ctx, P7, 0, 0, api.W, api.H, { zoom: 2.12 + .02 * Math.sin(t * .3), cx: .215 - t * .001, cy: .748 });
@@ -147,6 +209,7 @@ export async function setup(api) {
   [torso, upper, fore, jupFull, tartFull, domFull] = await Promise.all(['body_torso', 'body_upper', 'body_fore', 'jup', 'tart', 'domino'].map(f => api.img(`assets/${f}.png`)));
   CAST = await api.json('assets/cast.json'); for (const k of Object.keys(CAST.casts)) HEADS[k] = await api.img('assets/' + CAST.casts[k].file);
   C = cues(api);
+  cloudIm = { back: makeCloud(api, 17), front: makeCloud(api, 29, 640, 250) };
   // grain: one 256 px tile of fixed noise, moved per frame
   grain = document.createElement('canvas'); grain.width = grain.height = 256; const g = grain.getContext('2d'), id = g.createImageData(256, 256), r = api.rand(43);
   for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (r() - .5) * 160; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } g.putImageData(id, 0, 0);
@@ -206,9 +269,10 @@ export function draw(ctx, t, api) {
     // Jupiter descends from the sky and hovers, finger raised; at the strike he becomes the bolt and is gone
     const hoverY = 205 + 8 * Math.sin(t * 2.1), jy = api.lerp(-420, hoverY, api.span(t, C.jupiter, C.jupiter + 1.4, api.ease.out)), jgone = api.span(t, C.take2 + TAKE.strike, C.take2 + TAKE.strike + .45);
     if (t > C.jupiter - .1 && jgone < 1) {
+      stormCloud(ctx, api, t, 1035, jy + 130 - 40 * jgone, 1 - jgone, false);   // he comes down IN a storm cloud: its back layer...
       ctx.save(); ctx.globalAlpha = 1 - jgone; const gl = api.span(t, C.jupiter, C.jupiter + 1.4); ctx.shadowColor = `rgba(190,225,255,${.9 * (1 - gl * .6)})`; ctx.shadowBlur = 40;
       api.sprite(ctx, jupFull, { x: 1035, y: jy - 40 * jgone, pivot: [.5, .5], scale: .44 * (1 - .15 * jgone), rot: -.04 + .03 * Math.sin(t * 1.7) }); ctx.restore();
-      cloud(ctx, api, t, 1035, jy + 128 - 40 * jgone, 1 - jgone);   // he rides a cloud: it also hides where the page cut him at the waist
+      stormCloud(ctx, api, t, 1035, jy + 150 - 40 * jgone, 1 - jgone, true);    // ...and its front layer, which hides where the page cut him at the waist
       if (gl < 1 && t > C.jupiter) { ctx.save(); const g = ctx.createLinearGradient(0, 0, 0, jy); g.addColorStop(0, 'rgba(200,230,255,0)'); g.addColorStop(1, `rgba(200,230,255,${.35 * (1 - gl)})`); ctx.fillStyle = g; ctx.fillRect(950, 0, 170, jy); ctx.restore(); }
     }
     if (ghost > 0) {                                  // rewind: the take runs backwards, with its echoes, along its tracking curve
@@ -249,16 +313,20 @@ export function draw(ctx, t, api) {
   // ============ 4 · the parasite has become God: the same take, recast again; then the General Equivalent
   else if (t < C.anything + .5) {
     field(ctx, api, t, api.lerp(1, .55, api.span(t, C.anything - .4, C.anything + .4)));
-    const tau = Math.min(TAKE.dur, TAKE.guard[0] + (t - C.take3) * 1.0), cast = castAt(t), fade = 1 - api.span(t, C.anything, C.anything + .45);
+    const tau = take3Tau(t), cast = castAt(t), fade = 1 - api.span(t, C.anything, C.anything + .45), t3 = take3Start();
     const o = FIG, geo = bodyGeom(api, o, perf(tau, api)), hc = pt(geo.head, [CAST.body_plate.host_landmarks.crown[0] - 10, CAST.body_plate.host_landmarks.crown[1] + 30]);
     halo(ctx, hc[0], hc[1] - 18, 74 * o.k + 14 * api.span(t, C.god, C.god + .25, api.ease.back), fade * api.span(t, C.god - .05, C.god + .15) * (.85 + .15 * Math.sin(t * 9)));   // behind the head
-    drawFigure(ctx, api, { ...o, tau, cast, alpha: fade });
-    flash(ctx, api, t, C.god, .3, .35, '255,230,170');
-    if (t > C.equiv && t < C.anything) {             // the exchange made visible: every face is equal to every other
+    const { g } = drawFigure(ctx, api, { ...o, tau, cast, alpha: fade });
+    // the strike again (from the sky, at the take's own strike time), and the swap to the god behind the guard, on "God"
+    const ts = t3 + TAKE.strike; if (t >= ts - .04 && t < ts + .35) { const p = pt(g.fore, TIP); bolt(ctx, api, [930, -20], [p[0] - 10, p[1] + 10], 23 + Math.floor((t - ts) * 8), 1 - (t - ts) / .35); }
+    flash(ctx, api, t, ts, .3, .55);
+    const tw = t3 + TAKE.swap; if (t >= tw - .02 && t < tw + .2) flash(ctx, api, t, tw - .02, .15, .45, '255,240,200');
+    flash(ctx, api, t, C.god, .3, .3, '255,230,170');
+    if (t > C.equiv && t < C.anything) {             // the exchange made visible: every name is equal to every other, while the god's face holds
       const words = ['AMPHITRYON', 'JUPITER', 'PARASITE', 'DOMINO', '…'], n = Math.min(words.length, 1 + Math.floor((t - C.equiv) / .3));
       tag(ctx, api, words.slice(0, n).join(' = '), 40, 52, GOLD, api.span(t, C.equiv, C.equiv + .15));
-      if (cast !== castAt(t - 1 / 24)) flash(ctx, api, t, t - .001, .08, .1, '255,220,140');
-    } else tag(ctx, api, '▶ REPLAY · SAME TAKE · CAST: THE PARASITE', 40, 52, api.colour('THE PARASITE'), api.pulse(t, C.take3, C.equiv, .15));
+    } else if (t < tw) tag(ctx, api, '▶ REPLAY · SAME TAKE · CAST: THE PARASITE', 40, 52, api.colour('THE PARASITE'), api.pulse(t, C.take3, tw, .15));
+    else tag(ctx, api, '▶ REPLAY · SAME TAKE · CAST: JUPITER, THE GOD', 40, 52, '#9fd0ff', api.pulse(t, tw, C.equiv, .1));
     if (t > C.anything - .1) morph(ctx, api, t);
   }
   // ============ 5 · a bull, a swan, a shower of gold (Foldès line)
@@ -270,12 +338,14 @@ export function draw(ctx, t, api) {
   // ============ 6 · he occupies all positions — then every head is the White Domino
   else if (t < C.power) {
     field(ctx, api, t, .62); api.vignette(ctx, .5);
-    const slots = [['amph', 'HUSBAND'], ['jup', 'GOD'], ['tart', 'PARASITE'], ['dom', 'MASK']];
-    slots.forEach(([cast, role], i) => {
+    // repair: four castings that all keep the husband's head angle. MASK is the husband wearing the White Domino's half-mask;
+    // on "White Domino" the same mask (one shape in host-landmark space) lands on every head in turn.
+    const slots = [['amph', 'HUSBAND', 0], ['jup', 'GOD', 0], ['hood', 'PARASITE', 0], ['amph', 'MASK', 1]];
+    slots.forEach(([cast, role, masked], i) => {
       const t0 = C.positions + i * .32, a = api.span(t, t0, t0 + .18), d = C.domino + i * .1, isDom = t >= d;
       if (a <= 0) return;
       const o = { x: 95 + i * 290 + 40 * (1 - a), y: 742, k: .5 }, tau = ((t - t0 + i * .7) % TAKE.dur + TAKE.dur) % TAKE.dur;
-      const { g } = drawFigure(ctx, api, { ...o, tau, cast: isDom ? 'dom' : cast, alpha: a, filter: isDom ? 'saturate(.35) brightness(1.15)' : undefined });
+      const { g } = drawFigure(ctx, api, { ...o, tau, cast, mask: Math.max(masked, api.span(t, d, d + .1)), alpha: a, filter: isDom ? 'saturate(.5) brightness(1.1)' : undefined });
       const h = pt(g.head, CAST.body_plate.host_landmarks.crown); tag(ctx, api, isDom ? 'WHITE DOMINO' : role, h[0] - 50, h[1] - 28, isDom ? '#ffffff' : [ORANGE, '#9fd0ff', api.colour('THE PARASITE'), GOLD][i], a, 13);
       if (t >= d && t < d + .25) flash(ctx, api, t, d, .12, .22, '255,255,255');
       if (Math.abs(t - t0) < .2) flash(ctx, api, t, t0, .1, .12, '255,230,170');
