@@ -21,5 +21,5 @@ def plate(page, files, out, extra_tmp=()):
     res = (sm * (1 - soft) + fill * soft).astype(np.uint8)
     cv2.imwrite(str(A / out), res, [cv2.IMWRITE_JPEG_QUALITY, 86]); print(out, res.shape)
 P = 'media/ch23_THE-PLAIN-MAN-vs-THE-ANTHROPOLOGIST/'
-plate(P + '2.png', ['anth2.png', 'plain2.png', 'cloud.png', 'bal2.png'], 'plate2.jpg')
+plate(P + '2.png', ['anth2.png', 'plain2.png', 'cloud.png', 'bal2_plateonly.png'], 'plate2.jpg')
 plate(P + '3.png', ['boy.png', 'plain3.png', 'bal_witch.png', 'bal_stump.png'], 'plate3.jpg')
