@@ -28,6 +28,8 @@ function giantHand(c, x, y, a, shape, gap) {
   const h = GHAND[shape] || GHAND.flat, parts = [h.palm, ...(h.fingers || [])];
   if (gap) { gapAt(c, x, y, a, cc => smooth(cc, h.thumb), 5); parts.forEach(p => gapAt(c, x, y, a, cc => smooth(cc, p), 4)); }
   at(c, x, y, a, cc => { parts.forEach(p => smooth(cc, p)); smooth(cc, h.thumb); });
+  if (h.cut) { c.save(); c.translate(x, y); c.rotate(a); c.globalCompositeOperation = 'destination-out'; c.lineWidth = 2.6; c.lineCap = 'round'; c.lineJoin = 'round';   // a cut slit inside the piece: the thumb over the fingers
+    c.beginPath(); c.moveTo(h.cut[0][0], h.cut[0][1]); h.cut.slice(1).forEach(q => c.lineTo(q[0], q[1])); c.stroke(); c.restore(); }
 }
 
 // ---------- THE PRODUCER (giant) ----------
@@ -204,7 +206,7 @@ function haze(c, x, y, rx, ry, a, col = '232,170,110') {
   c.save(); c.translate(x, y); c.scale(1, ry / rx); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - rx, y - rx, rx * 2, rx * 2); c.restore();
 }
 function shake(t) {
-  let dx = 0, dy = 0; for (const [ts, A] of [[X.cue.slam, 9], [X.cue.collapse, 6]]) { const s = t - ts; if (s >= 0 && s < 0.7) { const e = A * Math.exp(-6 * s); dx += e * Math.sin(s * 70); dy += e * Math.cos(s * 53); } } return [dx, dy];
+  let dx = 0, dy = 0; for (const [ts, A] of [[X.cue.pound1, 3.5], [X.cue.pound2, 3.5], [X.cue.slam, 9], [X.cue.collapse, 6]]) { const s = t - ts; if (s >= 0 && s < 0.7) { const e = A * Math.exp(-6 * s); dx += e * Math.sin(s * 70); dy += e * Math.cos(s * 53); } } return [dx, dy];
 }
 
 export async function setup(api) {
@@ -265,7 +267,7 @@ export function draw(ctx, t, api) {
   // THE PRODUCER
   const gc = LG.getContext('2d'); gc.setTransform(1, 0, 0, 1, 0, 0); gc.clearRect(0, 0, W, H); drawGiant(gc, g, t); ctx.drawImage(LG, 0, 0);
   // dust from every contact the rigs make
-  for (const e of EV) { const a = t - e.t; if (a < 0 || a > 1.6) continue; const k = a / 1.6, n = e.kind === 'slam' || e.kind === 'collapse' ? 7 : 3;
+  for (const e of EV) { const a = t - e.t; if (a < 0 || a > 1.6) continue; const k = a / 1.6, n = e.kind === 'slam' || e.kind === 'collapse' ? 7 : e.kind === 'pound' ? 5 : 3;
     for (let i = 0; i < n; i++) { const dir = (i / (n - 1 || 1) - 0.5) * 2; haze(ctx, e.x + dir * (14 + 90 * R.ease.out(k)) * e.size * 0.6, e.y - 6 - 30 * R.ease.out(k) * e.size * 0.5 - i % 2 * 8, (12 + 46 * R.ease.out(k)) * e.size * 0.8, (8 + 26 * R.ease.out(k)) * e.size * 0.7, 0.34 * (1 - k) * Math.min(1, e.size), '236,188,130'); } }
   // the Parasite's voice: cut-paper sound crescents that travel to the giant
   const mouth = (() => { const [hx, hy] = p.neck, a = p.headA; const fx = Math.cos(a + Math.PI / 2), fy = Math.sin(a + Math.PI / 2); return [R.PX0 - (hx + Math.cos(a) * 20 + fx * 26), hy + Math.sin(a) * 20 + fy * 26]; })();

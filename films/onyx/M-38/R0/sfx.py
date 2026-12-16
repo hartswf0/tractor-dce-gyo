@@ -32,6 +32,7 @@ SND = {
   'hand': lambda s: 0.22 * s * thud(0.35, 62, 0.09, 0.6), 'knee': lambda s: 0.18 * s * thud(0.3, 52, 0.08, 0.5),
   'slam': lambda s: mixp(0.28 * thud(1.4, 38, 0.35, 1.2, 0.02), 0.12 * scuff(1.0, 0.5, 0.25)), 'collapse': lambda s: mixp(0.22 * thud(1.0, 44, 0.22, 1.0, 0.03), 0.08 * scuff(0.6, 0.4, 0.15)),
   'step': lambda s: 0.10 * scuff(0.12, 0.3, 0.035), 'trip': lambda s: mixp(0.14 * scuff(0.25, 0.35, 0.07), 0.08 * thud(0.2, 90, 0.05, 0.3)),
+  'pound': lambda s: mixp(0.2 * s * thud(0.6, 48, 0.14, 0.9, 0.03), 0.05 * scuff(0.3, 0.4, 0.08)),
   'kneel': lambda s: 0.14 * thud(0.3, 70, 0.07, 0.6), 'clack': lambda s: 0.10 * clack(), 'bell': lambda s: 0.16 * bell(),
   'grind': lambda s: 0.10 * scuff(0.45, 0.2, 0.18), 'rustle': lambda s: 0.06 * rustle(1.0), 'swish': lambda s: 0.12 * swish(0.4), 'grab': lambda s: 0.05 * scuff(0.08, 0.5, 0.02),
   'blink': lambda s: 0.04 * clack()[:1200], 'scrape': lambda s: 0.07 * scuff(0.42, 0.25, 0.2) * (1 + 0.8 * np.sin(2 * np.pi * 23 * t_(0.42))), 'breath': lambda s: 0.06 * s * breath(0.5),

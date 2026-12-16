@@ -9,16 +9,17 @@
  ],
  "mode": "make",
  "frames": 644,
- "status": "made",
+ "status": "repaired",
  "thesis": "A huge black giant on all fours and a thin groping figure show their lacks through joints that fail and hands that close on nothing: strength that cannot stand, eyes and a voice that cannot feed themselves; the Tantalus reach on 'reach' is the defining passage.",
  "primitives": [
   "backlit character shapes: drawGiant(), drawParasite() cut-paper pieces on offscreen glass with destination-out holes (eyes, emblem cut-outs) (scene.js)",
-  "pinned joints: fk() chains in giantPose()/paraPose(), hinged jaw, two-segment fingers and thumb, pinned hoisted vine vinePose() (rig.js)",
+  "pinned joints: fk() chains with separate neck and shoulder hinge sites (G_PIN, onTorso()) in giantPose()/paraPose(), hinged jaw, two-segment fingers and thumb, pinned hoisted vine vinePose() (rig.js)",
   "joint-angle limits: LIMITS + link() clamp and log every joint; test_rig.mjs counts clamps",
   "foreground/midground shadows: glass planes buildSky/buildFar/buildMid/banquet/road/foreground with parallax and haze() banks (Norstein reveal)",
   "replacement profiles: GHAND flat/open/reach/claw/fist/grip; PHEAD_C/PHEAD_O mouth; shut slit / open ring eye",
   "contact planes: ground(x) road; gait() pins stance hands, knees, feet; contactEvents() -> dust and sound",
-  "exposure sheets: xsheet(lines) keyed tracks re-timed to seg.json lines, onTwos() at 12 fps, solved xsheet.csv and cues.json"
+  "exposure sheets: xsheet(lines) keyed tracks re-timed to seg.json lines, onTwos() at 12 fps, solved xsheet.csv and cues.json",
+  "silhouette-read invariant: armHeadGap()/shoulderClear() in shapes.js, asserted in test_rig.mjs (arm never merges with head)"
  ],
  "sources": [
   "no figure pages for M-38: all figures, props and backdrop drawn in code from the script",
@@ -37,6 +38,7 @@
   "operator page -> not made"
  ],
  "gaps": [
+  "repair after critique (hinge sites, recoil, fist profile, two fist pounds at 4.3-8.3 s) has not been independently re-reviewed",
   "the SCION gate-climb proof scene was not made; the round's own reach and grasp passage served as proof",
   "soundtrack levels measured, not listened to; slam may sit heavy under 'but cannot walk'",
   "far limbs only slightly lighter than near limbs; near-merge at thumbnail size",
@@ -46,6 +48,7 @@
   "speaker colours inconsistent across rounds in the kit (api.colour); used Producer #ffb347, Parasite #6fc3ff",
   "'stumbling blindly' vs 'has eyes' staged as eyes shut then opening on 'eyes' (interpretation)",
   "Reiniger/Norstein/BFI references not inspected",
-  "no operator page"
+  "no operator page",
+  "new pound sound measured, not listened to"
  ]
 }

@@ -9,10 +9,11 @@ export const GHAND = {
   reach: { palm: [[-4, -12], [20, -14], [36, -9], [40, 6], [20, 12], [-4, 10]],
     fingers: [[[30, -10], [54, -30], [62, -31], [60, -24], [38, -2]], [[34, -5], [70, -8], [73, -1], [38, 3]], [[32, 3], [62, 16], [60, 23], [30, 10]]], thumb: [[8, -11], [18, -34], [25, -38], [27, -30], [18, -8]] },
   claw: { palm: [[-4, -12], [24, -14], [44, -8], [56, 2], [56, 16], [48, 22], [44, 18], [46, 8], [36, 6], [20, 10], [-4, 10]], thumb: [[8, -11], [26, -24], [38, -20], [42, -10], [35, -10], [26, -13]] },
-  // fist (repair): the old fist tucked the thumb over the knuckles and its cut gap drew a light ring, a thumbless mitten.
-  // Now the thumb stands off the back of the fist as its own spur, and the curled fingers show as three knuckle notches.
+  // fist (repair): the old fist tucked the thumb inside the palm, and its cut gap drew a light ring, a thumbless mitten. Now the
+  // thumb lies forward over the curled fingers as its own ridge, its tip past the knuckles, with a cut slit along its underside
+  // (cut), and the fingers show as knuckle notches. A thumb raised as a spur was tried first and rejected: it read as 'thumbs up'.
   fist: { palm: [[-4, -13], [20, -15], [38, -13], [48, -6], [52, 2], [48, 6], [52, 11], [47, 15], [50, 20], [42, 24], [28, 22], [12, 16], [-4, 10]],
-    thumb: [[10, -13], [22, -24], [34, -34], [42, -36], [42, -29], [32, -20], [22, -12]] },
+    thumb: [[6, -12], [20, -22], [36, -25], [50, -20], [57, -12], [52, -8], [36, -12], [18, -8]], cut: [[16, -9], [34, -14], [50, -10]] },
   grip: { palm: [[-6, -10], [20, -14], [44, -12], [64, -2], [78, 14], [86, 34], [86, 52], [80, 60], [74, 54], [76, 38], [68, 22], [52, 10], [30, 6], [8, 8], [-6, 6]], thumb: [[4, 2], [-6, 14], [-14, 30], [-14, 44], [-6, 41], [-4, 28], [6, 14]] },
 };
 export const TORSO = [[-38, 10], [-42, -18], [-24, -46], [6, -62], [22, -70], [30, -64], [44, -80], [54, -74], [70, -90], [80, -84], [100, -98], [112, -92], [134, -104], [148, -98], [170, -104],
@@ -60,9 +61,10 @@ function segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * d
 export function distToOutline(p, poly) { let d = 1e9; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) d = Math.min(d, segDist(p, poly[j], poly[i])); return d; }
 // The open strip between the lifted near arm and the head: the arm's outline points that lie outside the torso (where the arm
 // is its own shape and not yet joined to the body), measured to the head and jaw. Negative = the arm overlaps the head.
-export function armHeadGap(g, GD) {
+// whole = false measures only the forearm and hand (the parts that read as a horn or a mitten when they merge with the head).
+export function armHeadGap(g, GD, whole = true) {
   const o = giantOutlines(g, GD); let gap = 1e9, at = null;
-  for (const piece of o.arm) for (const p of piece) {
+  for (const piece of (whole ? o.arm : o.arm.slice(1))) for (const p of piece) {
     if (inside(p, o.torso)) continue;
     for (const H of [o.head, o.jaw]) { const d = inside(p, H) ? -distToOutline(p, H) : distToOutline(p, H); if (d < gap) { gap = d; at = p; } }
   }

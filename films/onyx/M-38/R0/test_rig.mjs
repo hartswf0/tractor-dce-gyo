@@ -2,12 +2,13 @@
 // Also writes xsheet.csv, the exposure sheet as solved, one row per drawing (on twos).
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import * as R from './rig.js';
+import * as Sh from './shapes.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const seg = JSON.parse(fs.readFileSync(path.join(here, 'seg.json'))); const X = R.xsheet(seg.lines);
 const fails = [], note = [], d = R.GD, P = R.PD;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const near = (v, w, tol = 1e-6) => Math.abs(v - w) <= tol;
-let clamps = {}, prevG = null, prevP = null, maxSlideG = 0, maxSlideP = 0, maxMissPlanted = 0, minGap = 1e9, rows = [];
+let minFore = 1e9, minRecoil = 1e9, minShoulder = 1e9, clamps = {}, prevG = null, prevP = null, maxSlideG = 0, maxSlideP = 0, maxMissPlanted = 0, minGap = 1e9, rows = [];
 for (let i = 0; i < seg.frames; i++) {
   const t = i / seg.fps, tp = R.onTwos(t), g = R.giantPose(tp, X), p = R.paraPose(tp, X);
   // 1. on twos: frame 2k+1 shows the same drawing as frame 2k
@@ -27,6 +28,16 @@ for (let i = 0; i < seg.frames; i++) {
   if (prevP && t > 15.0 && t < 24.1) for (const k of ['nearLeg', 'farLeg']) { const a = p[k], b = prevP[k]; if (a.stance && b.stance && i % 2 === 0) { const s = dist(a.an, b.an); maxSlideP = Math.max(maxSlideP, s); if (s > 0.5) fails.push(`frame ${i}: parasite ${k} foot slid ${s.toFixed(2)}px`); } }
   // 5. shadow objects do not merge: the two puppets keep a gap of open light between them
   if (t > 15.0) { const gx = Math.max(g.neck[0] + 120, g.near.wr[0] + 75), px = R.PX0 - Math.max(p.near.wr[0] + 12, p.far.wr[0] + 12, p.chest[0] + 40, p.hip[0] + 40); minGap = Math.min(minGap, px - gx); }
+  // 6. the giant's arm never merges with his head (repair after critique, 14.42-14.66 s read as a horn from the crown):
+  //    a) whenever the near arm is lifted off the road, its forearm and hand keep an open strip of light from the head and jaw;
+  //    b) through the Tantalus snatch and recoil (14.3-14.9 s on this voicing) the whole arm does, wherever it is outside the torso;
+  //    c) in every frame the shoulder pin, where the arm joins the body, is not covered by the head.
+  if (i % 2 === 0) {
+    const w = R.key(tp, X.G.nearW);
+    if (w > 0.02) { const f = Sh.armHeadGap(g, d, false).gap; minFore = Math.min(minFore, f); if (f < 6) fails.push(`frame ${i}: giant forearm/hand within ${f.toFixed(1)}px of his head`); }
+    if (tp >= X.T(14.3) && tp <= X.T(14.9)) { const f = Sh.armHeadGap(g, d, true).gap; minRecoil = Math.min(minRecoil, f); if (f < 6) fails.push(`frame ${i}: giant arm within ${f.toFixed(1)}px of his head in the recoil`); }
+    const sc = Sh.shoulderClear(g, d); minShoulder = Math.min(minShoulder, sc); if (sc <= 0) fails.push(`frame ${i}: giant shoulder pin under his head`);
+  }
   prevG = g; prevP = p;
   if (i % 2 === 0) rows.push([i, tp.toFixed(3), g.hip.map(v => v.toFixed(1)).join(' '), (g.torsoA).toFixed(3), g.near.shape, g.near.wr.map(v => v.toFixed(1)).join(' '), g.near.stance ? 'plant' : 'move', g.far.stance ? 'plant' : 'move', g.r.toFixed(2), g.jawRel.toFixed(2),
     t > 14.9 ? (R.PX0 - p.hip[0]).toFixed(1) : '', t > 14.9 ? p.spineA.toFixed(3) : '', p.eye > 0.5 ? 'open' : 'shut', p.mouth > 0.5 ? 'open' : 'shut', p.kneel.toFixed(2)].join(','));
@@ -36,6 +47,7 @@ fs.writeFileSync(path.join(here, 'xsheet.csv'), 'frame,t,giant_hip,giant_torso_a
 console.log(`frames checked: ${seg.frames}`);
 console.log(`max slide of a planted giant hand: ${maxSlideG.toFixed(3)} px; max IK miss while planted: ${maxMissPlanted.toFixed(3)} px; max slide of a planted parasite foot: ${maxSlideP.toFixed(3)} px`);
 console.log(`smallest open gap between the two puppets after 15 s: ${minGap.toFixed(1)} px`);
+console.log(`arm vs head: forearm/hand gap while lifted >= ${minFore.toFixed(1)} px; whole-arm gap in the recoil >= ${minRecoil.toFixed(1)} px; shoulder pin clear of the head by >= ${minShoulder.toFixed(1)} px`);
 console.log('joint limits that held against the solver (joint: frames, max overshoot rad):', Object.entries(clamps).map(([k, v]) => `${k}: ${v.frames}, ${v.max.toFixed(2)}`).join('; ') || 'none');
 const evs = R.contactEvents(X, seg.fps, seg.frames); console.log(`contact events: ${evs.length} (${[...new Set(evs.map(e => e.kind))].join(', ')})`);
 if (fails.length) { console.log(`FAIL ${fails.length}\n` + [...new Set(fails)].slice(0, 30).join('\n')); process.exit(1); } else console.log('PASS');
