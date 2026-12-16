@@ -24,7 +24,7 @@ Protected conditions, as I applied them:
 - 7.5, on "The Connoisseur": he brightens and steps forward a little, the Surgeon dims, his name card appears, and a gold aura glows behind the icon. 9.4 "Cult Value" and 10.5 "Traditional Aesthetics" arrive as red stamps.
 - 12.5, on "velvet": a loupe on his shoulder shows that the velvet is red halftone dots on page 2 (tag "VELVET / halftone dots, page 2").
 - 13.37, on "mourns": the 16 mm frames turn, one every 0.12 s, into grey copies of his icon. A dashed parent line runs from the icon to the first copy, and the port shows the grey copy. He bows (rotation 0.06 rad) and darkens. 13.97–15.0, on "the loss": the aura fades out. 14.5, on "unique object": the tag "COPY ×11, parent: the icon he holds, change: gold → grey, 10 × 7 mm, the original stays in his hands".
-- 15.43–16.0: the strip slides off the table, which removes the images. The port goes to plain white light because the gate is empty. What remains is the ruler and the red grease-pencil bracket marking one frame. The last frame (16.29) is a complete image.
+- (Before the repair; superseded, see Repair below.) 15.43–16.0: the strip slides off the table, which removes the images. The port goes to plain white light because the gate is empty. What remains is the ruler and the red grease-pencil bracket marking one frame. The last frame (16.29) is a complete image.
 
 ## Native primitives of SCION 71 and where they live in scene.js
 - **Fragment IDs.** `assets/assets.json` gives page, box and method for connoisseur.png, surgeon.png, potemkin_p1.jpg and icon_p2.jpg. `assets/threading/frames.json` holds the archive id, interval and page. `frameIdx(k)` maps strip frame k to archive frame 12+3k.
@@ -74,3 +74,28 @@ I rendered 3.8–8.0 s first (`--from 3.8 --to 8.0`, 101 frames) and read a 24-f
 - The soundtrack region of the strip is drawn from the synthetic narration. It is not a real optical track.
 - "Battleship Potemkin" exists here only as a drawing. Whether any real Potemkin print was examined is plainly no.
 - The cards show the speakers' colours (Connoisseur #ffb347, Surgeon #6fc3ff). I took them from the film-wide speaker order, because api.colour() in R0 cannot tell them apart: neither of them speaks in this round.
+
+## Repair
+**What the critic found.** The verdict was "repair". The largest gap was that the ending removed the evidence. The COPY ×11 caption could be read only from about 14.75 to 15.3 s, and it sat on top of the copy frames it describes. From 15.5 to 15.9 s the whole strip slid off to the right, past the light table's frame. The round ended on an empty table with only the ruler and the 7.62 bracket. The critic also saw the strip overhang the table's left frame while it slid on (about 4.0–4.1 s), and one copy frame flash pure white at about 13.6 s.
+
+**The cause.** I had read "end by removing the images" as "clear the table". In scene.js one exit, `T.clear`, did three things. It drove `stripDx()` to +1350 px, which carried the whole carrier off, the derivative copies included. It faded out the parent line and the COPY tag through the shared `out` factor in `ledger()`. And because the COPY tag was cued at `T.unique`, that left it under a second on screen, placed at `X16 + 4.5·PITCH`, right over the copies. Nothing kept the strip on the glass: `stripAt()` was drawn with no clip, so the slide-on and slide-off spilled over the frame. The white flash was in the copy crossfade in `stripAt()`, which painted a white rectangle at alpha 1 − cp over the new copy.
+
+**What changed (scene.js only).**
+- `stripDx()` now only lays the strip on. There is no exit, so the strip stays on the table to the last frame.
+- `table()` draws the strip inside a clip of the glass (x 152–1144, y 432–596). The carrier can never be drawn outside the light table, so on its way in it slides out from under the frame.
+- New `potLift()`: on "the loss" (13.97–14.37 s) the drawn Potemkin piece is lifted off the glass. It rises 5 px, casts a growing shadow and fades out. The splice tape stays, as a trace of handling. This is the "removing the images" now, together with the port going to empty white light at 15.53 s.
+- The COPY caption moved to where the drawn piece lay (x 168–416, beside the copies, not on them). It was reflowed to five short lines ("COPY ×11 →", "parent: the icon he holds", "change: gold → grey", "size: 10 × 7 mm each", "the original stays with him"). It now fades in on "unique object" (14.32–14.57 s) and stays to the last frame. The dashed parent line from the icon to the first copy also stays to the end.
+- The copy swap is a straight crossfade from archive frame to grey copy, with no white.
+- Unchanged: the SAID/HELD tags, PXMM calibration, the 16 mm and 7.62 brackets, the loupe on frame 2/11, the gold original in his hands against the grey copies and the grey port, and every cue time in `T`.
+
+**What I saw afterwards** (re-rendered round.mp4: 391 frames, 1280×720, 24 fps, 16.29 s, AAC voice; new sheet.jpg; dense sheets over 3.9–4.6 s and 13.2–16.29 s; full frames at 4.0, 13.6, 14.2 and 16.25 s):
+- From 15.4 s to the last frame the light table holds all of these. The 11 grey copies of the icon sit on the 16 mm strip, with perforations and track. The splice tape is still there. The red 7.62 grease bracket spans frame lines 2–3 under the strip, against the ruler. The COPY caption sits beside the copies, and the dashed parent line runs to the icon, which he still holds in gold. The port shows empty white light. **watched** (dense sheet, frame 16.25)
+- The COPY caption is fully opaque from frame 350 (14.58 s) to frame 390 (16.25 s), which is 1.71 s. It does not overlap any copy frame. **measured** (mean brightness of the caption box, constant from frame 350) and **watched**
+- From 4.0 to 4.4 s and from 15.4 to 16.29 s, nothing outside the glass differs from frame 0 beyond flicker. The largest per-pixel difference in x 0–148 and x 1150–1280 at y 432–596 is 18 of 765. **measured**. The strip enters from under the left frame. **watched** (dense sheet 3.9–4.6 s)
+- During the copy swap (frames 318–360), no copy cell has a mean brightness above 200, so there is no white flash. **measured** and **watched** (frame 13.6: half-dissolved cells show archive and icon together)
+- The drawn Potemkin piece lifts off between 13.97 and 14.37 s. At 14.29 the left of the table is bare glass with the splice tape. **watched**
+- Real-time viewing with sound: **not done**.
+
+The final image is now evidence of work: copies, parent, measurement and tape, with the original still in his hands. It is no longer an empty display.
+
+This repair has not been independently re-reviewed.

@@ -39,7 +39,10 @@ function reelAngle(t, api) {            // integral of the reel speed: slow, the
   const w = u => u < T.spin ? 2.0 : u < T.spin + 0.6 ? api.lerp(2.0, 7.5, (u - T.spin) / 0.6) : 7.5;
   let a = 0; const n = Math.max(1, Math.ceil(t * 48)), h = t / n; for (let i = 0; i < n; i++) a += w((i + 0.5) * h) * h; return a;
 }
-const stripDx = (t, api) => t < T.lay ? -1250 : t < T.clear ? api.lerp(-1250, 0, api.ease.out(api.clamp((t - T.lay) / 0.6))) : 1350 * api.ease.in(api.clamp((t - T.clear) / 0.55));
+// The strip is laid on and then stays: the copies it ends up carrying are the round's evidence (repair, see RUN.md).
+// It is only ever drawn inside the glass (clip in table()), so it slides in from under the light box's frame.
+const stripDx = (t, api) => t < T.lay ? -1250 : api.lerp(-1250, 0, api.ease.out(api.clamp((t - T.lay) / 0.6)));
+const potLift = (t, api) => api.span(t, T.loss, T.loss + 0.4, api.ease.inOut);   // "the loss": the drawn Potemkin piece is lifted off; the splice tape stays
 const copyT = k => T.mourn + 0.05 + k * 0.12;        // frame k of the strip turns into a grey copy of the icon
 const frameIdx = k => CLIP0 + 3 * k;                 // archive frame on strip frame k
 
@@ -140,8 +143,10 @@ function figures(ctx, t, api) {
 function stripAt(ctx, t, api, dx) {
   ctx.save(); ctx.translate(dx, 0);
   // carrier 2: the drawn strip from page 1, lettered BATTLESHIP POTEMKIN (a drawing: its gauge is not stated)
-  ctx.drawImage(pot, POT_X, STRIP_Y, POT_W, STRIP_H);
-  // splice tape
+  const lift = potLift(t, api);
+  if (lift < 1) { ctx.save(); ctx.globalAlpha = 1 - lift; ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18 * lift; ctx.shadowOffsetY = 10 * lift;
+    ctx.drawImage(pot, POT_X, STRIP_Y - 5 * lift, POT_W, STRIP_H); ctx.restore(); }
+  // splice tape (left behind when the drawn piece is lifted: a trace of handling)
   ctx.fillStyle = 'rgba(236,228,205,.55)'; ctx.fillRect(POT_X + POT_W - 4, STRIP_Y - 3, X16 - POT_X - POT_W + 10, STRIP_H + 6);
   ctx.strokeStyle = 'rgba(120,110,90,.8)'; ctx.lineWidth = 1; ctx.strokeRect(POT_X + POT_W - 4, STRIP_Y - 3, X16 - POT_X - POT_W + 10, STRIP_H + 6);
   // carrier 1: 16 mm, drawn to the standard's dimensions, frames from the archive file (sideways, as on any strip)
@@ -153,9 +158,8 @@ function stripAt(ctx, t, api, dx) {
     const cx = x0 + PITCH / 2, cy = imgY + imgH / 2, c = copyT(k), cp = api.clamp((t - c) / 0.12);
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(-Math.PI / 2);
     if (cp < 1) { ctx.filter = 'contrast(1.05)'; ctx.drawImage(clip.images[frameIdx(k)], -imgH / 2, -imgW / 2, imgH, imgW); }
-    if (cp > 0) { ctx.globalAlpha = cp; ctx.filter = 'grayscale(1) contrast(1.15)'; ctx.drawImage(icon, 50, 40, 180, 300, -imgH / 2, -imgW / 2, imgH, imgW);
-      if (cp < 1) { ctx.globalAlpha = 1 - cp; ctx.filter = 'none'; ctx.fillStyle = '#fff'; ctx.fillRect(-imgH / 2, -imgW / 2, imgH, imgW); } }
-    ctx.restore(); ctx.filter = 'none';
+    if (cp > 0) { ctx.globalAlpha = cp; ctx.filter = 'grayscale(1) contrast(1.15)'; ctx.drawImage(icon, 50, 40, 180, 300, -imgH / 2, -imgW / 2, imgH, imgW); }   // straight crossfade (no white flash)
+    ctx.restore(); ctx.filter = 'none'; ctx.globalAlpha = 1;
   }
   // optical track region: variable-area, drawn from this round's (synthetic) voice envelope
   const ty = STRIP_Y + 14.4 * PXMM; ctx.fillStyle = '#d9cfb4'; ctx.beginPath(); ctx.moveTo(X16, ty);
@@ -188,7 +192,8 @@ function table(ctx, t, api) {
   api.text(ctx, 'cm', RULER_X0 + RULER_MM * PXMM - 16, 592, { font: 'JetBrains Mono', size: 9, color: '#26231f' });
   if (gb > 0) api.text(ctx, '7.62', xa - 5, 590, { font: 'Merriweather', style: 'italic', weight: 700, size: 14, color: '#c42a1a', align: 'right', alpha: api.clamp(gb * 3 - 2) });
   // the strip itself
-  const dx = stripDx(t, api); if (dx > -1240 && dx < 1340) stripAt(ctx, t, api, dx);
+  const dx = stripDx(t, api);
+  if (dx > -1240) { ctx.save(); ctx.beginPath(); ctx.rect(152, 432, 992, 164); ctx.clip(); stripAt(ctx, t, api, dx); ctx.restore(); }   // the carrier never leaves the glass
 }
 
 // ---------- ledger annotations ----------
@@ -212,10 +217,13 @@ function ledger(ctx, t, api) {
   const held = api.span(t, T.held - 0.05, T.held + 0.3) * (1 - api.span(t, T.mourn - 0.3, T.mourn));
   tag(ctx, api, X16 + 5 * PITCH + 4, STRIP_Y + 4, ['HELD  Threading the 16mm Projector', '1950 · Moving Image Archive', 'frames run sideways · 7.62 mm each'], CREAM, held, 330);
   // derivative and parent
-  const cp = api.span(t, T.mourn - 0.05, T.mourn + 0.3) * out;
+  // (repair) the parent line and the COPY caption stay to the last frame: they are the evidence the round ends on
+  const cp = api.span(t, T.mourn - 0.05, T.mourn + 0.3);
   if (cp > 0) { const [ix, iy] = iconPoint(t, api); ctx.save(); ctx.globalAlpha = cp; ctx.strokeStyle = ORANGE; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
     ctx.beginPath(); ctx.moveTo(ix + 40, iy + 40); ctx.quadraticCurveTo(ix + 140, iy + 120, X16 + PITCH / 2, STRIP_Y + 8); ctx.stroke(); ctx.restore(); }
-  tag(ctx, api, X16 + 4.5 * PITCH, STRIP_Y + 4, ['COPY ×11  parent: the icon he holds', 'change: gold → grey, 10 × 7 mm', 'the original stays in his hands'], ORANGE, api.span(t, T.unique - 0.1, T.unique + 0.25) * out, 366);
+  // the caption sits where the drawn Potemkin piece lay (lifted on "the loss"), beside the copies, never on them
+  tag(ctx, api, POT_X - 8, STRIP_Y + 10, ['COPY ×11  →', 'parent: the icon he holds', 'change: gold → grey', 'size: 10 × 7 mm each', 'the original stays with him'], ORANGE,
+    api.span(t, T.unique - 0.2, T.unique + 0.05), 248);
 }
 function loupe(ctx, t, api) {           // a magnifier over the 16 mm frames: the strip is examined before the port shows it
   const o = api.span(t, T.loupe - 0.1, T.loupe + 0.3, api.ease.out) * (1 - api.span(t, T.loupeOut - 0.25, T.loupeOut + 0.1));
