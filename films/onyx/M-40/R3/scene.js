@@ -15,6 +15,11 @@ export async function setup(api) {
     api.img(m + '2.png'), api.img(m + '3.png'), api.img(m + '4.png')]);
   names.forEach((n, i) => A[n] = ims[i]); [A.plate7, A.plate1, A.plate8, A.p2, A.p3, A.p4] = ims.slice(names.length);
   T = timing(api.seg); L = loops(T);
+  // the thought balloon with only its first line: the second line is covered in the balloon's own white, so it can appear when it is said
+  const mb = A.miracle_balloon, r = R.miracle_balloon, c = document.createElement('canvas'); c.width = mb.width; c.height = mb.height;
+  const g = c.getContext('2d'), k = mb.width / (r.figure_box[2] - r.figure_box[0]); g.drawImage(mb, 0, 0);
+  g.fillStyle = '#f9f9f9'; g.beginPath(); g.roundRect((1688 - r.figure_box[0]) * k, (733 - r.figure_box[1]) * k, 264 * k, 48 * k, 14 * k); g.fill();
+  A.miracle_one = c; R.miracle_one = r;
 }
 
 // ---------- camera and placement (page pixels) ----------
@@ -62,12 +67,12 @@ function flash(ctx, t, base = 0) {                                    // the ove
 function jovial(ctx, t) {
   const p = L.HA.pulse(t).v, hold = sm((t - T.breath[0]) / (T.breath[1] - T.breath[0] - .05)) * (t < T.breath[1] ? 1 : 0);
   const turn = sm((t - T.turnJ[0]) / (T.turnJ[1] - T.turnJ[0])), breathe = .004 * Math.sin(t * 2.4);
-  cut(ctx, 'jovial', { pivot: [560, 1480], rot: -.035 * p + .055 * turn + (t < T.breath[1] ? -.012 * hold : 0), dy: -16 * p, dx: 28 * turn,
+  cut(ctx, 'jovial', { pivot: [560, 1480], rot: -.035 * p + .075 * turn + (t < T.breath[1] ? -.012 * hold : 0), dy: -16 * p, dx: 42 * turn,
     sy: 1 + .015 * hold + (t > T.stopJ ? breathe : 0) - .01 * p, sx: 1 - .006 * hold });
 }
 function doctrine(ctx, t) {
   const p = L.DOC.pulse(t).v, turn = sm((t - T.turnD[0]) / (T.turnD[1] - T.turnD[0])), breathe = .003 * Math.sin(t * 2.1 + 1);
-  cut(ctx, 'doctrine', { pivot: [2250, 1480], rot: .014 * p - .05 * turn, dy: 9 * p, dx: -26 * turn, sy: 1 + (t > T.stopD ? breathe : 0) });
+  cut(ctx, 'doctrine', { pivot: [2250, 1480], rot: .014 * p - .065 * turn, dy: 9 * p, dx: -38 * turn, sy: 1 + (t > T.stopD ? breathe : 0) });
 }
 function haBalloon(ctx, t) {
   const p = L.HA.pulse(t).v, on = sm((t - T.breath[1]) / .12), off = 1 - sm((t - T.stopJ - .05) / .35);
@@ -116,13 +121,14 @@ const TAGS = [
   ['p.8 · Naivete', 'SOURCE · the page draws the bird on the table'],
 ];
 function tag(ctx, t, i, api) {
+  const Y = i === 5 ? 512 : 18;
   const a = sm((t - T.cut[i] - .1) / .3) * (1 - sm((t - T.cut[i + 1] + .25) / .2)); if (a <= 0) return;
   const [l1, l2] = TAGS[i], src = l2.startsWith('SOURCE');
   ctx.save(); ctx.globalAlpha = a; ctx.font = '700 13px "JetBrains Mono"'; const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width * 11 / 13) + 30;
-  ctx.fillStyle = 'rgba(8,8,10,.72)'; ctx.beginPath(); ctx.roundRect(20, 18, w, 52, 6); ctx.fill();
-  ctx.fillStyle = src ? '#ff6b35' : '#8b8b93'; ctx.fillRect(20, 18, 4, 52);
-  api.text(ctx, l1, 34, 40, { font: 'JetBrains Mono', size: 13, weight: 700, color: '#f4f1ea' });
-  api.text(ctx, l2, 34, 60, { font: 'JetBrains Mono', size: 11, color: src ? '#ffb08a' : '#b8b8c0' }); ctx.restore();
+  ctx.fillStyle = 'rgba(8,8,10,.72)'; ctx.beginPath(); ctx.roundRect(20, Y, w, 52, 6); ctx.fill();
+  ctx.fillStyle = src ? '#ff6b35' : '#8b8b93'; ctx.fillRect(20, Y, 4, 52);
+  api.text(ctx, l1, 34, Y + 22, { font: 'JetBrains Mono', size: 13, weight: 700, color: '#f4f1ea' });
+  api.text(ctx, l2, 34, Y + 42, { font: 'JetBrains Mono', size: 11, color: src ? '#ffb08a' : '#b8b8c0' }); ctx.restore();
 }
 
 // ---------- shots ----------
@@ -135,9 +141,9 @@ function shotMonad(ctx, t, i, api) {              // S1–S3: three monads, thre
 }
 function shotPanel7(ctx, t, api) {                // S4–S6: page 7, first each half alone, then the whole panel
   let cx, cy, z;
-  if (t < T.cut[4]) { const u = (t - T.cut[3]) / (T.cut[4] - T.cut[3]); cx = 700 + 40 * u; cy = 640; z = 2.0 + .06 * u; }
+  if (t < T.cut[4]) { const u = (t - T.cut[3]) / (T.cut[4] - T.cut[3]); cx = 700 + 40 * u; cy = 560; z = 2.0 + .06 * u; }
   else if (t < T.cut[5]) { const u = (t - T.cut[4]) / (T.cut[5] - T.cut[4]); cx = 2180 - 40 * u; cy = 660; z = 2.0 + .06 * u; }
-  else { const u = sm((t - T.cut[5]) / 1.6), v = sm((t - T.listen) / 1.0); cx = 1440; cy = 790 - 50 * u; z = 1.3 - .17 * u + .05 * v; }
+  else { const u = sm((t - T.cut[5]) / 1.6), v = sm((t - T.listen) / 1.0); cx = 1440; cy = 790 - 30 * u; z = 1.3 - .12 * u + .02 * v; }
   cam(ctx, cx, cy, z); page(ctx, A.plate7);
   const whole = t >= T.cut[5];
   // the page's own drawn wave appears only once the loops agree; before that each man has only his own line
@@ -148,7 +154,7 @@ function shotPanel7(ctx, t, api) {                // S4–S6: page 7, first each
   if (t >= T.cut[4]) trace(ctx, L.DOC, E_D, 'phrase', t);
   if (whole) flash(ctx, t, t > T.stopJ ? .18 + .08 * Math.sin(t * 2.2) * (t < T.cut[6] ? 1 : 0) : 0);
   haBalloon(ctx, t);
-  const q = sm((t - T.listen) / .35); if (q > 0) cut(ctx, 'q_balloon', { pivot: [1600, 1250], s: .7 + .3 * api.ease.back(Math.min(1, (t - T.listen) / .45)), alpha: q });
+  const q = sm((t - T.listen) / .35); if (q > 0) cut(ctx, 'q_balloon', { pivot: [1600, 1250], dy: -120, s: .7 + .3 * api.ease.back(Math.min(1, (t - T.listen) / .45)), alpha: q });
 }
 function shotTable1(ctx, t, api) {                // S7: page 1, the whisper and the birth
   const u = (t - T.cut[6]) / (T.cut[7] - T.cut[6]), down = sm((t - T.N[5][0] + .3) / 1.8);
@@ -156,9 +162,9 @@ function shotTable1(ctx, t, api) {                // S7: page 1, the whisper and
   // the thought balloon: whole at "A miracle.", its second line only when "An agreement." is said
   const g = api.env('THE SILENT GUEST', t), pop = sm((t - T.G[0][0] + .05) / .3);
   if (pop > 0) {
-    const hide = 1 - sm((t - T.agree + .05) / .25);
-    cut(ctx, 'miracle_balloon', { s: (.75 + .25 * api.ease.back(Math.min(1, (t - T.G[0][0] + .05) / .45))) * (1 + .03 * g), alpha: pop,
-      after: c => { if (hide > 0) { c.globalAlpha *= hide; c.fillStyle = '#f9f9f9'; c.beginPath(); c.roundRect(1688, 733, 264, 48, 14); c.fill(); } } });
+    const hide = 1 - sm((t - T.agree + .05) / .25), sc = (.75 + .25 * api.ease.back(Math.min(1, (t - T.G[0][0] + .05) / .45))) * (1 + .03 * g);
+    cut(ctx, 'miracle_one', { pivot: [1820, 733], s: sc, alpha: pop });
+    if (hide < 1) cut(ctx, 'miracle_balloon', { pivot: [1820, 733], s: sc, alpha: pop * (1 - hide) });
   }
   // the vortex on the table pulses with the collision; the bird is a glimmer until it is born
   const coll = sm((t - T.N[5][0]) / .6) * (.5 + .5 * Math.max(0, Math.sin((t - T.N[5][0]) * 6.3)));
@@ -184,7 +190,7 @@ function shotLand(ctx, t, api) {                  // S9: page 8, Naivete flies a
   let x, y, s, rot, sy = 1;
   if (!land) {
     const w = sm((t - T.swerve + .4) / .8) * (1 - sm((t - T.swerve - .6) / .8));     // the swerve nobody could predict
-    const px = [[0, -420], [.3, 480], [.55, 900], [.75, 1650], [.9, 1520], [1, home[0]]], py = [[0, 180], [.3, 420], [.55, 260], [.75, 380], [.9, 520], [1, home[1]]];
+    const px = [[0, 200], [.3, 560], [.55, 900], [.75, 1650], [.9, 1520], [1, home[0]]], py = [[0, 180], [.3, 420], [.55, 260], [.75, 380], [.9, 520], [1, home[1]]];
     x = api.key(fly, px) + 160 * N1(t * .9, 2) * (1 - fly) - 380 * w; y = api.key(fly, py) + 110 * N1(t * 1.1, 3) * (1 - fly) - 160 * w;
     s = .62 + .38 * sm(fly); const fl = Math.sin((t - f0) * 2 * Math.PI * (3.2 - 1.2 * fly)); sy = 1 - .22 * Math.abs(fl) * (1 - sm((fly - .85) / .15));
     rot = -.18 + .3 * N1(t * 1.6, 4) * (1 - fly) + .25 * w;
