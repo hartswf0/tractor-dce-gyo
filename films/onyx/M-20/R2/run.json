@@ -9,7 +9,7 @@
  ],
  "mode": "cut",
  "frames": 1164,
- "status": "made",
+ "status": "repaired",
  "thesis": "One whisper changes what Isabella remembers, not what she is told to do: she holds the thought before acting, and refuses the scripted greet() that would have made her a puppet.",
  "primitives": [
   "states: STATES in machine.js (SLEEP…SPEAK, with ROUTINE and GREET reachable only in tests)",
@@ -37,7 +37,7 @@
   "no inpainting model: rule-based plate fills in plates.py"
  ],
  "gaps": [
-  "Isabella's painted-out patch is visible as smoothed desert with a straight mirrored cafe edge after she walks (37.4 s on)",
+  "Repair after critique: the street plate's open street is rebuilt as a landscape and the Simulacrum leaves before the push-in; the cafe's own left wall still stands at screen x about 490-560 in the last shots, drawn as a wall; not independently re-reviewed",
   "Shot 1 memory swirl is busy: log lines overlap each other and the Simulator, only partly legible",
   "Puppets are rigid cut-outs: bob, rotation, flip; no limb animation; the walk is a sprite hop",
   "Small top-right status line is a diagnostic readout, which SCION 48 warns against",
@@ -45,6 +45,21 @@
   "The falling REFUSED chip crosses Isabella's shoulder and hair for about 0.3 s",
   "The end balloon nearly touches the status panel",
   "Hard-edged transparent gap between Tom's legs",
-  "Sound mix not listened to by anyone; only placement is verified"
- ]
+  "Sound mix not listened to by anyone; only placement is verified",
+  "Room plate still has smears under the two women"
+ ],
+ "repair": {
+  "critic_largest_gap": "cut-out plate edges from 38 s to the end; Simulacrum cropped in the last frame; stray orange outline rectangle 0-15 s",
+  "causes": [
+   "row/column bridging in plates.py cannot rebuild sky, horizon or a building corner; the split mirror at the cafe wall copied the false front into the sky and dropped the wall outline; the camera clamp puts that seam mid-frame",
+   "the Simulacrum stayed at her page position through the push-in",
+   "ease.back(0) = 2e-16 > 0, so the unscaled strokeRect beat flash drew from frame 0"
+  ],
+  "changes": [
+   "plates.py: open street rebuilt as sky rows + mesas + ground from measured page colours; wall outlines; false-front shoulder and left building side wall rebuilt",
+   "scene.js shotStreet(): the Simulacrum dissolves on 'She walks to the cafe', gone by ~38.1 s",
+   "scene.js shot1(): script balloon gated on the clock; beat flash is a round glow, no rectangle"
+  ],
+  "re_reviewed": false
+ }
 }

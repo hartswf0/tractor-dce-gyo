@@ -180,6 +180,15 @@ OUT = np.array([29, 45, 56], np.float32)                                  # the 
 crop[WING_Y - 268 - 2:WING_Y - 268 + 3, CAFE_X - 154:FRONT_X - 154] = OUT  # the wing's roof edge
 crop[WING_Y - 268 - 2:PORCH_Y - 268, CAFE_X - 154 - 2:CAFE_X - 154 + 3] = OUT   # its left wall
 street[268:1264, 154:1924] = np.clip(crop, 0, 255).astype(np.uint8)
+# the false front's right shoulder, hidden by the tail of Tom's balloon: rebuilt from the clean planks either side (the
+# cafe is symmetric about x 1445, so the tall front ends at 1570 where its left end is at 1320); it was a smear before
+FR = 1570
+for y in range(495, 615):
+    for x in range(1536, 1630):
+        if y < 557: street[y, x] = p4o[y, x - 60] if x < FR else land[y - 268, x - 154]
+        else: street[y, x] = p4o[y, x - 90] if x < FR or y >= 588 else p4o[y, x + 60]
+street[493:557, FR - 2:FR + 3] = OUT                                     # its outline, as on the left end
+street[493:498, 1536:FR] = p4o[493:498, 1476:FR - 60]
 clean = page(4).astype(np.uint8)                                        # the balloon tail hid 'LL' of VILLE on the sign:
 street[615:685, 1530:1572] = clean[615:685, 1370:1412]                  # copy the two L's of SMALL, glyph by glyph
 street[615:685, 1578:1620] = clean[615:685, 1415:1457]

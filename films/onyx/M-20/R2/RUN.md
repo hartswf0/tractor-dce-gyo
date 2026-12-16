@@ -111,7 +111,7 @@ Each claim is marked watched, rendered but not watched, measured, or not done.
 
 ## Known gaps
 
-- **Plate patches.** Once Isabella walks away (after 37.4 s), her painted-out patch shows as smoothed desert with a straight vertical edge where the cafe wall was mirrored. The open street left of the cafe is visibly smeared at full size. Room-plate smears are mostly under the two women, plus a short streak on the counter.
+- **Plate patches.** Repaired for the street plate (see Repair below). Room-plate smears are still there, mostly under the two women, plus a short streak on the counter.
 - **Shot 1 swirl.** It is busy: individual log lines are only partly legible, and lines overlap one another and the Simulator.
 - **The Simulacrum on the street is a single rigid cut-out.** She acts with bob, a head-shake rotation and the orb, not with limbs. Isabella's walk is a sprite hop, not a leg cycle.
 - **The status line is a diagnostic UI.** SCION 48 warns against that. It stays small and top right, but a critic may judge it as story told by readout.
@@ -119,3 +119,38 @@ Each claim is marked watched, rendered but not watched, measured, or not done.
 - The falling REFUSED chip passes over Isabella's left shoulder and hair for about 0.3 s.
 - The final balloon nearly touches the status panel. The plan card stays faintly visible behind the status line after PLAN.
 - The sound has not been heard by anyone.
+
+## Repair (after independent critique)
+
+**What the critic found.** Verdict: repair. Largest gap: the cut-out plates show their edges. From the cafe push-in (about 38 s) to the last frame, the cafe plate ends in a hard vertical edge mid-frame (x about 490 to 545 on screen), with a flat hazy strip to its left. The plate's square corner shows in the sky at 29.5 s. In the last frame the Simulacrum is cropped to a hand, her orb and a sliver of body at the left edge. A smaller defect: a thin orange outline rectangle flickers in empty sky between 0.3 and 6.3 s and outlines the IF/THEN balloon at 13 to 14 s.
+
+**The causes.**
+- *The plate.* `plates.py` filled every hole in page 4 by bridging each row (or column) from the clean pixels on either side. Between the left building and the cafe almost everything was a hole: the Simulacrum, her memory cloud, an arrow, Isabella, two name labels and the tail of Isabella's balloon. Row bridging cannot rebuild a horizon, a sky or a building corner. It left a flat hazy band with ghost outlines of the cloud and blocky mesa fragments, and a horizontal seam at the cloud mask's lower edge. Isabella's patch used a split column at the cafe wall (x 1092), and for every row the part right of it mirrored the cafe facade. So the wall lost the dark outline the page draws on it, and above the low roof the mirror copied the false front into the sky. That made the square block whose corner the critic saw. Then the camera clamps to the plate's right edge, which puts exactly this seam in mid-frame from 38 s to the end.
+- *The Simulacrum.* She was drawn at her page position for the whole street shot. When the camera pushes in to Isabella and Tom, the clamp crops her at the frame edge; nothing in the scene took her out.
+- *The orange rectangle.* The kit's `ease.back(0)` is 1 − 2.70158 + 1.70158 ≈ 2·10⁻¹⁶, not 0. So `sIn > 0` was true from frame 0, long before "She holds no script". The balloon was drawn at a scale of 10⁻¹⁶ and could not be seen, but the beat flash, an unscaled `strokeRect` gated on the same value, was drawn at full size every time the Simulator's 1 s loop was in its first 0.12 s.
+
+**What changed.**
+- `plates.py`, a new step after the hole fills. It rebuilds the whole open street between the left building and the cafe wall as a landscape, from the page's own measured colours, and no longer bridges hole by hole:
+  - *Sky:* one colour per row, the median of every clean pixel in that row, so the page's scanlines are kept. The page's two clean clouds are put back where they were.
+  - *Horizon:* two layers of flat-topped pixel mesas in the page's hill colour, the far layer hazed toward the sky.
+  - *Ground:* one colour per row from clean ground pixels, plus a 6 px blocky grain.
+  - *Sky above the false front:* this sky is replaced edge to edge. Right of the false front it is colour-keyed, so the buildings stay.
+  - *Cafe outline:* the low wing gets back the page's dark wall outline on its roof edge and its left wall. Its corner now reads as a building corner.
+  - *False front:* the right shoulder, hidden by Tom's balloon tail, is rebuilt from the clean planks either side. The cafe is symmetric about x 1445.
+  - *Left building:* its side wall, hidden by the Simulacrum, is redrawn as the flat olive plane the page shows above and below her.
+  - The ground under Tom's feet is also replaced, so the old label-patch strip there is gone.
+- `scene.js`, `shotStreet()`: once Isabella sets off ("She walks to the cafe"), the Simulacrum drifts back, dissolves and leaves one last orb pulse. She is wholly gone by about 38.1 s, before the push-in would crop her. The street shot's first camera keys moved 15 px left so that she is wholly in frame at its start.
+- `scene.js`, `shot1()`: the script balloon is now gated on the clock (`t < C.noscript ? 0 : …`), not on the eased value. The beat flash is a warm round glow behind the balloon, scaled with it, not an outline rectangle.
+- Nothing else changed: the machine, cues, sound, room shot and staging of the strengths the critic listed are untouched. `node test_machine.mjs` still passes, and `round.wav` is the same mix.
+
+**What I saw afterwards.**
+- *Frame count:* round.mp4 has 1164 frames, 1280×720, 24 fps, H.264 + AAC 48.50 s. **Measured** (ffprobe, frames counted).
+- *No orange rectangle:* not one of frames 0 to 359 (0 to 15 s) has more than 200 pixels near #ff6b35. **Measured** by a pixel scan. I also looked at frames 0.313, 1.25, 4.17, 5.21, 13.375 and 14.375 s, and saw no rectangle. **Watched.**
+- *Sky and wall at 29.5 s:* the sky around (665,140) runs evenly down to the cafe wing. The wing's corner has a dark outline, and there is no seam line left of it. **Watched**, at 2× zoom.
+- *41.2 s and 48.45 s:* to the left of the cafe there is sky, a line of mesas and ground, continuous across x 480–560 up to the cafe wall. The wall itself is still a vertical line in that band, because it is the cafe's real left wall (page x 1093), but it is now drawn with the page's outline, and the ground and sky run up to it without a seam. **Watched**, at 2× zoom. Whether that meets the critic's condition is the re-reviewer's call.
+- *Last frame* (frame 1163): Isabella and Tom with the HEY TOM balloon in front of the cafe, with open desert to the left. The Simulacrum is wholly out of frame. **Watched.**
+- *The exit:* in a dense sheet over 36.5–40.5 s she fades between about 36.9 and 38.1 s while the camera pans. **Watched.**
+- *Regressions:* the new 24-frame `sheet.jpg` shows shot 1 with the new horizon behind the Simulacrum and the Simulator, and the room shots unchanged. I found no new fault. **Watched.**
+- Known leftovers: a thin, natural cloud streak from the page crosses the sky left of the cafe at the cloud row. The left building's side wall is a flat plane with no planks.
+
+This repair has not been independently re-reviewed.
