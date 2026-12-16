@@ -1,7 +1,7 @@
 {
  "film": "M-31",
  "seg": "R0",
- "note": "No cut.py cut-outs in this round: the pages are treated as records and are not re-staged.",
+ "note": "No cut.py cut-outs in this round: the pages are treated as records and are not re-staged. One exception to 'unaltered': page 1 carries a swastika armband on the figure page 4 names as Stuart Hall; it is painted out (repair after independent critique), see page1.jpg.",
  "assets": [
   {
    "file": "page1.jpg",
@@ -12,8 +12,14 @@
     1621
    ],
    "source_sha1": "6b5be0cda1c1dd7fc1191c4b51f9bf9a266011a5",
-   "method": "whole page, PNG -> JPEG q88, no crop, no mask, no retouch",
-   "role": "record (drawn broadcast frame); shown whole or through a camera move, never altered"
+   "method": "whole page, PNG -> JPEG q88, no crop; ONE RETOUCH: the swastika armband on the centre figure's jacket (red ring centre page px 1512,871, radius 68; mask bbox x1435-1590, y794-949, 19017 px) painted out by exemplar fill from the same figure's monochrome jacket only, 11 px patches, edge feathered 1.5 px; plus a 183 px red spray streak at x1570-1640, y800-840 against the crowd filled by OpenCV Telea inpaint. Script: paintout.py (deterministic).",
+   "role": "record (drawn broadcast frame) with one mark removed by this film; shown whole or through a camera move; no figure moved or added",
+   "retouch": {
+    "what": "swastika armband (Nazi insignia) on the centre figure, which page 4 labels STUART HALL (THE THEORIST); no source supports it; a defamatory atrocity sign on a real scholar",
+    "why": "independent critique (CRITIC.md) found it at the centre of the round's first and last frames",
+    "how": "paintout.py",
+    "file_sha1": "09e22d291e08b8212eda4a1e4a7618edc3da9ec7"
+   }
   },
   {
    "file": "page2.jpg",

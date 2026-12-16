@@ -9,7 +9,7 @@
  ],
  "mode": "board",
  "frames": 539,
- "status": "made",
+ "status": "repaired",
  "thesis": "The narrator says two figures struggle over one megaphone; the chapter's pages, treated as the only records, show two megaphones (pages 1, 11), one held by the Hegemon alone (page 4) and none (page 2), and no page shows the struggle itself, so the round follows the megaphone from record to record, loops the phrase against each, leaves the unshown struggle blank, and checks the narrator's inventory against the pages.",
  "primitives": [
   "event vs record vs broadcast time: topBar() (EVENT not stated / RECORD page rail / BROADCAST timecode); cut list SHOTS",
@@ -22,7 +22,7 @@
   "cue sheet: MEAS word times measured on voice.wav, re-mapped through the line's t0/t1 in setup()"
  ],
  "sources": [
-  "media/ch31_THE-POPULIST-vs-THE-HEGEMON/1.png (record A), 4.png (B), 11.png (C), 2.png (D), 3.png (E): whole pages, JPEG q88, unaltered; sha1 in assets/assets.json",
+  "media/ch31_THE-POPULIST-vs-THE-HEGEMON/1.png (record A), 4.png (B), 11.png (C), 2.png (D), 3.png (E): whole pages, JPEG q88; pages 2, 3, 4, 11 unaltered; page 1 has one retouch (swastika armband painted out by paintout.py, marked on screen); sha1 in assets/assets.json",
   "all 12 pages inspected on a contact sheet; pages 1, 2, 3, 4, 11 at 1400 px with a page-pixel grid",
   "voice.wav: synthetic (Kokoro-82M), as supplied; no added sound or music",
   "no archive clips; no outside material"
@@ -40,8 +40,16 @@
   "type-dense: 17-18 px plates and a 3-row ledger in the last 3.7 s; some second lines will be missed at normal speed",
   "page-2 cap close-up is soft (the page's figure is deliberately blurred)",
   "ticker shots 17.85-19.15 and 20.40-21.58 are mostly blurred table; motion is a slow drift plus ledger rows",
-  "the badge on the theorist's jacket on page 1 is visible whenever page 1 is shown whole (page art, not removed)",
   "claims about pages 5-10 and 12 rest on contact-sheet inspection only",
-  "not watched in real time with sound; independent critique pending"
- ]
+  "not watched in real time with sound; independent critique pending",
+  "the repair has not been independently re-reviewed; critic's smaller notes (three men / two megaphones shown only via overlays, soft page-2 face, page-11 megaphones never change hands) not addressed"
+ ],
+ "repair": {
+  "critic_verdict": "repair",
+  "largest_gap": "swastika armband on page 1's centre figure (named Stuart Hall on page 4) visible in the first, push-in and last frames; subtitle over page 2's INVENTORY ticker 13.3-14.0 s",
+  "cause": "a 'pages are never altered' rule applied without checking what the page asserts about a real person (the mark was seen and misnamed a badge); page-2 tilt end key brought the page's lower third into the subtitle band",
+  "change": "assets/page1.jpg rebuilt by paintout.py (exemplar fill from the figure's own jacket); opening plate marks the alteration; page-2 tilt end key (1640,618,0.62) and INVENTORY LIST plate moved",
+  "seen_after": "watched: dense sheets 0-7.2 s and 13.05-14.1 s, 2x crop of 5.9 s, last frame, 24-frame sheet; measured red px in armband box 6864 -> 228 (all in the crowd behind the figure)",
+  "re_reviewed": false
+ }
 }

@@ -1,6 +1,8 @@
 // M-31 R0 "Bell: the marketplace" — SCION 70 Report: event and broadcast divergence (support: SCION 84 Pickpocket, the
 // megaphone as the transferred object). The chapter's pages are treated as RECORDS of the scene the narration describes:
-// they are shown whole or through a camera move, never re-staged or altered. Everything this film adds is marked as its own:
+// they are shown whole or through a camera move, never re-staged. One alteration, made after independent critique: page 1's
+// swastika armband on the figure page 4 names as Stuart Hall is painted out of assets/page1.jpg (paintout.py; assets.json),
+// and the opening plate says a mark was painted out. Everything this film adds is marked as its own:
 // corner brackets and tags (evidence status), ON AIR lamps (who holds a megaphone on that page), a labelled editorial loop,
 // one blank interval where no page shows what is said, and a ledger that checks the narrator's list against the pages.
 // draw() is pure in t. Cue times are measured word times from voice.wav, stored as times and mapped through the line's t0/t1.
@@ -53,7 +55,7 @@ export async function setup(api) {
     ...[1, 4, 11].map((pg, i) => ({ a: T.pass[i], b: T.pass[i] + pass, pg, loop: i, rec: ['A', 'B', 'C'][i],
       keys: [[T.pass[i], [PW / 2, PH / 2, FULL]], [T.pass[i] + pass, [PW / 2, 760, FULL * 1.1]]], over: shotLoop })),
     { a: T.blank, b: T.p2, pg: 0, over: shotBlank },
-    { a: T.p2, b: T.believe - 0.14, pg: 2, rec: 'D', keys: [[T.p2, [1660, 470, 0.86]], [T.and, [1660, 490, 0.82]], [T.p4end - 0.25, [1560, 860, 0.56]]], over: shotCap },
+    { a: T.p2, b: T.believe - 0.14, pg: 2, rec: 'D', keys: [[T.p2, [1660, 470, 0.86]], [T.and, [1660, 490, 0.82]], [T.p4end - 0.25, [1640, 618, 0.62]]], over: shotCap },   // tilt stops above the page's own lower third (it would sit under the subtitle)
     { a: T.believe - 0.14, b: T.whatever - 0.05, pg: 2, rec: 'D', keys: [[T.believe - 0.14, [1880, 600, 0.6]], [T.whatever, [1900, 590, 0.63]]], over: shotBelieve },
     { a: T.whatever - 0.05, b: T.pigeon - 0.11, pg: 1, rec: 'A', keys: [[T.whatever - 0.05, [2215, 515, 0.97]], [T.pigeon, [2220, 505, 1.0]]], over: shotDo },
     { a: T.pigeon - 0.11, b: T.stamp - 0.09, pg: 2, rec: 'D', keys: [[T.pigeon - 0.11, [1250, 1290, 0.78]], [T.stamp, [1300, 1290, 0.8]]], over: shotLedger },
@@ -146,7 +148,7 @@ function tally(ctx, t) {
 // ---------- shots ----------
 function shotMarket(ctx, t, c, api) {
   const a0 = 1 - api.span(t, T.history - 0.25, T.history);
-  plate(ctx, 14, 40, [{ s: 'RECORD A · page 1 of 12', w: 700, size: 14, c: ORANGE }, { s: 'a drawn broadcast frame of the scene the narration describes', size: 13 }, { s: 'not a recording of it · no date on the page', size: 13, c: GREY }], { a: a0, bar: ORANGE });
+  plate(ctx, 14, 40, [{ s: 'RECORD A · page 1 of 12', w: 700, size: 14, c: ORANGE }, { s: 'a drawn broadcast frame of the scene the narration describes', size: 13 }, { s: 'not a recording · no date · one mark painted out by this film', size: 13, c: GREY }], { a: a0, bar: ORANGE });
   const k1 = ap(t, T.market), r1 = c.R(880, 790, 1120, 1010); corners(ctx, r1, CREAM, k1);
   plate(ctx, r1[2] + 4, r1[3] + 8, [{ s: 'MARKETPLACE', w: 700, size: 13 }, { s: 'shown: stalls, a crowd', size: 13, c: GREY }], { al: 'r', a: k1 });
   const k2 = ap(t, T.history), r2 = c.R(1190, 800, 1370, 980); corners(ctx, r2, ORANGE, k2);
@@ -210,7 +212,7 @@ function shotCap(ctx, t, c, api) {
     ctx.ellipse((cx0 + cx1) / 2, (cy0 + cy1) / 2, (cx1 - cx0) / 2 + 14 * (1 - kc) + 6, (cy1 - cy0) / 2 + 14 * (1 - kc) + 4, 0, 0, 7); ctx.stroke(); ctx.restore(); }
   plate(ctx, cx1 + 18, cy0, [{ s: 'CAP', w: 700, size: 14, c: C_POP }, { s: 'shown on pages 1, 2, 11', size: 13 }, { s: 'not on page 4', size: 13, c: GREY }], { a: kc * (1 - api.span(t, T.list - 0.2, T.list + 0.1)), bar: C_POP });
   const kl = ap(t, T.list), rl = c.R(1640, 715, 1965, 1240); corners(ctx, rl, C_POP, kl);
-  const [lx, ly] = c.P(1985, 950); plate(ctx, lx, ly, [{ s: 'INVENTORY LIST', w: 700, size: 14, c: C_POP }, { s: 'shown: page 2, and in his hand', size: 13 }, { s: 'on pages 1 and 4', size: 13 }], { a: kl, bar: C_POP });
+  const [lx, ly] = c.P(1620, 620); plate(ctx, lx, ly, [{ s: 'INVENTORY LIST', w: 700, size: 14, c: C_POP }, { s: 'shown: page 2, and in his hand', size: 13 }, { s: 'on pages 1 and 4', size: 13 }], { al: 'r', a: kl, bar: C_POP });
   // no megaphone on this page: the channel's host wears the microphone, so the lamp goes to him
   const ka = ap(t, T.vast), [mx, my] = c.P(790, 742);
   if (ka > 0.01) { corners(ctx, [mx - 16, my - 16, mx + 16, my + 16], RED, ka); onAir(ctx, mx, my + 46, ka, lv);

@@ -21,8 +21,9 @@ Protected conditions, as I applied them:
   tear at the head of each pass, and the plate "↻ EDITORIAL LOOP n/3 · repeated by this film". Page 11 repeats page 1's line-up,
   which is the chapter's own repetition. That gets a different mark, a white dashed plate reading "SOURCE REPEAT".
 - **Missing images are not filled in.** No page shows the struggle over a single megaphone, so I left that interval as a plain
-  dark card reading "NO RECORD". I made no image of it and did not move any figure to act it out. The pages are never altered.
-  They are shown whole or through a camera move, and nothing is cut out of them.
+  dark card reading "NO RECORD". I made no image of it and did not move any figure to act it out. No figure is moved, added
+  or cut out; the pages are shown whole or through a camera move. One page is altered: see Repair (page 1's swastika armband
+  is painted out).
 
 ## What is on screen and why
 Word times were measured on voice.wav: 10 ms RMS, pauses are runs below 2% of peak, and words inside a phrase come from the
@@ -107,7 +108,8 @@ showed these faults, which I fixed:
   to 0.86×; and the inventory-list tag sat on the balloon, so I moved it below.
 
 ## Sources
-- Pages (the project's own art), copied whole to `assets/` as JPEG q88 with no crop, mask or retouch. `assets/assets.json` lists
+- Pages (the project's own art), copied whole to `assets/` as JPEG q88 with no crop, mask or retouch, except page 1, which has
+  one retouch (see Repair). `assets/assets.json` lists
   the source path and SHA-1 of each:
   - `media/ch31_THE-POPULIST-vs-THE-HEGEMON/1.png` (record A)
   - `media/ch31_THE-POPULIST-vs-THE-HEGEMON/2.png` (record D)
@@ -165,8 +167,60 @@ showed these faults, which I fixed:
 - The page-2 Populist is a deliberately blurred figure, so the cap close-up (11–12 s) is soft.
 - The ticker shots (17.85–19.15 and 20.40–21.58) are mostly blurred table, with the ticker and the ledger as the content.
   Motion there is a slow drift and the ledger rows.
-- The badge on the theorist's jacket on page 1 is visible whenever page 1 is shown whole. It belongs to the page, and I neither
+- [Superseded by Repair: this "badge" was a swastika armband and is now painted out.] The badge on the theorist's jacket on page 1 is visible whenever page 1 is shown whole. It belongs to the page, and I neither
   removed it nor framed on it.
 - "Shown on pages 1, 2, 11" for the cap and "no page shows one megaphone in two hands" rest on contact-sheet inspection of pages
   5–10 and 12, not on full-resolution reading of every page.
 - The end gives no later dated image, because none exists in the corpus.
+
+## Repair
+**What the critic found.** The independent critic (CRITIC.md, critic.json; verdict: repair) found that page 1, the round's anchor
+image, shows the centre figure with a red armband carrying a Nazi swastika. Page 4 labels that same figure "STUART HALL (THE
+THEORIST)". Page 1 is on screen for about 8 of the 22.46 s: the first frame, the push-in at 4.5–7 s, loop pass 1, and the
+"restored whole" last frame. No source supports the mark. It is a fabricated atrocity sign on a real scholar, and it breaks the
+swarm's rule against manufacturing what the sources do not support. The critic also found a smaller fault: from 13.3 to 14.0 s the
+narrator subtitle printed over page 2's own "INVENTORY: PIGEON TIPS…" ticker.
+
+**The cause.** I had seen the mark, and RUN.md called it "the badge on the theorist's jacket". I reframed one close-up so it fell
+out of frame, then left it in every whole-page shot because of my own rule that the pages are records and are never altered. That
+rule was applied without checking what the page asserts about a real person. Treating a generated page as untouchable evidence
+let a defamatory sign through as "source integrity". A source-integrity rule protects what a record shows. It does not oblige the
+film to repeat an unsupported hate symbol on a real person, so the mark is not evidence the round has to keep. Reframing was only
+a symptom fix: the page itself still carried the mark. The subtitle collision had a separate cause. On "inventory list" the
+page-2 camera tilted down to page point (1560, 860) at scale 0.56. That carried the page's own lower third, THE POPULIST bar and
+the INVENTORY ticker, into the subtitle band (screen y > 590).
+
+**What changed.**
+- `assets/page1.jpg` is rebuilt from `media/ch31_THE-POPULIST-vs-THE-HEGEMON/1.png` by `paintout.py` (new, deterministic). It finds
+  the red ring (centre page px 1512, 871; radius 68), masks the disc and its red spray (19,017 px, box x 1435–1590, y 794–949),
+  and fills the mask by exemplar patch fill (11 px patches). The fill takes only the same figure's own monochrome jacket, so it adds
+  no colour and nothing from the crowd. The edge is feathered by 1.5 px. A 183 px red spray streak just outside the jacket edge is
+  filled from the crowd by OpenCV Telea inpaint. `assets/assets.json` records the retouch, the reason and the new file's SHA-1.
+  The page is the only asset changed. Pages 2, 3, 4 and 11 have no such mark: I looked at each at 1400 px.
+- The film marks its own alteration in the same way it marks every other one. The opening RECORD A plate (0–2.1 s) now reads
+  "not a recording · no date · one mark painted out by this film". The comment at the head of `scene.js` says the same.
+- `scene.js` `SHOTS` (the page-2 cap/list shot): the end of the tilt is now (1640, 618) at scale 0.62. At that position the page's
+  lower third stays below the frame edge. `shotCap()`: the INVENTORY LIST plate now sits to the left of the list, at page point
+  (1620, 620), right-aligned, so it stays clear of both the balloon and the subtitle band.
+- Nothing else is changed: shot times, cues, the loop, the NO RECORD blank, the tally, the ledger, the labels and the restored last
+  frame are as before.
+
+**What I saw afterwards** (re-rendered round.mp4: 539 frames, 1280×720, 24 fps, 22.458 s; all **watched** on frames from the
+final render):
+- A 12-frame dense sheet of 0–7.2 s, the last frame (22.44 s), and a full-size still at 5.9 s (the tightest page-1 framing,
+  scale 0.545), cropped and viewed at 2×. The armband is gone in all of them. The jacket reads as dark leather with its creases,
+  and I saw no halo, smear or patch outline at film scale. **Measured:** red pixels (R − max(G, B) > 40) in the armband box
+  x 1420–1660, y 780–960 went from 6,864 to 228. All 228 remaining pixels lie at x ≥ 1608, in the crowd behind the figure's
+  outline, not on the figure.
+- The last frame is still the complete page-1 image, with both ON AIR tags (THE HEGEMON · CONTROL, THE POPULIST · AUTHENTIC) and
+  the MEGAPHONES tally.
+- An 8-frame dense sheet of 13.05–14.1 s. The page's THE POPULIST bar and INVENTORY ticker stay below the frame, and no page text
+  sits under the subtitle box. The INVENTORY LIST plate is readable, left of the list.
+- The new 24-frame `sheet.jpg` of the whole round. The structure and the strengths the critic listed are intact: the NO RECORD
+  blank at about 9.7–10.9 s, the tally and the RECORD rail, the HE BELIEVES and HIS WORDS labels, the ledger with "NOT SHOWN BY
+  NAME", the cuts on the line starts, and readable subtitles.
+- **Not done:** watching the round at normal speed with sound. The critic's other notes (three men and two megaphones admitted
+  only in overlays, the soft page-2 face, the page-11 megaphones not changing hands) are not addressed in this pass.
+
+This repair has not been independently re-reviewed.
+
