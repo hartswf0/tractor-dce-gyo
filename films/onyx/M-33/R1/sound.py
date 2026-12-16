@@ -7,7 +7,8 @@ Every sound here is NEWLY COMPOSED and SYNTHETIC (numpy noise and resonators, se
   winch  the god lowered on cables (a low drum rumble with a slowing pawl ratchet)
   rail   a tier rolling in on its rail (band-limited rumble with wheel ticks)
   lock   a tier stopping in its slot (a click, a short wooden/metal ring and a low thump; the last one heavier)
-  knock  offscreen, after the last word: something hard set down on a metal shelf, twice (R2 opens on a stone on a rack)
+  knock  offscreen, as her circle enters (9.20 and 9.38 s): something hard set down on a metal shelf, twice (R2 opens on a
+         stone on a rack). REPAIR: louder (0.16 -> 0.24) and moved from 9.68/9.82 s, where it was too late and too quiet.
 Times come from animatic.json (plan.js cues resolved against seg.json). The voice is the clock and is not altered.
 Writes round.wav (24 kHz mono, as voice.wav) and sound.json (what was placed where, at what level)."""
 import json, wave, numpy as np
@@ -60,7 +61,7 @@ def knock(gain=1.0):
 mix = np.zeros(N); placed = []
 for s in A['sound']:
     k = s['kind']; x = {'winch': lambda: winch(s['dur']), 'rail': lambda: rail(s['dur']), 'lock': lambda: lock(s.get('gain', 1), s.get('low', False)), 'knock': lambda: knock(s.get('gain', 1))}[k]()
-    level = {'winch': 0.10, 'rail': 0.07, 'lock': 0.22, 'knock': 0.16}[k]
+    level = {'winch': 0.10, 'rail': 0.07, 'lock': 0.22, 'knock': 0.24}[k]
     i = int(round(s['t'] * SR)); m = min(len(x), N - i); mix[i:i + m] += level * x[:m]
     placed.append({'kind': k, 't': s['t'], 'frame': round(s['t'] * 24), 'dur': round(len(x) / SR, 3), 'level': level, 'cue': s['at'], 'dt': s['dt']})
 out = voice + mix; peak = np.abs(out).max()

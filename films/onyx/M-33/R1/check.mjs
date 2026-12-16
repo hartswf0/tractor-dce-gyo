@@ -3,7 +3,7 @@
 //   node films/onyx/M-33/R1/check.mjs
 // These are measured checks of geometry and timing only; they say nothing about whether the scene plays.
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-import { AXIS, K, FLOOR, CUE, TIERS, PLACARD, LABELS, MAN, CAMERA, SOUND, ARRIVAL, cueTime } from './plan.js';
+import { AXIS, K, FLOOR, CUE, TIERS, PLACARD, LABELS, MAN, HUMANITY_TOP, HUMANITY_BOTTOM, CAMERA, SOUND, ARRIVAL, cueTime } from './plan.js';
 const DIR = path.dirname(fileURLToPath(import.meta.url)); const seg = JSON.parse(fs.readFileSync(path.join(DIR, 'seg.json')));
 const W = 1280, H = 720, SUB = 590, fps = seg.fps;
 const C = {}; for (const k of [...Object.keys(CUE), 'start', 'end']) C[k] = cueTime(seg, k);
@@ -52,21 +52,38 @@ for (const T of TIERS.slice(1)) { const c = camAt(C[T.lockAt]); const b = labelW
     check(`(RESOURCE/TOOL) on screen above y=${band} at ${name}`, onScreen(c, tb, band), `screen y ${proj(c, [0, tb[1]])[1].toFixed(0)}–${proj(c, [0, tb[3]])[1].toFixed(0)}`); }
   const Tc = TIERS[2], lb = LABELS.control[3], hx = [-22, 0, 22].map(dx => Tc.cx + dx / K), edge = Math.max(...hx.map(x => tierPt(Tc, x, lb)[1]));
   check('his head does not cover the CONTROL lettering (its lower edge over the width of his head)', MAN.headTop > edge, `head top ${MAN.headTop}, lettering ends at ${edge.toFixed(1)}`);
-  const top = Math.min(...[0.3, 0.5, 0.7].map(f => tierPt(Hm, Hm.cx - 30 + 60 * f, 25)[1]));
-  check('his head stays above HUMANITY once it has passed in front of him', MAN.headTop < top - 18, `head top ${MAN.headTop}, tier top ≈ ${top.toFixed(0)}`);
-  const bot = tierPt(Hm, Hm.cx, 146)[1]; check('HUMANITY stands on the floor line (no gap for his legs to show)', Math.abs(bot - FLOOR) <= 4, `tier bottom at axis ${bot.toFixed(1)}, floor ${FLOOR}`);
-  const c = camAt(C.end), ring = [ARRIVAL.cx + ARRIVAL.r * Math.cos(1.2) - 8, 0, ARRIVAL.cx + ARRIVAL.r + 8, H], pyr = boxOf([proj(c, tierPt(Hm, 0, 146)), proj(c, tierPt(Hm, Hm.w, 146)), proj(c, [AXIS, TIERS[0].y])]);
+  // REPAIR: the first version checked the opposite ("his head stays above HUMANITY"), and that is what left a floating head
+  // and hand on the last image. Now: once HUMANITY has rolled over him, no part of him is outside its outline.
+  const s = MAN.scale, wx = px => AXIS + (px - MAN.anchor[0]) * s, wy = py => MAN.headTop + (py - MAN.anchor[1]) * s;
+  const armAt = t => { const ks = MAN.arm.map(([c, a, d]) => [C[c], a, d || 0]); let a = ks[0][1]; for (const [c, v, d] of ks.slice(1)) { const x = clamp((t - (c - d / 2)) / Math.max(d, 1e-6)); a += (v - a) * ease(x); } return a; };
+  const hand = a => { const [sx, sy] = MAN.shoulder; return [[440, 165], [515, 175], [490, 215]].map(([x, y]) => [sx + (x - sx) * Math.cos(a) - (y - sy) * Math.sin(a), sy + (x - sx) * Math.sin(a) + (y - sy) * Math.cos(a)]); };
+  const edgeAt = x => { const T = HUMANITY_TOP; if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[T.length - 1][1]; };
+  const lead = Hm.w - Hm.cx, s0 = C[Hm.lockAt] - Hm.travel;           // HUMANITY's leading (right) edge, world px right of its centre
+  const leadX = t => { const p = smooth(clamp((t - s0) / Hm.travel)); return Hm.from[0] + (Hm.x - Hm.from[0]) * p + lead * K; };
+  let tCov = null; for (let f = Math.floor(s0 * fps); f <= seg.frames; f++) { const t = f / fps, right = Math.max(wx(522), ...hand(armAt(t)).map(p => wx(p[0]))); if (leadX(t) > right + 6) { tCov = t; break; } }
+  check('HUMANITY has rolled over all of him by 8.95 s (the critic watched from 8.9 s)', tCov !== null && tCov <= 8.95, `covered from ${tCov?.toFixed(3)} s (frame ${Math.round(tCov * fps)})`);
+  const worst = []; for (let f = Math.round(tCov * fps); f < seg.frames; f++) { const t = f / fps, a = armAt(t), sway = 0.025 * 0.21 * MAN.h;   // ±sway at the head, px
+    const pts = [[wx(104), wy(2)], [wx(194), wy(2)], [wx(150), wy(0)], ...hand(a).map(([x, y]) => [wx(x), wy(y)])];
+    worst.push(Math.max(...pts.map(([x, y]) => Math.max(edgeAt(x - sway), edgeAt(x + sway)) + 2 - y))); }
+  check('no part of him rises above HUMANITY\'s opaque top edge from then to the last frame (no floating head or hand)', Math.max(...worst) <= 0, `worst margin ${(-Math.max(...worst)).toFixed(1)} px below the edge`);
+  check('his cut-off legs stay behind the apron', MAN.headTop + MAN.h * s > FLOOR + 20, `cut edge at ${(MAN.headTop + MAN.h * s).toFixed(0)}, floor ${FLOOR}`);
+  { const PANEL = 609, bad = []; for (let f = Math.round(5.9 * fps); f <= Math.round(7.0 * fps); f++) { const c = camAt(f / fps), y = proj(c, [AXIS, FLOOR])[1]; if (y > PANEL) bad.push(f); }
+    check('5.9–7.0 s: he (head to apron edge) is above the subtitle panel (top y 609)', !bad.length, bad.length ? 'frames ' + bad.join(',') : `apron edge at ≤ ${Math.max(...Array.from({ length: 27 }, (_, i) => proj(camAt(5.9 + i * 0.04), [AXIS, FLOOR])[1])).toFixed(0)} px`); }
+  const lowB = Math.min(...HUMANITY_BOTTOM.map(p => p[1])); check('HUMANITY\'s opaque bottom reaches below the apron edge over his width (no sliver of him under it)', lowB > FLOOR, `lowest opaque bottom ${lowB}, apron edge ${FLOOR}`);
+  const c = camAt(C.end), ring = [ARRIVAL.cx - ARRIVAL.r - 8, 0, ARRIVAL.cx + ARRIVAL.r + 8, H], pyr = boxOf([proj(c, tierPt(Hm, 0, 146)), proj(c, tierPt(Hm, Hm.w, 146)), proj(c, [AXIS, TIERS[0].y])]);
   check('the arriving rim stays off the pyramid', !inter(ring, pyr), `rim x ≤ ${ring[2].toFixed(0)}, pyramid x ≥ ${pyr[0].toFixed(0)}`); }
 
 // 5 · the round: nothing scheduled after the last frame; the last spoken word is followed by the arrival
 check('all cues and sounds inside the round', SOUND.every(s => C[s.at] + s.dt >= 0 && C[s.at] + s.dt + (s.dur || 0) <= seg.duration) && Object.values(C).every(v => v <= seg.duration));
-check('the offscreen arrival comes after the last word', C.end + ARRIVAL.dt >= L3.t1, `arrival ${(C.end + ARRIVAL.dt).toFixed(2)}s, last word ends ${L3.t1}s`);
+{ const a0 = C[ARRIVAL.at] + ARRIVAL.dt, a1 = a0 + ARRIVAL.travel, k = SOUND.filter(x => x.kind === 'knock').map(x => C[x.at] + x.dt);
+  check('the offscreen arrival enters by 9.3 s, after HUMANITY has locked over him', a0 <= 9.3 && a0 > C.tool, `enters ${a0.toFixed(2)} s, settles ${a1.toFixed(2)} s; lock ${C.tool.toFixed(2)} s`);
+  check('a knock sounds inside the arrival window and by 9.3 s', k.some(x => x >= a0 - 0.02 && x <= Math.min(a1, 9.3)), `knocks at ${k.map(x => x.toFixed(2)).join(', ')} s`); }
 
 const out = { film: seg.film, seg: seg.seg, fps, frames: seg.frames, duration: seg.duration, note: 'generated by check.mjs from plan.js + seg.json',
   cues: Object.fromEntries(Object.entries(C).map(([k, v]) => [k, { t: +v.toFixed(3), frame: Math.round(v * fps) }])),
   rails: locks.map(l => ({ ...l, t: +l.t.toFixed(3), start: +l.start.toFixed(3), frame: Math.round(l.t * fps) })),
   camera: cam.map(([t, v]) => ({ t: +t.toFixed(3), frame: Math.round(t * fps), cx: v[0], cy: v[1], z: v[2] })), moves,
-  sound: SOUND.map(s => ({ ...s, t: +(C[s.at] + s.dt).toFixed(3) })), arrival: { ...ARRIVAL, t: +(C.end + ARRIVAL.dt).toFixed(3) },
+  sound: SOUND.map(s => ({ ...s, t: +(C[s.at] + s.dt).toFixed(3) })), arrival: { ...ARRIVAL, t: +(C[ARRIVAL.at] + ARRIVAL.dt).toFixed(3) },
   checks: results };
 fs.writeFileSync(path.join(DIR, 'animatic.json'), JSON.stringify(out, null, 1));
 console.log(`${results.filter(r => r.ok).length}/${results.length} checks pass · animatic.json written`); process.exit(results.every(r => r.ok) ? 0 : 1);

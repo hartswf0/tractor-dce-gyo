@@ -10,7 +10,9 @@
 export const AXIS = 640;                  // the vertical line he stands on and the pyramid is built on
 export const K = 0.6;                     // page-4 pixels → world pixels
 export const TOP = 26;                    // world y of the apex tip
-export const FLOOR = 518;                 // world y of the apron edge (the stage front he stands behind; = HUMANITY's bottom)
+export const FLOOR = 513;                 // world y of the apron edge (the stage front he stands behind). REPAIR: was 518 (HUMANITY's
+                                          //   bottom at the axis); its opaque bottom over his width is 514.2–517.6, so a 1–3 px sliver
+                                          //   of him showed under it. Now the apron starts above HUMANITY's lowest opaque row (HUMANITY_BOTTOM).
 const Y = py => TOP + (py - 255) * K;     // page y → world y
 
 // Spoken-line cues: [line index, fraction of that line]. Line 2 = "Behold." Line 3 = the rest.
@@ -54,34 +56,46 @@ export const LABELS = {
 };
 
 // The puppet: page 4, cut whole (man.png, 525×748, figure_box 1039,630 → 1564,1378), split in the scene into body and arm.
-// Pivot = the point of the PNG that sits on the axis at FLOOR-relative height; he is scaled so that his head clears the
-// CONTROL label and only his head and raised hand stay above HUMANITY once it has passed in front of him.
+// Pivot = the point of the PNG that sits on the axis. REPAIR (after the independent critique): he is sized and placed so
+// that ALL of him that shows above the apron lies inside HUMANITY's outline. The first version scaled him (0.26, head at
+// 421) so that "only his head and raised hand stay above HUMANITY", which left a floating head and hand on the last image.
+// Now the base tier swallows him whole: headTop sits below HUMANITY's measured top edge over his width (HUMANITY_TOP),
+// and no arm pose after the tier starts to arrive lifts the hand out of it. check.mjs and a pixel test verify this.
 export const MAN = {
-  file: 'assets/man.png', w: 525, h: 748, scale: 0.26,
+  file: 'assets/man.png', w: 525, h: 748, scale: 0.21,
   anchor: [150, 0],               // PNG point placed at (AXIS, headTop): the top of his head, on the axis
-  headTop: 421,                   // world y of the top of his head (CONTROL's lettering ends at 416.4 above it)
+  headTop: 455,                   // world y of the top of his head: below HUMANITY's opaque top edge (≤ 450.9 over his width)
   shoulder: [255, 222],           // arm pivot in PNG px
   armCut: [[236, 140], [262, 330]], // the line that separates arm (right of it) from body
   jaw: { x0: 140, y0: 110, x1: 196, y1: 137 },
-  // arm angle (radians, about the shoulder; 0 = as drawn on the page, presenting) keyed to cues
-  arm: [['start', 0.95], ['behold', -0.05, 0.35], ['god', -0.62, 0.5], ['align', -0.1, 0.5], ['serves', -0.18, 0.4], ['ultimate', 0.05, 0.3], ['tool', -0.78, 0.28]],
+  // arm angle (radians, about the shoulder; 0 = as drawn on the page, presenting) keyed to cues. The first version started
+  // at 0.95 (lowered), a pose the rigid cut cannot make: its shoulder overlap stuck out behind him (0.0–0.4 s). It now starts
+  // half-lowered and never goes past 0.3. After 'ultimate' the hand stays low, presenting the tier that is arriving.
+  arm: [['start', 0.3], ['behold', -0.05, 0.35], ['god', -0.62, 0.5], ['align', -0.1, 0.5], ['serves', -0.18, 0.4], ['ultimate', 0.12, 0.3]],
 };
+// HUMANITY's top edge in world y, measured from the alpha of t3_humanity.png (first fully opaque row, alpha ≥ 250, per column, through K and
+// level, at the locked position): [world x, world y]. The puppet must stay below this line once the tier is over him.
+// and its opaque bottom edge over his width, measured the same way (last row with alpha ≥ 250): the apron must start above it.
+export const HUMANITY_BOTTOM = [[595, 514.2], [607, 514.7], [619, 514.6], [631, 515.1], [643, 515.6], [655, 516.0], [667, 515.9], [679, 515.8], [691, 516.3], [703, 516.2], [715, 516.6], [728, 517.1], [740, 517.6]];
+export const HUMANITY_TOP = [[579, 450.9], [603, 450.6], [627, 450.4], [651, 450.2], [675, 449.9], [699, 449.1], [723, 448.8], [747, 448.6]];
 
 // Camera: centre (world) and zoom, as pan-stops. Each move is [cue or 'start', offset s, [cx, cy, z], hold-to-next].
 // Every move reveals one new relation: up to the god arriving over him; back to show the empty schedule between them;
 // down one slot per tier as it locks; down to him as the last tier passes in front; back to the whole pyramid.
 export const CAMERA = [
-  ['start',    0.00, [AXIS, 455, 2.60]],   // frontal medium: him, on the axis, the empty base slot behind
-  ['birthing', -0.10, [AXIS, 455, 2.60]],
+  ['start',    0.00, [AXIS, 462, 2.90]],   // frontal medium: him, on the axis, in the empty base slot
+  ['birthing', -0.10, [AXIS, 462, 2.90]],
   ['god',      0.00, [AXIS, 178, 1.55]],   // tilt up the axis: the apex lowering above him (arrives with "god")
   ['smarter',  0.10, [AXIS, 178, 1.55]],
-  ['us1',      0.05, [AXIS, 300, 1.08]],   // pull back: god above, him below, three empty slots between ("than us")
-  ['align',    0.10, [AXIS, 300, 1.08]],
-  ['align',    1.20, [AXIS, 318, 1.80]],   // pan-stop 1: the HUMAN VALUES slot, its tier arriving on the rail from the left
-  ['serves',  -0.05, [AXIS, 318, 1.80]],
-  ['serves',   0.55, [AXIS, 420, 1.80]],   // pan-stop 2: CONTROL and the base slot, and him between them
-  ['tool',     0.12, [AXIS, 420, 1.80]],   //   held: CONTROL locks from the right, HUMANITY passes in front of him from the left
-  ['tool',     0.62, [AXIS, 285, 1.15]],   // back to the frontal wide: the completed pyramid, him inside its base
+  ['us1',      0.05, [AXIS, 306, 1.08]],   // pull back: god above, him below, three empty slots between ("than us")
+  ['align',    0.10, [AXIS, 306, 1.08]],
+  ['align',    1.20, [AXIS, 372, 1.60]],   // pan-stop 1: the HUMAN VALUES slot, its tier arriving from the left, with him
+                                           //   below it and above the subtitle panel (REPAIR: was [AXIS, 318, 1.80], which put
+                                           //   the panel over his torso 5.9–7.0 s)
+  ['serves',  -0.05, [AXIS, 372, 1.60]],
+  ['serves',   0.55, [AXIS, 440, 2.00]],   // pan-stop 2: CONTROL and the base slot, and him between them
+  ['tool',     0.12, [AXIS, 440, 2.00]],   //   held: CONTROL locks from the right, HUMANITY rolls in from the left over him
+  ['tool',     0.62, [AXIS, 285, 1.15]],   // back to the frontal wide: the completed pyramid with him inside its base
 ];
 
 // Sound cues written into round.wav by sound.py (newly composed, synthetic; the voice is untouched).
@@ -94,11 +108,15 @@ export const SOUND = [
   { at: 'servesUs', dt: 0.00, kind: 'lock', gain: 0.8 },
   { at: 'tool', dt: -0.72, kind: 'rail', dur: 0.72 },
   { at: 'tool', dt: 0.00, kind: 'lock', gain: 1.15, low: true },
-  { at: 'end', dt: -0.40, kind: 'knock', gain: 0.9 },     // offscreen: a stone set down on a metal rack (R2 is "The stone on the rack")
-  { at: 'end', dt: -0.26, kind: 'knock', gain: 0.6 },
+  // offscreen: two knocks on metal as her circle enters (R2 opens on a stone set on a rack). REPAIR: keyed to the lock on
+  // "tool", not to the end of the round. They were at 9.68/9.82 s and too quiet to carry the arrival.
+  { at: 'tool', dt: 0.12, kind: 'knock', gain: 1.0 },
+  { at: 'tool', dt: 0.30, kind: 'knock', gain: 0.8 },
 ];
-// The offscreen arrival: her circle's rim enters from the left after the last word, out of the symmetry.
-export const ARRIVAL = { at: 'end', dt: -0.42, travel: 0.34, colour: '#ffb347', cx: -250, cy: 330, r: 400 };
+// The offscreen arrival: her circle enters from the left, out of the symmetry, as the base locks over him. REPAIR: it
+// started at end − 0.42 s (9.66 s) and was a bare rim over the side bar; now it enters with the first knock (9.20 s),
+// settles by 9.65 s, and is a tinted disc whose rim stops well clear of the pyramid.
+export const ARRIVAL = { at: 'tool', dt: 0.12, travel: 0.45, colour: '#ffb347', cx: -170, cy: 330, r: 400 };
 
 export function cueTime(seg, name) {
   if (name === 'start') return 0;

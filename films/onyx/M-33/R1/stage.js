@@ -1,5 +1,5 @@
 // stage.js — the drawing code for M-33 R1 (SCION 89). All positions and times come from plan.js; this file only draws them.
-// makeScene('final') is the round; makeScene('diag') is the reduced-decoration diagnostic cut (no texture, glow, shadow or
+// makeScene('final') is the round; makeScene('noman') is the same without him (pixel test); makeScene('diag') is the reduced-decoration diagnostic cut (no texture, glow, shadow or
 // cables; the same routes, locks, camera and timing, with the plan's cue names and the camera state printed in the corner).
 import { AXIS, K, TOP, FLOOR, CUE, TIERS, PLACARD, LABELS, MAN, CAMERA, ARRIVAL, cueTime } from './plan.js';
 
@@ -7,7 +7,7 @@ const HIS = '#6fc3ff';   // THE SINGULARITARIAN's colour in the other rounds of 
 const CREAM = '#d8d0b9', INK = '#141416', ORANGE = '#ff6b35';
 
 export function makeScene(mode = 'final') {
-  const diag = mode === 'diag';
+  const diag = mode === 'diag', noman = mode === 'noman';   // 'noman' = the final cut without him: a pixel test of the swallow
   let C = {}, img = {}, body, arm, slots = {}, dots, camKeys, armKeys;
 
   // ---- setup: load the cuts, split the puppet, build the slot silhouettes, resolve every cue to seconds -----------------
@@ -100,10 +100,11 @@ export function makeScene(mode = 'final') {
     // HUMAN VALUES (from the left), CONTROL (from the right): the alternation the eye learns
     for (const T of [TIERS[1], TIERS[2]]) { const s = tierState(T, t, api); if (s.visible) drawTier(ctx, T, s, { shadow: true }); }
 
-    // him: on the axis, behind the base slot; the arm keyed to the cues; the jaw on his own voice
-    puppet(ctx, t, api, talk);
+    // him: on the axis, in the base slot; the arm keyed to the cues; the jaw on his own voice
+    if (!noman) puppet(ctx, t, api, talk);
 
-    // HUMANITY (RESOURCE/TOOL): the last rail, from the left again, passing in front of him and locking on "tool"
+    // HUMANITY (RESOURCE/TOOL): the last rail, from the left again, rolling over him and locking on "tool". He is wholly
+    // inside its outline (plan.js MAN, HUMANITY_TOP), so it swallows him; the orange box then closes where he stood
     const Hm = TIERS[3], sh = tierState(Hm, t, api);
     if (sh.visible) drawTier(ctx, Hm, sh, { shadow: true, after: (c, ox) => {
       const b = LABELS.tool, k = api.span(t, C.tool + 0.02, C.tool + 0.16, api.ease.out);
@@ -111,16 +112,19 @@ export function makeScene(mode = 'final') {
         c.roundRect(-(b[2] - b[0]) / 2 - 6, -(b[3] - b[1]) / 2 - 4, (b[2] - b[0] + 12) * k, b[3] - b[1] + 8, 8); c.stroke(); c.restore(); }   // follows the page's sloping lettering
     } });
 
-    // the apron and the ceiling: the stage's own frame, in front of everything that stands behind it
+    // the apron and the ceiling: the stage's own frame, in front of everything that stands behind it. REPAIR: the dark side
+    // pilasters were removed. They showed as pillarbox bars in every wide and letterbox-only in every medium, so the frame
+    // seemed to change aspect ratio four times for no story reason. The frame is now always the wall over the apron.
     ctx.fillStyle = diag ? '#333' : INK; ctx.fillRect(-400, FLOOR, 2080, 900); ctx.fillRect(-400, -1500, 2080, 1500 - 30);
-    if (!diag) { ctx.fillStyle = ORANGE; ctx.fillRect(-400, FLOOR, 2080, 2); ctx.fillRect(-400, -32, 2080, 2);
-      ctx.fillStyle = '#1b1a1c'; ctx.fillRect(-400, -30, 512, FLOOR + 30); ctx.fillRect(1168, -30, 512, FLOOR + 30);       // pilasters
-      ctx.fillStyle = 'rgba(255,107,53,.5)'; ctx.fillRect(110, -30, 2, FLOOR + 30); ctx.fillRect(1168, -30, 2, FLOOR + 30); }
+    if (!diag) { ctx.fillStyle = ORANGE; ctx.fillRect(-400, FLOOR, 2080, 2); ctx.fillRect(-400, -32, 2080, 2); }
     ctx.restore();
 
-    // the offscreen arrival: after the last word, the rim of her circle enters from the left and breaks the symmetry
-    const ar = api.span(t, C.end + ARRIVAL.dt, C.end + ARRIVAL.dt + ARRIVAL.travel, api.ease.out);
-    if (ar > 0) { const x = ARRIVAL.cx - 360 * (1 - ar); ctx.save(); ctx.lineWidth = 16; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(x, ARRIVAL.cy, ARRIVAL.r, -1.2, 1.2); ctx.stroke();
+    // the offscreen arrival: as the base locks over him, her circle enters from the left with two knocks and breaks the
+    // symmetry. A disc with a rim, in her colour, stopping clear of the pyramid (check.mjs).
+    const ar = api.span(t, C[ARRIVAL.at] + ARRIVAL.dt, C[ARRIVAL.at] + ARRIVAL.dt + ARRIVAL.travel, api.ease.out);
+    if (ar > 0) { const x = ARRIVAL.cx - 420 * (1 - ar); ctx.save();
+      ctx.beginPath(); ctx.arc(x, ARRIVAL.cy, ARRIVAL.r, 0, 7); ctx.fillStyle = diag ? 'rgba(170,100,0,.15)' : 'rgba(255,179,71,.16)'; ctx.fill();
+      ctx.lineWidth = 16; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(x, ARRIVAL.cy, ARRIVAL.r, -1.3, 1.3); ctx.stroke();
       ctx.lineWidth = 9; ctx.strokeStyle = diag ? '#a60' : ARRIVAL.colour; ctx.stroke(); ctx.restore(); }
 
     if (diag) hud(ctx, t, api, [cx, cy, z]);

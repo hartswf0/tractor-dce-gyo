@@ -98,15 +98,15 @@
    "t": 0,
    "frame": 0,
    "cx": 640,
-   "cy": 455,
-   "z": 2.6
+   "cy": 462,
+   "z": 2.9
   },
   {
    "t": 1.42,
    "frame": 34,
    "cx": 640,
-   "cy": 455,
-   "z": 2.6
+   "cy": 462,
+   "z": 2.9
   },
   {
    "t": 2.385,
@@ -126,43 +126,43 @@
    "t": 3.535,
    "frame": 85,
    "cx": 640,
-   "cy": 300,
+   "cy": 306,
    "z": 1.08
   },
   {
    "t": 4.96,
    "frame": 119,
    "cx": 640,
-   "cy": 300,
+   "cy": 306,
    "z": 1.08
   },
   {
    "t": 6.061,
    "frame": 145,
    "cx": 640,
-   "cy": 318,
-   "z": 1.8
+   "cy": 372,
+   "z": 1.6
   },
   {
    "t": 6.838,
    "frame": 164,
    "cx": 640,
-   "cy": 318,
-   "z": 1.8
+   "cy": 372,
+   "z": 1.6
   },
   {
    "t": 7.438,
    "frame": 179,
    "cx": 640,
-   "cy": 420,
-   "z": 1.8
+   "cy": 440,
+   "z": 2
   },
   {
    "t": 9.201,
    "frame": 221,
    "cx": 640,
-   "cy": 420,
-   "z": 1.8
+   "cy": 440,
+   "z": 2
   },
   {
    "t": 9.701,
@@ -182,7 +182,7 @@
    "leaves": [
     "man"
    ],
-   "scaleChange": "0.60"
+   "scaleChange": "0.53"
   },
   {
    "from": 2.6732400000000003,
@@ -199,21 +199,17 @@
    "enters": [
     "values"
    ],
-   "leaves": [
-    "man"
-   ],
-   "scaleChange": "1.67"
+   "leaves": [],
+   "scaleChange": "1.48"
   },
   {
    "from": 6.838380000000002,
    "to": 7.438380000000001,
-   "enters": [
-    "man"
-   ],
+   "enters": [],
    "leaves": [
     "apex"
    ],
-   "scaleChange": "1.00"
+   "scaleChange": "1.25"
   },
   {
    "from": 9.20132,
@@ -222,7 +218,7 @@
     "apex"
    ],
    "leaves": [],
-   "scaleChange": "0.64"
+   "scaleChange": "0.57"
   }
  ],
  "sound": [
@@ -284,29 +280,29 @@
    "t": 9.081
   },
   {
-   "at": "end",
-   "dt": -0.4,
+   "at": "tool",
+   "dt": 0.12,
    "kind": "knock",
-   "gain": 0.9,
-   "t": 9.683
+   "gain": 1,
+   "t": 9.201
   },
   {
-   "at": "end",
-   "dt": -0.26,
+   "at": "tool",
+   "dt": 0.3,
    "kind": "knock",
-   "gain": 0.6,
-   "t": 9.823
+   "gain": 0.8,
+   "t": 9.381
   }
  ],
  "arrival": {
-  "at": "end",
-  "dt": -0.42,
-  "travel": 0.34,
+  "at": "tool",
+  "dt": 0.12,
+  "travel": 0.45,
   "colour": "#ffb347",
-  "cx": -250,
+  "cx": -170,
   "cy": 330,
   "r": 400,
-  "t": 9.663
+  "t": 9.201
  },
  "checks": [
   {
@@ -342,22 +338,22 @@
   {
    "name": "every camera move changes what is in view (a new relation, or one taken away)",
    "ok": true,
-   "detail": "1.42→2.38 +[apex] -[man]; 2.67→3.54 +[man] -[]; 4.96→6.06 +[values] -[man]; 6.84→7.44 +[man] -[apex]; 9.20→9.70 +[apex] -[]"
+   "detail": "1.42→2.38 +[apex] -[man]; 2.67→3.54 +[man] -[]; 4.96→6.06 +[values] -[]; 6.84→7.44 +[] -[apex]; 9.20→9.70 +[apex] -[]"
   },
   {
    "name": "values label on screen and above y=590 when it locks",
    "ok": true,
-   "detail": "cam=(640.0,318.0,1.8) label screen y 303–413"
+   "detail": "cam=(640.0,372.0,1.6) label screen y 223–321"
   },
   {
    "name": "control label on screen and above y=590 when it locks",
    "ok": true,
-   "detail": "cam=(640.0,420.0,1.8) label screen y 297–361"
+   "detail": "cam=(640.0,440.0,2.0) label screen y 249–321"
   },
   {
    "name": "humanity label on screen and above y=590 when it locks",
    "ok": true,
-   "detail": "cam=(640.0,420.0,1.8) label screen y 405–533"
+   "detail": "cam=(640.0,440.0,2.0) label screen y 370–512"
   },
   {
    "name": "apex fully on screen and above the band when it lands on \"god\"",
@@ -367,12 +363,12 @@
   {
    "name": "(RESOURCE/TOOL) on screen above y=590 at lock",
    "ok": true,
-   "detail": "screen y 470–533"
+   "detail": "screen y 442–512"
   },
   {
    "name": "(RESOURCE/TOOL) on screen above y=700 at lock + 0.3 s",
    "ok": true,
-   "detail": "screen y 505–563"
+   "detail": "screen y 489–553"
   },
   {
    "name": "(RESOURCE/TOOL) on screen above y=700 at last frame (no subtitle on screen)",
@@ -382,22 +378,37 @@
   {
    "name": "his head does not cover the CONTROL lettering (its lower edge over the width of his head)",
    "ok": true,
-   "detail": "head top 421, lettering ends at 416.7"
+   "detail": "head top 455, lettering ends at 416.7"
   },
   {
-   "name": "his head stays above HUMANITY once it has passed in front of him",
+   "name": "HUMANITY has rolled over all of him by 8.95 s (the critic watched from 8.9 s)",
    "ok": true,
-   "detail": "head top 421, tier top ≈ 446"
+   "detail": "covered from 8.917 s (frame 214)"
   },
   {
-   "name": "HUMANITY stands on the floor line (no gap for his legs to show)",
+   "name": "no part of him rises above HUMANITY's opaque top edge from then to the last frame (no floating head or hand)",
    "ok": true,
-   "detail": "tier bottom at axis 518.4, floor 518"
+   "detail": "worst margin 2.7 px below the edge"
+  },
+  {
+   "name": "his cut-off legs stay behind the apron",
+   "ok": true,
+   "detail": "cut edge at 612, floor 513"
+  },
+  {
+   "name": "5.9–7.0 s: he (head to apron edge) is above the subtitle panel (top y 609)",
+   "ok": true,
+   "detail": "apron edge at ≤ 586 px"
+  },
+  {
+   "name": "HUMANITY's opaque bottom reaches below the apron edge over his width (no sliver of him under it)",
+   "ok": true,
+   "detail": "lowest opaque bottom 514.2, apron edge 513"
   },
   {
    "name": "the arriving rim stays off the pyramid",
    "ok": true,
-   "detail": "rim x ≤ 158, pyramid x ≥ 326"
+   "detail": "rim x ≤ 238, pyramid x ≥ 326"
   },
   {
    "name": "all cues and sounds inside the round",
@@ -405,9 +416,14 @@
    "detail": ""
   },
   {
-   "name": "the offscreen arrival comes after the last word",
+   "name": "the offscreen arrival enters by 9.3 s, after HUMANITY has locked over him",
    "ok": true,
-   "detail": "arrival 9.66s, last word ends 9.38s"
+   "detail": "enters 9.20 s, settles 9.65 s; lock 9.08 s"
+  },
+  {
+   "name": "a knock sounds inside the arrival window and by 9.3 s",
+   "ok": true,
+   "detail": "knocks at 9.20, 9.38 s"
   }
  ]
 }
