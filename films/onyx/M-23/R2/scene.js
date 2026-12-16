@@ -121,12 +121,12 @@ function card(ctx, api, c, t) {
       api.text(ctx, 'after Geertz', L, y0 + 178, { font: 'Merriweather', style: 'italic', size: 26, color: '#c9c2b8', alpha: in_(CUE.geertz) });
     }
   } else {                                                  // "Common Sense is not a raw truth, but a cultural story … chaos at bay"
-    let y = y0 + 48; const sz = W < 300 ? 22 : 28;
+    let y = y0 + 58; const sz = W < 300 ? 24 : 34;
     y += api.text(ctx, '“COMMON SENSE”', L, y, { font: 'Inter', weight: 700, size: sz, color: PC, maxW: W, alpha: in_(CUE.believes - .3) });
     const ra = in_(CUE.raw); y += 8; api.text(ctx, 'raw truth', L, y + sz, { font: 'Merriweather', style: 'italic', size: sz, color: '#c9c2b8', alpha: ra });
     if (ra > 0) { ctx.font = `italic 400 ${sz}px "Merriweather"`; const w = ctx.measureText('raw truth').width * api.clamp((t - CUE.raw - .45) / .35); ctx.fillStyle = '#ff6b35'; ctx.fillRect(L - 4, y + sz * .7, w + 8, 4); }
     y += sz * 1.5 + 8; y += api.text(ctx, 'a cultural story', L, y + sz, { font: 'Merriweather', style: 'italic', weight: 700, size: sz, color: AC, maxW: W, alpha: in_(CUE.story + .3) });
-    api.text(ctx, 'to keep the chaos at bay', L, y + sz * 1.9, { font: 'Inter', size: sz * .72, color: '#c9c2b8', maxW: W, alpha: in_(CUE.story + 1.9) });
+    api.text(ctx, 'to keep the chaos at bay', L, y + sz * 2.2, { font: 'Inter', weight: 700, size: sz * .78, color: '#c9c2b8', maxW: W, lh: 1.3, alpha: in_(CUE.story + 1.6) });
   }
   ctx.restore();
 }
@@ -215,7 +215,7 @@ function telling(ctx, api, t, key) {
   const c = cam(f[0], f[1], f[2] * (1 - push * api.ease.inOut(q.u)));
   const AC = api.colour('THE ANTHROPOLOGIST'), PC = api.colour('THE PLAIN MAN');
   const stripU = key === 'P' ? api.span(t, CUE.stripWord - .45, CUE.stripWord + .75, api.ease.inOut) : 0;
-  const causeZ = key === 'Z' && s.part.startsWith('cause');
+  const causeZ = key === 'Z' && s.part.startsWith('why');
   const glow = key === 'Z' ? (causeZ ? .55 + .35 * Math.sin((t - T0) * 3.2) ** 2 : .12) : .12 * (1 - stripU);
   const bp = world3(ctx, api, t, c, { m: q.m, glow, strip: stripU, threads: causeZ ? api.span(t, CUE.sees + .4, CUE.sees + 1.4) * .9 : 0 });
   const eyes = (() => { const pv = [2480 + bp.dx, 1547 + bp.dy], e = [2385 - 2480, 793 - 1547], co = Math.cos(bp.rot), si = Math.sin(bp.rot); return S(c, pv[0] + e[0] * co - e[1] * si, pv[1] + e[0] * si + e[1] * co); })();
@@ -243,8 +243,8 @@ function telling(ctx, api, t, key) {
       sight(ctx, [eyes[0] + 6, eyes[1] - 8], to, PC, su, null, api); if (su >= 1) tag(ctx, api, 'NOT LOOKING AT THE GROUND', to[0] - 250, to[1] - 18, PC, { alpha: api.clamp((t - T0 - 1.1) / .2) });
     }
     if (s.part === 'toe') balloon(ctx, I.bal_stump, 42, 140, 290, api.span(t, CUE.strip - .1, CUE.strip + .3));
-    if (s.part.startsWith('cause')) balloon(ctx, I.bal_stump, 150, 150, 230, 1);
-    if (s.part.startsWith('cause')) { tag(ctx, api, 'CAUSE: HE WASN\'T LOOKING → A FOOL', 18, 132, PC, { alpha: api.clamp((t - T0 - s.a) / .3) });
+    if (s.part.startsWith('why')) balloon(ctx, I.bal_stump, 150, 150, 230, 1);
+    if (s.part.startsWith('why')) { tag(ctx, api, 'CAUSE: HE WASN\'T LOOKING → A FOOL', 18, 132, PC, { alpha: api.clamp((t - T0 - s.a) / .3) });
       if (stripU > 0) tag(ctx, api, 'THE NONSENSE, STRIPPED AWAY', 1262, 132, PC, { align: 'right', alpha: api.clamp(stripU * 2) }); }
   }
   return true;
@@ -324,6 +324,7 @@ export function draw(ctx, t, api) {
     ground(ctx, .9);
     tag(ctx, api, 'CAUSE: HE WASN\'T LOOKING → A FOOL', 18, 132, PC);
     tag(ctx, api, 'THE NONSENSE, STRIPPED AWAY', 1262, 132, PC, { align: 'right' });
+    balloon(ctx, I.bal_stump, 150, 150, 230, 1);
   }
   strip(ctx, api, t);
 }

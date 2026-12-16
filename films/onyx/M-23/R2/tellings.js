@@ -47,9 +47,9 @@ export const FRAMES = {
 // the two edit lists. a = seconds into the telling, m0..m1 = master-time interval shown, frame = framing (from -> to)
 export const TELLINGS = {
   Z: { n: 1, teller: 'THE ANTHROPOLOGIST', cause: 'WITCHCRAFT', label: "THE ANTHROPOLOGIST'S TELLING", balloon: 'bal_witch',
-       shots: [{ part: 'approach', m0: .75, m1: 2.6, frame: ['WIDE', 'WIDE'] }, { part: 'toe', m0: 2.6, m1: 3.9, frame: ['BOY', 'BOY'] }, { part: 'cause: malice', m0: 3.9, m1: 7.25, frame: ['CAUSE', 'CAUSE'], push: .05 }] },
+       shots: [{ part: 'approach', m0: .75, m1: 2.6, frame: ['WIDE', 'WIDE'] }, { part: 'toe', m0: 2.6, m1: 3.9, frame: ['BOY', 'BOY'] }, { part: 'why: malice', m0: 3.9, m1: 7.25, frame: ['CAUSE', 'CAUSE'], push: .05 }] },
   P: { n: 2, teller: 'THE PLAIN MAN', cause: 'CARELESSNESS', label: "THE PLAIN MAN'S TELLING", balloon: 'bal_stump',
-       shots: [{ part: 'approach', m0: 0, m1: 2.6, frame: ['WIDE', 'WIDE'] }, { part: 'toe', m0: 2.6, m1: 5.0, frame: ['FACE', 'FACE'], push: .04 }, { part: 'cause: not looking', m0: 5.0, m1: 6.5, frame: ['WIDE', 'WIDE'] }] },
+       shots: [{ part: 'approach', m0: 0, m1: 2.6, frame: ['WIDE', 'WIDE'] }, { part: 'toe', m0: 2.6, m1: 5.0, frame: ['FACE', 'FACE'], push: .04 }, { part: 'why: careless', m0: 5.0, m1: 6.5, frame: ['WIDE', 'WIDE'] }] },
 };
 for (const T of Object.values(TELLINGS)) { let a = 0; for (const s of T.shots) { s.a = a; s.d = s.m1 - s.m0; a += s.d; } T.len = a; }
 
