@@ -54,4 +54,13 @@ let mx = { v: 0 }, mb = { v: 0 }; cams.forEach((c, i) => { const t = i / seg.fps
     const w = (L.page === 6 ? (b[2] - b[0]) * L.g : b[2] - b[0]) * p.s, h = (L.page === 6 ? (b[3] - b[1]) * L.g : b[3] - b[1]) * p.s; if (p.x + w < 0 || p.x - w > W || p.y + h < 0 || p.y - h > H || p.d < 30) continue;
     const v = p.s * (L.g || 1), blur = coc(L.z, c, c.zF); if (blur < 1.5) { if (v > mx.v) mx = { v, layer: n, t: +t.toFixed(2) }; } else if (v > mb.v) mb = { v, layer: n, t: +t.toFixed(2), blur: +blur.toFixed(1) }; } });
 ok('in-focus cut-outs magnified at most 1.8x (screen px per source px)', mx.v < 1.8, { max_in_focus: +mx.v.toFixed(3), layer: mx.layer, at_s: mx.t, max_defocused: +mb.v.toFixed(3), defocused_layer: mb.layer, defocused_at_s: mb.t, its_blur_px: mb.blur });
+// 8 · (added in the repair after independent critique) the city passage shows only the city, the dust and the steel: from the
+// push's arrival in the city to the last city key, no standing cut-out (fighters, columns, stairs, slab rows) projects into the frame.
+// This is the critic's repair condition (3.25-3.70 s) widened to the whole passage it belongs to.
+{ const a = cueTime(seg, 'city_old'), b = cueTime(seg, 'extensions'), seen = [];
+  const stand = Object.entries(LAYERS).filter(([n, L]) => L.z != null && L.page !== 6 && !n.startsWith('card') && n !== 'ibeam' && BOX[L.src]).map(([n, L]) => [n, BOX[L.src], L.z]);
+  const sb = BOX[LAYERS.slab.src]; for (let y = sb[1]; y < sb[3]; y += LAYERS.slab.step) stand.push(['slab', [sb[0], y, sb[2], y + LAYERS.slab.step], zg(Math.min(y + LAYERS.slab.rowsDepth.lift, LAYERS.slab.rowsDepth.front))]);
+  cams.forEach((c, i) => { const t = i / seg.fps; if (t < a || t > b) return;
+    for (const [n, bx, z] of stand) { const p = proj(bx[0], bx[1], z, c), q = proj(bx[2], bx[3], z, c); if (p.d < 30) continue; if (q.x > 0 && p.x < W && q.y > 0 && p.y < H) seen.push([+t.toFixed(2), n]); } });
+  ok('city passage: no standing cut-out in frame (critic repair condition)', seen.length === 0, { from_s: +a.toFixed(2), to_s: +b.toFixed(2), frames_with_cutout: seen.length, first: seen.slice(0, 10) }); }
 fs.writeFileSync(HERE + '/check.json', JSON.stringify(out, null, 1)); process.exit(out.invariants.every(x => x.pass) ? 0 : 1);

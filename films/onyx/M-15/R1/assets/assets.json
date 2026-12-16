@@ -1,0 +1,795 @@
+[
+ {
+  "file": "L3_cultural.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/1.png",
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/5.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "dancer: p1 above y=1262, p5 (SIFT affine, {'matches': 405, 'inliers': 353, 'residual_median_px': 0.912, 'residual_p90_px': 2.309}) below; chair removed; patch under title/close-up inpainted (conf 0.2); hair cap under headdress inferred (conf 0.25)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1040,
+   698,
+   1832,
+   1537
+  ],
+  "saved_size": [
+   634,
+   671
+  ],
+  "scale": 0.8,
+  "coverage": 0.0709,
+  "conf": "L3_cultural_conf.png",
+  "inferred_fraction": 0.173,
+  "prompts": {
+   "p1": {
+    "crop": [
+     1050,
+     560,
+     2050,
+     1300
+    ],
+    "pos": [
+     [
+      1700,
+      770
+     ],
+     [
+      1650,
+      970
+     ],
+     [
+      1530,
+      1030
+     ],
+     [
+      1300,
+      1200
+     ],
+     [
+      1770,
+      690
+     ],
+     [
+      1500,
+      1210
+     ]
+    ],
+    "neg": [
+     [
+      1910,
+      1050
+     ],
+     [
+      1870,
+      900
+     ],
+     [
+      1810,
+      1050
+     ],
+     [
+      1920,
+      1150
+     ],
+     [
+      1630,
+      800
+     ]
+    ],
+    "box": [
+     1110,
+     600,
+     1910,
+     1300
+    ],
+    "predicted_iou": 0.744
+   },
+   "p5": {
+    "crop": [
+     1000,
+     560,
+     2050,
+     1600
+    ],
+    "pos": [
+     [
+      1700,
+      770
+     ],
+     [
+      1650,
+      970
+     ],
+     [
+      1530,
+      1030
+     ],
+     [
+      1300,
+      1200
+     ],
+     [
+      1200,
+      1420
+     ],
+     [
+      1150,
+      1500
+     ],
+     [
+      1770,
+      690
+     ],
+     [
+      1500,
+      1210
+     ]
+    ],
+    "neg": [
+     [
+      1910,
+      1050
+     ],
+     [
+      1870,
+      900
+     ],
+     [
+      1050,
+      900
+     ],
+     [
+      1810,
+      1050
+     ],
+     [
+      1920,
+      1150
+     ],
+     [
+      1630,
+      800
+     ]
+    ],
+    "box": [
+     1090,
+     600,
+     1910,
+     1560
+    ],
+    "predicted_iou": 0.721
+   },
+   "chair": {
+    "crop": [
+     1500,
+     600,
+     2100,
+     1300
+    ],
+    "pos": [
+     [
+      1880,
+      900
+     ],
+     [
+      1910,
+      1050
+     ],
+     [
+      1920,
+      1150
+     ],
+     [
+      1850,
+      1200
+     ],
+     [
+      1810,
+      1050
+     ]
+    ],
+    "neg": [
+     [
+      1700,
+      770
+     ],
+     [
+      1650,
+      970
+     ],
+     [
+      1740,
+      980
+     ],
+     [
+      1600,
+      1150
+     ]
+    ],
+    "box": [
+     1600,
+     700,
+     2000,
+     1300
+    ],
+    "predicted_iou": 0.714
+   }
+  }
+ },
+ {
+  "file": "L3h_headdress.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/5.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "headdress from p5 (clean: no Architect finger over it), registered to p1",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1692,
+   606,
+   1893,
+   842
+  ],
+  "saved_size": [
+   161,
+   189
+  ],
+  "scale": 0.8,
+  "coverage": 0.0052,
+  "prompts": {
+   "crop": [
+    1600,
+    560,
+    1980,
+    900
+   ],
+   "pos": [
+    [
+     1770,
+     680
+    ],
+    [
+     1730,
+     650
+    ],
+    [
+     1840,
+     720
+    ]
+   ],
+   "neg": [
+    [
+     1720,
+     790
+    ],
+    [
+     1690,
+     760
+    ]
+   ],
+   "box": [
+    1680,
+    610,
+    1900,
+    840
+   ],
+   "predicted_iou": 0.748
+  },
+  "predicted_iou": 0.748
+ },
+ {
+  "file": "L2_social.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "the veil printed SOCIETY, upper part (above the lap line (1300,1020)-(1670,1170)); includes the corner the Anatomist holds",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1357,
+   697,
+   1645,
+   1148
+  ],
+  "saved_size": [
+   230,
+   361
+  ],
+  "scale": 0.8,
+  "coverage": 0.0148,
+  "prompts": {
+   "crop": [
+    1050,
+    600,
+    2100,
+    1600
+   ],
+   "pos": [
+    [
+     1430,
+     810
+    ],
+    [
+     1490,
+     870
+    ],
+    [
+     1300,
+     1150
+    ],
+    [
+     1350,
+     1370
+    ],
+    [
+     1550,
+     980
+    ]
+   ],
+   "neg": [
+    [
+     1650,
+     930
+    ],
+    [
+     1750,
+     770
+    ],
+    [
+     1900,
+     1000
+    ],
+    [
+     1720,
+     1380
+    ]
+   ],
+   "box": [
+    1080,
+    680,
+    1700,
+    1560
+   ],
+   "predicted_iou": 0.826
+  }
+ },
+ {
+  "file": "L1_psychological.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "the veil printed PSYCHOLOGY, lower part (legs)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1082,
+   1039,
+   1605,
+   1532
+  ],
+  "saved_size": [
+   418,
+   394
+  ],
+  "scale": 0.8,
+  "coverage": 0.0272,
+  "prompts": {
+   "crop": [
+    1050,
+    600,
+    2100,
+    1600
+   ],
+   "pos": [
+    [
+     1430,
+     810
+    ],
+    [
+     1490,
+     870
+    ],
+    [
+     1300,
+     1150
+    ],
+    [
+     1350,
+     1370
+    ],
+    [
+     1550,
+     980
+    ]
+   ],
+   "neg": [
+    [
+     1650,
+     930
+    ],
+    [
+     1750,
+     770
+    ],
+    [
+     1900,
+     1000
+    ],
+    [
+     1720,
+     1380
+    ]
+   ],
+   "box": [
+    1080,
+    680,
+    1700,
+    1560
+   ],
+   "predicted_iou": 0.826
+  }
+ },
+ {
+  "file": "L0_biological_model.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "MODEL OUTPUT kept for comparison: body under the veil guessed from the veil lightness (threshold 166, blur 9)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1044,
+   705,
+   2020,
+   1559
+  ],
+  "saved_size": [
+   781,
+   683
+  ],
+  "scale": 0.8,
+  "coverage": 0.0853
+ },
+ {
+  "file": "L0_biological.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "p2 mannequin and chair; inside the veil footprint the body was never drawn: printed words inpainted, light areas repainted as bare mannequin with an inferred outline, the rest darkened (conf 0.3)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1044,
+   705,
+   2020,
+   1559
+  ],
+  "saved_size": [
+   781,
+   683
+  ],
+  "scale": 0.8,
+  "coverage": 0.0853,
+  "conf": "L0_biological_conf.png",
+  "inferred_fraction": 0.277,
+  "prompts": {
+   "crop": [
+    1050,
+    600,
+    2100,
+    1600
+   ],
+   "pos": [
+    [
+     1750,
+     770
+    ],
+    [
+     1650,
+     930
+    ],
+    [
+     1900,
+     1000
+    ],
+    [
+     1700,
+     1380
+    ],
+    [
+     1110,
+     1480
+    ],
+    [
+     1350,
+     1170
+    ],
+    [
+     1600,
+     1150
+    ]
+   ],
+   "neg": [
+    [
+     1430,
+     810
+    ],
+    [
+     1150,
+     750
+    ],
+    [
+     1950,
+     700
+    ]
+   ],
+   "box": [
+    1080,
+    680,
+    2000,
+    1590
+   ],
+   "predicted_iou": 0.648
+  }
+ },
+ {
+  "file": "anatomist_body.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "the Anatomist from p2 (no title type over his legs), forearm removed at x>1150",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   535,
+   334,
+   1185,
+   1478
+  ],
+  "saved_size": [
+   520,
+   915
+  ],
+  "scale": 0.8,
+  "coverage": 0.0579
+ },
+ {
+  "file": "anatomist_arm_grasp.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "arm from p2: the hand that holds the veil corner; pivot at the shoulder (1115,600)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1079,
+   530,
+   1459,
+   802
+  ],
+  "saved_size": [
+   304,
+   218
+  ],
+  "scale": 0.8,
+  "coverage": 0.0075
+ },
+ {
+  "file": "anatomist_arm_calipers.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/1.png",
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "arm: sleeve from p2, hand and calipers from p1; pivot at the shoulder (1115,600)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1079,
+   530,
+   1533,
+   829
+  ],
+  "saved_size": [
+   363,
+   239
+  ],
+  "scale": 0.8,
+  "coverage": 0.0089,
+  "prompts": {
+   "crop": [
+    1250,
+    560,
+    1650,
+    900
+   ],
+   "pos": [
+    [
+     1480,
+     680
+    ],
+    [
+     1510,
+     700
+    ],
+    [
+     1400,
+     800
+    ],
+    [
+     1420,
+     770
+    ],
+    [
+     1400,
+     735
+    ]
+   ],
+   "neg": [
+    [
+     1550,
+     800
+    ],
+    [
+     1330,
+     650
+    ]
+   ],
+   "box": [
+    1340,
+    645,
+    1535,
+    830
+   ],
+   "predicted_iou": 0.826
+  }
+ },
+ {
+  "file": "architect.png",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "sam2 (hiera small, onnx) + rules in build_layers.py",
+  "note": "the Architect from p2; his name label covered his tunic: that strip inpainted (conf 0.3)",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   1807,
+   331,
+   2551,
+   1498
+  ],
+  "saved_size": [
+   595,
+   934
+  ],
+  "scale": 0.8,
+  "coverage": 0.062,
+  "conf": "architect_conf.png",
+  "inferred_fraction": 0.0,
+  "prompts": {
+   "crop": [
+    1750,
+    300,
+    2700,
+    1621
+   ],
+   "pos": [
+    [
+     2140,
+     450
+    ],
+    [
+     2200,
+     800
+    ],
+    [
+     2300,
+     1100
+    ],
+    [
+     2350,
+     1400
+    ],
+    [
+     1900,
+     760
+    ],
+    [
+     2450,
+     830
+    ],
+    [
+     2400,
+     1150
+    ],
+    [
+     2450,
+     1000
+    ],
+    [
+     2350,
+     860
+    ],
+    [
+     2470,
+     900
+    ]
+   ],
+   "neg": [
+    [
+     1740,
+     780
+    ],
+    [
+     2640,
+     700
+    ],
+    [
+     2660,
+     950
+    ]
+   ],
+   "box": [
+    1800,
+    320,
+    2660,
+    1560
+   ],
+   "predicted_iou": 0.494
+  }
+ },
+ {
+  "file": "plate.jpg",
+  "source": [
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/1.png",
+   "media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png"
+  ],
+  "method": "composite p1 (y<1230) / p2 (y>1260), figures + balloons + labels + title painted out (Telea at 1/4 res), blurred, darkened",
+  "page_size": [
+   2881,
+   1621
+  ],
+  "figure_box": [
+   0,
+   0,
+   2881,
+   1621
+  ],
+  "saved_size": [
+   1440,
+   810
+  ],
+  "scale": 0.5
+ }
+]

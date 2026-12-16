@@ -87,7 +87,7 @@ schema = {
                             'and the one scholar who could fill it (0-B) is not filed. The new field is left blank: unknown, not completed.'},
 }
 cases = [
-    {'id': '0-A', 'portrait': {'page': 1, 'crop': [560, 420, 1060, 980], 'kind': 'drawn comic figure (project page), fictional'},
+    {'id': '0-A', 'portrait': {'page': 1, 'crop': [560, 420, 1040, 980], 'kind': 'drawn comic figure (project page), fictional'},
      'fields': {
         'NAME': {'v': 'The Archivist', 'src': SRC_L1, 'cue': 'archivist_name'},
         'REPRESENTS': {'v': 'Predicate Calculus / Uniform Proof Procedures', 'src': SRC_L1, 'cue': 'represents'},
@@ -95,7 +95,7 @@ cases = [
         'IMAGINATION': {'v': 0.0, 'label': 'zero', 'src': SRC_L1, 'cue': 'zero'},
         'METHOD': {'v': 'shuffle the entire deck', 'src': SRC_L1, 'cue': 'shuffling'},
      }},
-    {'id': '0-B', 'portrait': {'page': 1, 'crop': [1930, 330, 2430, 890], 'kind': 'drawn comic figure (project page), fictional'},
+    {'id': '0-B', 'portrait': {'page': 1, 'crop': [1930, 400, 2410, 960], 'kind': 'drawn comic figure (project page), fictional'},
      'missing': True,
      'fields': {k: {'v': None, 'src': 'not narrated in R0'} for k in schema['v1']},
      'evidence': {'object': 'the SHRDLU orb', 'asset': 'assets/orb.png', 'page': 1, 'figure_box': [1749, 410, 2029, 691]}},

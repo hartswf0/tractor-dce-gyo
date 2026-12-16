@@ -66,6 +66,10 @@ export function cueTime(seg, name) {
   if (i === -3) return seg.duration;
   const l = seg.lines.find(q => q.i === i); return l.t0 + f * (l.t1 - l.t0);
 }
+// how far beyond the old D the city shots sit: enough that every standing plane (nearest-to-far: column -39 ... stub column 414) is behind the lens
+export const THROUGH = 650;
+// a key past the standing planes with the same far-plane framing as (look, D, fz): the far plane's scale goes as fz / (D + ZBACK)
+const past = (look, D, fz) => ({ look, D: D - THROUGH, fz: fz * (D - THROUGH + ZBACK) / (D + ZBACK) });
 export function cameraKeys(seg) {
   const T = n => cueTime(seg, n), Z = LAYERS;
   const zb = Z.bishop_front.z, zf = Z.foreman_front.z;
@@ -75,12 +79,17 @@ export function cameraKeys(seg) {
     { t: 0.45, look: [1440.5, 810.5, 0], D: 1000, fz: 0.9067, focus: 0 },
     { t: T('hold_end') - 0.3, look: [1440.5, 808, 0], D: 1000, fz: 1, focus: 0, e: 'inOut' },   // into the panel
     { t: T('hold_end'), look: [1440.5, 808, 0], D: 1000, fz: 1, focus: 0 },
-    { t: T('city_old'), look: [1560, 760, 0], D: 230, fz: 1.25, focus: ZBACK, e: 'inOut' },
+    // REPAIR (after independent critique): the city keys used to leave the camera at D 220-240, still in FRONT of the fighters' plane
+    // (z 0..12) and the stub column (z 414). Re-framing the far city then needs thousands of units of lateral travel, which swept the
+    // Bishop's mitre, the stub column and the column back across the lens at 3.3-3.6 s. past() puts the camera physically beyond every
+    // standing plane for these shots (D - 650, so the stub column at 414 is behind it too) and rescales fz so the far plane is framed
+    // exactly as before. Behind the camera, the near planes are culled by depth (proj().d < 30), so no lateral move can bring them back.
+    { t: T('city_old'), ...past([1560, 760, 0], 230, 1.25), focus: ZBACK, e: 'inOut' },
     // "a sprawling labyrinth of twisting alleyways" — the old town, left
-    { t: T('alleys'), look: [780, 540, ZBACK], D: 220, fz: 1.55, focus: ZBACK },
+    { t: T('alleys'), ...past([780, 540, ZBACK], 220, 1.55), focus: ZBACK },
     // "modern boulevards" — the towers; "haphazard extensions" — scaffolds and steel, right
-    { t: T('boulevards'), look: [1430, 560, ZBACK], D: 220, fz: 1.6, focus: ZBACK },
-    { t: T('extensions'), look: [2150, 660, ZBACK], D: 240, fz: 1.6, focus: ZBACK },
+    { t: T('boulevards'), ...past([1430, 560, ZBACK], 220, 1.6), focus: ZBACK },
+    { t: T('extensions'), ...past([2150, 660, ZBACK], 240, 1.6), focus: ZBACK },
     // "two figures stand amidst a dusty construction site" — back out through the planes; the men come in from the sides
     { t: T('figures') + 0.5, look: [1780, 820, 0], D: 640, fz: 1.15, focus: 300 },
     { t: T('site'), look: [1440, 860, 0], D: 1000, fz: 1.08, focus: 0, e: 'inOut' },
@@ -131,7 +140,9 @@ export function camera(keys, t) {
   const a = K[i - 1], b = K[i]; if (t >= b.t) return { ...b, zF: b.focus };
   if (b.cut) return { ...a, zF: a.focus };
   const x = (EASE[b.e || 'sine'])((t - a.t) / (b.t - a.t)), L = (p, q) => p + (q - p) * x;
-  // move in inverse distance so dolly speed feels even; focus in inverse depth (a focus pull)
-  const D = 1 / L(1 / a.D, 1 / b.D), zF = 1 / L(1 / (a.D + a.focus), 1 / (b.D + b.focus)) - D;
+  // move in inverse distance so dolly speed feels even; focus in inverse depth (a focus pull). A move that passes through the
+  // fighters' ground line (one key at D <= 0) cannot use 1/D (it would cross infinity), so it moves in inverse distance to the far plane.
+  const r = Math.min(a.D, b.D) <= 0 ? ZBACK : 0;
+  const D = 1 / L(1 / (a.D + r), 1 / (b.D + r)) - r, zF = 1 / L(1 / (a.D + a.focus), 1 / (b.D + b.focus)) - D;
   return { px: L(a.px, b.px), py: L(a.py, b.py), D, fz: L(a.fz, b.fz), zF, shot: a.shot };
 }

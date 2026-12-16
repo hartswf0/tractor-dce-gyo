@@ -25,13 +25,13 @@ function camera(t, api) {
   let s = .655 + .02 * k(0.5, 13), cx = 1395 - 60 * k(0.5, 13), cy = 1010;
   const toward = (s2, cx2, cy2, a, b) => { const u = k(a, b); s = api.lerp(s, s2, u); cx = api.lerp(cx, cx2, u); cy = api.lerp(cy, cy2, u); };
   toward(.72, 1760, 1040, C.overThere - .5, C.overThere + .6);           // "my assistant over there"
-  toward(.6128, 1575, 968, C.gesture + .4, C.gesture + 1.6);              // the yard: Foreman, stack, Builder B, wall
-  toward(.80, 1330, 1105, C.turnBack, C.turnBack + 1.1);                  // "Where ... was the naming?": the label on the ground
+  toward(.6128, 1590, 968, C.gesture + .4, C.gesture + 1.6);              // the yard: Foreman, stack, Builder B, wall
+  toward(.80, 1380, 1105, C.turnBack, C.turnBack + 1.1);                  // "Where ... was the naming?": the label on the ground
   toward(.655, 1240, 1010, C.turnBack + 2.6, C.turnBack + 3.6);          // the Foreman and the man he commands
   toward(.86, 1270, 1130, C.label - .6, C.label + .3);                    // "not a label stuck to the rock"
   toward(.66, 1180, 1010, C.mallet - .5, C.mallet + .2);                  // "just like this mallet"
-  toward(.6128, 1575, 968, C.shout2 - .7, C.shout2 + .1);                 // second command, whole yard
-  toward(.63, 1560, 980, C.faceBoss - .4, 52.3);
+  toward(.6128, 1590, 968, C.shout2 - .7, C.shout2 + .1);                 // second command, whole yard
+  toward(.63, 1580, 980, C.faceBoss - .4, 52.3);
   const vw = 1280 / s, vh = 720 / s;
   cx = api.clamp(cx, PANEL.x0 + vw / 2, PANEL.x1 - vw / 2); cy = api.clamp(cy, PANEL.y0 + vh / 2, PANEL.y1 - vh / 2);
   // impact shake (world px), decays: shout, placements, mallet
@@ -180,17 +180,22 @@ export function draw(ctx, t, api) {
     const q = fall(t, C.shatter + .05, x, y, vx, -420, floor, rot, vx / 160); plaque(ctx, q.x, q.y, q.rot, text, 1);
   };
   labelOn('WALL', C.label1, rig.WALL_X - 10, rig.wallTop(0) + 60, -.03, G + 30, 260);
-  labelOn('FOREMAN', C.label2, 560, 1000, .04, 1500, -200);
+  labelOn('FOREMAN', C.label2, 700, 1080, .04, 1505, -160);
   labelOn('BUILDER B', rig.C.gesture + 2.0, 1905, 1150, -.05, G + 34, 330);
-  // the SLAB label: stuck to stone A's face until the lift, then it drops off and lies in the dust (SCION 84: the object left behind)
+  // the SLAB label: stuck to stone A's face until the lift, then it drops onto stone B; when B goes, it drops into the dust
+  // (SCION 84: the label is the object left behind; its two falls are the transfers that show what the word was not)
   if (t > C.label3) {
-    const at = { x: A.x - 40, y: A.y + 8 };
-    if (t < C.lift1 + .12) plaque(ctx, rig.STACK_X - 40, rig.gripOnCourse(0, 1).y + 8, -.02, 'SLAB', pop(t, C.label3, 1e9, .2));
-    else { const q = fall(t, C.lift1 + .12, rig.STACK_X - 40, rig.gripOnCourse(0, 1).y + 8, -140, -120, G + 40, -.02, -2.2); plaque(ctx, q.x, q.y, q.rot, 'SLAB', 1);
-      if (q.landed && t - q.tl < .6) dust(ctx, t, q.tl, q.x, G + 40, 30, .5); }
-    const hl = api.pulse(t, C.label - .3, C.label + 2.2, .3);              // "not a label stuck to the rock": a ring around the fallen label
-    if (hl > 0 && t > C.lift1 + 1) { const q = fall(t, C.lift1 + .12, rig.STACK_X - 40, rig.gripOnCourse(0, 1).y + 8, -140, -120, G + 40, -.02, -2.2);
-      ctx.save(); ctx.globalAlpha = hl; ctx.strokeStyle = '#ff6b35'; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(q.x, q.y, 120 + 8 * Math.sin(t * 8), 52, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    const ax0 = rig.STACK_X - 40, ay0 = rig.A0.y + 8, onB = rig.B0.y + rig.HF.top + 14;
+    let q;
+    if (t < C.lift1 + .12) { q = { x: ax0, y: ay0, rot: -.02 }; plaque(ctx, q.x, q.y, q.rot, 'SLAB', pop(t, C.label3, 1e9, .2)); }
+    else {
+      const q1 = fall(Math.min(t, C.lift2 + .1), C.lift1 + .12, ax0, ay0, -60, -160, onB, -.02, -1.1);
+      q = t < C.lift2 + .1 ? q1 : fall(t, C.lift2 + .1, q1.x, q1.y, -240, -260, G + 12, q1.rot, -3);
+      plaque(ctx, q.x, q.y, q.rot, 'SLAB', 1);
+      if (q.landed && t - q.tl < .7) dust(ctx, t, q.tl, q.x, q.y + 20, 30, .5);
+    }
+    const hl = api.pulse(t, C.label - .3, C.label + 2.2, .3);              // "not a label stuck to the rock": a ring around it
+    if (hl > 0) { ctx.save(); ctx.globalAlpha = hl; ctx.strokeStyle = '#ff6b35'; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(q.x, q.y, 110 + 8 * Math.sin(t * 8), 48, q.rot, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   }
 
   // Builder B, the stones he is holding, his hands
@@ -204,7 +209,7 @@ export function draw(ctx, t, api) {
 
   // contact dust: every foot landing, the stone leaving the stack, the stone landing on the wall
   for (const nm of ['near', 'far']) for (const [tl, x] of rig.steps[nm]) if (tl > 0) dust(ctx, t, tl, x + p.f * 40 * K, G + 2, 26, .45);
-  dust(ctx, t, C.lift1, rig.STACK_X, rig.gripOnCourse(0, 1).y + 60, 50, .5);
+  dust(ctx, t, C.lift1, rig.STACK_X, rig.A0.y + 60, 50, .5);
   dust(ctx, t, C.lift2, rig.STACK_X, G, 60, .55);
   dust(ctx, t, C.place1, rig.WALL_X, rig.gripOnCourse(0, rig.wall0).y + 70, 80, .7);
   dust(ctx, t, C.place2, rig.WALL_X, rig.gripOnCourse(0, rig.wall0 + 1).y + 70, 80, .7);
@@ -232,13 +237,13 @@ export function draw(ctx, t, api) {
   const clankAt = (x, y, sc) => { if (sc <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(-.12); ctx.drawImage(I.fx_clank, R.fx_clank.box[0] - 1300, R.fx_clank.box[1] - 690); ctx.restore(); };
   clankAt(fm.fist.x + 70, fm.fist.y + 120, 1.3 * pop(t, C.lever + .52, C.lever + 1.5, .1));
   const ins = pop(t, C.lever - .15, C.lever + 2.9, .22);
-  if (ins > 0) { const b = R.inset_lever.box, ax = cam.x0 + 1060 / cam.s, ay = cam.y0 + 250 / cam.s, sc = ins * .42 / cam.s;
+  if (ins > 0) { const b = R.inset_lever.box, ax = cam.x0 + 1150 / cam.s, ay = cam.y0 + 140 / cam.s, sc = ins * .32 / cam.s;
     ctx.save(); ctx.translate(ax, ay); ctx.scale(sc, sc); ctx.rotate(.05 * Math.sin((t - C.lever) * 12) * Math.exp(-(t - C.lever) * 1.5));
     ctx.drawImage(I.inset_lever, -(b[2] - b[0]) / 2, -(b[3] - b[1]) / 2); ctx.restore(); }
   clankAt(fm.fist.x + 40, fm.fist.y + 170, 1.1 * pop(t, C.malletHit, C.malletHit + .9, .08));
   // "I did not paint a mental image": the thought he never needed rises over Builder B and bursts
   if (t > C.cloudIn && t < C.cloudPop + .5) {
-    const b = R.cloud.box, ax = p.pel.x + 40, ay = p.pel.y - 470;
+    const b = R.cloud.box, ax = p.pel.x + 30, ay = p.pel.y - 400;
     if (t < C.cloudPop) { const sc = pop(t, C.cloudIn, C.cloudPop + 1, .25) * .62; ctx.save(); ctx.translate(ax, ay); ctx.scale(sc, sc); ctx.drawImage(I.cloud, -(b[2] - b[0]) / 2, -(b[3] - b[1]) / 2); ctx.restore();
       for (let i = 0; i < 3; i++) { ctx.save(); ctx.fillStyle = '#f3ead6'; ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ax - 60 + i * 18, ay + 150 + i * 40, (12 - i * 3) * sc / .62, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); } }
     else { const u = (t - C.cloudPop) / .5; ctx.save(); ctx.strokeStyle = `rgba(40,30,20,${1 - u})`; ctx.lineWidth = 5;

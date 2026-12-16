@@ -87,6 +87,159 @@ def masks(only=None):
     if (MK / 'prompts.json').exists(): R = {**json.load(open(MK / 'prompts.json')), **R}
     json.dump(R, open(MK / 'prompts.json', 'w'), indent=1)
 
+
+# HUMAN OVERRIDE PATH: the bedrock body under the veil was never drawn on any page. The model output (threshold of the
+# veil's lightness) is kept as L0_biological_model.png; these hand-authored outlines (page-1 pixels)
+# replace it in L0_biological.png. Edit them here and rerun `build_layers.py layers`.
+BEDROCK_CORRECTION = dict(   # page-1 pixel coordinates
+    torso=[(1600, 855), (1700, 835), (1730, 900), (1700, 1020), (1660, 1100), (1600, 1160), (1540, 1140), (1530, 1070), (1545, 980), (1570, 900)],
+    leg_a=[(1560, 1070), (1420, 1080), (1300, 1100), (1200, 1120), (1150, 1160), (1120, 1250), (1090, 1350), (1060, 1440), (1070, 1480), (1130, 1470), (1150, 1380), (1180, 1280), (1220, 1200), (1330, 1180), (1450, 1160), (1560, 1150)],
+    leg_b=[(1580, 1140), (1450, 1190), (1330, 1220), (1250, 1240), (1210, 1320), (1180, 1420), (1160, 1500), (1210, 1505), (1240, 1420), (1280, 1320), (1320, 1280), (1440, 1250), (1580, 1200)])
+def chaikin(pts, n=3):
+    p = np.float32(pts)
+    for _ in range(n): q = np.roll(p, -1, 0); p = np.stack([0.75 * p + 0.25 * q, 0.25 * p + 0.75 * q], 1).reshape(-1, 2)
+    return p
+SC = 0.8   # layers are saved at 0.8 of page resolution; the plate at 0.5
+def m(name): return (cv2.imread(str(MK / f'{name}.png'), 0) > 127).astype(np.uint8)
+def poly(pts, shape=(H, W)):
+    z = np.zeros(shape, np.uint8); cv2.fillPoly(z, [np.int32(pts)], 1); return z
+def halfplane(a, b):
+    """1 on the left of the directed line a->b (image coords)."""
+    yy, xx = np.mgrid[0:H, 0:W]; return (((b[0] - a[0]) * (yy - a[1]) - (b[1] - a[1]) * (xx - a[0])) < 0).astype(np.uint8)
+def alpha_of(mask, feather=1.6):
+    a = cv2.GaussianBlur((mask * 255).astype(np.uint8), (0, 0), feather)
+    return np.minimum(a, cv2.GaussianBlur((cv2.erode(mask, np.ones((3, 3), np.uint8)) * 255).astype(np.uint8), (0, 0), feather))
+REC = []
+def save_layer(name, rgb, mask, src, note, conf=None, alpha=None, extra=None):
+    al = alpha_of(mask) if alpha is None else alpha
+    ys, xs = np.where(al > 8); x0, x1, y0, y1 = max(0, xs.min() - 4), min(W, xs.max() + 5), max(0, ys.min() - 4), min(H, ys.max() + 5)
+    rgba = np.dstack([rgb, al])[y0:y1, x0:x1]; rgba = cv2.resize(rgba, None, fx=SC, fy=SC, interpolation=cv2.INTER_AREA)
+    cv2.imwrite(str(A / f'{name}.png'), rgba, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    r = dict(file=f'{name}.png', source=src, method='sam2 (hiera small, onnx) + rules in build_layers.py', note=note, page_size=[W, H],
+             figure_box=[int(x0), int(y0), int(x1), int(y1)], saved_size=[rgba.shape[1], rgba.shape[0]], scale=SC, coverage=round(float(mask.sum()) / (W * H), 4))
+    if conf is not None:
+        c = cv2.resize((conf[y0:y1, x0:x1] * 255).astype(np.uint8), None, fx=SC / 2, fy=SC / 2, interpolation=cv2.INTER_AREA)
+        cv2.imwrite(str(A / f'{name}_conf.png'), c, [cv2.IMWRITE_PNG_COMPRESSION, 9]); r['conf'] = f'{name}_conf.png'
+        inside = mask[y0:y1, x0:x1] > 0; r['inferred_fraction'] = round(float((conf[y0:y1, x0:x1][inside] < 0.5).mean()), 3)
+    if extra: r.update(extra)
+    REC.append(r); print(name, r['figure_box'], r['saved_size'], r.get('inferred_fraction'))
+    bg = np.zeros_like(rgba[..., :3]); bg[:] = (255, 0, 255); a_ = rgba[..., 3:4] / 255.0
+    cv2.imwrite(str(TMP / f'lv_{name}.jpg'), (rgba[..., :3] * a_ + bg * (1 - a_)).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 80])
+
+def layers():
+    p1, p2, p5 = page(1), page(2), page(5); T5 = np.load(MK / 'T5.npy'); p5w = cv2.warpAffine(p5, T5, (W, H), flags=cv2.INTER_CUBIC)
+    P = json.load(open(MK / 'prompts.json')); reg = json.load(open(MK / 'reg.json'))
+    S1, S2, S5 = 'media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/1.png', 'media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/2.png', 'media/ch15_THE-ANATOMIST-vs-THE-ARCHITECT/5.png'
+    yy = np.mgrid[0:H, 0:W][0]; SEAM = 1262
+    chair = cv2.dilate(m('chair_p1'), np.ones((5, 5), np.uint8)); head = m('headdress')
+    closeup = poly([(1405, 1621), (1405, 1340), (1520, 1320), (1620, 1295), (1800, 1262), (2100, 1240), (2100, 1621)])
+    # ---------- L3 CULTURAL: the dancer as drawn. p1 above the title, p5 (registered) below it ----------
+    up = m('dancer_p1') & (yy < SEAM + 24); lo = m('dancer_p5') & (yy >= SEAM - 24) & (1 - closeup)
+    w = np.clip((yy - (SEAM - 24)) / 48.0, 0, 1)[..., None]
+    rgb = (p1 * (1 - w) + p5w * w).astype(np.uint8); body = (up | lo) & (1 - chair)
+    # the patch nobody drew (title over it in p1, a close-up over it in p5): inferred by inpainting, flagged
+    foot2 = cv2.dilate(m('bedrock') & (1 - chair), np.ones((9, 9), np.uint8))
+    patch = closeup & foot2 & (yy < 1500) & poly([(1405, 1262), (1760, 1262), (1700, 1500), (1405, 1500)])
+    # fill it from p1 between the title letters: letters (cream fill, navy outline) are inpainted from their neighbours
+    labp1 = cv2.cvtColor(p1, cv2.COLOR_BGR2LAB).astype(np.int32); Lp, ap, bp = labp1[..., 0], labp1[..., 1] - 128, labp1[..., 2] - 128
+    band = (yy > 1255) & (yy < 1480)
+    cream = (Lp > 175) & (np.abs(ap) < 14) & (bp > 4) & (bp < 40); navy = (Lp < 95) & (bp < 2)
+    letters = (band & (cream | navy)).astype(np.uint8); letters = cv2.morphologyEx(letters, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); letters = cv2.dilate(letters, np.ones((7, 7), np.uint8))
+    src = rgb.copy(); src[patch > 0] = p1[patch > 0]
+    rgb_f = cv2.inpaint(src, (letters & patch) * 255, 7, cv2.INPAINT_TELEA)
+    shadowed = (cv2.GaussianBlur(rgb_f, (0, 0), 10).astype(np.float32) * 0.55).astype(np.uint8)
+    pw = cv2.GaussianBlur((letters & patch).astype(np.float32), (0, 0), 8)[..., None]
+    rgb_f = (rgb_f * (1 - pw) + shadowed * pw).astype(np.uint8); body = body | patch; body = fill_holes(keep_largest(body))
+    # under the headdress: the skull was never drawn; a hair cap is inferred inside an ellipse, the rest leaves with the crown
+    skull = np.zeros((H, W), np.uint8); cv2.ellipse(skull, (1765, 750), (62, 44), 20, 0, 360, 1, -1)
+    cap = head & skull; hair = rgb_f.copy(); hair[cap > 0] = (30, 26, 34)
+    hair = np.where(cap[..., None] > 0, cv2.GaussianBlur(hair, (0, 0), 1.2), rgb_f)
+    cult = (body & (1 - head)) | cap; cult = keep_largest(cult)
+    conf = np.ones((H, W), np.float32); conf[(patch & letters) > 0] = 0.2; conf[cap > 0] = 0.25
+    save_layer('L3_cultural', hair, cult, [S1, S5], 'dancer: p1 above y=%d, p5 (SIFT affine, %s) below; chair removed; patch under title/close-up inpainted (conf 0.2); hair cap under headdress inferred (conf 0.25)' % (SEAM, reg['p5_to_p1']), conf=conf,
+               extra=dict(prompts=dict(p1=P['dancer_p1'], p5=P['dancer_p5'], chair=P['chair_p1'])))
+    save_layer('L3h_headdress', p5w, head, [S5], 'headdress from p5 (clean: no Architect finger over it), registered to p1', extra=dict(prompts=P['headdress'], predicted_iou=P['headdress']['predicted_iou']))
+    # ---------- veils from p2: SOCIAL above the lap line, PSYCHOLOGICAL below ----------
+    veil = m('veil') & (1 - poly([(1060, 1440), (1190, 1440), (1190, 1580), (1060, 1580)]))
+    upper = halfplane((1300, 1020), (1670, 1170)); upper = 1 - upper if upper[700, 1450] == 0 else upper
+    soc = veil & upper; psy = veil & (1 - upper)
+    save_layer('L2_social', p2, keep_largest(soc), [S2], 'the veil printed SOCIETY, upper part (above the lap line (1300,1020)-(1670,1170)); includes the corner the Anatomist holds', extra=dict(prompts=P['veil']))
+    save_layer('L1_psychological', p2, keep_largest(psy), [S2], 'the veil printed PSYCHOLOGY, lower part (legs)', extra=dict(prompts=P['veil']))
+    np.save(MK / 'veilsplit.npy', np.stack([soc, psy]))
+    # ---------- L0 BIOLOGICAL bedrock: p2 mannequin + chair; under the veil it was never drawn -> inferred ----------
+    bed = m('bedrock') | (veil & (1 - (soc & poly([(1300, 640), (1640, 640), (1560, 900), (1300, 900)]))))   # the hanging corner is not body
+    bed = fill_holes(keep_largest(bed & (1 - poly([(1300, 640), (1600, 640), (1560, 880), (1300, 880)]))))
+    img = p2.copy(); lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB); L = lab[..., 0].astype(np.float32)
+    words = np.zeros((H, W), np.uint8)
+    for c, ax, ang in [((1483, 870), (95, 22), 72), ((1365, 1385), (125, 24), -62)]: cv2.ellipse(words, c, ax, ang, 0, 360, 1, -1)
+    words &= (L < 120).astype(np.uint8); words = cv2.dilate(words, np.ones((5, 5), np.uint8))
+    img = cv2.inpaint(img, words * 255, 6, cv2.INPAINT_TELEA)
+    Ls = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32), (0, 0), 5)
+    under = veil & bed
+    white = ((Ls > 166) & (under > 0)).astype(np.float32); white = (cv2.GaussianBlur(white, (0, 0), 9) > 0.5).astype(np.uint8)
+    white = fill_holes(white) & under; n, lab_, st, _ = cv2.connectedComponentsWithStats(white)
+    white = np.isin(lab_, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 4000]).astype(np.uint8)
+    base = np.array([214, 228, 236], np.float32)   # BGR of the unveiled mannequin chest
+    shade = np.clip(0.95 + (cv2.GaussianBlur(Ls, (0, 0), 14) - 200) / 1400, 0.9, 1.0)[..., None]
+    skin = np.clip(base * shade, 0, 255).astype(np.uint8)
+    rest = (under & (1 - white)).astype(np.uint8)   # veil over chair or floor: the chair under it is inferred by inpainting from the chair around it
+    q = 0.25; sm = cv2.resize(img, None, fx=q, fy=q, interpolation=cv2.INTER_AREA); rm = cv2.resize(cv2.dilate(rest | white, np.ones((9, 9), np.uint8)), (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_NEAREST)
+    fillc = cv2.resize(cv2.inpaint(sm, rm * 255, 6, cv2.INPAINT_TELEA), (W, H), interpolation=cv2.INTER_CUBIC)
+    out = img.copy(); out[rest > 0] = fillc[rest > 0]; out[white > 0] = skin[white > 0]
+    cs, _ = cv2.findContours(white, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    cs = [cv2.approxPolyDP(c, 2.0, True) for c in cs]; cv2.polylines(out, cs, True, (24, 22, 26), 4, cv2.LINE_AA)
+    model = np.where(cv2.erode(bed, np.ones((3, 3), np.uint8))[..., None] > 0, out, img)
+    # corrected: under the veil, the chair is inpainted everywhere, then the hand-authored body is painted in
+    out = img.copy(); out[under > 0] = (fillc[under > 0] * 0.5).astype(np.uint8)   # the chair under the lap: inferred, kept in shadow
+    lim = cv2.dilate(under, np.ones((7, 7), np.uint8)); paint = out.copy()
+    for k in ('leg_b', 'leg_a', 'torso'):
+        pts = chaikin(BEDROCK_CORRECTION[k]); mk = poly(pts)
+        paint[mk > 0] = skin[mk > 0]; cv2.polylines(paint, [np.int32(pts)], True, (24, 22, 26), 4, cv2.LINE_AA)
+    out = np.where(lim[..., None] > 0, paint, out)
+    keep = poly([(1330, 1160), (1470, 1150), (1565, 1190), (1570, 1510), (1380, 1510), (1330, 1400)])
+    for k in BEDROCK_CORRECTION: keep |= cv2.dilate(poly(chaikin(BEDROCK_CORRECTION[k])), np.ones((5, 5), np.uint8))
+    bed = keep_largest((bed & (1 - under)) | (bed & under & keep)); under = under & bed
+    out = np.where(cv2.erode(bed, np.ones((3, 3), np.uint8))[..., None] > 0, out, img)
+    save_layer('L0_biological_model', model, bed, [S2], 'MODEL OUTPUT kept for comparison: body under the veil guessed from the veil lightness (threshold 166, blur 9)')
+    conf = np.ones((H, W), np.float32); conf[under > 0] = 0.3
+    save_layer('L0_biological', out, bed, [S2], 'p2 mannequin and chair; inside the veil footprint the body was never drawn: printed words inpainted, light areas repainted as bare mannequin with an inferred outline, the rest darkened (conf 0.3)', conf=conf,
+               extra=dict(prompts=P['bedrock']))
+    # ---------- fighters ----------
+    armpoly = poly([(1085, 545), (1200, 520), (1580, 600), (1580, 880), (1280, 830), (1120, 725), (1095, 690)])
+    an = fill_holes(keep_largest(m('anatomist_p2') | (armpoly & m('anatomist_p2'))))
+    arm2 = an & armpoly; bodyA = an & (1 - (armpoly & (yy > 0) & poly([(1150, 500), (1600, 500), (1600, 900), (1150, 900)])))
+    save_layer('anatomist_body', p2, bodyA, [S2], 'the Anatomist from p2 (no title type over his legs), forearm removed at x>1150')
+    save_layer('anatomist_arm_grasp', p2, arm2, [S2], 'arm from p2: the hand that holds the veil corner; pivot at the shoulder (1115,600)')
+    arm1 = (m('anatomist_p2') & armpoly & (1 - poly([(1330, 640), (1600, 640), (1600, 880), (1330, 880)]))) | m('hand_p1')
+    save_layer('anatomist_arm_calipers', np.where(poly([(1330, 640), (1600, 640), (1600, 880), (1330, 880)])[..., None] > 0, p1, p2), arm1, [S1, S2], 'arm: sleeve from p2, hand and calipers from p1; pivot at the shoulder (1115,600)', extra=dict(prompts=P['hand_p1']))
+    label = poly([(2255, 1000), (2690, 1000), (2690, 1098), (2255, 1098)]); ar = m('architect') & (1 - label) & (yy > 0)
+    ar = ar & (1 - poly([(2545, 300), (2800, 300), (2800, 1300), (2545, 1300)]))
+    tunic = cv2.morphologyEx(ar, cv2.MORPH_CLOSE, np.ones((61, 61), np.uint8)) & label; arc = p2.copy()
+    arc = cv2.inpaint(arc, (tunic | (label & ar)) * 255, 9, cv2.INPAINT_TELEA) if tunic.any() else arc
+    conf = np.ones((H, W), np.float32); conf[tunic > 0] = 0.3
+    save_layer('architect', arc, keep_largest(fill_holes(ar | tunic)), [S2], 'the Architect from p2; his name label covered his tunic: that strip inpainted (conf 0.3)', conf=conf, extra=dict(prompts=P['architect']))
+    # ---------- plate: p1 above the title band, p2 below; figures, balloons, labels painted out; blurred and darkened ----------
+    w = np.clip((yy - 1230) / 30.0, 0, 1)[..., None]; pl = (p1 * (1 - w) + p2 * w).astype(np.uint8)
+    hole = m('dancer_p1') | m('dancer_p5') | m('chair_p1') | m('bedrock') | m('veil') | m('anatomist_p2') | m('hand_p1') | m('architect') | head | label
+    for r in [(1165, 105, 1690, 485), (2255, 125, 2725, 455), (25, 35, 910, 520), (365, 890, 800, 985), (1830, 1490, 2881, 1621), (1580, 500, 1890, 740)]:
+        hole[r[1]:r[3], r[0]:r[2]] = 1
+    hole = cv2.dilate(hole, np.ones((25, 25), np.uint8))
+    s = 0.25; small = cv2.resize(pl, None, fx=s, fy=s, interpolation=cv2.INTER_AREA); hs = (cv2.resize(hole, (small.shape[1], small.shape[0]), interpolation=cv2.INTER_NEAREST) > 0).astype(np.uint8)
+    small = cv2.inpaint(small, hs * 255, 9, cv2.INPAINT_TELEA)
+    big = cv2.resize(small, (W // 2, H // 2), interpolation=cv2.INTER_CUBIC); pl2 = cv2.resize(pl, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    hb = cv2.GaussianBlur(cv2.resize(hole, (W // 2, H // 2), interpolation=cv2.INTER_NEAREST).astype(np.float32), (0, 0), 6)[..., None]
+    plate = (pl2 * (1 - hb) + big * hb); plate = cv2.GaussianBlur(plate, (0, 0), 2.2)
+    g = plate.mean(2, keepdims=True); plate = (g + (plate - g) * 0.75) * 0.62
+    cv2.imwrite(str(A / 'plate.jpg'), np.clip(plate, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 86])
+    REC.append(dict(file='plate.jpg', source=[S1, S2], method='composite p1 (y<1230) / p2 (y>1260), figures + balloons + labels + title painted out (Telea at 1/4 res), blurred, darkened', page_size=[W, H], figure_box=[0, 0, W, H], saved_size=[W // 2, H // 2], scale=0.5))
+    json.dump(REC, open(A / 'assets.json', 'w'), indent=1)
+    man = dict(template_frame='page 1 pixels, 2881x1621', registration=reg, layer_order_bottom_to_top=['L0_biological', 'L1_psychological', 'L2_social', 'L3_cultural', 'L3h_headdress'],
+               examples=dict(p1='dancer in costume (upper body, headdress)', p2='mannequin + veil (bedrock, social, psychological)', p5='dancer in costume (legs clear of title)'),
+               invariants=dict(registration_p5_px=reg['p5_to_p1']['residual_median_px'], registration_p2_px=max(abs(r['dx']) + abs(r['dy']) for r in reg['p2_to_p1'])),
+               low_confidence={r['file']: r['inferred_fraction'] for r in REC if 'inferred_fraction' in r})
+    json.dump(man, open(A / 'manifest.json', 'w'), indent=1)
+
 if __name__ == '__main__':
     stages = sys.argv[1:] or ['masks', 'layers']
     if 'masks' in stages: masks([x for x in stages if x not in ('masks', 'layers')] or None)
+    if 'layers' in stages: layers()

@@ -23,7 +23,8 @@ skate over the ground.
 5. The far plane and ground cover the whole frame in every frame after the held page (no gap past the page). **PASS** (it failed at first in 160 frames; fixed by reflected plate margins and two camera keys)
 6. The page-6 Bishop is cut off at the thigh by his own panel. That cut edge is never on screen. **PASS**
 7. In-focus cut-outs are never shown larger than 1.8 screen pixels per source pixel (largest: Foreman front, 1.45×, at 35.6 s). **PASS**.
-   An out-of-focus cut-out is enlarged more: the column reaches 3.57× at 3.75 s during the push-in, blurred by 7 px. That is reported here, not hidden.
+   An out-of-focus cut-out is enlarged more. Before the repair, the column reached 3.57× at 3.75 s, blurred by 7 px. Since the repair, the push passes through the fighters' plane, and the check's loose box test reports the Foreman front at 10.48× at 2.21 s, blurred by 7 px. By his exact box he is already out of frame then (he leaves on the right by about 2.2 s). That is reported here, not hidden.
+8. (Added in the repair.) The city passage, from the push's arrival (3.08 s) to the last city key (6.96 s), shows no standing cut-out: no fighter, column, stairs or slab row projects into the frame. **PASS** (0 frames). On the pre-repair camera path, the same test fails in 17 frames, from 3.17 s (the Bishop).
 
 **Artistic achievement, judged only by viewing:** whether pushing through the page and gliding past the name card read as moving
 through a real place, and whether the final face-off reads as reference against use. That is the critic's call, not mine.
@@ -121,7 +122,30 @@ Invariant 2 measures exactly this passage. What the proof taught the rest of the
 5. “glue pots” are not drawn on any page. The camera lands on the tool pouch.
 6. “blocks” gets no object of its own in the ground glide. The glide starts on the column and brick rubble at the left.
 7. The hammer swing rotates the whole page-6 Foreman drawing about his back foot. The arm is not articulated.
-8. The column is enlarged 3.57× while out of focus during the push-in (invariant 7 covers in-focus layers only).
+8. During the push, cut-outs are enlarged a great deal while out of focus as they pass the lens (invariant 7 covers in-focus layers only). The Foreman reaches 10.5× by the check's loose box test at 2.21 s, as he leaves the frame.
 9. The kit's `api.colour()` gives both fighters the same colour in this segment, because neither speaks here. No speaker colour is used on screen in R0.
 10. Audio was measured, not listened to.
 11. `operator.html` is minimal: player, links, the next failure as I see it. It has no critic verdict yet.
+
+## Repair (after independent critique)
+
+**What the critic found.** The verdict was *repair*. The largest gap: at about 3.33–3.6 s, roughly seven frames, a huge blurred Bishop mitre (a head fragment with no body) crossed the far city skyline from the left to the centre and left at the bottom left. A dark blob followed it out at about 3.6 s. The camera seemed to have pushed past both men already, so the fragment had no place in the space. The repair condition: in 3.25–3.70 s, no part of either figure's cut-out appears anywhere in frame, and the rest of the push stays as it is. A minor point, not acted on here: the subtitle covers the page's own "A TIM INGOLD NARRATIVE" caption at 0.5–1.1 s.
+
+**Reproduced.** In the old render's dense sheet of 3.0–4.0 s, the mitre is in frame at 3.33–3.46 s. A trace of every layer's screen box along the old camera path (`camera()` per frame, the same projection as `scene.js`) placed the Bishop front in frame at 3.17–3.54 s, the stub column at 3.46–3.62 s and the column at 3.54–3.62 s. The column and the stub column are the dark blob.
+
+**Cause.** The push did not pass the fighters. The page's lettering dissolved, then the city keys (`city_old`, `alleys`, `boulevards`, `extensions` in `graph.js` `cameraKeys()`) left the camera at D 220–240. That is still about 240 units in front of the Bishop (z 12), and in front of the stub column (z 414) by more. The men had only left the frame sideways at high magnification. Re-framing the far plane (z 4000, parallax 0.2) from the city centre to the old town needs a lateral camera move of about 3,400 ground-line units (px 1560 to −1862, py 760 to −532 between 3.1 and 4.4 s). At that distance it swept the near planes back across the lens at several thousand screen pixels a second. The geometry was consistent, but it contradicted what the shot says: we are past the men and in the city. Hiding the Bishop sprite for those frames would have removed the symptom and left the same trap for any other lateral move at that depth.
+
+**What changed.**
+- `graph.js`: a helper, `past(look, D, fz)`, with the constant `THROUGH = 650`. The four city keys now sit 650 units further in (D about −420). That puts the camera beyond every standing plane, up to and including the stub column. Their `fz` is rescaled by (D − 650 + 4000)/(D + 4000), so the far plane is framed exactly as before. Behind the lens, the near planes are culled by depth (`proj().d < 30`, which already existed in `sprite()`, `slabStrips()`, `groundStrips()` and the motes). No lateral move can bring them back.
+- `graph.js` `camera()`: a move whose keys straddle the ground line (one key at D ≤ 0) can't move in 1/D, which would cross infinity. Such a move now moves in inverse distance to the far plane, 1/(D + 4000). Only two moves are affected: the push in (`hold_end` → `city_old`) and the pull back (`extensions` → `figures`). Every other move uses exactly the old arithmetic.
+- `check.mjs`: invariant 8, the critic's repair condition widened to the whole city passage (3.08–6.96 s). No standing cut-out (fighters, columns, stairs, every slab row) may project into the frame. It **passes** on the new path with 0 frames and **fails** on the old path in 17 frames, from 3.17 s, so it discriminates. All other invariants still pass. `camera.json` and `round.wav` were regenerated (`check.mjs`, then `sound.py`). The sound bed's numbers are unchanged: peak 0.924, bed −43.0 dB RMS.
+- Not changed: `scene.js`, the assets, every key outside the city passage, the sound design.
+
+**What I saw afterwards** (watched: frames of the repaired render).
+- Dense sheet of 3.0–4.0 s: the old town, the towers, the steel column and the dust. No mitre, head, robe or dark blob in any frame.
+- Sheet of 1.0–9.5 s: the push still holds the page, then the men grow, blur and leave at the frame's sides. In the new path they are gone by about 2.2 s, a little earlier than before. The city passage is the same: the mean absolute pixel difference from the old render, above the subtitle band, is 1.6–3.7 grey levels at 3.0, 4.4, 5.5 and 6.5 s. On the pull back, the Foreman re-enters from the left edge, blurred, at about 8.1 s. He is sharp by about 8.4 s, and the Bishop's finger comes in from the left at about 8.3 s, as before. At 8.6 s and 9.2 s the frames match the old render (difference 1.4–1.8).
+- Full render: 908 frames, checked with ffprobe. The new 24-frame `sheet.jpg` of the whole round shows the same shots as before outside 2–8 s.
+
+**Not done.** No real-time viewing with sound. The subtitle over the page's own caption at 0.5–1.1 s is left as it is.
+
+This repair has not been independently re-reviewed.
