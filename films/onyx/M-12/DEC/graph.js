@@ -84,7 +84,7 @@ export function events(c) {
 
 export function graphAt(t, c) {
   const g = ENTITIES(), trace = [], violations = [];
-  for (const e of events(c)) {
+  for (const e of [...events(c)].sort((a, b) => a.t - b.t)) {
     if (e.t > t) break;
     if (e.state) e.state(g);
     g._impact = e.impact || null;

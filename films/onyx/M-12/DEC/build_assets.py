@@ -101,8 +101,18 @@ rec['pieces']['plaque'] = {'page': 12, 'quad': QUAD.tolist(), 'frame_box': list(
     'chunks': chunks, 'area': {'plaque': area_q, 'head': area_h, 'tail': area_t, 'chunks': sum(c['area'] for c in chunks)},
     'head_centroid': [round(float(np.nonzero(head_m)[1].mean())), round(float(np.nonzero(head_m)[0].mean()))],
     'method': 'hand-placed quad on page 12 (the inscribed face), split on a seeded jagged line; tail in 7 Voronoi chunks; colon chiselled out by inpaint for head_x', 'rights': RIGHTS}
+# the Foreman on page 12: SAM 2 (the kit's cut.sam2), body run + hip-rule run unioned; painted out of the plate so he can step
+sys.path.insert(0, str(REPO / 'tools' / 'onyx')); from cut import sam2  # noqa: E402
+FBOX = (500, 280, 1270, 1510)
+FPOS = [(905, 679), (864, 1152), (1142, 1379), (617, 1420), (967, 340), (658, 864), (1180, 700)]; FNEG = [(617, 370), (401, 679), (1276, 1142), (1440, 720), (473, 1111), (1100, 450)]
+m1, iou1 = sam2(p12, FBOX, FPOS, FNEG); n_, lab_, st_, _ = cv2.connectedComponentsWithStats(m1, 8); m1 = (lab_ == 1 + np.argmax(st_[1:, 4])).astype(np.uint8)
+m2, iou2 = sam2(p12, (640, 815, 745, 1085), [(690, 960), (665, 1040), (712, 880)], [(600, 900)])
+fmask = cv2.morphologyEx(m1 | m2, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) * 255
+fa_ = cv2.GaussianBlur(fmask, (3, 3), 0); save_rgba(p12, fa_, FBOX, 'foreman12.png', 0.7); preview(p12, fa_, FBOX, 'chk_foreman12.jpg')
+rec['pieces']['foreman12'] = {'page': 12, 'box': list(FBOX), 'scale': 0.7, 'method': 'SAM 2 hiera-small: box + 7 pos + 6 neg (body, iou %.3f) U box + 3 pos + 1 neg (hip rule, iou %.3f), largest part, closed 5 px' % (iou1, iou2), 'rights': RIGHTS}
+p12_fx = cv2.inpaint(p12, cv2.dilate(fmask, np.ones((11, 11), np.uint8)), 9, cv2.INPAINT_TELEA)       # plate under the Foreman (rough; he covers it)
 # the recess left on the stone once the face has gone: the stone's own texture, darkened, with a cast shadow from the rim
-face = qm > 0; plate12 = p12.copy().astype(np.float32)
+face = qm > 0; plate12 = p12_fx.copy().astype(np.float32)
 tex = np.empty_like(p12, dtype=np.float32); tex[:] = np.median(p12[face], axis=0)
 tex += cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 22)[..., None] * 160   # broad mottling
 noise = cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 3) * 14

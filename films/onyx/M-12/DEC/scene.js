@@ -11,7 +11,7 @@ const BISHOP_C = '#ffb347', FOREMAN_C = '#6fc3ff', ORANGE = '#ff6b35';   // the 
 let P = {}, A, c, EV, JOINT, HC;
 
 export async function setup(api) {
-  const L = ['plate9.jpg', 'plate11.jpg', 'plate12.jpg', 'score35.png', 'score92.png', 'head.png', 'head_x.png', 'front11.png'];
+  const L = ['plate9.jpg', 'plate11.jpg', 'plate12.jpg', 'score35.png', 'score92.png', 'head.png', 'head_x.png', 'front11.png', 'foreman12.png'];
   for (const f of L) P[f.split('.')[0]] = await api.img('assets/' + f);
   A = await api.json('assets/assets.json');
   P.chunks = await Promise.all(A.pieces.plaque.chunks.map(k => api.img('assets/' + k.file)));
@@ -67,30 +67,30 @@ function tool(ctx, api, t, x, y, rot, k, handleLen, handleIn = 1) {
 
 // ---------- rule captions: the graph trace, on screen, in the film's mono ----------
 const CAPS = () => [
-  [c.five + .05, c.cut12 + .05, ['verdict', 'BISHOP 35 FAIL', ' → his plaques loosen'], BISHOP_C],
+  [c.five + .05, c.cut12 + .05, ['verdict', 'BISHOP 35 FAIL', ' -> his plaques loosen'], BISHOP_C],
   [c.hit, c.split, ['rule exit', 'plaque', ' leaves the stone'], ORANGE],
-  [c.split, c.retype - .05, ['rule split', 'SLAB: | A THING', ' → noun + rubble'], ORANGE],
-  [c.retype, c.merge, ['rule retype', 'SLAB:', ' → SLAB!'], ORANGE],
-  [c.merge, c.cut11 + .02, ['rule merge', 'SLAB! + handle', ' → tool'], ORANGE],
-  [c.enter - .02, 9.1, ['rule enter', 'tool', ' → the Foreman\'s toolbox'], FOREMAN_C],
+  [c.split, c.retype - .05, ['rule split', 'SLAB: | A THING', ' -> noun + rubble'], ORANGE],
+  [c.retype, c.merge, ['rule retype', 'SLAB:', ' -> SLAB!'], ORANGE],
+  [c.merge, c.cut11 + .02, ['rule merge', 'SLAB! + handle', ' -> tool'], ORANGE],
+  [c.enter - .02, 9.1, ['rule enter', 'tool', ' -> the Foreman\'s toolbox'], FOREMAN_C],
 ];
 function caption(ctx, api, t) {
   const cap = CAPS().find(([a, b]) => t >= a && t < b); if (!cap) return; const [a, b, [tag, sub, rest], col] = cap;
   const n = Math.floor(api.clamp((t - a) / .25) * (sub.length + rest.length)), shown = (sub + rest).slice(0, n), al = api.clamp((b - t) / .12) * api.clamp((t - a) / .06);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = al; ctx.font = '700 15px "JetBrains Mono"'; const tw = ctx.measureText(tag.toUpperCase()).width;
   ctx.font = '400 22px "JetBrains Mono"'; const w = Math.max(tw, ctx.measureText(sub + rest).width) + 40;
-  ctx.fillStyle = 'rgba(8,8,10,.8)'; ctx.beginPath(); ctx.roundRect(26, 24, w, 70, 6); ctx.fill(); ctx.fillStyle = col; ctx.fillRect(26, 24, 4, 70);
-  ctx.font = '700 15px "JetBrains Mono"'; ctx.fillText(tag.toUpperCase(), 44, 46);
-  ctx.font = '400 22px "JetBrains Mono"'; ctx.fillStyle = '#f4f1ea'; ctx.fillText(shown.slice(0, sub.length), 44, 78);
-  if (shown.length > sub.length) { const sw = ctx.measureText(sub).width; ctx.fillStyle = '#c9c2b8'; ctx.fillText(shown.slice(sub.length), 44 + sw, 78); }
+  const X = api.W - 26 - w, Y = t < api.lineAt(-2).t1 + .1 ? 24 : api.H - 24 - 70; ctx.fillStyle = 'rgba(8,8,10,.8)'; ctx.beginPath(); ctx.roundRect(X, Y, w, 70, 6); ctx.fill(); ctx.fillStyle = col; ctx.fillRect(X, Y, 4, 70);
+  ctx.font = '700 15px "JetBrains Mono"'; ctx.fillText(tag.toUpperCase(), X + 18, Y + 22);
+  ctx.font = '400 22px "JetBrains Mono"'; ctx.fillStyle = '#f4f1ea'; ctx.fillText(shown.slice(0, sub.length), X + 18, Y + 54);
+  if (shown.length > sub.length) { const sw = ctx.measureText(sub).width; ctx.fillStyle = '#c9c2b8'; ctx.fillText(shown.slice(sub.length), X + 18 + sw, Y + 54); }
   ctx.restore();
 }
 
 // ---------- shot 1: page 9, the scores land on the numbers ----------
 function shot9(ctx, t, api) {
   const k = api.key, cam = k(t, [[0, [1440, 810, 1.0]], [c.decision, [1440, 810, 1.0]], [c.decision + .7, [1460, 830, 1.13]],
-    [c.foreman, [1500, 800, 1.16]], [c.foreman + .45, [2240, 700, 1.42]], [c.bishop - .02, [2300, 700, 1.46]],
-    [c.bishop + .32, [760, 690, 1.42]], [c.five, [740, 700, 1.46]], [c.cut12, [700, 860, 1.62]]]);
+    [c.foreman, [1500, 800, 1.16]], [c.foreman + .45, [2240, 820, 1.42]], [c.bishop - .02, [2300, 815, 1.46]],
+    [c.bishop + .32, [760, 820, 1.42]], [c.five, [740, 815, 1.46]], [c.cut12, [720, 800, 1.56]]]);
   const sh = addShake(shake(api, t, c.two, 9, .3, 3), shake(api, t, c.five, 16, .45, 5));
   camera(ctx, api, cam[0], cam[1], cam[2], sh);
   ctx.drawImage(P.plate9, 0, 0, PW, PH);
@@ -106,57 +106,61 @@ function shot9(ctx, t, api) {
   ctx.fillStyle = `rgba(20,30,60,${.22 * api.span(t, c.five, c.five + .4)})`; ctx.fillRect(0, 0, 1330, PH); ctx.restore();
   // scores: drawn where they sit on the page (saved at 0.8), pivot at the box centre
   const b92 = A.pieces.score92.box, b35 = A.pieces.score35.box;
-  const s92 = 1 + (t < c.two ? -.03 * api.span(t, c.ninety, c.two) : .2 * bump(t, c.two, .55));
+  const s92 = 1 + (t < c.two ? -.04 * api.span(t, c.ninety, c.two) : .32 * bump(t, c.two, .55));
   piece(ctx, P.score92, (b92[0] + b92[2]) / 2, (b92[1] + b92[3]) / 2, -.01 * bump(t, c.two, .5), s92 / .8, s92 / .8, P.score92.width / 2, P.score92.height / 2);
   const lift = api.span(t, c.thirty, c.five - .1, api.ease.out), slam = api.span(t, c.five - .1, c.five, api.ease.in);
-  const s35 = t < c.five - .1 ? 1 + .3 * lift : t < c.five ? 1.3 - .3 * slam : 1 - .05 * bump(t, c.five, .4);
-  const drop = t >= c.five ? 14 * api.span(t, c.five, c.five + .5, api.ease.out) : -30 * lift;
+  const s35 = t < c.five - .1 ? 1 + .18 * lift : t < c.five ? 1.18 - .18 * slam : 1 - .05 * bump(t, c.five, .4);
+  const drop = t >= c.five ? 14 * api.span(t, c.five, c.five + .5, api.ease.out) : -12 * lift;
   piece(ctx, P.score35, (b35[0] + b35[2]) / 2, (b35[1] + b35[3]) / 2 + drop, t >= c.five ? .035 * api.span(t, c.five, c.five + .5, api.ease.out) : -.02 * lift, s35 / .8, s35 / .8, P.score35.width / 2, P.score35.height / 2);
-  if (t >= c.five) { ctx.save(); ctx.globalAlpha = .9 * (1 - api.span(t, c.five, c.five + .25)); ctx.strokeStyle = '#ff3b2f'; ctx.lineWidth = 10;   // stamp ring
-    const rr = 360 + 260 * api.span(t, c.five, c.five + .25, api.ease.out); ctx.beginPath(); ctx.ellipse(690, 570, rr, rr * .55, -.05, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  if (t >= c.five) { ctx.save(); ctx.globalAlpha = .85 * (1 - api.span(t, c.five, c.five + .3)); ctx.strokeStyle = '#ff3b2f'; ctx.lineWidth = 26;   // stamp ring
+    const rr = 330 + 300 * api.span(t, c.five, c.five + .3, api.ease.out); ctx.beginPath(); ctx.ellipse(690, 570, rr, rr * .55, -.05, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 }
 
 // ---------- shot 2: page 12, the plaque leaves the stone and is rewritten ----------
-const GROUND = 1515;
+const GROUND = 1465;
 function shot12(ctx, t, api) {
-  const k = api.key, cam = k(t, [[c.cut12, [1650, 900, 1.2]], [c.stomp + .1, [1680, 905, 1.24]], [c.hit + .05, [2034, 1144, 1.62]], [c.land, [2040, 1150, 1.7]],
-    [c.merge, [2040, 1120, 1.72]], [c.launch, [1650, 930, 1.2]], [c.cut11, [1600, 900, 1.16]]]);
+  const k = api.key, cam = k(t, [[c.cut12, [1650, 900, 1.2]], [c.stomp + .14, [1680, 905, 1.24]], [c.hit + .12, [2034, 1144, 1.62]], [c.land, [2040, 1150, 1.7]],
+    [c.merge, [2040, 1120, 1.72]], [c.launch, [1330, 800, 1.1]], [c.cut11, [1300, 790, 1.1]]]);
   const sh = addShake(shake(api, t, c.stomp, 12, .3, 11), shake(api, t, c.hit, 7, .25, 13), shake(api, t, c.land, 11, .3, 17), shake(api, t, c.merge, 6, .2, 19));
   camera(ctx, api, cam[0], cam[1], cam[2], sh);
   ctx.drawImage(P.plate12, 0, 0, PW, PH);
+  // the Foreman walks on: a stride whose heel-strike is the cause of everything after it
+  const fdx = 30 * api.span(t, c.cut12, c.cut11), ph = ((t - c.stomp) / .62 % 1 + 1) % 1, fdy = -16 * Math.sin(Math.PI * ph) * (t < c.stomp ? 1 : .6);
+  const fsq = 1 - .02 * Math.exp(-Math.max(0, t - c.stomp) * 12) * (t >= c.stomp ? 1 : 0), FB = A.pieces.foreman12.box;
+  ctx.save(); ctx.translate(FB[0] + fdx, FB[3] + fdy); ctx.scale(1 / .7, fsq / .7); ctx.drawImage(P.foreman12, 0, -P.foreman12.height); ctx.restore();
   // the footfall and the ground wave it sends to the stone
-  dust(ctx, api, 1150, 1425, t, c.stomp, 9, 150, 21);
+  dust(ctx, api, 1150 + fdx, 1425, t, c.stomp, 14, 220, 21, '200,165,110', .8, 90);
   if (t >= c.stomp && t < c.hit + .35) { const w = api.span(t, c.stomp, c.hit), x = api.lerp(1200, 2290, w), y = api.lerp(1440, 1430, w);
     for (let i = 0; i < 7; i++) { const xi = x - i * 70, ai = (1 - i / 7) * (t < c.hit ? 1 : 1 - api.span(t, c.hit, c.hit + .35));
-      if (xi < 1180) continue; ctx.fillStyle = `rgba(205,170,115,${(.5 * ai).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(xi, y - 8 - 22 * Math.sin(i * .9 + t * 30) ** 2, 60 - i * 5, 24, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (xi < 1180) continue; ctx.fillStyle = `rgba(215,180,125,${(.8 * ai).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(xi, y - 14 - 34 * Math.sin(i * .9 + t * 30) ** 2, 85 - i * 7, 34, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.strokeStyle = `rgba(60,35,15,${.6 * (t < c.hit ? 1 : 0)})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x - 260, y + 18); for (let i = 0; i <= 10; i++) ctx.lineTo(x - 260 + i * 26, y + 18 + 8 * Math.sin(i * 1.7 + t * 40)); ctx.stroke(); }
   // the plaque: whole until the split. Pivot = middle of its bottom edge (plaque frame 185,510 = page 2420,1390)
   const pv = [185, 510], base = [2420, 1390];
   const jit = t >= c.hit && t < c.hit + .08 ? 4 * Math.sin(t * 300) : 0;
   const f = api.span(t, c.hit + .06, c.land, api.ease.in);
-  const lyS = t < c.land ? 1 - .58 * f : .42 + .05 * bump(t, c.land, .25), py = base[1] + 125 * f + (t >= c.land ? 0 : 0), rot = .05 * f;
+  const lyS = t < c.land ? 1 - .5 * f : .5 + .05 * bump(t, c.land, .25), py = base[1] + 70 * f, rot = .05 * f, bx = base[0] - 90 * f;
   if (t < c.split) {
-    piece(ctx, P.head, base[0] + jit, py, rot, 1, lyS, pv[0], pv[1]); for (const im of P.chunks) piece(ctx, im, base[0] + jit, py, rot, 1, lyS, pv[0], pv[1]);
+    piece(ctx, P.head, bx + jit, py, rot, 1, lyS, pv[0], pv[1]); for (const im of P.chunks) piece(ctx, im, bx + jit, py, rot, 1, lyS, pv[0], pv[1]);
     if (t >= c.hit && t < c.hit + .3) glow(ctx, 2470, 1150, 300, .5 * (1 - api.span(t, c.hit, c.hit + .3)), '255,150,80');
   }
-  dust(ctx, api, 2420, GROUND, t, c.land, 12, 260, 23, '210,180,130', .8);
+  dust(ctx, api, 2330, GROUND, t, c.land, 12, 260, 23, '210,180,130', .8);
   if (t >= c.split) {
     // the predicate breaks up and crumbles; each chunk goes its own way and fades to dust
     const kk = api.span(t, c.split, c.split + .6), r = api.rand(31);
     A.pieces.plaque.chunks.forEach((ch, i) => { const dx = (ch.centroid[0] - 2470) * 1.3 + (r() - .5) * 80, hop = 90 * (.5 + r());
-      const x = base[0] + dx * api.ease.out(kk), y = py + (-hop * Math.sin(Math.PI * Math.min(1, kk * 1.4))) + 30 * kk, rr = rot + (r() - .5) * 1.4 * kk;
+      const x = bx + dx * api.ease.out(kk), y = py + (-hop * Math.sin(Math.PI * Math.min(1, kk * 1.4))) + 30 * kk, rr = rot + (r() - .5) * 1.4 * kk;
       piece(ctx, P.chunks[i], x, y, rr, 1 - .3 * kk, lyS * (1 - .3 * kk), pv[0], pv[1], 1 - api.ease.in(kk)); });
     for (let i = 0; i < 4; i++) dust(ctx, api, 2300 + i * 110, GROUND - 20, t, c.split + i * .05, 5, 130, 40 + i, '215,185,140', .9);
     // the noun half: lying, then tipping up onto its edge, then lifted by the handle
-    const lieP = [base[0] + (JOINT[0] - pv[0]), py + (JOINT[1] - pv[1]) * lyS];                 // where its joint lies at the split
-    const up = api.span(t, c.stand - .1, c.stand + .25, api.ease.back), standP = [2390, GROUND - 95];
+    const lieP = [bx + (JOINT[0] - pv[0]), py + (JOINT[1] - pv[1]) * lyS];                 // where its joint lies at the split
+    const up = api.span(t, c.stand - .1, c.stand + .25, api.ease.back), standP = [2300, GROUND - 95];
     let jx = api.lerp(lieP[0], standP[0], up), jy = api.lerp(lieP[1], standP[1], up), sy = api.lerp(lyS, 1, up), hl = 0, hin = 0, rt = rot * (1 - up);
     // merge: the handle arrives from the Foreman's side, the head rides up onto it
     const hm = api.span(t, c.merge - .3, c.merge, api.ease.inOut), lift = api.span(t, c.merge - .06, c.merge + .12, api.ease.back);
     if (t >= c.merge - .3) { hl = 300; hin = hm; jy -= 205 * lift; }
     // launch: it answers the Foreman's call
     const fly = api.span(t, c.launch, c.cut11, api.ease.in);
-    if (t >= c.launch) { jx = api.lerp(standP[0], 1250, fly); jy = api.lerp(standP[1] - 205, -420, fly) - 160 * Math.sin(fly * Math.PI); rt = -.55 * fly; }
+    if (t >= c.launch) { jx = api.lerp(standP[0], 700, fly); jy = api.lerp(standP[1] - 205, -380, fly) - 200 * Math.sin(fly * Math.PI); rt = -.7 * fly; }
     if (t >= c.merge - .3 && t < c.merge) {       // the handle flying in, before it joins
       ctx.save(); const hx = api.lerp(1700, jx, hm), hy = api.lerp(GROUND - 120, GROUND - 300, hm); ctx.translate(hx, hy); ctx.rotate(-1.3 * (1 - hm)); handle(ctx, 300, 46); ctx.restore();
       ctx.save(); ctx.translate(jx, jy); ctx.rotate(rt); ctx.scale(1, sy); ctx.translate(-JOINT[0], -JOINT[1]); ctx.drawImage(P.head_x, 0, 0); bang(ctx, api, t); ctx.restore();
@@ -177,16 +181,16 @@ function shot12(ctx, t, api) {
 
 // ---------- shot 3: page 11, the tool drops into the Foreman's toolbox ----------
 function shot11(ctx, t, api) {
-  const k = api.key, cam = k(t, [[c.cut11, [1300, 860, 1.32]], [c.enter, [1320, 880, 1.36]], [9, [1300, 900, 1.5]]]);
+  const k = api.key, cam = k(t, [[c.cut11, [1300, 875, 1.3]], [c.enter, [1340, 890, 1.34]], [9, [1420, 940, 1.6]]]);
   camera(ctx, api, cam[0], cam[1], cam[2], shake(api, t, c.enter, 10, .3, 29));
   ctx.drawImage(P.plate11, 0, 0, PW, PH);
   glow(ctx, 1000, 1000, 700, .12 + .05 * Math.sin(t * 4.2));                      // the box's own glow, breathing
-  const KS = .65, d = api.span(t, c.cut11, c.enter, api.ease.in), y = t < c.enter ? api.lerp(-260, 1090, d) : 1090 + 14 * bump(t, c.enter, .35);
+  const KS = .85, d = api.span(t, c.cut11, c.enter, api.ease.in), y = t < c.enter ? api.lerp(-260, 1080, d) : 1080 + 14 * bump(t, c.enter, .35);
   const rot = t < c.enter ? .4 * (1 - d) : .07 * bump(t, c.enter, .6);
-  tool(ctx, api, t, 1585, y, rot, KS, 300);
+  tool(ctx, api, t, 1600, y, rot, KS, 300);
   ctx.drawImage(P.front11, A.pieces.front11.box[0], A.pieces.front11.box[1]);       // the front plank, in front of the handle
   if (t >= c.enter) { const e = api.span(t, c.enter, c.enter + .7);
-    glow(ctx, 1585, 1060, 620, .75 * (1 - e)); dust(ctx, api, 1585, 1150, t, c.enter, 8, 170, 61, '235,200,140', .7);
+    glow(ctx, 1600, 1060, 560, .42 * (1 - e)); dust(ctx, api, 1585, 1150, t, c.enter, 8, 170, 61, '235,200,140', .7);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,220,140,${.8 * (1 - e)})`; ctx.lineWidth = 6;
     for (let i = 0; i < 12; i++) { const a = -Math.PI * (i + .5) / 12, r0 = 150 + 200 * api.ease.out(e), r1 = r0 + 120; ctx.beginPath(); ctx.moveTo(1585 + Math.cos(a) * r0, 1020 + Math.sin(a) * r0 * .8); ctx.lineTo(1585 + Math.cos(a) * r1, 1020 + Math.sin(a) * r1 * .8); ctx.stroke(); }
     ctx.restore(); }

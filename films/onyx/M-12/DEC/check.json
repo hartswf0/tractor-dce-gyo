@@ -1,0 +1,129 @@
+{
+ "tests": [
+  {
+   "name": "every rewrite meets its preconditions (all 216 frames)",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "token SLAB carried by plaque | head | tool in every frame",
+   "ok": true,
+   "detail": {
+    "frames_without": 0
+   }
+  },
+  {
+   "name": "final graph: toolbox holds SLAB!; plaque and predicate gone",
+   "ok": true,
+   "detail": [
+    "BRAKE",
+    "SWITCH",
+    "LEVER",
+    "SLAB!"
+   ]
+  },
+  {
+   "name": "trace uses only replace/merge/split/enter/exit",
+   "ok": true,
+   "detail": [
+    "replace:verdict",
+    "exit:exit",
+    "split:split",
+    "exit:rubble",
+    "replace:retype",
+    "merge:merge",
+    "enter:enter"
+   ]
+  },
+  {
+   "name": "event times increase and lie inside the 9.000 s round",
+   "ok": true,
+   "detail": [
+    2.12,
+    3.321,
+    4.25,
+    4.63,
+    5.01,
+    5.19,
+    5.79,
+    6.02,
+    6.47,
+    7.53
+   ]
+  },
+  {
+   "name": "verdict (\"thirty-five\") before the footfall before the exit",
+   "ok": true,
+   "detail": {
+    "five": 3.3215,
+    "stomp": 4.25,
+    "hit": 4.63
+   }
+  },
+  {
+   "name": "the rewrite passage starts after the line ends",
+   "ok": true,
+   "detail": {
+    "cut12": 3.9499999999999997,
+    "line_end": 3.8
+   }
+  },
+  {
+   "name": "split conserves area: head + tail = plaque, chunks = tail",
+   "ok": true,
+   "detail": {
+    "plaque": 170210,
+    "head": 63076,
+    "tail": 107134,
+    "chunks": 107134
+   }
+  },
+  {
+   "name": "every piece in assets.json has page + rights",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "negative control: exit refused when the verdict comes after the impact",
+   "ok": true,
+   "detail": [
+    "exit",
+    "split",
+    "rubble",
+    "retype",
+    "merge",
+    "enter"
+   ]
+  },
+  {
+   "name": "number cues inside the spoken line",
+   "ok": true,
+   "detail": {
+    "two": 2.1203,
+    "five": 3.3215
+   }
+  }
+ ],
+ "cues": {
+  "decision": 0.5198,
+  "foreman": 1.2788,
+  "ninety": 1.7011999999999998,
+  "two": 2.1203,
+  "bishop": 2.4997999999999996,
+  "thirty": 2.9387,
+  "five": 3.3215,
+  "end": 3.7207999999999997,
+  "cut12": 3.9499999999999997,
+  "stomp": 4.25,
+  "hit": 4.63,
+  "land": 5.01,
+  "split": 5.1899999999999995,
+  "stand": 5.64,
+  "retype": 6.02,
+  "merge": 6.47,
+  "call": 6.59,
+  "launch": 6.6899999999999995,
+  "cut11": 7.109999999999999,
+  "enter": 7.529999999999999
+ }
+}
