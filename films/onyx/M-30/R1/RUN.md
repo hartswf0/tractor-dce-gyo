@@ -124,3 +124,52 @@ All records are in assets/assets.json. No archive clips were used, so forage.py 
   - the abandoned shadow slips out through the hole;
   - the photographer turns the camera on himself;
   - the print of him lands face-down, white back up.
+
+## Repair (after independent critique)
+**What the critic found.** Verdict: repair. The largest gap: from 4.33 s to the last frame, a flat pure-black rectangle
+(about x 285-548, y 128-567, luma 1-4) sat where the cave light had been clicked away. It had hard machine edges and no
+paper edge or backing, so it read as a render hole and not as a cut page. It was the biggest shape in the final image.
+Repair condition: in every frame from 4.33 s to 7.46 s that region must no longer be flat black. Its mean luma should be
+clearly above 3, or it should show a deliberate cut-paper treatment. The last frame must read as a complete collage.
+
+**Cause.** I reproduced it in the committed render: the region's mean luma was 3.3 on 64 of the 75 frames after 4.33 s.
+The cause was in `hole()`, not in the dark. It modelled the light that was taken as an absence: a fill of `#060607` with
+nothing behind the page. The paper edge was a 0.35-alpha stroke drawn before `dark()`, so the 58 % dark overlay
+multiplied it down to almost nothing. The matte stack had no layer for what lies behind a cut page. "Clean black"
+was the intent, but at that luma it reads as missing pixels, not as scissors.
+
+**What changed (scene.js only; no assets, cues or sound changed).**
+- `makeCut()` (built in `setup()`) gives the hole a scissor path. The runs are straight with a deterministic wobble
+  (`api.rand(30)`), and the top-right corner is nicked.
+- `makeBoard()` (built in `setup()`) makes the card the page is mounted on. It is grey-brown with fibre grain, faint
+  ribs, loose fibres and two pencil crop marks.
+- `hole()` now shows that card through the cut, with the page's shadow cast along the top and left of the cut and a
+  falloff from the room. It still sits under `dark()`, so it darkens with the cave.
+- A new `holeEdge()` is drawn after `dark()`. It strokes the cut with the same off-white paper edge the cut-out figures
+  carry (`rim()`), so the boundary stays visible in the dark.
+- The draw order is now: plate → `drawShadow` → `hole` → wall prints → `dark` → `holeEdge` → figures → fliers → `flash`
+  → `clickWord` → `iris` → vignette.
+- The photographer's own print (`PRINTS.self`) paints `holeEdge` too, so the print matches the world. Its box does not
+  overlap the hole.
+- The joke is the same: he took the light, and behind the picture there is only cardboard. Nothing else in the round
+  moved. The click cues, prints, shadows, the black CLICK beat at 6.41 s, the red-pinned print and the subtitles are untouched.
+
+**What I saw afterwards.**
+- **watched**: stills at 3.90/3.95/4.60/7.44 s; the 24-frame sheet.jpg; a dense sheet from 3.6 to 7.46 s; a crop of
+  the hole in the last frame.
+  - From the frame after click 3, the cave mouth is a cut-out window onto dark textured card, with a white uneven
+    scissor edge. It darkens with the cave, and the last frame reads as a pasted-up collage, not an empty slab.
+  - Click 3 still reads: the light print holds over the cut for 4 frames, then flies off left and uncovers the card.
+- **measured** (region x 285-548, y 128-567, frames 104-178 of the new round.mp4):
+  - mean luma: minimum 19.6, median 35.4, maximum 52.8, against 3.3 before;
+  - standard deviation: median 12.0, against 2.9 before;
+  - the lowest values are the shutter-black frames at 6.42-6.54 s, which the critic asked to keep;
+  - round.mp4 is 179 frames, 7.458 s, 1280×720, H.264 + AAC.
+- **sound**: the round is encoded with `--audio round.wav` (voice + effects) as before; mean -24.6 dB, max -7.6 dB,
+  same as the reviewed file. My first re-render used the default voice.wav and dropped the effects. I caught that by
+  comparing the tracks: correlation with round.wav was 0.975 instead of 0.999. I re-rendered with the effects.
+- **not done**:
+  - The critic's secondary note is not addressed. The first flash lands at 0.833 s on the "-ck" of "Click.", near the end of the word.
+  - Nobody has listened to the sound.
+
+This repair has not been independently re-reviewed.

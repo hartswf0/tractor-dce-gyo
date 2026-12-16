@@ -9,12 +9,12 @@
  ],
  "mode": "cut",
  "frames": 179,
- "status": "made",
+ "status": "repaired",
  "thesis": "Each click hard-swaps one living cut-out for a print of itself and throws it onto the wall of prints, and the subjects get bigger each time: a family, a tourist walking out to the light, the light itself, and finally the photographer, whom the film's own shutter takes on 'here'.",
  "primitives": [
   "engraved figures/source crops: assets/*.png (SAM 2 + build/fixcut.py), rim() scissor edge",
   "pivot/card joints: poseShooter/poseFamily/poseWalker, pin swing of the last print, hinged iris blades in iris()",
-  "matte layers: draw() order plate > drawShadow > hole > wall prints > dark > figures > fliers > flash > clickWord > iris",
+  "matte layers: draw() order plate > drawShadow > hole (backing card BOARD through the cut CUT) > wall prints > dark > holeEdge > figures > fliers > flash > clickWord > iris",
   "substitution objects: makePrint() canvases built in setup() from the same pose functions, printState() hold/fly/slap",
   "semantic transformation graph: GRAPH (subject -click-> print -land-> slot; light -> hole; walker -> shadow left behind)",
   "held frames and impact sound: HOLD = 4 frames; build/sound.py shutter/slap/rip/ratchet/clunk on cues.json"
@@ -38,6 +38,14 @@
   "prints on the wall dim after click 3; top-centre walker print weak at phone size",
   "photographer's final print may read as 'behind glass' rather than 'became a print'",
   "no 3 alternate final beats, operator page or method library tonight",
-  "no independent critic review yet"
- ]
+  "repair after independent critique (cave-mouth hole now a cut through the page onto textured backing card) has not been independently re-reviewed",
+  "critic's secondary note not addressed: first flash at 0.833 s lands near the end of 'Click.' (starts 0.50 s)"
+ ],
+ "repair": {
+  "critic_gap": "flat pure-black rectangle (luma 1-4, no paper edge or backing) where the cave light was clicked away, 4.33 s to the end",
+  "cause": "hole() modelled the removed light as an absence: a #060607 fill with no material behind the page, drawn under dark() so its 0.35-alpha edge was multiplied to near nothing",
+  "change": "scene.js: makeCut() scissor path and makeBoard() textured backing card built in setup(); hole() now shows the card through the cut with the page's shadow on it; new holeEdge() draws the white cut edge above dark()",
+  "measured": "region x285-548 y128-567, frames 104-178: mean luma min 19.6 (shutter-black frames with CLICK), median 35.4, max 52.8 (before: 3.3 on 64 frames); 179 frames; audio round.wav (voice+effects), mean -24.6 dB, max -7.6 dB",
+  "re_reviewed": false
+ }
 }

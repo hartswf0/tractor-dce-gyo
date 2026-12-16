@@ -7,7 +7,7 @@
 // Native primitives, as typed things in this file:
 //   engraved figures + source crops ...... FIG (cut-outs with page provenance in assets/assets.json)
 //   pivot / card joints .................. pose*() return {x,y,rot,sc} about a pivot; the last print swings on its pin
-//   matte layers ......................... draw order in draw(): plate | shadow | hole | dark | wall prints | figures | fliers | flash | shutter
+//   matte layers ......................... draw order in draw(): plate | shadow | hole (backing card) | wall prints | dark | hole edge | figures | fliers | flash | shutter
 //   substitution objects ................. PRINTS: canvases built in setup() from the same pose functions (makePrint)
 //   semantic transformation graph ........ GRAPH: subject -[click]-> print -[fly]-> wall slot ; the light -> hole ;
 //                                           walker -> the shadow (and the thought balloon, left on the plate) he leaves behind
@@ -34,11 +34,12 @@ export async function setup(api) {
   for (const f of ['plate11.jpg', 'tourist.png', 'family.png', 'walker.png', 'click.png']) A[f.split('.')[0]] = await api.img('assets/' + f);
   SH = silhouette(A.walker, 'rgba(14,11,9,0.86)');                       // before the rim: the shadow has no paper edge
   for (const [k, r] of [['tourist', 7], ['walker', 6], ['family', 6]]) A[k] = rim(A[k], r);   // a thin white paper edge: cut, not keyed
+  CUT = makeCut(api); BOARD = makeBoard(api);   // the cut through the page and the card behind it (used from click 3 on)
   // substitution objects: each print is what the camera saw at its click, built from the same pose functions draw() uses
   PRINTS.family = makePrint(api, rectOf(poseFamily(api, CUE.click1), A.family, 0.249, 26), (c, t) => { plate(c, api, t); drawFamily(c, api, t); }, CUE.click1);
   PRINTS.walker = makePrint(api, rectOf(poseWalker(api, CUE.real), A.walker, 0, 20), (c, t) => { plate(c, api, t); drawShadow(c, api); drawWalker(c, api, t); }, CUE.real);
   PRINTS.light  = makePrint(api, LIGHT, (c, t) => { plate(c, api, t); drawShadow(c, api); }, CUE.pro);
-  PRINTS.self   = makePrint(api, { x: 800, y: 168, w: 380, h: 430 }, (c, t) => { plate(c, api, t); drawShadow(c, api); hole(c, api, t); dark(c, api, t); drawShooter(c, api, t); }, CUE.here - 0.01);
+  PRINTS.self   = makePrint(api, { x: 800, y: 168, w: 380, h: 430 }, (c, t) => { plate(c, api, t); drawShadow(c, api); hole(c, api, t); dark(c, api, t); holeEdge(c, api, t); drawShooter(c, api, t); }, CUE.here - 0.01);
 }
 
 // ---------- poses (pure functions of t) -----------------------------------------------------------------------------
@@ -73,10 +74,57 @@ function plate(ctx, api, t) {                    // page 11, painted out; its ca
   const g = ctx.createLinearGradient(0, 586, 0, 650); g.addColorStop(0, 'rgba(10,9,8,0)'); g.addColorStop(1, 'rgba(10,9,8,1)');
   ctx.fillStyle = g; ctx.fillRect(0, 586, 1280, 134);
 }
-function hole(ctx, api, t) {                      // where the light was: a clean paper-cut rectangle of black
+// Where the light was. Repair after critique: the hole used to be a fill of #060607 drawn under dark(), so it had no
+// material (nothing behind the page) and its 0.35-alpha edge was multiplied away by the dark: a render hole, luma 1-4.
+// Now the page is cut through: behind it is the card the page is mounted on (BOARD, built once in setup), the page casts
+// a shadow onto that card along its top and left cut, and the cut edge itself (CUT, a slightly uneven scissor path) is
+// drawn ABOVE dark() as a white paper edge, the same off-white rim the cut-out figures carry.
+let BOARD = null, CUT = null;
+function makeCut(api) {                           // the scissor path: straight runs with small deterministic wobble, one nicked corner
+  const r = api.rand(30), L = LIGHT, pts = [], j = () => (r() - 0.5) * 3.2;
+  const edge = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) { const u = i / n; pts.push([api.lerp(x0, x1, u) + j(), api.lerp(y0, y1, u) + j()]); } };
+  edge(L.x + 2, L.y, L.x + L.w - 14, L.y + 1, 9); pts.push([L.x + L.w - 1, L.y + 11]);        // top, then a nicked top-right corner
+  edge(L.x + L.w, L.y + 14, L.x + L.w - 1, L.y + L.h, 12);                                    // right
+  edge(L.x + L.w - 2, L.y + L.h + 1, L.x, L.y + L.h, 9);                                      // bottom
+  edge(L.x + 1, L.y + L.h - 2, L.x, L.y, 12);                                                 // left
+  return pts;
+}
+function makeBoard(api) {                         // grey-brown backing card: fibre grain, faint ribs, a pencil register mark
+  const L = LIGHT, c = document.createElement('canvas'); c.width = L.w; c.height = L.h; const x = c.getContext('2d'), r = api.rand(77);
+  x.fillStyle = '#6f6150'; x.fillRect(0, 0, L.w, L.h);
+  const im = x.getImageData(0, 0, L.w, L.h), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const p = (i / 4), px = p % L.w, py = (p / L.w) | 0;
+    const g = (r() - 0.5) * 22 + 7 * api.noise(px * 0.05, 3) + 5 * Math.sin(px * 0.42) + 9 * api.noise(py * 0.012 + px * 0.002, 5);
+    d[i] += g; d[i + 1] += g * 0.95; d[i + 2] += g * 0.85; }
+  x.putImageData(im, 0, 0);
+  x.lineCap = 'round';
+  for (let k = 0; k < 70; k++) { const fx = r() * L.w, fy = r() * L.h, a = r() * Math.PI, len = 6 + r() * 18;   // loose fibres
+    x.strokeStyle = r() < 0.5 ? 'rgba(40,30,20,0.35)' : 'rgba(170,150,120,0.30)'; x.lineWidth = 0.8;
+    x.beginPath(); x.moveTo(fx, fy); x.quadraticCurveTo(fx + Math.cos(a) * len * 0.5 + (r() - 0.5) * 6, fy + Math.sin(a) * len * 0.5, fx + Math.cos(a) * len, fy + Math.sin(a) * len); x.stroke(); }
+  x.strokeStyle = 'rgba(30,24,18,0.45)'; x.lineWidth = 1.2;                                        // pencil crop marks: the board is a pasteup
+  for (const [cx, cy] of [[22, 22], [L.w - 22, L.h - 22]]) { x.beginPath(); x.moveTo(cx - 9, cy); x.lineTo(cx + 9, cy); x.moveTo(cx, cy - 9); x.lineTo(cx, cy + 9); x.stroke(); }
+  return c;
+}
+function cutPath(ctx) { ctx.beginPath(); ctx.moveTo(CUT[0][0], CUT[0][1]); for (const p of CUT) ctx.lineTo(p[0], p[1]); ctx.closePath(); }
+function hole(ctx, api, t) {                      // under dark(): the backing card seen through the cut, and the page's shadow on it
   if (t < CUE.pro) return; const L = LIGHT;
-  ctx.save(); ctx.fillStyle = '#060607'; ctx.fillRect(L.x, L.y, L.w, L.h);
-  ctx.strokeStyle = 'rgba(236,226,206,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(L.x + 1, L.y + 1, L.w - 2, L.h - 2); ctx.restore();
+  ctx.save(); cutPath(ctx); ctx.clip();
+  ctx.drawImage(BOARD, L.x, L.y);
+  const s = 22;                                   // the page sits a card's thickness above the board: shadow along top and left
+  let g = ctx.createLinearGradient(0, L.y, 0, L.y + s); g.addColorStop(0, 'rgba(0,0,0,0.75)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(L.x, L.y, L.w, s);
+  g = ctx.createLinearGradient(L.x, 0, L.x + s, 0); g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(L.x, L.y, s, L.h);
+  const v = ctx.createRadialGradient(L.x + L.w * 0.55, L.y + L.h * 0.5, 40, L.x + L.w * 0.55, L.y + L.h * 0.5, L.h * 0.62);   // the board is lit only by the room
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.35)'); ctx.fillStyle = v; ctx.fillRect(L.x, L.y, L.w, L.h);
+  ctx.restore();
+}
+function holeEdge(ctx, api, t) {                  // above dark(): the white cut edge of the page, so the boundary reads as scissors
+  if (t < CUE.pro) return;
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.translate(1.5, 1.5); cutPath(ctx); ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 3; ctx.stroke(); ctx.translate(-1.5, -1.5);
+  cutPath(ctx); ctx.strokeStyle = 'rgba(236,228,210,0.82)'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.restore();
 }
 function dark(ctx, api, t) {                      // with the light gone the cave goes dark
   const k = api.span(t, CUE.pro, CUE.pro + 0.12); if (k <= 0) return;
@@ -175,6 +223,7 @@ export function draw(ctx, t, api) {
   const fly = [];
   for (const g of GRAPH) { if (g.id === 'self') continue; const st = printState(api, g, t); if (!st) continue; if (st.flying) fly.push([g, st]); else drawPrint(ctx, PRINTS[g.id], st, 8); }
   dark(ctx, api, t);
+  holeEdge(ctx, api, t);
   if (t < CUE.click1) drawFamily(ctx, api, t);
   if (t < CUE.real) drawWalker(ctx, api, t);
   if (!shut) drawShooter(ctx, api, t);
