@@ -1,0 +1,43 @@
+{
+ "film": "M-30",
+ "seg": "R1",
+ "swarm": 1,
+ "swarm_title": "Terry Gilliam — Comic Cutout Metamorphosis",
+ "prompt_sha1": "3f221eb3bb78354c6d49091839168feb1c3b4c42",
+ "supports": [
+  57
+ ],
+ "mode": "cut",
+ "frames": 179,
+ "status": "made",
+ "thesis": "Each click hard-swaps one living cut-out for a print of itself and throws it onto the wall of prints, and the subjects get bigger each time: a family, a tourist walking out to the light, the light itself, and finally the photographer, whom the film's own shutter takes on 'here'.",
+ "primitives": [
+  "engraved figures/source crops: assets/*.png (SAM 2 + build/fixcut.py), rim() scissor edge",
+  "pivot/card joints: poseShooter/poseFamily/poseWalker, pin swing of the last print, hinged iris blades in iris()",
+  "matte layers: draw() order plate > drawShadow > hole > wall prints > dark > figures > fliers > flash > clickWord > iris",
+  "substitution objects: makePrint() canvases built in setup() from the same pose functions, printState() hold/fly/slap",
+  "semantic transformation graph: GRAPH (subject -click-> print -land-> slot; light -> hole; walker -> shadow left behind)",
+  "held frames and impact sound: HOLD = 4 frames; build/sound.py shutter/slap/rip/ratchet/clunk on cues.json"
+ ],
+ "sources": [
+  "media/ch30_THE-TOURIST-vs-THE-PHILOSOPHER/10.png: photographer (tourist.png), CLICK lettering (click.png)",
+  "media/ch30_THE-TOURIST-vs-THE-PHILOSOPHER/5.png: advert family (family.png)",
+  "media/ch30_THE-TOURIST-vs-THE-PHILOSOPHER/11.png: walker (walker.png) and the stage plate (plate11.jpg)",
+  "voice: synthetic (Kokoro-82M); sound effects synthesized in build/sound.py; no archive clips"
+ ],
+ "substitutions": [
+  "Remotion -> cues.json + GRAPH compiled by tools/onyx/render.mjs",
+  "rig/tracker -> hand-written pose functions of t",
+  "alpha matting -> not needed",
+  "sound library/DAW -> build/sound.py synth + mix into round.wav",
+  "earshot listening -> not installed; levels measured with RMS/ebur128 only"
+ ],
+ "gaps": [
+  "sound not listened to by anyone; levels set by measurement",
+  "family cut is a straight-edged bust with a ragged right shoulder",
+  "prints on the wall dim after click 3; top-centre walker print weak at phone size",
+  "photographer's final print may read as 'behind glass' rather than 'became a print'",
+  "no 3 alternate final beats, operator page or method library tonight",
+  "no independent critic review yet"
+ ]
+}

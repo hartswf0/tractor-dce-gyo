@@ -9,7 +9,8 @@
 //   pivot / card joints .................. pose*() return {x,y,rot,sc} about a pivot; the last print swings on its pin
 //   matte layers ......................... draw order in draw(): plate | shadow | hole | dark | wall prints | figures | fliers | flash | shutter
 //   substitution objects ................. PRINTS: canvases built in setup() from the same pose functions (makePrint)
-//   semantic transformation graph ........ GRAPH: subject -[click]-> print -[fly]-> wall slot ; the light -> hole ; walker -> shadow left behind
+//   semantic transformation graph ........ GRAPH: subject -[click]-> print -[fly]-> wall slot ; the light -> hole ;
+//                                           walker -> the shadow (and the thought balloon, left on the plate) he leaves behind
 //   held frames + impact sound ........... HOLD frames after each click; build/sound.py puts shutter, slap, pop, rip and clunk on the same cues
 // Time base: seconds t, 24 fps; every cue comes from cues.json as (script line, offset) so it follows seg.json.
 
@@ -21,7 +22,7 @@ const LIGHT = { x: 284, y: 128, w: 266, h: 440 }; // the cave mouth on the plate
 const GRAPH = [
   { id: 'family', click: 'click1', land: 'have', slot: { x: 1096, y: 136, w: 205, rot: 0.11 } },
   { id: 'walker', click: 'real',   land: null,   slot: { x: 768,  y: 112, w: 150, rot: -0.09 } },
-  { id: 'light',  click: 'pro',    land: 'ex',   slot: { x: 112,  y: 252, w: 168, rot: -0.07 } },
+  { id: 'light',  click: 'pro',    land: 'ex',   slot: { x: 108,  y: 428, w: 150, rot: -0.07 } },
   { id: 'self',   click: 'here',   land: null,   slot: null },
 ];
 const HOLD = 4 / 24;                              // a print is held where it was taken for 4 frames before it moves
@@ -30,10 +31,11 @@ export async function setup(api) {
   const cj = await api.json('cues.json');
   for (const [k, v] of Object.entries(cj)) if (Array.isArray(v)) CUE[k] = api.lineAt(v[0]).t0 + v[1];
   CUE.land2 = CUE.real + 0.45;                    // the walker's print lands just after 'real' ends
-  for (const f of ['plate11.jpg', 'tourist.png', 'family.png', 'walker.png', 'bubble.png', 'click.png']) A[f.split('.')[0]] = await api.img('assets/' + f);
-  SH = silhouette(A.walker, 'rgba(14,11,9,0.86)');
+  for (const f of ['plate11.jpg', 'tourist.png', 'family.png', 'walker.png', 'click.png']) A[f.split('.')[0]] = await api.img('assets/' + f);
+  SH = silhouette(A.walker, 'rgba(14,11,9,0.86)');                       // before the rim: the shadow has no paper edge
+  for (const [k, r] of [['tourist', 7], ['walker', 6], ['family', 6]]) A[k] = rim(A[k], r);   // a thin white paper edge: cut, not keyed
   // substitution objects: each print is what the camera saw at its click, built from the same pose functions draw() uses
-  PRINTS.family = makePrint(api, rectOf(poseFamily(api, CUE.click1), A.family, 0.244, 26), (c, t) => { plate(c, api, t); drawFamily(c, api, t); }, CUE.click1);
+  PRINTS.family = makePrint(api, rectOf(poseFamily(api, CUE.click1), A.family, 0.249, 26), (c, t) => { plate(c, api, t); drawFamily(c, api, t); }, CUE.click1);
   PRINTS.walker = makePrint(api, rectOf(poseWalker(api, CUE.real), A.walker, 0, 20), (c, t) => { plate(c, api, t); drawShadow(c, api); drawWalker(c, api, t); }, CUE.real);
   PRINTS.light  = makePrint(api, LIGHT, (c, t) => { plate(c, api, t); drawShadow(c, api); }, CUE.pro);
   PRINTS.self   = makePrint(api, { x: 800, y: 168, w: 380, h: 430 }, (c, t) => { plate(c, api, t); drawShadow(c, api); hole(c, api, t); dark(c, api, t); drawShooter(c, api, t); }, CUE.here - 0.01);
@@ -43,14 +45,15 @@ export async function setup(api) {
 function poseShooter(api, t) {                    // the photographer, page 10, flipped to face the light; pivot between his feet
   const { key, ease, env } = { key: api.key, ease: api.ease, env: api.env };
   let rot = key(t, [[0, 0.0], [0.7, -0.035], [CUE.click1, -0.035], [CUE.have, -0.01], [CUE.real - 0.5, -0.03], [CUE.real, -0.03],
-    [CUE.pro - 0.45, 0.0], [CUE.pro - 0.05, 0.05], [CUE.pro, 0.05], [CUE.ex, 0.02], [CUE.I, 0.03], [CUE.proven, 0.085], [CUE.here, 0.085]]);
+    [CUE.pro - 0.45, 0.0], [CUE.pro - 0.05, 0.05], [CUE.pro, 0.05], [CUE.ex, 0.02], [CUE.I, 0.03], [CUE.I + 0.36, 0.03], [CUE.proven, 0.13], [CUE.here, 0.12]]);
   let x = 1012, y = 592;
   for (const c of [CUE.click1, CUE.real, CUE.pro]) {                // recoil: a kick back on the click frame, settling in 6 frames
     const d = t - c; if (d >= 0 && d < 0.3) { const k = Math.exp(-d * 14); rot += 0.07 * k; x += 14 * k; }
   }
-  const hop = api.span(t, CUE.I, CUE.I + 0.36); y -= 26 * Math.sin(Math.PI * hop);   // 'I have proven': a small proud hop
+  const hop = api.span(t, CUE.I, CUE.I + 0.36); y -= 44 * Math.sin(Math.PI * hop);   // 'I have proven': a proud hop, then chest out on 'proven'
+  const land = t - (CUE.I + 0.36), squash = land > 0 && land < 0.15 ? 0.05 * Math.sin(Math.PI * land / 0.15) : 0;
   const breath = 0.012 * env('THE TOURIST', t);
-  return { x, y, rot, sc: 0.42, sy: 1 + breath };
+  return { x, y, rot, sc: 0.42, sy: 1 + breath - squash, sx: 1 + squash * 0.6 };
 }
 function poseFamily(api, t) {                     // the advert family, page 5, alive and posing in the light
   const b = Math.abs(Math.sin(Math.PI * 2.4 * t));
@@ -82,25 +85,24 @@ function dark(ctx, api, t) {                      // with the light gone the cav
 function drawShadow(ctx, api) {                   // the walker's shadow stays where he stood ("Beyond the shadows!")
   ctx.drawImage(SH, 187.5, 300.8, 477 * 0.4443, 788 * 0.4443);
 }
-function drawFamily(ctx, api, t) { const p = poseFamily(api, t); api.sprite(ctx, A.family, { ...p, scale: p.sc, pivot: [0.5, 452 / 598], shadow: 14 }); }
-function drawWalker(ctx, api, t) { const p = poseWalker(api, t); api.sprite(ctx, A.walker, { ...p, scale: p.sc, pivot: [0.5, 0.985], shadow: 10 }); }
-function drawBubble(ctx, api, t) {
-  const p = poseWalker(api, Math.min(t, CUE.real)); let x = p.x - 215, y = p.y - 538, rot = 0, a = 1;
-  if (t >= CUE.real) { const d = t - CUE.real; if (d < HOLD) {} else { const f = d - HOLD; y += 1400 * f * f; rot = 1.6 * f; x -= 60 * f; } }
-  if (y > 760) return;
-  ctx.save(); ctx.translate(x + 95, y + 92); ctx.rotate(rot); ctx.drawImage(A.bubble, -95, -92, 430 * 0.4443, 412 * 0.4443); ctx.restore();
-}
+function drawFamily(ctx, api, t) { const p = poseFamily(api, t); api.sprite(ctx, A.family, { ...p, scale: p.sc, pivot: [0.5, 458 / 610], shadow: 14 }); }
+function drawWalker(ctx, api, t) { const p = poseWalker(api, t); api.sprite(ctx, A.walker, { ...p, scale: p.sc, pivot: [0.5, 0.978], shadow: 10 }); }
 function drawShooter(ctx, api, t, dim) {
   const p = poseShooter(api, t); const darkK = api.span(t, CUE.pro, CUE.pro + 0.12);
   ctx.save(); if (darkK > 0) ctx.filter = `brightness(${1 - 0.42 * darkK})`;
-  api.sprite(ctx, A.tourist, { ...p, scale: p.sc, pivot: [0.40, 0.985], flip: true, shadow: 16 }); ctx.restore();
+  api.sprite(ctx, A.tourist, { ...p, scale: p.sc, pivot: [0.402, 0.978], flip: true, shadow: 16 }); ctx.restore();
 }
-function lensAt(api, t) { const p = poseShooter(api, t); const lx = -(735 - 294) * p.sc, ly = -(963 * 0.985 - 270) * p.sc;   // lens tip, rotated with the body
+function lensAt(api, t) { const p = poseShooter(api, t); const lx = -(742 - 301) * p.sc, ly = -(955.5 - 277) * p.sc;   // lens tip, rotated with the body
   return { x: p.x + lx * Math.cos(p.rot) - ly * Math.sin(p.rot), y: p.y + lx * Math.sin(p.rot) + ly * Math.cos(p.rot) }; }
 
 // ---------- substitution: prints ---------------------------------------------------------------------------------------
-function silhouette(im, col) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
-  x.filter = 'blur(3px)'; x.drawImage(im, 0, 0); x.filter = 'none'; x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; }
+function rim(im, r) {                            // the cutout surgeon's scissors: an off-white margin r px round the figure
+  const c = document.createElement('canvas'); c.width = im.width + 2 * r; c.height = im.height + 2 * r; const x = c.getContext('2d');
+  const s = silhouette(im, '#eee6d4', 0); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; x.drawImage(s, r + r * Math.cos(a), r + r * Math.sin(a)); }
+  x.drawImage(im, r, r); return c;
+}
+function silhouette(im, col, blur = 3) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
+  if (blur) x.filter = `blur(${blur}px)`; x.drawImage(im, 0, 0); x.filter = 'none'; x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c; }
 function rectOf(p, im, cut, m) {                  // screen box of a posed cut-out (pivot bottom-centre), plus margin m
   const w = im.width * p.sc, h = im.height * p.sc * (1 - cut); return { x: Math.round(p.x - w / 2 - m), y: Math.round(p.y - h - m), w: Math.round(w + 2 * m), h: Math.round(h + 2 * m) }; }
 function makePrint(api, r, paint, t) {
@@ -183,7 +185,6 @@ export function draw(ctx, t, api) {
     ctx.fillStyle = '#b8262a'; ctx.beginPath(); ctx.arc(0, 6, 7, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(-2, 4, 2.2, 0, 7); ctx.fill(); ctx.restore();
   }
   for (const [g, st] of fly) drawPrint(ctx, PRINTS[g.id], st, 18);
-  drawBubble(ctx, api, t);
   flash(ctx, api, t);
   clickWord(ctx, api, t);
   iris(ctx, api, t);
