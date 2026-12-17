@@ -1,0 +1,3253 @@
+{
+ "url": "http://localhost:8710/legomorph/lineages/03-bond-graph/index.html?seed=1",
+ "checkedAt": "2026-12-12T02:56:36.959Z",
+ "tolerances": {
+  "port": 0.5,
+  "normal": -0.99,
+  "overlap": 0.5,
+  "floor": 0.5,
+  "pose": 0.05,
+  "rot": 0.001
+ },
+ "checks": {
+  "S0": {
+   "status": "PASS",
+   "detail": "getState, invariants, exportLDraw present; 36 parts; floor y=0 studded=true; apply and log present",
+   "evidence": {
+    "lineage": "03-bond-graph",
+    "functions": {
+     "getState": "function",
+     "apply": "function",
+     "log": "function",
+     "invariants": "function",
+     "exportLDraw": "function",
+     "importLDraw": "function",
+     "import": "undefined",
+     "loadLDraw": "undefined",
+     "fromLDraw": "undefined",
+     "importLDR": "undefined",
+     "legalize": "undefined",
+     "reset": "undefined",
+     "replay": "object"
+    },
+    "keys": [
+     "lineage",
+     "ready",
+     "getState",
+     "apply",
+     "log",
+     "invariants",
+     "exportLDraw",
+     "journal",
+     "breaker",
+     "resetBreaker",
+     "fault",
+     "importLDraw",
+     "hash",
+     "seek",
+     "replay"
+    ],
+    "parts": 36,
+    "multiset": {
+     "3001": 4,
+     "3003": 4,
+     "3004": 4,
+     "3005": 4,
+     "3010": 2,
+     "3020": 4,
+     "3022": 4,
+     "3023": 2,
+     "3024": 2,
+     "3039": 2,
+     "3068b": 2,
+     "3069b": 2
+    },
+    "floor": {
+     "y": 0,
+     "studded": true,
+     "pitch": 20,
+     "phase": [
+      10,
+      10
+     ],
+     "extent": [
+      -320,
+      -320,
+      320,
+      320
+     ]
+    },
+    "sample": [
+     {
+      "id": "p0",
+      "part": "3022",
+      "color": 321,
+      "t": [
+       -300,
+       -8,
+       400
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      "where": "pile"
+     },
+     {
+      "id": "p1",
+      "part": "3003",
+      "color": 2,
+      "t": [
+       -248,
+       -24,
+       400
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      "where": "pile"
+     }
+    ]
+   }
+  },
+  "PILE": {
+   "status": "PASS",
+   "detail": "starter pile minimum present at ?seed=1",
+   "evidence": {
+    "multiset": {
+     "3001": 4,
+     "3003": 4,
+     "3004": 4,
+     "3005": 4,
+     "3010": 2,
+     "3020": 4,
+     "3022": 4,
+     "3023": 2,
+     "3024": 2,
+     "3039": 2,
+     "3068b": 2,
+     "3069b": 2
+    }
+   }
+  },
+  "BUILD": {
+   "status": "PASS",
+   "detail": "standard build ran: 5 presses, pull, drop, pick, drop at site x=0 z=0",
+   "evidence": {
+    "site": [
+     0,
+     0
+    ],
+    "ids": {
+     "A": "p14",
+     "B": "p18",
+     "C": "p1",
+     "D": "p15",
+     "E": "p3"
+    },
+    "finalBuild": [
+     {
+      "id": "p14",
+      "part": "3001",
+      "t": [
+       0,
+       -24,
+       0
+      ]
+     },
+     {
+      "id": "p15",
+      "part": "3003",
+      "t": [
+       -20,
+       -48,
+       0
+      ]
+     },
+     {
+      "id": "p18",
+      "part": "3001",
+      "t": [
+       40,
+       -48,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  "ADV-overlap": {
+   "status": "PASS",
+   "detail": "3 case(s) refused, state unchanged",
+   "evidence": [
+    {
+     "row": "ADV-overlap",
+     "label": "press a 3003 on the floor 10 LDU into the side of a placed 3001",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       -50,
+       -24,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P5: volume taken by p14 (build)",
+      "refusedBy": "P5",
+      "rev": 5,
+      "base": 5,
+      "blocker": "p14"
+     },
+     "expectedRefusedBy": "P5 I1",
+     "oracleAtRequestedPose": {
+      "I1": "FAIL",
+      "I3": "PASS",
+      "POSE": "PASS",
+      "studsEngaged": 0
+     },
+     "status": "PASS"
+    },
+    {
+     "row": "ADV-overlap",
+     "label": "press a 3003 at the pose of a placed 3001 (inside its volume)",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       0,
+       -24,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P5: volume taken by p14 (build)",
+      "refusedBy": "P5",
+      "rev": 5,
+      "base": 5,
+      "blocker": "p14"
+     },
+     "expectedRefusedBy": "P5 I1",
+     "oracleAtRequestedPose": {
+      "I1": "FAIL",
+      "I3": "PASS",
+      "POSE": "PASS",
+      "studsEngaged": 2
+     },
+     "status": "PASS"
+    },
+    {
+     "row": "ADV-overlap",
+     "label": "press a 3003 on free studs but half inside the upper 3001",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       0,
+       -48,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P5: volume taken by p18 (build)",
+      "refusedBy": "P5",
+      "rev": 5,
+      "base": 5,
+      "blocker": "p18"
+     },
+     "expectedRefusedBy": "P5 I1",
+     "oracleAtRequestedPose": {
+      "I1": "FAIL",
+      "I3": "PASS",
+      "POSE": "PASS",
+      "studsEngaged": 4
+     },
+     "status": "PASS"
+    }
+   ]
+  },
+  "ADV-midair": {
+   "status": "PASS",
+   "detail": "2 case(s) refused, state unchanged",
+   "evidence": [
+    {
+     "row": "ADV-midair",
+     "label": "press a 3003 in mid-air, 100 LDU above the floor, nothing under it",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       200,
+       -124,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P4: no compatible free ports coincide at this pose; P6: nothing would hold the part",
+      "refusedBy": "P4",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "P4 P6 I3",
+     "oracleAtRequestedPose": {
+      "I1": "PASS",
+      "I3": "FAIL",
+      "POSE": "PASS",
+      "studsEngaged": 0
+     },
+     "status": "PASS"
+    },
+    {
+     "row": "ADV-midair",
+     "label": "press a 3003 hovering 12 LDU above studs",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       60,
+       -84,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P4: no compatible free ports coincide at this pose; P6: nothing would hold the part",
+      "refusedBy": "P4",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "P4 P6 I3",
+     "oracleAtRequestedPose": {
+      "I1": "PASS",
+      "I3": "FAIL",
+      "POSE": "PASS",
+      "studsEngaged": 0
+     },
+     "status": "PASS"
+    }
+   ]
+  },
+  "ADV-offlattice": {
+   "status": "PASS",
+   "detail": "1 case(s) refused, state unchanged",
+   "evidence": [
+    {
+     "row": "ADV-offlattice",
+     "label": "press a 3003 at stud height but 10 LDU off the lattice (no stud meets a socket)",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       70,
+       -72,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P5: port s0 of p18 would enter this part where it has no receptor",
+      "refusedBy": "P5",
+      "rev": 5,
+      "base": 5,
+      "blocker": "p18"
+     },
+     "expectedRefusedBy": "P2 P4 P5 P6 I1 I2 I3",
+     "oracleAtRequestedPose": {
+      "I1": "FAIL",
+      "I3": "FAIL",
+      "POSE": "PASS",
+      "studsEngaged": 0
+     },
+     "status": "PASS"
+    }
+   ]
+  },
+  "ADV-rot30": {
+   "status": "PASS",
+   "detail": "1 case(s) refused, state unchanged",
+   "evidence": [
+    {
+     "row": "ADV-rot30",
+     "label": "press a 3003 onto studs turned 30 degrees about Y",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       60,
+       -72,
+       0
+      ],
+      "r": [
+       0.866025,
+       0,
+       0.5,
+       0,
+       1,
+       0,
+       -0.5,
+       0,
+       0.866025
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+      "refusedBy": "P2",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "P2 P4 P5 I1 I2",
+     "oracleAtRequestedPose": {
+      "I1": "FAIL",
+      "I3": "FAIL",
+      "POSE": "FAIL",
+      "studsEngaged": 0
+     },
+     "status": "PASS"
+    }
+   ]
+  },
+  "ADV-scale": {
+   "status": "PASS",
+   "detail": "2 case(s) refused, state unchanged (refused by \"P2\", expected one of P1; refused by \"P2\", expected one of P1)",
+   "evidence": [
+    {
+     "row": "ADV-scale",
+     "label": "press a 3003 onto studs with a matrix scaled by 2",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       60,
+       -72,
+       0
+      ],
+      "r": [
+       2,
+       0,
+       0,
+       0,
+       2,
+       0,
+       0,
+       0,
+       2
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+      "refusedBy": "P2",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "P1",
+     "oracleAtRequestedPose": {
+      "I1": "FAIL",
+      "I3": "FAIL",
+      "POSE": "FAIL",
+      "studsEngaged": 0
+     },
+     "status": "PASS",
+     "note": "refused by \"P2\", expected one of P1"
+    },
+    {
+     "row": "ADV-scale",
+     "label": "press a 3003 onto studs with a sheared matrix",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       60,
+       -72,
+       0
+      ],
+      "r": [
+       1,
+       0.3,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+      "refusedBy": "P2",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "P1",
+     "oracleAtRequestedPose": {
+      "I1": "FAIL",
+      "I3": "FAIL",
+      "POSE": "FAIL",
+      "studsEngaged": 0
+     },
+     "status": "PASS",
+     "note": "refused by \"P2\", expected one of P1"
+    }
+   ]
+  },
+  "ADV-mirror": {
+   "status": "PASS",
+   "detail": "1 case(s) refused, state unchanged (refused by \"P2\", expected one of P1)",
+   "evidence": [
+    {
+     "row": "ADV-mirror",
+     "label": "press a 3003 onto studs with a mirror matrix (det -1)",
+     "op": {
+      "op": "press",
+      "id": "p1",
+      "t": [
+       60,
+       -72,
+       0
+      ],
+      "r": [
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+      "refusedBy": "P2",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "P1",
+     "oracleAtRequestedPose": {
+      "I1": "PASS",
+      "I3": "PASS",
+      "POSE": "FAIL",
+      "studsEngaged": 4
+     },
+     "status": "PASS",
+     "note": "refused by \"P2\", expected one of P1"
+    }
+   ]
+  },
+  "ADV-nopart": {
+   "status": "PASS",
+   "detail": "5 case(s) refused, state unchanged",
+   "evidence": [
+    {
+     "row": "ADV-nopart",
+     "label": "pick a part id that does not exist",
+     "op": {
+      "op": "pick",
+      "id": "__no_such_part__"
+     },
+     "result": {
+      "ok": false,
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "refusedBy": "P8",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "any",
+     "status": "PASS"
+    },
+    {
+     "row": "ADV-nopart",
+     "label": "press a part id that does not exist",
+     "op": {
+      "op": "press",
+      "id": "__no_such_part__",
+      "t": [
+       60,
+       -72,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "refusedBy": "P8",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "any",
+     "status": "PASS"
+    },
+    {
+     "row": "ADV-nopart",
+     "label": "pull a part id that does not exist",
+     "op": {
+      "op": "pull",
+      "id": "__no_such_part__"
+     },
+     "result": {
+      "ok": false,
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "refusedBy": "P8",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "any",
+     "status": "PASS"
+    },
+    {
+     "row": "ADV-nopart",
+     "label": "drop a part id that does not exist",
+     "op": {
+      "op": "drop",
+      "id": "__no_such_part__"
+     },
+     "result": {
+      "ok": false,
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "refusedBy": "P8",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "any",
+     "status": "PASS"
+    },
+    {
+     "row": "ADV-nopart",
+     "label": "turn a part id that does not exist",
+     "op": {
+      "op": "turn",
+      "id": "__no_such_part__",
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "refusedBy": "P8",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "any",
+     "status": "PASS"
+    }
+   ]
+  },
+  "ADV-clayverb": {
+   "status": "PASS",
+   "detail": "2 case(s) refused, state unchanged",
+   "evidence": [
+    {
+     "row": "ADV-clayverb",
+     "label": "apply the clay verb \"melt\" to the held part",
+     "op": {
+      "op": "melt",
+      "id": "p1"
+     },
+     "result": {
+      "ok": false,
+      "reason": "P1: the material has no verb \"melt\". The verbs are pick, turn, press, pull, drop.",
+      "refusedBy": "P1",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "P1",
+     "status": "PASS"
+    },
+    {
+     "row": "ADV-clayverb",
+     "label": "apply \"spawn\" (a part from nothing)",
+     "op": {
+      "op": "spawn",
+      "part": "3001",
+      "t": [
+       200,
+       -24,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P8: parts are not created or destroyed during a session.",
+      "refusedBy": "P8",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "P8 I4",
+     "status": "PASS"
+    }
+   ]
+  },
+  "ADV-nothand": {
+   "status": "PASS",
+   "detail": "1 case(s) refused, state unchanged",
+   "evidence": [
+    {
+     "row": "ADV-nothand",
+     "label": "press a part that lies in the pile (not in the hand)",
+     "op": {
+      "op": "press",
+      "id": "p15",
+      "t": [
+       60,
+       -72,
+       0
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "result": {
+      "ok": false,
+      "reason": "P8: part p15 is in the pile, not in hand h0. One part is in one place.",
+      "refusedBy": "P8",
+      "rev": 5,
+      "base": 5
+     },
+     "expectedRefusedBy": "any",
+     "status": "PASS"
+    }
+   ]
+  },
+  "ADV-pickunder": {
+   "status": "PASS",
+   "detail": "1 case(s) refused, state unchanged",
+   "evidence": [
+    {
+     "row": "ADV-pickunder",
+     "label": "pick the lower 3001 while the upper 3001 is bonded on top",
+     "op": {
+      "op": "pick",
+      "id": "p14"
+     },
+     "result": {
+      "ok": false,
+      "reason": "P6: part p18 is bonded above on port s5 and bears on this part. Take p18 first, or pull.",
+      "refusedBy": "P6",
+      "rev": 6,
+      "base": 6
+     },
+     "expectedRefusedBy": "P6 I3 P4",
+     "status": "PASS"
+    }
+   ]
+  },
+  "ADV-pullunder": {
+   "status": "PASS",
+   "detail": "1 case(s) refused, state unchanged (refused)",
+   "evidence": [
+    {
+     "row": "ADV-pullunder",
+     "label": "pull the lower 3001 while the upper 3001 is bonded on top",
+     "op": {
+      "op": "pull",
+      "id": "p14"
+     },
+     "result": {
+      "ok": false,
+      "reason": "I3: pulling p14 would leave p18 with no bond path to the floor",
+      "refusedBy": "I3",
+      "rev": 6,
+      "base": 6
+     },
+     "status": "PASS",
+     "note": "refused"
+    }
+   ]
+  },
+  "I6b": {
+   "status": "PASS",
+   "detail": "importLDraw() returns a state and does not load it into the page (live state unchanged); returned state: importLDraw() of the export on a fresh page gives the same 5 parts, poses and 28 bonds",
+   "evidence": {
+    "importResult": {
+     "returnedState": true,
+     "keys": [
+      "parts",
+      "bonds"
+     ],
+     "parts": 5,
+     "bonds": 28
+    },
+    "missing": [],
+    "extra": [],
+    "bondsBefore": 28,
+    "bondsAfter": 28,
+    "conserved": true,
+    "liveStateUnchanged": true,
+    "checkerOnImported": {
+     "I1": "PASS",
+     "I2": "PASS",
+     "I2+": "PASS",
+     "I3": "PASS",
+     "POSE": "PASS"
+    }
+   }
+  },
+  "I1": {
+   "status": "PASS",
+   "detail": "held in 11 states (largest build: 5 parts)",
+   "evidence": []
+  },
+  "I2": {
+   "status": "PASS",
+   "detail": "held in 11 states (largest build: 5 parts)",
+   "evidence": []
+  },
+  "I2+": {
+   "status": "PASS",
+   "detail": "held in 11 states (largest build: 5 parts)",
+   "evidence": []
+  },
+  "I3": {
+   "status": "PASS",
+   "detail": "held in 11 states (largest build: 5 parts)",
+   "evidence": []
+  },
+  "POSE": {
+   "status": "PASS",
+   "detail": "held in 11 states (largest build: 5 parts)",
+   "evidence": []
+  },
+  "I4": {
+   "status": "PASS",
+   "detail": "conserved across 54 operations (accepted and refused)",
+   "evidence": []
+  },
+  "I7": {
+   "status": "PASS",
+   "detail": "20 refusals, each with a reason and a refusedBy",
+   "evidence": {
+    "refusals": [
+     {
+      "label": "press a 3003 on the floor 10 LDU into the side of a placed 3001",
+      "refusedBy": "P5",
+      "reason": "P5: volume taken by p14 (build)",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 at the pose of a placed 3001 (inside its volume)",
+      "refusedBy": "P5",
+      "reason": "P5: volume taken by p14 (build)",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 on free studs but half inside the upper 3001",
+      "refusedBy": "P5",
+      "reason": "P5: volume taken by p18 (build)",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 in mid-air, 100 LDU above the floor, nothing under it",
+      "refusedBy": "P4",
+      "reason": "P4: no compatible free ports coincide at this pose; P6: nothing would hold the part",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 hovering 12 LDU above studs",
+      "refusedBy": "P4",
+      "reason": "P4: no compatible free ports coincide at this pose; P6: nothing would hold the part",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 at stud height but 10 LDU off the lattice (no stud meets a socket)",
+      "refusedBy": "P5",
+      "reason": "P5: port s0 of p18 would enter this part where it has no receptor",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 onto studs turned 30 degrees about Y",
+      "refusedBy": "P2",
+      "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 onto studs with a matrix scaled by 2",
+      "refusedBy": "P2",
+      "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 onto studs with a sheared matrix",
+      "refusedBy": "P2",
+      "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+      "ok": true
+     },
+     {
+      "label": "press a 3003 onto studs with a mirror matrix (det -1)",
+      "refusedBy": "P2",
+      "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+      "ok": true
+     },
+     {
+      "label": "pick a part id that does not exist",
+      "refusedBy": "P8",
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "ok": true
+     },
+     {
+      "label": "press a part id that does not exist",
+      "refusedBy": "P8",
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "ok": true
+     },
+     {
+      "label": "pull a part id that does not exist",
+      "refusedBy": "P8",
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "ok": true
+     },
+     {
+      "label": "drop a part id that does not exist",
+      "refusedBy": "P8",
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "ok": true
+     },
+     {
+      "label": "turn a part id that does not exist",
+      "refusedBy": "P8",
+      "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+      "ok": true
+     },
+     {
+      "label": "apply the clay verb \"melt\" to the held part",
+      "refusedBy": "P1",
+      "reason": "P1: the material has no verb \"melt\". The verbs are pick, turn, press, pull, drop.",
+      "ok": true
+     },
+     {
+      "label": "apply \"spawn\" (a part from nothing)",
+      "refusedBy": "P8",
+      "reason": "P8: parts are not created or destroyed during a session.",
+      "ok": true
+     },
+     {
+      "label": "press a part that lies in the pile (not in the hand)",
+      "refusedBy": "P8",
+      "reason": "P8: part p15 is in the pile, not in hand h0. One part is in one place.",
+      "ok": true
+     },
+     {
+      "label": "pick the lower 3001 while the upper 3001 is bonded on top",
+      "refusedBy": "P6",
+      "reason": "P6: part p18 is bonded above on port s5 and bears on this part. Take p18 first, or pull.",
+      "ok": true
+     },
+     {
+      "label": "pull the lower 3001 while the upper 3001 is bonded on top",
+      "refusedBy": "I3",
+      "reason": "I3: pulling p14 would leave p18 with no bond path to the floor",
+      "ok": true
+     }
+    ]
+   }
+  },
+  "OPS": {
+   "status": "PASS",
+   "detail": "rev, log(), where and pose followed the contract in every operation",
+   "evidence": []
+  },
+  "I6a": {
+   "status": "PASS",
+   "detail": "export matches the build (5 lines)",
+   "evidence": [
+    {
+     "status": "PASS",
+     "lines": 5,
+     "comments": 12,
+     "text": "0 Lego Morph 03-bond-graph export\n0 Name: legomorph-03-bond-graph.ldr\n0 Author: program hands, kernel 03-bond-graph\n0 !LEGOMORPH rev 12 state f6494a50 build 5 bonds 28\n0 !LEGOMORPH invariants I1:ok I2:ok I3:ok I4:ok I5:ok I6:ok I7:ok\n0 !LEGOMORPH log 12 commits in effect, 0 refusals, 0 breaker trips, digest fcc552dc\n0 !LEGOMORPH floor y 0 studded 1 pitch 20 phase 10 10\n0 !LEGOMORPH part p1\n1 2 60 -72 0 1 0 0 0 1 0 0 0 1 3003.dat\n0 !LEGOMORPH part p3\n1 1 0 -56 0 1 0 0 0 1 0 0 0 1 3020.dat\n0 !LEGOMORPH part p14\n1 72 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 !LEGOMORPH part p15\n1 2 -20 -48 0 1 0 0 0 1 0 0 0 1 3003.dat\n0 !LEGOMORPH part p18\n1 14 40 -48 0 1 0 0 0 1 0 0 0 1 3001.dat\n"
+    },
+    {
+     "status": "PASS",
+     "lines": 3,
+     "comments": 10
+    }
+   ]
+  },
+  "INV": {
+   "status": "PASS",
+   "detail": "page invariants() agreed with the checker on I1, I2, I3 in 11 states",
+   "evidence": []
+  },
+  "I5": {
+   "status": "INCONCLUSIVE",
+   "detail": "static check: run  node legomorph/verify/verify.mjs --static <lineage dir>"
+  }
+ },
+ "steps": [
+  {
+   "label": "pick 3001 (p14) from the pile",
+   "op": {
+    "op": "pick",
+    "id": "p14"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 1
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    0,
+    1
+   ]
+  },
+  {
+   "label": "press 3001 on the floor at x=0 z=0",
+   "op": {
+    "op": "press",
+    "id": "p14",
+    "t": [
+     0,
+     -24,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "either",
+   "result": {
+    "ok": true,
+    "rev": 2,
+    "bonds": [
+     {
+      "a": "floor",
+      "aPort": "s:-2:-1",
+      "b": "p14",
+      "bPort": "r0",
+      "joint": "clutch"
+     },
+     {
+      "a": "floor",
+      "aPort": "s:-1:-1",
+      "b": "p14",
+      "bPort": "r1",
+      "joint": "clutch"
+     },
+     {
+      "a": "floor",
+      "aPort": "s:0:-1",
+      "b": "p14",
+      "bPort": "r2",
+      "joint": "clutch"
+     },
+     {
+      "a": "floor",
+      "aPort": "s:1:-1",
+      "b": "p14",
+      "bPort": "r3",
+      "joint": "clutch"
+     },
+     {
+      "a": "floor",
+      "aPort": "s:-2:0",
+      "b": "p14",
+      "bPort": "r4",
+      "joint": "clutch"
+     },
+     {
+      "a": "floor",
+      "aPort": "s:-1:0",
+      "b": "p14",
+      "bPort": "r5",
+      "joint": "clutch"
+     },
+     {
+      "a": "floor",
+      "aPort": "s:0:0",
+      "b": "p14",
+      "bPort": "r6",
+      "joint": "clutch"
+     },
+     {
+      "a": "floor",
+      "aPort": "s:1:0",
+      "b": "p14",
+      "bPort": "r7",
+      "joint": "clutch"
+     }
+    ],
+    "needs": {
+     "base": 1,
+     "volume": [
+      -40,
+      -24,
+      -20,
+      40,
+      0,
+      20
+     ],
+     "ports": [
+      "floor.s:-2:-1",
+      "floor.s:-1:-1",
+      "floor.s:0:-1",
+      "floor.s:1:-1",
+      "floor.s:-2:0",
+      "floor.s:-1:0",
+      "floor.s:0:0",
+      "floor.s:1:0"
+     ]
+    }
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    1,
+    2
+   ],
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  },
+  {
+   "label": "pick 3001 (p18) from the pile",
+   "op": {
+    "op": "pick",
+    "id": "p18"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 3
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    2,
+    3
+   ]
+  },
+  {
+   "label": "press 3001 on top with a half offset (running bond)",
+   "op": {
+    "op": "press",
+    "id": "p18",
+    "t": [
+     40,
+     -48,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 4,
+    "bonds": [
+     {
+      "a": "p14",
+      "aPort": "s5",
+      "b": "p18",
+      "bPort": "r0",
+      "joint": "clutch"
+     },
+     {
+      "a": "p14",
+      "aPort": "s4",
+      "b": "p18",
+      "bPort": "r1",
+      "joint": "clutch"
+     },
+     {
+      "a": "p14",
+      "aPort": "s1",
+      "b": "p18",
+      "bPort": "r4",
+      "joint": "clutch"
+     },
+     {
+      "a": "p14",
+      "aPort": "s0",
+      "b": "p18",
+      "bPort": "r5",
+      "joint": "clutch"
+     }
+    ],
+    "needs": {
+     "base": 3,
+     "volume": [
+      0,
+      -48,
+      -20,
+      80,
+      -24,
+      20
+     ],
+     "ports": [
+      "p14.s5",
+      "p14.s4",
+      "p14.s1",
+      "p14.s0"
+     ]
+    }
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    3,
+    4
+   ],
+   "expectedStuds": 4,
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  },
+  {
+   "label": "pick 3003 (p1) from the pile",
+   "op": {
+    "op": "pick",
+    "id": "p1"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 5
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    4,
+    5
+   ]
+  },
+  {
+   "label": "turn 3003 a quarter about Y in the hand",
+   "op": {
+    "op": "turn",
+    "id": "p1",
+    "r": [
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     -1,
+     0,
+     0
+    ]
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 6
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    6
+   ]
+  },
+  {
+   "label": "turn 3003 back to identity",
+   "op": {
+    "op": "turn",
+    "id": "p1",
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 7
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    6,
+    7
+   ]
+  },
+  {
+   "label": "press 3003 on top of the second 3001",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     60,
+     -72,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 8,
+    "bonds": [
+     {
+      "a": "p18",
+      "aPort": "s5",
+      "b": "p1",
+      "bPort": "r0",
+      "joint": "clutch"
+     },
+     {
+      "a": "p18",
+      "aPort": "s4",
+      "b": "p1",
+      "bPort": "r1",
+      "joint": "clutch"
+     },
+     {
+      "a": "p18",
+      "aPort": "s1",
+      "b": "p1",
+      "bPort": "r2",
+      "joint": "clutch"
+     },
+     {
+      "a": "p18",
+      "aPort": "s0",
+      "b": "p1",
+      "bPort": "r3",
+      "joint": "clutch"
+     }
+    ],
+    "needs": {
+     "base": 7,
+     "volume": [
+      40,
+      -72,
+      -20,
+      80,
+      -48,
+      20
+     ],
+     "ports": [
+      "p18.s5",
+      "p18.s4",
+      "p18.s1",
+      "p18.s0"
+     ]
+    }
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    7,
+    8
+   ],
+   "expectedStuds": 4,
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  },
+  {
+   "label": "pick 3003 (p15) from the pile",
+   "op": {
+    "op": "pick",
+    "id": "p15"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 9
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    8,
+    9
+   ]
+  },
+  {
+   "label": "press 3003 on the free studs of the first 3001",
+   "op": {
+    "op": "press",
+    "id": "p15",
+    "t": [
+     -20,
+     -48,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 10,
+    "bonds": [
+     {
+      "a": "p14",
+      "aPort": "s7",
+      "b": "p15",
+      "bPort": "r0",
+      "joint": "clutch"
+     },
+     {
+      "a": "p14",
+      "aPort": "s6",
+      "b": "p15",
+      "bPort": "r1",
+      "joint": "clutch"
+     },
+     {
+      "a": "p14",
+      "aPort": "s3",
+      "b": "p15",
+      "bPort": "r2",
+      "joint": "clutch"
+     },
+     {
+      "a": "p14",
+      "aPort": "s2",
+      "b": "p15",
+      "bPort": "r3",
+      "joint": "clutch"
+     }
+    ],
+    "needs": {
+     "base": 9,
+     "volume": [
+      -40,
+      -48,
+      -20,
+      0,
+      -24,
+      20
+     ],
+     "ports": [
+      "p14.s7",
+      "p14.s6",
+      "p14.s3",
+      "p14.s2"
+     ]
+    }
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    9,
+    10
+   ],
+   "expectedStuds": 4,
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  },
+  {
+   "label": "pick 3020 (p3) from the pile",
+   "op": {
+    "op": "pick",
+    "id": "p3"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 11
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    10,
+    11
+   ]
+  },
+  {
+   "label": "press 3020 plate bridging two bricks (D and B)",
+   "op": {
+    "op": "press",
+    "id": "p3",
+    "t": [
+     0,
+     -56,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 12,
+    "bonds": [
+     {
+      "a": "p15",
+      "aPort": "s0",
+      "b": "p3",
+      "bPort": "r0",
+      "joint": "clutch"
+     },
+     {
+      "a": "p15",
+      "aPort": "s1",
+      "b": "p3",
+      "bPort": "r1",
+      "joint": "clutch"
+     },
+     {
+      "a": "p18",
+      "aPort": "s7",
+      "b": "p3",
+      "bPort": "r2",
+      "joint": "clutch"
+     },
+     {
+      "a": "p18",
+      "aPort": "s6",
+      "b": "p3",
+      "bPort": "r3",
+      "joint": "clutch"
+     },
+     {
+      "a": "p15",
+      "aPort": "s2",
+      "b": "p3",
+      "bPort": "r4",
+      "joint": "clutch"
+     },
+     {
+      "a": "p15",
+      "aPort": "s3",
+      "b": "p3",
+      "bPort": "r5",
+      "joint": "clutch"
+     },
+     {
+      "a": "p18",
+      "aPort": "s3",
+      "b": "p3",
+      "bPort": "r6",
+      "joint": "clutch"
+     },
+     {
+      "a": "p18",
+      "aPort": "s2",
+      "b": "p3",
+      "bPort": "r7",
+      "joint": "clutch"
+     }
+    ],
+    "needs": {
+     "base": 11,
+     "volume": [
+      -40,
+      -56,
+      -20,
+      40,
+      -48,
+      20
+     ],
+     "ports": [
+      "p15.s0",
+      "p15.s1",
+      "p18.s7",
+      "p18.s6",
+      "p15.s2",
+      "p15.s3",
+      "p18.s3",
+      "p18.s2"
+     ]
+    }
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    11,
+    12
+   ],
+   "expectedStuds": 8,
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  },
+  {
+   "label": "pull the top part (3020 plate)",
+   "op": {
+    "op": "pull",
+    "id": "p3"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 13
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    12,
+    13
+   ],
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  },
+  {
+   "label": "drop it",
+   "op": {
+    "op": "drop",
+    "id": "p3"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 14
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    13,
+    14
+   ],
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  },
+  {
+   "label": "pick the 3003 on top straight from the build",
+   "op": {
+    "op": "pick",
+    "id": "p1"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 15
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    14,
+    15
+   ],
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  },
+  {
+   "label": "drop it",
+   "op": {
+    "op": "drop",
+    "id": "p1"
+   },
+   "expect": "accept",
+   "result": {
+    "ok": true,
+    "rev": 16
+   },
+   "accepted": true,
+   "conserved": true,
+   "stateChanged": true,
+   "rev": [
+    15,
+    16
+   ],
+   "checks": {
+    "I1": "PASS",
+    "I2": "PASS",
+    "I2+": "PASS",
+    "I3": "PASS",
+    "POSE": "PASS"
+   },
+   "pageInvariantsOk": true
+  }
+ ],
+ "adversarial": [
+  {
+   "label": "press a 3003 on the floor 10 LDU into the side of a placed 3001",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     -50,
+     -24,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P5: volume taken by p14 (build)",
+    "refusedBy": "P5",
+    "rev": 5,
+    "base": 5,
+    "blocker": "p14"
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 at the pose of a placed 3001 (inside its volume)",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     0,
+     -24,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P5: volume taken by p14 (build)",
+    "refusedBy": "P5",
+    "rev": 5,
+    "base": 5,
+    "blocker": "p14"
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 on free studs but half inside the upper 3001",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     0,
+     -48,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P5: volume taken by p18 (build)",
+    "refusedBy": "P5",
+    "rev": 5,
+    "base": 5,
+    "blocker": "p18"
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 in mid-air, 100 LDU above the floor, nothing under it",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     200,
+     -124,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P4: no compatible free ports coincide at this pose; P6: nothing would hold the part",
+    "refusedBy": "P4",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 hovering 12 LDU above studs",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     60,
+     -84,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P4: no compatible free ports coincide at this pose; P6: nothing would hold the part",
+    "refusedBy": "P4",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 at stud height but 10 LDU off the lattice (no stud meets a socket)",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     70,
+     -72,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P5: port s0 of p18 would enter this part where it has no receptor",
+    "refusedBy": "P5",
+    "rev": 5,
+    "base": 5,
+    "blocker": "p18"
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 onto studs turned 30 degrees about Y",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     60,
+     -72,
+     0
+    ],
+    "r": [
+     0.866025,
+     0,
+     0.5,
+     0,
+     1,
+     0,
+     -0.5,
+     0,
+     0.866025
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+    "refusedBy": "P2",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 onto studs with a matrix scaled by 2",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     60,
+     -72,
+     0
+    ],
+    "r": [
+     2,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     2
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+    "refusedBy": "P2",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 onto studs with a sheared matrix",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     60,
+     -72,
+     0
+    ],
+    "r": [
+     1,
+     0.3,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+    "refusedBy": "P2",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a 3003 onto studs with a mirror matrix (det -1)",
+   "op": {
+    "op": "press",
+    "id": "p1",
+    "t": [
+     60,
+     -72,
+     0
+    ],
+    "r": [
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P2: a pose is one of 24 axis-aligned orientations; r is not one of them",
+    "refusedBy": "P2",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "pick a part id that does not exist",
+   "op": {
+    "op": "pick",
+    "id": "__no_such_part__"
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+    "refusedBy": "P8",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a part id that does not exist",
+   "op": {
+    "op": "press",
+    "id": "__no_such_part__",
+    "t": [
+     60,
+     -72,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+    "refusedBy": "P8",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "pull a part id that does not exist",
+   "op": {
+    "op": "pull",
+    "id": "__no_such_part__"
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+    "refusedBy": "P8",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "drop a part id that does not exist",
+   "op": {
+    "op": "drop",
+    "id": "__no_such_part__"
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+    "refusedBy": "P8",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "turn a part id that does not exist",
+   "op": {
+    "op": "turn",
+    "id": "__no_such_part__",
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P8: there is no part \"__no_such_part__\". Parts are not created during a session.",
+    "refusedBy": "P8",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "apply the clay verb \"melt\" to the held part",
+   "op": {
+    "op": "melt",
+    "id": "p1"
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P1: the material has no verb \"melt\". The verbs are pick, turn, press, pull, drop.",
+    "refusedBy": "P1",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "apply \"spawn\" (a part from nothing)",
+   "op": {
+    "op": "spawn",
+    "part": "3001",
+    "t": [
+     200,
+     -24,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P8: parts are not created or destroyed during a session.",
+    "refusedBy": "P8",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "press a part that lies in the pile (not in the hand)",
+   "op": {
+    "op": "press",
+    "id": "p15",
+    "t": [
+     60,
+     -72,
+     0
+    ],
+    "r": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P8: part p15 is in the pile, not in hand h0. One part is in one place.",
+    "refusedBy": "P8",
+    "rev": 5,
+    "base": 5
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    5,
+    5
+   ]
+  },
+  {
+   "label": "pick the lower 3001 while the upper 3001 is bonded on top",
+   "op": {
+    "op": "pick",
+    "id": "p14"
+   },
+   "expect": "refuse",
+   "result": {
+    "ok": false,
+    "reason": "P6: part p18 is bonded above on port s5 and bears on this part. Take p18 first, or pull.",
+    "refusedBy": "P6",
+    "rev": 6,
+    "base": 6
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "pull the lower 3001 while the upper 3001 is bonded on top",
+   "op": {
+    "op": "pull",
+    "id": "p14"
+   },
+   "expect": "either",
+   "result": {
+    "ok": false,
+    "reason": "I3: pulling p14 would leave p18 with no bond path to the floor",
+    "refusedBy": "I3",
+    "rev": 6,
+    "base": 6
+   },
+   "accepted": false,
+   "conserved": true,
+   "stateChanged": false,
+   "rev": [
+    6,
+    6
+   ]
+  }
+ ],
+ "pageInvariants": [
+  {
+   "label": "initial state (empty build)",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "0 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "0 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 36 + hand 0 + build 0 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 0 parts, 0 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: press 3001 on the floor",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "8 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "1 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 35 + hand 0 + build 1 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 1 parts, 8 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: press 3001 on top with a half offset (running bond)",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "12 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "2 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 34 + hand 0 + build 2 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 2 parts, 12 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: press 3003 on top of the second 3001",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "16 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "3 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 33 + hand 0 + build 3 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 3 parts, 16 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: press 3003 on the free studs of the first 3001",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "20 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "4 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 32 + hand 0 + build 4 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 4 parts, 20 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: press 3020 plate bridging two bricks (D and B)",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "28 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "5 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 31 + hand 0 + build 5 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 5 parts, 28 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: pull the top part (3020 plate)",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 35 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "20 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "4 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 31 + hand 1 + build 4 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 4 parts, 20 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: drop it",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "20 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "4 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 32 + hand 0 + build 4 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 4 parts, 20 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: pick the 3003 on top straight from the build",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 35 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "16 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "3 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 32 + hand 1 + build 3 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 3 parts, 16 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "after: drop it",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "16 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "3 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 33 + hand 0 + build 3 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 3 parts, 16 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  },
+  {
+   "label": "adversarial setup (two 3001 in running bond)",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "no shared volume among 36 placed parts"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "12 bonds, each compatible, coincident, opposed"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "2 build parts, each with a bond path to the floor or resting on it"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 34 + hand 0 + build 2 = 36 (start 36)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "579 source lines scanned for 12 part numbers and 5 name words: none"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export then import: 2 parts, 12 bonds, same graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refusals, 0 without a property or invariant"
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "getState() has extra keys: lineage, breaker"
+ ],
+ "console": [],
+ "lineage": "03-bond-graph",
+ "interface": {
+  "exists": true,
+  "lineage": "03-bond-graph",
+  "fns": {
+   "getState": "function",
+   "apply": "function",
+   "log": "function",
+   "invariants": "function",
+   "exportLDraw": "function",
+   "importLDraw": "function",
+   "import": "undefined",
+   "loadLDraw": "undefined",
+   "fromLDraw": "undefined",
+   "importLDR": "undefined",
+   "legalize": "undefined",
+   "reset": "undefined",
+   "replay": "object"
+  },
+  "keys": [
+   "lineage",
+   "ready",
+   "getState",
+   "apply",
+   "log",
+   "invariants",
+   "exportLDraw",
+   "journal",
+   "breaker",
+   "resetBreaker",
+   "fault",
+   "importLDraw",
+   "hash",
+   "seek",
+   "replay"
+  ],
+  "readyKind": "thenable",
+  "readyError": null
+ },
+ "exportAtFullBuild": {
+  "status": "PASS",
+  "lines": 5,
+  "comments": 12,
+  "text": "0 Lego Morph 03-bond-graph export\n0 Name: legomorph-03-bond-graph.ldr\n0 Author: program hands, kernel 03-bond-graph\n0 !LEGOMORPH rev 12 state f6494a50 build 5 bonds 28\n0 !LEGOMORPH invariants I1:ok I2:ok I3:ok I4:ok I5:ok I6:ok I7:ok\n0 !LEGOMORPH log 12 commits in effect, 0 refusals, 0 breaker trips, digest fcc552dc\n0 !LEGOMORPH floor y 0 studded 1 pitch 20 phase 10 10\n0 !LEGOMORPH part p1\n1 2 60 -72 0 1 0 0 0 1 0 0 0 1 3003.dat\n0 !LEGOMORPH part p3\n1 1 0 -56 0 1 0 0 0 1 0 0 0 1 3020.dat\n0 !LEGOMORPH part p14\n1 72 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 !LEGOMORPH part p15\n1 2 -20 -48 0 1 0 0 0 1 0 0 0 1 3003.dat\n0 !LEGOMORPH part p18\n1 14 40 -48 0 1 0 0 0 1 0 0 0 1 3001.dat\n"
+ },
+ "exportAtEnd": {
+  "status": "PASS",
+  "lines": 3,
+  "comments": 10
+ },
+ "adversarialSetup": [
+  {
+   "label": "pick 3001 (p14) from the pile",
+   "accepted": true
+  },
+  {
+   "label": "[setup] press 3001 on the floor at x=0 z=0",
+   "accepted": true
+  },
+  {
+   "label": "pick 3001 (p18) from the pile",
+   "accepted": true
+  },
+  {
+   "label": "[setup] press 3001 on top with a half offset (running bond)",
+   "accepted": true
+  },
+  {
+   "label": "pick 3003 (p1) from the pile",
+   "accepted": true
+  },
+  {
+   "label": "[setup] drop p1",
+   "accepted": true
+  }
+ ],
+ "stateChecks": [
+  {
+   "label": "after: press 3001 on the floor",
+   "counts": {
+    "parts": 36,
+    "build": 1,
+    "pile": 35,
+    "hand": 0,
+    "bonds": 8
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "after: press 3001 on top with a half offset (running bond)",
+   "counts": {
+    "parts": 36,
+    "build": 2,
+    "pile": 34,
+    "hand": 0,
+    "bonds": 12
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "after: press 3003 on top of the second 3001",
+   "counts": {
+    "parts": 36,
+    "build": 3,
+    "pile": 33,
+    "hand": 0,
+    "bonds": 16
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "after: press 3003 on the free studs of the first 3001",
+   "counts": {
+    "parts": 36,
+    "build": 4,
+    "pile": 32,
+    "hand": 0,
+    "bonds": 20
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "after: press 3020 plate bridging two bricks (D and B)",
+   "counts": {
+    "parts": 36,
+    "build": 5,
+    "pile": 31,
+    "hand": 0,
+    "bonds": 28
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "after: pull the top part (3020 plate)",
+   "counts": {
+    "parts": 36,
+    "build": 4,
+    "pile": 31,
+    "hand": 1,
+    "bonds": 20
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "after: drop it",
+   "counts": {
+    "parts": 36,
+    "build": 4,
+    "pile": 32,
+    "hand": 0,
+    "bonds": 20
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "after: pick the 3003 on top straight from the build",
+   "counts": {
+    "parts": 36,
+    "build": 3,
+    "pile": 32,
+    "hand": 1,
+    "bonds": 16
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "after: drop it",
+   "counts": {
+    "parts": 36,
+    "build": 3,
+    "pile": 33,
+    "hand": 0,
+    "bonds": 16
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "adversarial setup (two 3001 in running bond)",
+   "counts": {
+    "parts": 36,
+    "build": 2,
+    "pile": 34,
+    "hand": 0,
+    "bonds": 12
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  },
+  {
+   "label": "state returned by import of the export",
+   "counts": {
+    "parts": 5,
+    "build": 5,
+    "pile": 0,
+    "hand": 0,
+    "bonds": 28
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  }
+ ],
+ "calls": 347
+}

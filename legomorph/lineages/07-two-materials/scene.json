@@ -1,0 +1,1035 @@
+{
+ "says": "The scene lists which contracts are in the world and how the matter lies at load. The tool reads this file; it holds no material name itself.",
+ "floor": {
+  "y": 0,
+  "studded": false
+ },
+ "materials": [
+  {
+   "contract": "brick.contract.json",
+   "init": {
+    "heap": {
+     "region": [
+      150,
+      40,
+      430,
+      230
+     ],
+     "colors": [
+      4,
+      1,
+      14,
+      2,
+      15,
+      25
+     ],
+     "units": [
+      {
+       "part": "3001",
+       "n": 4
+      },
+      {
+       "part": "3003",
+       "n": 4
+      },
+      {
+       "part": "3004",
+       "n": 4
+      },
+      {
+       "part": "3005",
+       "n": 4
+      },
+      {
+       "part": "3020",
+       "n": 4
+      },
+      {
+       "part": "3022",
+       "n": 4
+      },
+      {
+       "part": "3023",
+       "n": 2
+      },
+      {
+       "part": "3024",
+       "n": 2
+      },
+      {
+       "part": "3039",
+       "n": 2
+      },
+      {
+       "part": "3068b",
+       "n": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "contract": "sand.contract.json",
+   "init": {
+    "origin": [
+     -560,
+     -160
+    ],
+    "size": [
+     44,
+     40,
+     32
+    ],
+    "bed": 3,
+    "pours": [
+     {
+      "at": [
+       -445,
+       -55
+      ],
+      "cells": 1400
+     },
+     {
+      "at": [
+       -235,
+       -55
+      ],
+      "cells": 1400
+     }
+    ]
+   }
+  }
+ ],
+ "moments": {
+  "A": [
+   -445,
+   -55
+  ],
+  "B": [
+   -235,
+   -55
+  ],
+  "dumpA": [
+   -540,
+   -76,
+   140
+  ],
+  "dumpB": [
+   -150,
+   -76,
+   140
+  ]
+ },
+ "standard": [
+  {
+   "situation": "take what lies on top (a loose part / the top of a mound)",
+   "probe": [
+    "take",
+    {
+     "id": "b1"
+    }
+   ]
+  },
+  {
+   "situation": "take what lies on top (a loose part / the top of a mound)",
+   "probe": [
+    "take",
+    {
+     "p": [
+      -445,
+      -76,
+      -55
+     ]
+    }
+   ],
+   "measure": [
+    "sand.cells"
+   ]
+  },
+  {
+   "situation": "carry what the hand holds",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ]
+   ],
+   "probe": [
+    "carry",
+    {
+     "t": [
+      0,
+      -90,
+      -80
+     ]
+    }
+   ]
+  },
+  {
+   "situation": "carry what the hand holds",
+   "setup": [
+    [
+     "take",
+     {
+      "p": [
+       -445,
+       -76,
+       -55
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "carry",
+    {
+     "p": [
+      -340,
+      -40,
+      100
+     ]
+    }
+   ]
+  },
+  {
+   "situation": "put: let go above open ground",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ],
+    [
+     "carry",
+     {
+      "t": [
+       0,
+       -90,
+       -80
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "put",
+    {}
+   ]
+  },
+  {
+   "situation": "put: let go above open ground",
+   "setup": [
+    [
+     "take",
+     {
+      "p": [
+       -445,
+       -76,
+       -55
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "put",
+    {
+     "p": [
+      -340,
+      -76,
+      100
+     ]
+    }
+   ],
+   "measure": [
+    "sand.cells"
+   ]
+  },
+  {
+   "situation": "push down (a held part over coincident ports / the top of a mound)",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       0,
+       -24,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ],
+    [
+     "take",
+     {
+      "id": "b2"
+     }
+    ]
+   ],
+   "probe": [
+    "push",
+    {
+     "t": [
+      0,
+      -48,
+      -80
+     ],
+     "r": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   "measure": [
+    "bonds.length"
+   ]
+  },
+  {
+   "situation": "push down (a held part over coincident ports / the top of a mound)",
+   "probe": [
+    "push",
+    {
+     "p": [
+      -445,
+      -76,
+      -55
+     ]
+    }
+   ],
+   "measure": [
+    "sand.packed"
+   ]
+  },
+  {
+   "situation": "push down, half a pitch off the ports",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       0,
+       -24,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ],
+    [
+     "take",
+     {
+      "id": "b2"
+     }
+    ]
+   ],
+   "probe": [
+    "push",
+    {
+     "t": [
+      10,
+      -48,
+      -80
+     ],
+     "r": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   "measure": [
+    "bonds.length"
+   ]
+  },
+  {
+   "situation": "push sideways into what is next to it",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       0,
+       -24,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ],
+    [
+     "take",
+     {
+      "id": "b5"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       60,
+       -24,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "push",
+    {
+     "id": "b5",
+     "dir": [
+      -1,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "situation": "push sideways into what is next to it",
+   "probe": [
+    "push",
+    {
+     "p": [
+      -405,
+      -20,
+      -55
+     ],
+     "dir": [
+      -1,
+      0,
+      0
+     ]
+    }
+   ],
+   "measure": [
+    "sand.packed"
+   ]
+  },
+  {
+   "situation": "push sideways into open space",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       0,
+       -24,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ],
+    [
+     "take",
+     {
+      "id": "b5"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       60,
+       -24,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "push",
+    {
+     "id": "b5",
+     "dir": [
+      1,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "situation": "pull one unit out (the upper of a bonded pair / the side of a mound)",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       0,
+       -24,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ],
+    [
+     "take",
+     {
+      "id": "b2"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       0,
+       -48,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "pull",
+    {
+     "id": "b2"
+    }
+   ],
+   "measure": [
+    "bonds.length"
+   ]
+  },
+  {
+   "situation": "pull one unit out (the upper of a bonded pair / the side of a mound)",
+   "probe": [
+    "pull",
+    {
+     "p": [
+      -445,
+      -15,
+      -115
+     ]
+    }
+   ],
+   "measure": [
+    "sand.cells"
+   ]
+  },
+  {
+   "situation": "pull from under (the lower of a bonded pair / under the crest of a mound nobody pushed)",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       0,
+       -24,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ],
+    [
+     "take",
+     {
+      "id": "b2"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       0,
+       -48,
+       -80
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "pull",
+    {
+     "id": "b1"
+    }
+   ],
+   "measure": [
+    "bonds.length"
+   ]
+  },
+  {
+   "situation": "pull from under (the lower of a bonded pair / under the crest of a mound nobody pushed)",
+   "setup": [
+    [
+     "pull",
+     {
+      "p": [
+       -445,
+       -15,
+       -115
+      ]
+     }
+    ],
+    [
+     "put",
+     {
+      "p": [
+       -540,
+       -76,
+       140
+      ]
+     }
+    ],
+    [
+     "pull",
+     {
+      "p": [
+       -445,
+       -15,
+       -85
+      ]
+     }
+    ],
+    [
+     "put",
+     {
+      "p": [
+       -540,
+       -76,
+       140
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "pull",
+    {
+     "p": [
+      -445,
+      -15,
+      -55
+     ]
+    }
+   ],
+   "measure": [
+    "sand.coveredVoids"
+   ]
+  },
+  {
+   "situation": "pull from under the crest of a mound pushed 18 times",
+   "setup": [
+    [
+     "push",
+     {
+      "p": [
+       -495,
+       -76,
+       -105
+      ]
+     },
+     2
+    ],
+    [
+     "push",
+     {
+      "p": [
+       -495,
+       -76,
+       -55
+      ]
+     },
+     2
+    ],
+    [
+     "push",
+     {
+      "p": [
+       -495,
+       -76,
+       -5
+      ]
+     },
+     2
+    ],
+    [
+     "push",
+     {
+      "p": [
+       -445,
+       -76,
+       -105
+      ]
+     },
+     2
+    ],
+    [
+     "push",
+     {
+      "p": [
+       -445,
+       -76,
+       -55
+      ]
+     },
+     2
+    ],
+    [
+     "push",
+     {
+      "p": [
+       -445,
+       -76,
+       -5
+      ]
+     },
+     2
+    ],
+    [
+     "push",
+     {
+      "p": [
+       -395,
+       -76,
+       -105
+      ]
+     },
+     2
+    ],
+    [
+     "push",
+     {
+      "p": [
+       -395,
+       -76,
+       -55
+      ]
+     },
+     2
+    ],
+    [
+     "push",
+     {
+      "p": [
+       -395,
+       -76,
+       -5
+      ]
+     },
+     2
+    ],
+    [
+     "pull",
+     {
+      "p": [
+       -445,
+       -15,
+       -115
+      ]
+     }
+    ],
+    [
+     "put",
+     {
+      "p": [
+       -540,
+       -76,
+       140
+      ]
+     }
+    ],
+    [
+     "pull",
+     {
+      "p": [
+       -445,
+       -15,
+       -85
+      ]
+     }
+    ],
+    [
+     "put",
+     {
+      "p": [
+       -540,
+       -76,
+       140
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "pull",
+    {
+     "p": [
+      -445,
+      -15,
+      -55
+     ]
+    }
+   ],
+   "measure": [
+    "sand.coveredVoids"
+   ]
+  },
+  {
+   "situation": "push a held rigid part into the other matter",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ]
+   ],
+   "probe": [
+    "push",
+    {
+     "t": [
+      -340,
+      -26,
+      100
+     ],
+     "r": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   "measure": [
+    "sand.packed"
+   ]
+  },
+  {
+   "situation": "put a handful over a rigid part inside the tray",
+   "setup": [
+    [
+     "take",
+     {
+      "id": "b1"
+     }
+    ],
+    [
+     "push",
+     {
+      "t": [
+       -340,
+       -26,
+       100
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ],
+    [
+     "take",
+     {
+      "p": [
+       -445,
+       -76,
+       -55
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "put",
+    {
+     "p": [
+      -340,
+      -76,
+      100
+     ]
+    }
+   ],
+   "measure": [
+    "sand.cells"
+   ]
+  },
+  {
+   "situation": "put a handful where there is no tray",
+   "setup": [
+    [
+     "take",
+     {
+      "p": [
+       -445,
+       -76,
+       -55
+      ]
+     }
+    ]
+   ],
+   "probe": [
+    "put",
+    {
+     "p": [
+      0,
+      -76,
+      -80
+     ]
+    }
+   ],
+   "measure": [
+    "sand.inHand"
+   ]
+  }
+ ]
+}

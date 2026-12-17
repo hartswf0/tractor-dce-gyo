@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lego Morph 03: bond graph</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e8e5de; color: #1c1d20; font: 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #line { position: fixed; left: 0; right: 0; bottom: calc(44px + env(safe-area-inset-bottom)); padding: 0 18px; text-align: center; pointer-events: none; text-wrap: balance; text-shadow: 0 0 6px #e8e5de, 0 0 2px #e8e5de; }
+  #line.refusal { color: #a3180c; } #line.breaker { color: #8a4b00; font-weight: 600; }
+  #scrub { position: fixed; left: 18px; right: 18px; bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(100% - 36px); margin: 0; height: 24px; accent-color: #1c1d20; }
+</style>
+<script>
+  // The interface exists before the module loads; `ready` resolves when it accepts operations.
+  window.LegoMorph = { lineage: '03-bond-graph' };
+  window.LegoMorph.ready = new Promise((resolve, reject) => { window.__lmReady = resolve; window.__lmFail = reject; });
+</script>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three/addons/": "../../vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="line" aria-live="polite"></div>
+<input id="scrub" type="range" min="0" max="0" value="0" step="1" aria-label="operation log">
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { prepare, createKernel, makePile, scanSource, replay, place } from './kernel.mjs';
+
+const q = new URLSearchParams(location.search), LM = window.LegoMorph;
+try {
+  const [subset, src] = await Promise.all([fetch('./parts-subset.json').then(r => r.json()), fetch('./kernel.mjs').then(r => r.text())]);
+  const data = prepare(subset), source = scanSource(src, data);
+  let kernel, replayInfo = null;
+  if (q.get('replay')) {
+    const record = await fetch('./replay-log.json').then(r => r.json());
+    const out = replay(data, record, { source }); kernel = out.kernel;
+    replayInfo = { entries: record.entries.length, same: out.same, diffs: out.diffs.length, recorded: record.final, replayed: { rev: out.rev, hash: out.hash }, meta: record.meta };
+  } else kernel = createKernel(data, { pile: makePile(data, data.starter, Number(q.get('seed')) || 1), checkEvery: 1, source });
+
+  // ---------------- scene ----------------
+  const canvas = document.getElementById('scene'), line = document.getElementById('line'), scrub = document.getElementById('scrub');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe8e5de);
+  const camera = new THREE.PerspectiveCamera(38, 1, 10, 20000);
+  const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.495;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8578, 1.15));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-500, 900, 400); scene.add(sun);
+  // LDraw is Y down. A half turn about X is a proper rotation: nothing is mirrored.
+  const world = new THREE.Group(); world.rotation.x = Math.PI; scene.add(world);
+
+  const f = data.floor, fw = f.extent[2] - f.extent[0], fd = f.extent[3] - f.extent[1];
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(fw, 6, fd), new THREE.MeshStandardMaterial({ color: 0x7d8a82, roughness: 0.9 }));
+  slab.position.set((f.extent[0] + f.extent[2]) / 2, f.y + 3, (f.extent[1] + f.extent[3]) / 2); world.add(slab);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: 0xdedad1, roughness: 1 }));
+  ground.rotation.x = Math.PI / 2; ground.position.y = f.y + 0.4; world.add(ground);
+  const cyl = new THREE.CylinderGeometry(1, 1, 1, 14), M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), C = new THREE.Color();
+  if (f.studded) {
+    const cols = Math.round(fw / f.pitch), rows = Math.round(fd / f.pitch), fs = new THREE.InstancedMesh(cyl, new THREE.MeshStandardMaterial({ color: 0x7d8a82, roughness: 0.9 }), cols * rows); let n = 0;
+    for (let i = 0; i < cols; i++) for (let k = 0; k < rows; k++) { const x = Math.floor(f.extent[0] / f.pitch) * f.pitch + f.phase[0] + i * f.pitch, z = Math.floor(f.extent[1] / f.pitch) * f.pitch + f.phase[1] + k * f.pitch; M.compose(P.set(x, f.y - f.port.protrude / 2, z), Q.identity(), S.set(f.port.half, f.port.protrude, f.port.half)); fs.setMatrixAt(n++, M); }
+    world.add(fs);
+  }
+  const CAP = kernel.genesis().count + 64, maxStuds = Math.max(...[...data.defs.values()].map(d => d.ports.filter(p => p.protrude > 0).length));
+  const partMat = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.0 });
+  const bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), partMat, CAP), studs = new THREE.InstancedMesh(cyl, partMat, CAP * maxStuds);
+  bodies.frustumCulled = studs.frustumCulled = false; world.add(bodies, studs);
+  // bonds: one dot per port pair, one line per bonded pair of parts; drawn through the parts
+  const BONDS = 60000, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(2.6, 8, 6), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.9 }), BONDS);
+  dots.frustumCulled = false; dots.renderOrder = 5; world.add(dots);
+  const linkGeo = new THREE.BufferGeometry(); linkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BONDS * 6), 3));
+  const links = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ color: 0x14161a, depthTest: false, transparent: true, opacity: 0.55 })); links.frustumCulled = false; links.renderOrder = 4; world.add(links);
+  const ghost = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xd11a0a, depthTest: false })); ghost.renderOrder = 6; ghost.visible = false; world.add(ghost);
+  const mark = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0x14161a, depthTest: false })); mark.renderOrder = 6; mark.visible = false; world.add(mark);
+  const handHue = new Map(), hueOf = h => { if (!handHue.has(h)) { let x = 0; for (const c of String(h)) x = (x * 31 + c.charCodeAt(0)) % 9973; handHue.set(h, (x * 137.508) % 360); } return handHue.get(h); };
+
+  // ---------------- view state: the journal applied up to the scrubber ----------------
+  const view = { at: 0, parts: kernel.genesis().parts.map(p => ({ id: p.id, part: p.part, color: p.color, where: p.where, t: p.t, r: p.r })), bonds: new Map() };
+  const bkey = b => b.a + '|' + b.aPort + '|' + b.b + '|' + b.bPort;
+  function stepView(s, dir) {
+    const k = s[0];
+    if (k === 'p') { const v = dir > 0 ? s[3] : s[2], p = view.parts[s[1]]; p.where = v.where; p.t = v.t; p.r = v.r; }
+    else if (k === 'b+' || k === 'b-') { if ((k === 'b+') === (dir > 0)) view.bonds.set(bkey(s[1]), s[1]); else view.bonds.delete(bkey(s[1])); }
+    else if (k === 'c' || k === 'c-') { if ((k === 'c') === (dir > 0)) view.parts[s[1]] = { id: s[2].id, part: s[2].part, color: s[2].color, where: s[2].where, t: s[2].t, r: s[2].r }; else view.parts.length = s[1]; }
+  }
+  function seek(target) {
+    const J = kernel.journal(); target = Math.max(0, Math.min(J.length, target));
+    while (view.at < target) { const d = J[view.at].delta; if (d) for (let i = 0; i < d.length; i++) stepView(d[i], 1); view.at++; }
+    while (view.at > target) { view.at--; const d = J[view.at].delta; if (d) for (let i = d.length - 1; i >= 0; i--) stepView(d[i], -1); }
+    draw();
+  }
+  function draw() {
+    const J = kernel.journal(), e = view.at ? J[view.at - 1] : null, W = new Map(); let nb = 0, ns = 0;
+    for (const p of view.parts) {
+      const def = data.defs.get(p.part), lift = p.where === 'hand' ? 110 : 0, w = place(def, [p.t[0], p.t[1] - lift, p.t[2]], p.r), b = w.box; W.set(p.id, { w, def });
+      M.compose(P.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), Q.identity(), S.set(b[3] - b[0] - 0.7, b[4] - b[1] - 0.5, b[5] - b[2] - 0.7)); bodies.setMatrixAt(nb, M);
+      C.set('#' + (data.colors[p.color] || '9a9a9a')); bodies.setColorAt(nb++, C);
+      for (const s of w.sb) { const port = def.ports[s.i], n = w.pn[s.i]; M.compose(P.set((s.box[0] + s.box[3]) / 2, (s.box[1] + s.box[4]) / 2, (s.box[2] + s.box[5]) / 2), Q.setFromUnitVectors(Y, N.set(n[0], n[1], n[2])), S.set(port.half, port.protrude, port.half)); studs.setMatrixAt(ns, M); studs.setColorAt(ns++, C); }
+    }
+    bodies.count = nb; studs.count = ns; bodies.instanceMatrix.needsUpdate = studs.instanceMatrix.needsUpdate = true; if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true; if (studs.instanceColor) studs.instanceColor.needsUpdate = true;
+    let nd = 0, nl = 0; const pos = linkGeo.attributes.position.array, pairs = new Set();
+    for (const b of view.bonds.values()) {
+      if (nd >= BONDS) break; const A = W.get(b.a), B = W.get(b.b), side = B ? [B, b.bPort] : A ? [A, b.aPort] : null; if (!side) continue;
+      const i = side[0].def.portIx.get(side[1]); if (i === undefined) continue; const w = side[0].w.pp[i];
+      M.compose(P.set(w[0], w[1], w[2]), Q.identity(), S.set(1, 1, 1)); dots.setMatrixAt(nd, M); dots.setColorAt(nd++, C.setHSL(hueOf(b.hand) / 360, 0.85, A && B ? 0.5 : 0.32));
+      if (A && B && !pairs.has(b.a + '|' + b.b)) { pairs.add(b.a + '|' + b.b); const x = A.w.box, y = B.w.box; pos.set([(x[0] + x[3]) / 2, (x[1] + x[4]) / 2, (x[2] + x[5]) / 2, (y[0] + y[3]) / 2, (y[1] + y[4]) / 2, (y[2] + y[5]) / 2], nl * 6); nl++; }
+    }
+    dots.count = nd; dots.instanceMatrix.needsUpdate = true; if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
+    linkGeo.setDrawRange(0, nl * 2); linkGeo.attributes.position.needsUpdate = true;
+    // the entry under the scrubber
+    ghost.visible = mark.visible = false; line.className = '';
+    const boxTo = (obj, id, t, r) => { const p = view.parts.find(x => x.id === id); if (!p) return; const b = place(data.defs.get(p.part), t || p.t, r || p.r).box; obj.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); obj.scale.set(b[3] - b[0] + 2, b[4] - b[1] + 2, b[5] - b[2] + 2); obj.visible = true; };
+    let text;
+    if (!e) text = 'rev 0 · ' + view.parts.length + ' parts in the pile · floor ' + Math.round(fw / f.pitch) + ' × ' + Math.round(fd / f.pitch);
+    else if (e.kind === 'commit') { const o = e.op; if (o.id && o.op !== 'spawn') boxTo(mark, o.id); text = 'rev ' + e.rev + ' · ' + e.hand + ' ' + o.op + ' ' + (o.id || o.a + '.' + o.aPort + '~' + o.b + '.' + o.bPort) + (e.bonds ? ' · ' + e.bonds.length + ' bonds' : '') + (e.broken ? ' · ' + e.broken + ' bonds broken' : '') + ' · read rev ' + e.base + (e.raw ? ' · UNCHECKED' : '') + (e.rolledBack ? ' · later rolled back' : ''); if (e.raw) line.className = 'breaker'; }
+    else if (e.kind === 'refusal') { const o = e.op; if (o.t && o.id) boxTo(ghost, o.id, o.t, o.r && o.r.length === 9 ? o.r.map(Math.round) : null); text = e.hand + ' ' + o.op + ' ' + (o.id || '') + ' refused · ' + e.reason; line.className = 'refusal'; }
+    else if (e.kind === 'breaker') { text = 'circuit breaker · ' + e.detail + ' · culprit rev ' + e.culprit.rev + ' by ' + e.culprit.hand + ' · ' + e.lost + ' commit' + (e.lost > 1 ? 's' : '') + ' rolled back'; line.className = 'breaker'; }
+    else if (e.kind === 'restore') { text = 'rev ' + e.rev + ' · state restored to rev ' + e.restoredTo; line.className = 'breaker'; }
+    else text = 'breaker reset by ' + e.by;
+    line.textContent = view.at + ' / ' + J.length + ' · ' + (text.length > 230 ? text.slice(0, 228) + '…' : text);
+  }
+  function refresh() { const J = kernel.journal(), atHead = Number(scrub.value) >= Number(scrub.max); scrub.max = J.length; if (atHead) { scrub.value = J.length; seek(J.length); } else draw(); }
+  scrub.addEventListener('input', () => seek(Number(scrub.value)));
+
+  function fit() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  addEventListener('resize', fit); fit();
+  const far = w => Math.max(1, 0.9 / Math.min(1, w / 1100)); // pull back on a narrow screen
+  controls.target.set(-60, 20, -170); camera.position.set(-640 * far(innerWidth), 640 * far(innerWidth), 760 * far(innerWidth)); controls.update();
+  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+  // ---------------- the contract interface ----------------
+  const wrap = fn => (...a) => { const out = fn(...a); refresh(); return out; };
+  Object.assign(LM, {
+    getState: () => kernel.getState(),
+    apply: wrap(op => kernel.apply(op)),          // op may carry {hand, base}: who proposes, and the revision it read
+    log: () => kernel.log(),
+    invariants: () => kernel.invariants(),
+    exportLDraw: () => kernel.exportLDraw(),
+    // additions of this lineage
+    journal: () => kernel.journal().map(e => { const o = { ...e }; delete o.delta; return o; }),
+    breaker: () => kernel.breaker(),
+    resetBreaker: wrap(by => kernel.resetBreaker(by || 'person')),
+    fault: wrap(op => kernel.unchecked(op)),      // fault injection: commits without preconditions; the breaker is the guard
+    importLDraw: text => kernel.importLDraw(text),
+    hash: () => kernel.hash(),
+    seek: n => { scrub.value = n; seek(n); },
+    replay: replayInfo,
+  });
+  scrub.max = kernel.journal().length; scrub.value = scrub.max; seek(kernel.journal().length);
+  window.__lmReady(LM);
+} catch (err) {
+  document.getElementById('line').textContent = 'failed to start: ' + err.message; document.getElementById('line').className = 'refusal';
+  window.__lmFail(err); throw err;
+}
+</script>
+</body>
+</html>

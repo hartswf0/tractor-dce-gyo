@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>verify fixture: bad</title>
+<p>Fixture for legomorph/verify/verify.mjs. The same kernel as good.html with deliberate faults:
+<code>?fault=overlap</code>, <code>falsebond</code>, <code>float</code>, <code>lose</code>, <code>exportpose</code>, <code>noreason</code>,
+and also <code>nobond</code>, <code>snap</code>, <code>mirror</code>, <code>lie</code>. Join several with commas.</p>
+<pre id="out"></pre>
+<script src="kernel.js"></script>
+<script>
+  const PILE = { "3001": 4, "3003": 4, "3004": 4, "3005": 4, "3020": 4, "3022": 4, "3023": 2, "3024": 2, "3039": 2, "3068b": 2 };
+  const faults = {};
+  for (const f of (new URLSearchParams(location.search).get("fault") || "").split(",")) if (f) faults[f.trim()] = true;
+  let resolveReady;
+  window.LegoMorph = { lineage: "fixture-bad", ready: new Promise((r) => (resolveReady = r)) };
+  fetch("parts.json").then((r) => r.json()).then((geo) => {
+    const k = makeKernel(geo, PILE, faults);
+    Object.assign(window.LegoMorph, k, { lineage: "fixture-bad[" + Object.keys(faults).join(",") + "]", ready: window.LegoMorph.ready });
+    document.getElementById("out").textContent = "ready, faults: " + (Object.keys(faults).join(", ") || "none");
+    resolveReady();
+  });
+</script>

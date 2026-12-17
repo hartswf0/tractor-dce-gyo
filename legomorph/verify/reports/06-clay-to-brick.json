@@ -1,0 +1,369 @@
+{
+ "url": "http://localhost:8710/legomorph/lineages/06-clay-to-brick/index.html?seed=1",
+ "checkedAt": "2026-12-12T02:55:10.117Z",
+ "tolerances": {
+  "port": 0.5,
+  "normal": -0.99,
+  "overlap": 0.5,
+  "floor": 0.5,
+  "pose": 0.05,
+  "rot": 0.001
+ },
+ "checks": {
+  "S0": {
+   "status": "PASS",
+   "detail": "getState, invariants, exportLDraw present; 598 parts; floor y=0 studded=false; apply and log present",
+   "evidence": {
+    "lineage": "06-clay-to-brick",
+    "functions": {
+     "getState": "function",
+     "apply": "function",
+     "log": "function",
+     "invariants": "function",
+     "exportLDraw": "function",
+     "importLDraw": "undefined",
+     "import": "undefined",
+     "loadLDraw": "undefined",
+     "fromLDraw": "undefined",
+     "importLDR": "undefined",
+     "legalize": "function",
+     "reset": "undefined",
+     "replay": "undefined"
+    },
+    "keys": [
+     "lineage",
+     "ready",
+     "getState",
+     "apply",
+     "pull",
+     "press",
+     "log",
+     "refusals",
+     "invariants",
+     "exportLDraw",
+     "ports",
+     "setClay",
+     "getClay",
+     "legalize",
+     "morph",
+     "report",
+     "settled"
+    ],
+    "parts": 598,
+    "multiset": {
+     "2456": 12,
+     "3001": 30,
+     "3002": 16,
+     "3003": 30,
+     "3004": 40,
+     "3005": 40,
+     "3009": 10,
+     "3010": 24,
+     "3020": 50,
+     "3021": 24,
+     "3022": 40,
+     "3023": 60,
+     "3024": 70,
+     "3031": 8,
+     "3032": 6,
+     "3034": 12,
+     "3039": 2,
+     "3460": 10,
+     "3622": 16,
+     "3623": 24,
+     "3666": 16,
+     "3710": 36,
+     "3795": 20,
+     "3068b": 2
+    },
+    "floor": {
+     "y": 0,
+     "studded": false
+    },
+    "sample": [
+     {
+      "id": "p001",
+      "part": "2456",
+      "color": 92,
+      "t": [
+       -278,
+       -24,
+       -174
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      "where": "pile"
+     },
+     {
+      "id": "p002",
+      "part": "2456",
+      "color": 19,
+      "t": [
+       -268,
+       -52,
+       -164
+      ],
+      "r": [
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      "where": "pile"
+     }
+    ]
+   }
+  },
+  "PILE": {
+   "status": "PASS",
+   "detail": "starter pile minimum present at ?seed=1",
+   "evidence": {
+    "multiset": {
+     "2456": 12,
+     "3001": 30,
+     "3002": 16,
+     "3003": 30,
+     "3004": 40,
+     "3005": 40,
+     "3009": 10,
+     "3010": 24,
+     "3020": 50,
+     "3021": 24,
+     "3022": 40,
+     "3023": 60,
+     "3024": 70,
+     "3031": 8,
+     "3032": 6,
+     "3034": 12,
+     "3039": 2,
+     "3460": 10,
+     "3622": 16,
+     "3623": 24,
+     "3666": 16,
+     "3710": 36,
+     "3795": 20,
+     "3068b": 2
+    }
+   }
+  },
+  "BUILD": {
+   "status": "INCONCLUSIVE",
+   "detail": "the pile lacks the parts of the standard build (two 3001, two 3003, one 3020)"
+  },
+  "ADV": {
+   "status": "INCONCLUSIVE",
+   "detail": "the standard build did not run, so the adversarial script has no base to press against"
+  },
+  "I6b": {
+   "status": "INCONCLUSIVE",
+   "detail": "the page offers no import (looked for importLDraw, import, loadLDraw, fromLDraw, importLDR)"
+  },
+  "I1": {
+   "status": "PASS",
+   "detail": "held in 1 states (largest build: 249 parts)",
+   "evidence": []
+  },
+  "I2": {
+   "status": "PASS",
+   "detail": "held in 1 states (largest build: 249 parts)",
+   "evidence": []
+  },
+  "I2+": {
+   "status": "PASS",
+   "detail": "held in 1 states (largest build: 249 parts)",
+   "evidence": []
+  },
+  "I3": {
+   "status": "PASS",
+   "detail": "held in 1 states (largest build: 249 parts)",
+   "evidence": []
+  },
+  "POSE": {
+   "status": "PASS",
+   "detail": "held in 1 states (largest build: 249 parts)",
+   "evidence": []
+  },
+  "I4": {
+   "status": "INCONCLUSIVE",
+   "detail": "the checker applied no operation",
+   "evidence": []
+  },
+  "I7": {
+   "status": "INCONCLUSIVE",
+   "detail": "no operation was refused",
+   "evidence": {
+    "refusals": []
+   }
+  },
+  "OPS": {
+   "status": "INCONCLUSIVE",
+   "detail": "the checker applied no operation",
+   "evidence": []
+  },
+  "I6a": {
+   "status": "PASS",
+   "detail": "export matches the build (249 lines)",
+   "evidence": [
+    {
+     "status": "PASS",
+     "lines": 249,
+     "comments": 11
+    }
+   ]
+  },
+  "INV": {
+   "status": "PASS",
+   "detail": "page invariants() agreed with the checker on I1, I2, I3 in 1 states",
+   "evidence": []
+  },
+  "I5": {
+   "status": "INCONCLUSIVE",
+   "detail": "static check: run  node legomorph/verify/verify.mjs --static <lineage dir>"
+  }
+ },
+ "steps": [],
+ "adversarial": [],
+ "pageInvariants": [
+  {
+   "label": "initial state",
+   "ok": true,
+   "results": [
+    {
+     "id": "I1",
+     "ok": true,
+     "detail": "6195 near pairs of 598 parts (build and pile) tested, 0 overlaps; a stud is inside another part only at a declared bond"
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "detail": "1158 bonds, each a male stud and a derived female receptor, coincident within 0.01 LDU with opposed normals; 1158 coincident pairs found by a fresh scan"
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "detail": "249 parts in the build, all with a bond path to a part that rests on the floor; 6 rest on the floor; bond graph has 1 connected component(s)"
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "detail": "pile 349 + hand 0 + build 249 = 598 (inventory at load: 598)"
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "detail": "kernel.js and legalizer.js, comments stripped: 0 of 24 part ids and 0 of the family words (Brick, Plate, Slope, Tile) occur"
+    },
+    {
+     "id": "I6",
+     "ok": true,
+     "detail": "export has 249 lines; a fresh kernel pressed 249 of them and reached 1158 bonds (here: 1158); same parts, poses and bond graph"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "detail": "0 refused operations so far, 0 without a material reason"
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "getState() has extra keys: hand",
+  "build was empty and the page offers legalize(): called it with no arguments -> {\"ok\":true,\"lattice\":{\"cell\":[20,8,20],\"grid\":[18,46,14],\"origin\":[-140,0,-140],\"phase\":[0,0],\"threshold\":0.5,\"samplesPerCell\":32},\"counts\":{\"cellsWanted\":2820,\"cellsBuilt\":2800,\"parts\":249,\"byPart\":{"
+ ],
+ "console": [],
+ "lineage": "06-clay-to-brick",
+ "interface": {
+  "exists": true,
+  "lineage": "06-clay-to-brick",
+  "fns": {
+   "getState": "function",
+   "apply": "function",
+   "log": "function",
+   "invariants": "function",
+   "exportLDraw": "function",
+   "importLDraw": "undefined",
+   "import": "undefined",
+   "loadLDraw": "undefined",
+   "fromLDraw": "undefined",
+   "importLDR": "undefined",
+   "legalize": "function",
+   "reset": "undefined",
+   "replay": "undefined"
+  },
+  "keys": [
+   "lineage",
+   "ready",
+   "getState",
+   "apply",
+   "pull",
+   "press",
+   "log",
+   "refusals",
+   "invariants",
+   "exportLDraw",
+   "ports",
+   "setClay",
+   "getClay",
+   "legalize",
+   "morph",
+   "report",
+   "settled"
+  ],
+  "readyKind": "thenable",
+  "readyError": null
+ },
+ "initial": {
+  "counts": {
+   "parts": 598,
+   "build": 249,
+   "pile": 349,
+   "hand": 0,
+   "bonds": 1158
+  },
+  "I1": "PASS",
+  "I2": "PASS",
+  "I2+": "PASS",
+  "I3": "PASS",
+  "POSE": "PASS",
+  "pairsTested": 2916,
+  "unknownParts": [],
+  "lowConfidenceParts": [],
+  "I6a": {
+   "status": "PASS",
+   "lines": 249,
+   "comments": 11
+  }
+ },
+ "stateChecks": [
+  {
+   "label": "initial state",
+   "counts": {
+    "parts": 598,
+    "build": 249,
+    "pile": 349,
+    "hand": 0,
+    "bonds": 1158
+   },
+   "I1": "PASS",
+   "I2": "PASS",
+   "I2+": "PASS",
+   "I3": "PASS",
+   "POSE": "PASS"
+  }
+ ],
+ "calls": 5
+}

@@ -1,0 +1,78 @@
+{
+  "material": "brick",
+  "version": "0",
+  "source": "legomorph/MATERIAL-CONTRACT.md (brick v0), unchanged; stated here as data",
+  "unit": {
+    "model": "ported-body",
+    "says": "A rigid part. Its interactive surface is its set of ports. Nothing else takes part in assembly.",
+    "idPrefix": "b",
+    "catalog": "parts.subset.json",
+    "lattice": [20, 8, 20],
+    "tolerance": 0.5,
+    "ports": {
+      "given": {
+        "type": "stud", "gender": "male", "normal": [0, -1, 0], "from": "male",
+        "shape": { "radius": 6, "height": 4 },
+        "says": "Read from nabugo-ports.json (type 0, axis 3), checked against stud primitives in ldraw/parts/*.dat."
+      },
+      "derived": {
+        "type": "stud", "gender": "female", "normal": [0, 1, 0],
+        "says": "Known gap: registry tubes are not sockets. One receptor per lattice cell of the bottom face of the box b: x = b.minX + pitch/2 + i*pitch, z = b.minZ + pitch/2 + k*pitch, y = b.maxY. Counts come from the box, never from the part id."
+      }
+    },
+    "rules": [
+      { "a": { "type": "stud", "gender": "male" }, "b": { "type": "stud", "gender": "female" }, "joint": "clutch", "normalRelation": "opposed",
+        "from": "ldraw-affordance/library/compatibility.json rule 1" }
+    ]
+  },
+  "properties": [
+    { "id": "P1", "name": "Rigid", "meaning": "A part does not bend, stretch, taper, blend, melt, cut, or scale." },
+    { "id": "P2", "name": "Quantized pose", "meaning": "A bonded part sits on the 20 x 8 x 20 lattice in one of 24 axis-aligned orientations." },
+    { "id": "P3", "name": "Ports", "meaning": "Only ports {type, gender, p, n} take part in assembly." },
+    { "id": "P4", "name": "Clutch", "meaning": "A bond exists only where two compatible ports coincide with opposed normals." },
+    { "id": "P5", "name": "Exclusion", "meaning": "Two parts never occupy the same volume." },
+    { "id": "P6", "name": "Weight", "meaning": "An unbonded part falls until the floor, another part, or other matter holds it." },
+    { "id": "P7", "name": "Reversible", "meaning": "Every bond can come apart. The part that comes off is the same part." },
+    { "id": "P8", "name": "Conserved", "meaning": "Parts are not created or destroyed." }
+  ],
+  "answers": {
+    "take":  { "law": "lift",    "says": "A loose part, or a build part with nothing bonded above, goes to the hand (contract verb: pick)." },
+    "carry": { "law": "move",    "hover": 10, "says": "The held part follows the hand, in any of 24 orientations (contract verbs: carry, turn)." },
+    "put":   { "law": "release", "says": "The hand lets go. The part falls by P6 and rests loose where it lands (contract verb: drop)." },
+    "push":  { "law": "seat",    "slide": 20, "seatDepth": 8, "says": "Down: coincident ports bond (contract verb: press). Sideways: a loose part slides one pitch if the volume is free; otherwise refused." },
+    "pull":  { "law": "detach",  "says": "The bonds of the part break; the part goes to the hand (contract verb: pull)." }
+  },
+  "settle": [
+    { "law": "fall-until-held", "says": "Every bond component with nothing under it falls until something holds it." }
+  ],
+  "invariants": [
+    { "id": "I1", "check": "no-overlap",  "text": "No two parts overlap in volume, except a protrusion inside a declared bond." },
+    { "id": "I2", "check": "bonds-true",  "text": "Every bond names two compatible, coincident, opposed ports." },
+    { "id": "I3", "check": "grounded",    "text": "Every build part has a bond path to a part on the floor; nothing floats." },
+    { "id": "I4", "check": "conserved",   "text": "Part count is constant." },
+    { "id": "I5", "check": "no-id-branch","text": "No branch on part id, name, or family (structural; see check-separation.cjs)." },
+    { "id": "I6", "check": "roundtrip",   "text": "Export then import gives the same parts, poses, and bond graph." },
+    { "id": "I7", "check": "reasons",     "text": "Every refusal names a property or invariant." }
+  ],
+  "refusals": {
+    "volume":       { "by": "P5", "say": "volume taken" },
+    "rigid":        { "by": "P5", "say": "volume taken (P1: rigid, it does not deform or pass through)" },
+    "rigid-seated": { "by": "P1", "say": "rigid: it is seated and does not deform" },
+    "no-ports":     { "by": "P4", "say": "no ports coincide" },
+    "floating":     { "by": "I3", "say": "nothing holds the part here (P6: it would fall)" },
+    "held-above":   { "by": "P4", "say": "a bonded part above holds it; pull to break the bonds" },
+    "bond-holds":   { "by": "P4", "say": "the clutch holds against a sideways push; pull to break it" },
+    "no-bond":      { "by": "P7", "say": "no bond to break; the part is loose, take it" },
+    "not-in-hand":  { "by": "P6", "say": "the part is not in the hand" },
+    "hand-full":    { "by": "P8", "say": "the hand already holds something" },
+    "in-hand":      { "by": "P6", "say": "the part is already in the hand" },
+    "nothing":      { "by": "P8", "say": "no part here" },
+    "pose":         { "by": "P2", "say": "not one of the 24 lattice orientations" },
+    "no-answer":    { "by": "P1", "say": "the material does not answer this action" }
+  },
+  "export": { "units": "parts", "bonds": "bonds", "ldraw": true },
+  "look": {
+    "colors": { "4": "#c4281b", "1": "#0d69ab", "14": "#f5cd2f", "2": "#287f46", "15": "#f2f3f2", "25": "#da8540" },
+    "held": 1.12
+  }
+}

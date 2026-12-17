@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lego Morph 02: the pile is the palette</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #24211e; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; cursor: default; -webkit-user-select: none; user-select: none; }
+  /* The only text on the page: the material's answer, next to the hand, while the hand holds a part. */
+  #say { position: fixed; left: 0; top: 0; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .18s;
+         font: 600 13px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #fff;
+         text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); }
+  #say.no { color: #ffb4a8; }
+</style>
+<script>
+  // The interface object exists before the module loads; the module fills it in and resolves `ready`.
+  window.LegoMorph = { lineage: "02-pile-is-palette" };
+  window.LegoMorph.ready = new Promise(function (res, rej) { window.__lmReady = res; window.__lmFail = rej; });
+</script>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="say" role="status" aria-live="polite"></div>
+<script type="module" src="./view.js"></script>
+</body>
+</html>

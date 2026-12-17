@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lego Morph · solid bench</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c5669; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  /* one card, as on the desk: it says what the touched thing is and what it was measured to do */
+  #say { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box; width: min(600px, calc(100% - 20px)); padding: 9px 13px; border-radius: 10px; background: #f8f5ecf2; box-shadow: 0 1px 2px #0000002e, 0 6px 18px #00000014; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #26231d; pointer-events: none; }
+  @media (min-width: 900px) and (min-aspect-ratio: 5/4) { #say { left: 14px; transform: none; bottom: 14px; width: min(330px, 26vw); } } /* a wide screen has free corners; the bottom of the ring stays clear for the tools */
+  #say.top { bottom: auto; top: calc(10px + env(safe-area-inset-top)); } /* a finger holds a part: the card goes to the top, clear of the hand */
+  #say:empty { display: none; }
+  #say b { font-weight: 650; }
+  #say i { font-style: normal; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="say" aria-live="polite"></div>
+<script id="legomorph-substrate" type="application/json">{}</script>
+<script id="legomorph-agent-substrate" type="application/json">{"protocol":"legomorph-substrate/v1","lineage":"L9-field"}</script>
+<script id="legomorph-ldraw" type="text/plain"></script>
+<script type="module" src="./web/bench.mjs"></script>
+</body>
+</html>

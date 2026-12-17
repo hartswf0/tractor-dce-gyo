@@ -1,0 +1,33 @@
+{
+  "material": "brick v0 + clutch strength (lineage 04-clutch-and-load)",
+  "note": "Every constant the load model uses is in this file. The kernel holds no numbers of its own except numerical tolerances.",
+  "units": { "length": "LDU", "force": "N", "mass": "g" },
+  "ldu_mm": 0.4,
+  "pitch": 20,
+  "stud": { "radius": 6, "height": 4 },
+  "wall": 4,
+  "density_g_per_cm3": 1.05,
+  "gravity": { "dir": [0, 1, 0], "g_m_per_s2": 9.81 },
+  "clutch": {
+    "force_N": 1.0,
+    "slip_ldu": 0.25,
+    "creak_ratio": 0.5,
+    "note": "force_N: pull one stud-in-socket pair holds before it lets go (order of magnitude for ABS bricks; not measured here). slip_ldu: opening of a grip point that carries force_N; it sets only the size of the visible sag, never the demand. creak_ratio: demand/capacity above which the seam shows strain and creaks."
+  },
+  "floor": { "y": 0, "studded": true, "phase": [10, 10] },
+  "rules": "../../../ldraw-affordance/library/compatibility.json",
+  "colors": {
+    "0": "#1B2A34", "1": "#1E5AA8", "2": "#00852B", "4": "#B40000", "14": "#FAC80A",
+    "15": "#F4F4F4", "19": "#D7BA8C", "25": "#D67923", "27": "#A5CA18", "71": "#969696",
+    "72": "#646464", "322": "#68C3E2"
+  },
+  "pile": {
+    "zone": [-500, -420, 500, -110],
+    "yaw_jitter_deg": 14,
+    "parts": [
+      ["3832", 3, 71], ["3034", 2, 14], ["3795", 3, 1], ["3001", 8, 4], ["3020", 4, 15],
+      ["3003", 4, 14], ["3039", 2, 72], ["3022", 4, 25], ["3068b", 2, 19], ["3004", 4, 1],
+      ["3023", 2, 322], ["3005", 4, 2], ["3024", 2, 27]
+    ]
+  }
+}
