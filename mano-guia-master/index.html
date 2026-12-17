@@ -1026,7 +1026,7 @@ function twist(h=hold){
  for(const p of h.rows){
   const dx=p.x-b.x;p.x=b.x-(p.z-b.z);p.z=b.z+dx;p.r=(p.r+1)%4
  }
- h.twisted=true;h.b=box(h.rows);disposeGroup(h.ghost);h.ghost=mini(h.rows);
+ h.twisted=true;h.shift=null;h.b=box(h.rows);disposeGroup(h.ghost);h.ghost=mini(h.rows);
  tock('turn');follow(h,h)
 }
 function landing(x,y,h){
@@ -1044,8 +1044,14 @@ function landing(x,y,h){
   v.x=clamp(v.x,a.x-a.w*.5+.42,a.x+a.w*.5-.42);
   v.z=clamp(v.z,a.z-a.d*.5+.42,a.z+a.d*.5-.42)
  }
- const snap=(v,w)=>Math.round(v-w/2)+w/2;
- const dx=snap(v.x,root.w)-root.x,dz=snap(v.z,root.d)-root.z;
+ const grip=gestures.get(h.owner);
+ const prior=grip?.type==='hand'&&!h.shift?.light?h.shift:null;
+ // Cross a stud boundary deliberately before letting go of the current cell.
+ const snap=(v,w,center,k)=>{
+  if(prior&&Math.abs(v-center-prior[k])<.69)return prior[k];
+  return Math.round(v-w/2)+w/2-center
+ };
+ const dx=snap(v.x,root.w,root.x,'x'),dz=snap(v.z,root.d,root.z,'z');
  let level=0;
  const test={...h.b,x:h.b.x+dx,z:h.b.z+dz};
  for(const a of pieces)if(visiblePiece(a)&&overlap(test,a.b))level=Math.max(level,a.b.y+a.b.h);
@@ -1215,7 +1221,7 @@ function move(at,owner){
  if(e.trading||e.dismiss)return;
  const h=e.hold;
  if(h){
-  if(h.shift&&h.anchor&&distance(at,h.anchor)<clamp(scale*.39,5,15))return;
+  if(h.shift&&h.anchor&&distance(at,h.anchor)<(e.type==='hand'?clamp(scale*.21,2.6,7):clamp(scale*.39,5,15)))return;
   h.anchor={x:at.x,y:at.y};follow(at,h);return
  }
  if(e.q.key==='bottle'&&e.moving){e.bob={x:at.x,y:at.y,r:bottle.r};return}
@@ -1308,7 +1314,7 @@ function resolveHolds(){
 }
 
 // Every camera frame contributes one shared grayscale pyramid. Match the
-// eye and joint patches at three scales, coarse to fine. Only model anchors
+// hand joint patches at three scales, coarse to fine. Only model anchors
 // can introduce a new viewer or hand. Raw frames are not saved.
 const feedCanvas=document.createElement('canvas'),feedCtx=feedCanvas.getContext('2d',{alpha:false,willReadFrequently:true});
 let currentImage=null,anchorImage=null,pose=null,motionTicks=0,lastAnchor=-1;
@@ -1361,24 +1367,22 @@ function medianDelta(ds){
 }
 function transport(prev,next,base){
  if(!prev||!next||prev===next||prev[0].w!==next[0].w||prev[0].h!==next[0].h)return base;
- let head=base.head;
- if(head){
-  const l=movement(prev,next,head.l),r=movement(prev,next,head.r);
-  const nose=movement(prev,next,{x:(head.l.x+head.r.x)/2,y:(head.l.y+head.r.y)/2+.037});
-  const mid=medianDelta([l,r,nose]);
-  const match=d=>d&&Math.hypot(d.x-mid.x,d.y-mid.y)<.015?d:mid;
-  head={l:addShift(head.l,match(l)),r:addShift(head.r,match(r))}
- }
+ // Only a fresh face detection can move the camera. A one-pixel error in
+ // either eye used to accumulate into zoom, especially during a pinch.
+ const head=base.head;
  const hands=(base.hands||[]).map(f=>{
   const offsets={};
   for(const i of [0,4,5,8,9,12,17])offsets[i]=movement(prev,next,f[i]);
   const mid=medianDelta(Object.values(offsets));
+  // An isolated fingertip match can land on the other finger. Keep the
+  // opening signal separate from how far a patch can pull the cursor.
   const moved=f.map((p,i)=>{
    const d=offsets[i];
-   return addShift(p,d&&Math.hypot(d.x-mid.x,d.y-mid.y)<.046?d:mid)
+   if(!d||Math.hypot(d.x-mid.x,d.y-mid.y)>.038)return addShift(p,mid);
+   return addShift(p,d)
   });
   moved.pinch=f.pinch;moved.side=f.side;
-  moved.tips=!!offsets[4]&&!!offsets[8]&&[4,8].every(i=>Math.hypot(offsets[i].x-mid.x,offsets[i].y-mid.y)<.046);
+  moved.tips=!!offsets[4]&&!!offsets[8]&&[4,8].every(i=>Math.hypot(offsets[i].x-mid.x,offsets[i].y-mid.y)<=.038);
   return moved
  });
  return {head,hands}
@@ -1452,7 +1456,7 @@ async function startVideo(){
    }
    if(m.handsOnly)return;
    if(m.cost.head!==undefined&&listenHead){
-    flowHead=m.head?transport(anchorImage,currentImage,{head:m.head,hands:[]}).head:null;
+    flowHead=m.head;
     if(flowHead)measureHead(flowHead,now);
     if(!pose)pose={head:flowHead,hands:[]};else pose.head=flowHead;
     if(!listenHands)lastAnchor=now
@@ -1513,8 +1517,50 @@ function ratioOf(f){
  const length=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*(video.videoHeight||480)/(video.videoWidth||640));
  return length(f[8],f[4])/Math.max(.03,length(f[5],f[17]),length(f[0],f[9])*.8)
 }
+// Filter positions only. The open/closed decision still uses the unfiltered tips.
+// The inner estimate follows tiny deliberate moves, the contact point rests
+// until that estimate leaves a small radius. Fast sweeps take the direct path.
+function steadyPoint(t,raw,elapsed,f){
+ const unit=clamp(Math.max(W,H)/850,.78,1.75);
+ const p=t.center;
+ // A lone tip jumping while the palm stays still is usually a bad match.
+ // Accept it immediately if the palm travels with it, or on a repeat.
+ if(distance(raw,p)>21*unit){
+  const palm=[0,5,9,17].map(i=>({x:(t.pts[i].x-f[i].x)*W*1.2,y:(f[i].y-t.pts[i].y)*H*.84/.76}));
+  const motion=medianDelta(palm);
+  const agree=(motion.x*(raw.x-p.x)+motion.y*(raw.y-p.y))/distance(raw,p);
+  if(agree<4*unit&&!t.outlier){
+   t.outlier=raw;return {x:t.x,y:t.y}
+  }
+ }
+ t.outlier=null;
+ const drift=distance(raw,p)/unit;
+ const speed=smooth(5,28,drift);
+ const tau=lerp(t.closed?93:85,10,speed);
+ const k=1-Math.exp(-Math.min(63,elapsed)/tau);
+ p.x=lerp(p.x,raw.x,k);p.y=lerp(p.y,raw.y,k);
+ const d=distance(t,p),slack=unit*(t.closed?3.6:3.1);
+ const gain=clamp(1-slack*(1-speed)/Math.max(.01,d));
+ return {x:lerp(t.x,p.x,gain),y:lerp(t.y,p.y,gain)}
+}
+function aimHand(t,a){
+ const hit=hitAt(a.x,a.y,clamp(Math.min(W,H)*.052,19,36)),old=t.focus;
+ const prev=old&&pointOf(old),next=pointOf(hit);
+ // Keep a nearby part through the seam between two magnetic targets.
+ const live=old?.piece?mapID.has(old.piece.id)&&!heldIDs.has(old.piece.id):
+  old?.float?!hauling(old.float):old?.tool?!!ringLayout():true;
+ const margin=old?.piece&&hit.piece?clamp(scale*.38,2.5,7):10;
+ if(!prev||!live||old.key===hit.key||distance(prev,a)>Math.max(34,(prev.r||17)+17)||
+    next&&distance(next,a)+margin<distance(prev,a))t.focus=hit;
+ const p=pointOf(t.focus);
+ if(!p)return {...a};
+ const d=distance(a,p);
+ // The target does the grabbing. The hand stays close to the fingertip.
+ const gain=.47*(1-smooth(5,29,d));
+ return {x:lerp(a.x,p.x,gain),y:lerp(a.y,p.y,gain)}
+}
 function hands(list,now,confirmed=true,stamp=now){
- const available=new Set([0,1]),assigned=[];
+ const available=new Set([0,1]);
  const aspect=(video.videoHeight||480)/(video.videoWidth||640);
  const length=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*aspect);
  function cost(i,f){
@@ -1537,45 +1583,28 @@ function hands(list,now,confirmed=true,stamp=now){
   }
   available.delete(i);
   const t=tracks[i]??={closed:false,opened:false},elapsed=clamp(now-(t.last||now-33),1,135);
-  const returning=!t.pts||t.gone||now-t.last>250;
+  const returning=!t.pts||t.gone&&now-t.last>125||now-t.last>250;
   const instant=ratioOf(f),r=confirmed?(f.pinch??instant):instant;
-  const a={x:clamp(.08+.84*((.85-f[8].x)/.7),.005,.995)*W,y:clamp(.08+.84*((f[8].y-.12)/.76),.005,.995)*H};
+  const raw={x:clamp(.08+.84*((.85-f[8].x)/.7),.005,.995)*W,y:clamp(.08+.84*((f[8].y-.12)/.76),.005,.995)*H};
+  const angle=clamp(Math.atan2(f[9].x-f[0].x,(f[0].y-f[9].y)*aspect),-.92,.92)*.75;
+  let a=raw;
   if(!returning){
-   const k=clamp(1-Math.exp(-elapsed/(t.closed?16:12)),.54,.995);
-   a.x=lerp(t.x,a.x,k);a.y=lerp(t.y,a.y,k);
-   t.vx=lerp(t.vx||0,clamp((a.x-t.x)/elapsed,-1.75,1.75),.56);
-   t.vy=lerp(t.vy||0,clamp((a.y-t.y)/elapsed,-1.75,1.75),.56);
-   t.wx=lerp(t.wx||0,clamp((f[0].x-t.pts[0].x)/elapsed,-.0015,.0015),.5);
-   t.wy=lerp(t.wy||0,clamp((f[0].y-t.pts[0].y)/elapsed,-.0015,.0015),.5)
+   a=steadyPoint(t,raw,elapsed,f);
+   t.wx=lerp(t.wx||0,clamp((f[0].x-t.pts[0].x)/elapsed,-.0015,.0015),.34);
+   t.wy=lerp(t.wy||0,clamp((f[0].y-t.pts[0].y)/elapsed,-.0015,.0015),.34)
   }else{
-   t.vx=t.vy=t.wx=t.wy=0;t.focus=null;t.opening=false;
+   t.wx=t.wy=0;t.focus=null;t.outlier=null;t.center={...raw};
    if(driver)t.offset={x:driver.last.x-a.x,y:driver.last.y-a.y,at:a}
   }
-  Object.assign(t,{x:a.x,y:a.y,last:now,pts:f,r:instant,gone:0,tilt:clamp(Math.atan2(f[9].x-f[0].x,(f[0].y-f[9].y)*aspect),-.92,.92)*.75});
+  const blend=returning?1:1-Math.exp(-elapsed/85);
+  Object.assign(t,{x:a.x,y:a.y,last:now,pts:f,r:lerp(t.r??instant,instant,blend),gone:0,tilt:lerp(t.tilt??angle,angle,blend)});
   if(confirmed&&f.side)t.side=f.side;
-  
-  let pos={...a};
-  if(!t.closed&&(!engaged||engaged.type==='hand')){
-   const lookAhead=clamp(elapsed*.55,8,25);
-   const guess={x:a.x+t.vx*lookAhead,y:a.y+t.vy*lookAhead};
-   const hit=hitAt(guess.x,guess.y,clamp(Math.min(W,H)*.052,19,36));
-   const anchor=t.focus&&pointOf(t.focus);
-   if(!anchor||distance(a,anchor)>(t.focus.float?.r||19)+36||now-t.picked>170||r>.69){
-    if(!anchor||hit.key===t.focus.key||distance(anchor,a)>clamp((t.focus.float?.r||10)+15,22,56)||!mapID.has(t.focus.piece?.id)){
-     t.focus=hit;t.picked=now
-    }
-   }
-   const pt=pointOf(t.focus);
-   if(pt){
-    const d=distance(a,pt),gain=clamp(1-d/95,.23,.8)*Math.min(1,32/(d||1));
-    pos={x:lerp(guess.x,pt.x,gain),y:lerp(guess.y,pt.y,gain)}
-   }else pos=guess
-  }
+  let pos=!t.closed&&(!engaged||engaged.type==='hand')?aimHand(t,a):{...a};
   let close=t.closed;
   if(confirmed&&stamp>(t.releasedAt||-1)){
    if(!close&&r>.56)t.opened=true;
    if(close&&r>=.565)close=false;
-   else if(!close&&r<(t.focus?.prop?.r ? .36 : .435)&&t.opened)close=true
+   else if(!close&&r<(t.focus?.prop?.r||now-t.releasedAt<125 ? .36 : .435)&&t.opened)close=true
   }
   // Use separated, independently matched tips on the camera frame,
   // even when the next landmark measurement is still being computed.
@@ -1584,12 +1613,12 @@ function hands(list,now,confirmed=true,stamp=now){
   }
   t.lastRatio=instant;
   if(close&&!t.closed){
-   t.opening=false;t.offset={x:pos.x-a.x,y:pos.y-a.y,at:a};
+   t.offset={x:pos.x-a.x,y:pos.y-a.y,at:a};
    if(!engaged)begin(pos,'hand',key,t.focus);
    else if(engaged.type==='hand')extra(pos,key,t.focus,'hand')
   }else if(!close&&t.closed){
-   t.closed=false;t.gap=1;t.releasedAt=confirmed?stamp:now;t.strike=0;
-   t.focus=null;t.offset=null;t.opening=false;latency.releases++;
+   t.closed=false;t.r=Math.max(instant,.82);t.gap=1;t.releasedAt=confirmed?stamp:now;t.strike=0;
+   t.focus=null;t.offset=null;latency.releases++;
    end(pos,key)
   }else if(close){
    const o=t.offset;
@@ -1624,12 +1653,23 @@ function ageTracks(now){
 function measureHead({l,r},now){
   const aspect=(video.videoHeight||480)/(video.videoWidth||640);
   const mid={x:(l.x+r.x)*.5,y:(l.y+r.y)*.5,gap:Math.max(.02,Math.hypot(l.x-r.x,(l.y-r.y)*aspect))};
-  baseline??=mid;lastFace=now;
-  const gaze={x:clamp((baseline.x-mid.x)*4,-1.3,1.3),y:clamp((baseline.y-mid.y)*3.6,-1,1),z:clamp(Math.log(mid.gap/baseline.gap),-.28,.34)};
-  for(const k of ['x','y','z'])if(Math.abs(gaze[k]-look[k])>(k==='z'?.012:.028))look[k]=gaze[k]
+  if(!baseline)baseline={...mid,samples:[],mean:{x:0,y:0,z:0}};
+  lastFace=now;
+  const gaze={x:clamp((baseline.x-mid.x)*4,-1.3,1.3),y:clamp((baseline.y-mid.y)*3.6,-1.3,1.3),z:clamp(Math.log(mid.gap/baseline.gap),-.28,.34)};
+  const {samples,mean}=baseline;
+  samples.push(gaze);if(samples.length>3)samples.shift();
+  for(const k of ['x','y','z']){
+   const depth=k==='z',band=depth?.027:hold?.044:.031;
+   const v=samples.length===2?(samples[0][k]+samples[1][k])*.5:samples.map(q=>q[k]).sort((a,b)=>a-b)[samples.length>>1];
+   const gain=lerp(.28,.84,smooth(band,band*4.8,Math.abs(v-mean[k])));
+   mean[k]=lerp(mean[k],v,gain);
+   const d=mean[k]-look[k];
+   if(Math.abs(mean[k])<band*.55)look[k]=0;
+   else if(Math.abs(d)>band)look[k]=mean[k]-Math.sign(d)*band*.78
+  }
 }
 function paintPose(p,now,confirmed){
- if(p.head&&listenHead)measureHead(p.head,now);
+ if(confirmed&&p.head&&listenHead)measureHead(p.head,now);
  if(listenHands)hands(p.hands||[],now,confirmed)
 }
 
@@ -2170,10 +2210,16 @@ function sculpt(p,angle,gap,locked=false,lost=false,scale=1){
 }
 function paintClaws(){
  for(const [i,t] of tracks.entries())if(t&&listenHands){
-  const h=gripOwner('h'+i),q=t.visual||t,p=t.closed&&h?.land&&!h.run?h.land:q;
+  const h=gripOwner('h'+i),target=t.visual||t;
+  // Smooth the visible claw between camera samples. Draw the destination
+  // independently so a change of layer cannot throw the wrist across the board.
+  const p=t.display??={x:target.x,y:target.y};
+  const ease=1-Math.exp(-dt*(32+38*smooth(4,40,distance(p,target))));
+  p.x=lerp(p.x,target.x,ease);p.y=lerp(p.y,target.y,ease);
+  const q=t.closed&&h?.land&&!h.run?h.land:p;
   const closing=!!t.closed,seen=!!t.gone;
-  const target=closing?.015:clamp((t.r-.28)/.66);
-  t.gap=lerp(t.gap??target,target,1-Math.exp(-dt*40));
+  const aperture=closing?.015:clamp((t.r-.28)/.66);
+  t.gap=lerp(t.gap??aperture,aperture,1-Math.exp(-dt*40));
   if(t.was!==closing){t.was=closing;t.strike=closing?1:0}
   t.strike=(t.strike||0)*Math.exp(-dt*23);
   const s=(phone?.84:.96)*(1-.14*t.strike);

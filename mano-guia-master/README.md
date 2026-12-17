@@ -2,6 +2,8 @@
 
 Open the [cottage](./) or the [building yard](./?world=yard). Tap **Track** for both your head and your hands. **Head** and **Claws** also work separately. The head ring follows the angle and depth of your lean. A dot above the Claws control lights for each hand in view. Gold jaws are open, green jaws have closed, and gray jaws indicate a gap in tracking. Hold your head comfortably still for a moment. The camera stays local. Touch works without permission. Hiding the page stops capture.
 
+The claw follows your fingertip. The small landing ring marks the stud where the brick will drop. Hold near a seam and the target stays put until you move across it. Opening your fingers releases the piece on the first clear reading. Small head movements are filtered so you can line up a piece without shifting the view.
+
 ## Look inside
 
 The cottage roof starts in focus. Lean sideways to orbit around it, rise to look down, and lean closer to expose successive layers. Drag **Focus** clockwise to advance the cutaway, or tap it once to look under the roof. Pinch and release a brick in place to choose a new center. Drag to move. While holding a piece, lean sideways to check the alignment. The cut height stays put while the piece is in your hand.
