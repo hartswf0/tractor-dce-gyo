@@ -2000,7 +2000,7 @@ function gripMove(t,u,v,aux){
  }
  if(h.locked){u=h.stop.x;v=h.stop.y}
  const d=Math.hypot(u-h.x,v-h.y);
- if(d>bound(Math.max(W,H)*.0057,4,7)||prior!==h.shift||!h.at&&d>1.5){preview(u,v);t.dropX=u;t.dropY=v}
+ if(d>1.2||prior!==h.shift){preview(u,v);t.dropX=u;t.dropY=v}
 }
 function holdTap(key,u,v){
  if(isWorld(key)){visit(portal(key).world);return}
@@ -2817,19 +2817,19 @@ function steady(t,point,elapsed,reset){
  const palm=t.rawPalm,old=t.prevPalm;
  const supported=palm&&old&&Math.hypot((palm.x-old.x)*W,(palm.y-old.y)*H)>9*scale;
  if(dist>38&&!consistent&&!supported&&step<55)return t.point;
- const v=bound((dist-6)/20,0,1),drive=v*v*(3-2*v);
+ const v=bound((dist-9)/18,0,1),drive=v*v*(3-2*v);
  const speed=Math.max(drive,(t.drive||0)*Math.exp(-step/20));
  t.drive=speed;
- const tau=(t.closed?83:68)*(1-speed)+10*speed;
+ const tau=(t.closed?94:76)*(1-speed)+10*speed;
  const k=1-Math.exp(-step/tau);
  sm.x+=dx*k;sm.y+=dy*k;
  const delta=len(sm,last);
  // A small still zone, with a separate threshold for leaving the resting position.
- const radius=(t.closed?5.1:4.1)*scale*(1-speed);
- const gate=t.resting?radius:radius*.52;
+ const radius=(t.closed?5:3.75)*scale*(1-speed);
+ const gate=t.resting?radius*1.14:radius;
  if(delta<gate+.18){t.resting=true;return t.point}
  t.resting=false;
- const alpha=bound(1-radius*.46/Math.max(delta,.01),0,1);
+ const alpha=bound(1-radius/Math.max(delta,.01),0,1);
  return {x:(last.x+(sm.x-last.x)*alpha)/W,y:(last.y+(sm.y-last.y)*alpha)/H}
 }
 function hands(list,now,confirmed=true,stamp=now){
