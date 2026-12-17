@@ -1,14 +1,22 @@
 # Cerebro · Mano Guía
 
-[Open the lighthouse](./) · [Open Odyssey](./?world=odyssey) · [Open the empty plate](./?world=yard)
+[Light the harbor](./?world=lantern) · [Open Beacon](./?world=beacon) · [Open Odyssey](./?world=odyssey) · [Open the empty plate](./?world=yard)
+
+## Light the harbor
+
+Find the red and yellow lantern in a gold circle on the right. Pinch it or drag it into the light above the tower. Open your fingers to switch on the beam. Pluck the yellow lens from the tower to switch it off. The boat, breakwater, dock and tower are real pieces. Pull them apart, rebuild or undo. The lantern is saved in the same room as your build.
+
+## Look closer
 
 Tap either left corner of the plate to turn it 90° counterclockwise. Tap either right corner for clockwise. A pinching claw on the arrow works too. A brick sitting at a corner gets the tap before the plate. The compass keeps both arrows in reach when zoomed in. Undo reverses a turn.
 
 Tap the gold camera circle to track your head and hands together. Allow the camera and look straight ahead for a moment. Two dots show which claws are tracked. The compass ring lets you switch head and hand tracking independently. Tap the gold circle again to stop.
 
-Lean to look around. The view stays still while you hold a brick or use a ring, then follows your head again.
+Lean sideways to look around. Lean toward the screen to enlarge the area under your claw. A forward lean during a grip holds the contact point steady and helps a brick snap onto nearby studs. Open the claw to place. Lean back to see the room again. Tracking estimates distance relative to the first centered view. Use the compass to recenter.
 
-## Try the red brick
+Grab, axis steps and placement have different pitches. The lamp plays a short rising chord. The sound control in the compass file ring also mutes vibration.
+
+## Try the red brick in Beacon
 
 1. Point with an open hand. Pinch the red brick with thumb and index. Move it over the plate.
 2. Raise the other open palm to lift. Lower it to come back down. A small movement leaves the height alone. The dotted line marks the stud below the brick.
@@ -39,7 +47,7 @@ Try the front corner of the lighthouse base. Change the count, then move the sel
 
 ## The edges
 
-Pull pieces up from below. Pick up the base of a stack to carry its attached pieces. Leave it at either side and pull it back when you need it. Tap an overhead model to enter its room or pull it down to borrow a copy. Lift a build into the sky to start a new room from a copy. Swipe across the models for more rooms. Undo also reverses a change of room.
+Pull loose pieces in from the sides or below. Pick up the base of a stack to carry its attached pieces. Leave it at either side and pull it back when you need it. Tap an overhead model to enter its room or pull it down to borrow a copy. Lift a build into the sky to start a new room from a copy. Swipe across the models for more rooms. Undo also reverses a change of room.
 
 The lighthouse, cottage and helicopter are editable studies. The raft uses Tractor's 33-piece Odyssey model. The empty room lends a baseplate.
 
