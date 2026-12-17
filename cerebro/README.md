@@ -1,0 +1,28 @@
+# Cerebro · Mano Guía
+
+[Open the lighthouse](./) · [Open Odyssey](./?world=odyssey) · [Open the empty plate](./?world=yard)
+
+Tap either golden claw or the gold camera circle. Allow the camera and look straight ahead for the first moment. Lean around the room. The two dots above the hand symbol show which claws are tracked. The face and hand circles can also switch the two inputs independently.
+
+## Try the red brick
+
+1. Point with an open hand. Pinch the red brick with thumb and index. Move it over the plate.
+2. Raise or lower the other palm. The dotted line marks the stud below the brick.
+3. Pinch the other hand to brace the brick. Sweep that closed hand sideways to turn it. Open the first hand to place.
+4. Rest an open claw over the lighthouse base. The layers separate briefly while you inspect them. Move away to put them back.
+
+On a touchscreen, start dragging a piece, then slide a second finger up to lift or sideways to turn. Hold on a stack to inspect it. Pinch empty space to zoom. A tap or short pinch on a brick brings its tools around it. The compass opens the view ring.
+
+## The edges
+
+Pull pieces up from below. Pick up the base of a stack to carry its attached pieces. Leave it at either side and pull it back when you need it. Tap an overhead model to enter its room or pull it down to borrow a copy. Lift a build into the sky to start a new room from a copy. Swipe across the models for more rooms. Undo also reverses a change of room.
+
+The lighthouse, cottage and helicopter are editable studies. The raft uses Tractor's 33-piece Odyssey model. The empty room lends a baseplate.
+
+## Keeping work
+
+Cerebro saves in this browser under WAG.cerebro.v1. The compass ring leads to the file ring. Save JSON to keep the rooms and parked pieces, or export the current build as an LDraw MPD. Open Cerebro JSON, Head Butter saves or compatible Tractor parts JSON. Imports require parts from this room's library, supported colors and positions on the 40 × 40 plate. Unknown parts stop the import. Transparent blue on the raft maps to blue. The room limit is 40. Export before clearing browser storage.
+
+The camera runs locally in a worker and turns off when the tab is hidden. A single capture supplies both detectors. Hand results can arrive before the face pass. The online page loads the existing [tracking assets](../mano-guia-master/vision/) on demand. Use HTTPS or localhost for the camera. Click sounds and vibration depend on browser support.
+
+Based on [Head Butter](../head-butter/), Hand Butter and [Beacon](https://hartswf0.github.io/in-other-worlds/legomorph/beacon/). Three.js and LDraw credits are embedded in the page. [Tracking credits](../mano-guia-master/README.md#sources).
