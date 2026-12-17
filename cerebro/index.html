@@ -1516,10 +1516,7 @@ function railEnd(){
  const byId=new Map(hold.at.row.map(p=>[p.id,p]));
  unhook();remember({...doc,parts:doc.parts.map(p=>byId.get(p.id)||p)},chosen,0)
 }
-function nudge(axis,dir){
- const r=railLayout().find(q=>q.axis===axis);
- if(railStart(axis,r.x,r.y,'hand')){hold.rail.moved=true;railSet(dir);railEnd()}
-}
+
 // Coordinates are projected into the two visible wall planes. Only the current load is drawn.
 function drawGrid(g){
  const h=hold,selection=hasGrid(),rail=h?.rail;
@@ -1608,34 +1605,104 @@ function readSign(f,aspect){
   return dy>0?'up':'down';
  return ''
 }
+// Do not let a command follow a changing selection or an interrupted grip.
+function signTarget(t){
+ if(active||touches2.size||paused||t.closed)return null;
+ if(hasGrid())return chosen;
+ const owner=tracks[lead];
+ if(hold?.owner==='hand'&&!hold.rail&&owner&&owner!==t&&owner.closed&&!owner.absent&&hold.at&&!hold.at.bad&&!hold.fork)return hold;
+ return null
+}
 function trackSign(t,f,aspect,now,confirmed){
  if(!confirmed)return !!t.command;
- if(!hasGrid()||active||touches2.size||t.closed){
-  t.command=null;t.armedSign=false;return false
+ const target=signTarget(t);
+ if(!target){
+  t.command=null;t.armedSign=null;return false
  }
  const sign=readSign(f,aspect);
  if(!sign||sign==='open'){
-  if(sign==='open')t.armedSign=true;
+  if(sign==='open')t.armedSign=target;
   if(t.command)dirty=true;
   t.command=null;return false
  }
- if(!t.armedSign)return false;
- if(t.command?.sign!==sign)t.command={sign,at:now,part:chosen[0]};
- const ms=sign==='V'?320:235;
+ if(t.armedSign!==target){t.command=null;return false}
+ if(t.command?.sign!==sign||t.command.target!==target||now-t.command.last>235)
+  t.command={sign,at:now,target};
+ const c=t.command;c.last=now;
+ c.progress=bound((now-c.at)/(sign==='down'?380:sign==='V'?230:175),0,1);
+ dirty=true;return true
+}
+function landingAt(row,rest){
+ // Find the first contact below each brick. A lintel above a brick isn't a landing site.
+ let gap=box(row).y;
+ for(const p of row){
+  const b=bounds(p);
+  for(const q of rest){
+   if(!touches(b,bounds(q)))continue;
+   const d=p.y-q.y-library[q.part].h;
+   if(d>=-.05)gap=Math.min(gap,Math.max(0,d))
+  }
+ }
+ const moved=row.map(p=>({...p,y:p.y-gap})),b=box(moved);
+ let joined=b.y<.05;
+ for(const p of moved)for(const q of rest){
+  if(!touches(bounds(p),bounds(q)))continue;
+  const d=p.y-q.y-library[q.part].h;
+  if(d<-.05&&p.y+library[p.part].h>q.y+.05)return null;
+  if(Math.abs(d)<.05){
+   if(!plain(q))return null;
+   if(supports(q,p))joined=true
+  }
+ }
+ return joined?{row:moved,b,joined,gap}:null
+}
+function applySign(t){
  const c=t.command;
- c.progress=bound((now-c.at)/ms,0,1);dirty=true;
- if(c.progress>=1&&c.part===chosen[0]){
-  t.command=null;t.armedSign=false;t.aim=t.pinchAim=null;
-  if(sign==='V')pocketCopy();else nudge('Y',sign==='up'?1:-1)
+ if(!c||c.progress<1||t.absent||c.target!==signTarget(t))return false;
+ const h=hold,sign=c.sign;
+ const row=h?h.at.row:scope().row,exclude=ids(row);
+ const rest=h?h.rest:doc.parts.filter(p=>!exclude.has(p.id));
+ for(const other of tracks)if(other){
+  other.command=null;other.armedSign=null;other.aim=other.pinchAim=null
+ }
+ if(sign==='up'){
+  const at=landingAt(row,rest);
+  if(!at){stepCue('Y',0,true);notice('No stud here',720);return true}
+  if(h){h.at=at;lead=null;releaseAt(h.x,h.y)}
+  else{
+   if(at.gap>.01)patchPieces(at.row);else clickTone(1.1,'snap');
+   const p=project(at.b.x,at.b.y+at.b.h,at.b.z);pulse(p.x,p.y,0xc4f46a,38)
+  }
+ }else if(sign==='down'){
+  if(h){unhook();lead=null}
+  if(h?.kind==='s'){clickTone(.72,'grab');return true}
+  const next={...doc,parts:rest};
+  if(h?.from>=0)for(const k of ['park','pins','edges']){
+   next[k]=doc[k].slice();next[k][h.from]=null
+  }
+  remember(next,[],.58);notice('Removed · Undo to restore',1100)
+ }else if(!h)pocketCopy();
+ else{
+  // Leave the original where it started. Assign fresh IDs to the parked copy.
+  const x=h.x<W/2?rim.x:W-rim.x,y=(work.y+work.base)/2;
+  h.row=parcel(row,false);h.rest=doc.parts;h.from=-1;h.at=null;
+  h.pocket=nearestPocket(x,y);lead=null;releaseAt(x,y)
  }
  return true
 }
 function signArc(g){
  for(const t of tracks){
-  if(!t?.command||t.absent||!hasGrid())continue;
+  if(!t?.command||t.absent||t.command.target!==signTarget(t))continue;
   const {sign,progress}=t.command,x=t.point.x*W,y=t.point.y*H;
-  g.save();g.lineWidth=3;g.strokeStyle=sign==='V'?'#ffce62':axisColor.Y;
-  g.beginPath();g.arc(x,y,22,-PI/2,progress*2*PI-PI/2);g.stroke();g.restore()
+  g.save();g.lineWidth=3;g.strokeStyle=sign==='down'?'#ff6c56':sign==='V'?'#ffce62':axisColor.Y;
+  g.beginPath();g.arc(x,y,22,-PI/2,progress*2*PI-PI/2);g.stroke();
+  if(sign==='down'){
+   const b=hold?hold.at.b:box(scope().row),p=project(b.x,b.y+b.h,b.z);
+   g.lineCap='round';g.beginPath();
+   for(const i of [-1,1]){g.moveTo(p.x-7,p.y-8+i*7);g.lineTo(p.x+7,p.y-8-i*7)}
+   g.stroke()
+  }
+  g.restore()
  }
 }
 
@@ -3242,6 +3309,10 @@ function hands(list,now,confirmed=true,stamp=now){
  const op=assigned.find(a=>a.key?.startsWith('a')&&!a.t.closed);
  const top=op?.key.slice(1);
  if(handOp!==top){if(handOp)$(handOp)?.classList.remove('hot');if(top)$(top)?.classList.add('hot');handOp=top}
+ // Read both hands before committing. Opening the lead hand wins over a pending command.
+ if(confirmed&&!assigned.some(a=>a.start||a.end&&a.i===lead)){
+  for(const a of assigned)if(applySign(a.t))return
+ }
  const hadLead=lead;
  for(const {i,t,key,start,end,u,v,instant} of assigned){
   t.waiting=false;
@@ -3288,6 +3359,11 @@ function hands(list,now,confirmed=true,stamp=now){
   }
   if(instant>.51){showGrip(i,hold.x,hold.y,true,t.roll*.55,.06);continue}
   const aux=tracks[1-i];
+  if(aux?.command?.target===hold){
+   hold.tool=null;hold.locked=false;
+   t.offset={x:hold.x-t.point.x*W,y:hold.y-t.point.y*H,fromX:t.point.x*W,fromY:t.point.y*H};
+   continue
+  }
   gripMove(t,u,v,aux&&!aux.absent?{...aux.palm,id:1-i,closed:aux.closed}:null)
  }
 }

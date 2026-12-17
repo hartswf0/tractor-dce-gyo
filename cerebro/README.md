@@ -23,7 +23,13 @@ Select a piece. The blue scale on the left changes depth (Z), the green scale on
 
 Each horizontal or depth step moves one stud. Each height step moves one plate. Up on the blue scale moves away from you. The scales follow the view through quarter turns. The marks on the walls show the moving build and each axis has its own pitch. The readout shows the change while you slide. A blocked step stops at the last clear position. Undo reverses the entire slide.
 
-With a piece selected, show an open hand, then hold a thumb up or down briefly to raise or lower one plate. Open again to rearm. A V with index and middle fingers sets a copy aside. These signs work before grabbing. Use the tool ring to delete.
+Select a piece and open your hand, or keep a piece pinched and open the other hand. Show one sign until its arc fills. Open the hand again before repeating.
+
+- Thumb up lands the outlined pieces on the first supporting studs or the floor, keeping the same X and Z.
+- Thumb down deletes the outlined pieces after the red arc fills. Relax early to cancel. Undo brings them back.
+- A V with index and middle fingers parks a duplicate at the side. The original stays where it started.
+
+Use the green scale to adjust height by a single plate.
 
 ## Choose how much to carry
 
