@@ -1,12 +1,23 @@
 # Mano Guía · Master Builder
 
-Open the [cottage](./) or the [building yard](./?world=yard). Use the golden palm once to enable the camera. Hold your head comfortably still for a moment. The camera stays local. Touch works without permission. Hiding the page stops capture.
+Open the [cottage](./) or the [building yard](./?world=yard). Tap **Track** for both your head and your hands. **Head** and **Claws** also work separately. The head ring follows the angle and depth of your lean. A dot above the Claws control lights for each hand in view. Gold jaws are open, green jaws have closed, and gray jaws indicate a gap in tracking. Hold your head comfortably still for a moment. The camera stays local. Touch works without permission. Hiding the page stops capture.
 
 ## Look inside
 
-The cottage roof starts in focus. Lean sideways to orbit around it, rise to look down, and lean closer to expose successive layers. You can also drag the brass bead clockwise, or tap it once to look under the roof. Pinch and release a brick in place to choose a new center. Drag to move. The view stays still during a grab.
+The cottage roof starts in focus. Lean sideways to orbit around it, rise to look down, and lean closer to expose successive layers. Drag **Focus** clockwise to advance the cutaway, or tap it once to look under the roof. Pinch and release a brick in place to choose a new center. Drag to move. While holding a piece, lean sideways to check the alignment. The cut height stays put while the piece is in your hand.
 
-Green points show matching stud contacts for parts with known connectors. In section view a grab lifts one piece. A red outline means the proposed placement intersects something hidden. The part returns when released. Touch open water to return to the whole model.
+Green points show matching stud contacts for parts with known connectors. In section view a grab lifts one piece. A red outline means the proposed placement intersects something hidden. The part returns when released. Tap a brass stud on the island rim or hold open water to bring up the view ring. **Fit** restores the whole model.
+
+## Build with the rings
+
+Tap or briefly pinch any brick to bring its ring into view. Close the ring with the cross to work unobstructed. The twenty pieces around the edge always replenish.
+
+- **Turn** tries a clear quarter-turn, then other orientations if needed. Drag it around the ring to choose the angle in 90-degree steps.
+- **Stack** switches between a single part and a supported assembly. A cutaway automatically isolates a single part.
+- **Trade** lights up compatible parts on the edge. Pick one to replace the selection and park the outgoing unit. The fit check uses basic stud and box geometry.
+- **Copy** places a duplicate on the edge. **Park** takes the original out of the build and keeps its parts together.
+- **Paint** opens a ring of ten physical color samples. **Focus** controls the section depth.
+- On the view ring **Plan** looks straight down. **Orbit** or **Pan** changes what a drag over open water does. **Center** resets the head reference and pan. **Undo** and **Redo** step through the build history.
 
 ## Build a row
 
