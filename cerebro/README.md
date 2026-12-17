@@ -2,16 +2,20 @@
 
 [Open the lighthouse](./) · [Open Odyssey](./?world=odyssey) · [Open the empty plate](./?world=yard)
 
-Tap either golden claw or the gold camera circle. Allow the camera and look straight ahead for the first moment. Lean around the room. The two dots above the hand symbol show which claws are tracked. The face and hand circles can also switch the two inputs independently.
+Tap either left corner of the plate to turn it 90° counterclockwise. Tap either right corner for clockwise. A pinching claw on the arrow works too. A brick sitting at a corner gets the tap before the plate. The compass keeps both arrows in reach when zoomed in. Undo reverses a turn.
+
+Tap the gold camera circle to track your head and hands together. Allow the camera and look straight ahead for a moment. Two dots show which claws are tracked. The compass ring lets you switch head and hand tracking independently. Tap the gold circle again to stop.
+
+Lean to look around. The view stays still while you hold a brick or use a ring, then follows your head again.
 
 ## Try the red brick
 
 1. Point with an open hand. Pinch the red brick with thumb and index. Move it over the plate.
-2. Raise or lower the other palm. The dotted line marks the stud below the brick.
+2. Raise the other open palm to lift. Lower it to come back down. A small movement leaves the height alone. The dotted line marks the stud below the brick.
 3. Pinch the other hand to brace the brick. Sweep that closed hand sideways to turn it. Open the first hand to place.
-4. Rest an open claw over the lighthouse base. The layers separate briefly while you inspect them. Move away to put them back.
+4. Tap or briefly pinch the lighthouse base. Use the stacked layers symbol to see how the tower fits together.
 
-On a touchscreen, start dragging a piece, then slide a second finger up to lift or sideways to turn. Hold on a stack to inspect it. Pinch empty space to zoom. A tap or short pinch on a brick brings its tools around it. The compass opens the view ring.
+On a touchscreen, start dragging a piece, then slide a second finger up to lift or sideways to turn. Hold on a stack to inspect it. Pinch empty space to zoom. A tap or short pinch on a brick brings its tools around it. Pinching empty space closes the ring. The compass opens the view ring.
 
 ## The edges
 
