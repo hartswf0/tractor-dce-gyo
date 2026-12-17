@@ -19,7 +19,7 @@ Grab, axis steps and placement have different pitches. The lamp plays a short ri
 ## Try the red brick in Beacon
 
 1. Point with an open hand. Pinch the red brick with thumb and index. Move it over the plate.
-2. Face your free palm toward the camera. Push toward it to move the brick toward the back wall. Pull your palm back to bring the brick toward you. The blue sidewall marks are one stud apart with a long tick every five. The blue dots follow the brick. Red means you hit a limit or another piece.
+2. Face your free palm toward the camera. Start at a comfortable distance. Give a short push toward the lens to move the brick toward the back wall. Pull toward yourself to bring it forward. Small changes move a stud at a time. A longer motion covers more ground. Hold still to stop. The blue sidewall marks are one stud apart with a long tick every five. The blue dots follow the brick. Red means you hit a limit or another piece. Reverse from there. If the dots turn into hollow amber rings, the depth is paused. Bring your free palm back into view at a comfortable distance. When the dots turn blue, start a new stroke from that stud.
 3. Raise or lower your palm to change height. The first clear motion sets the axis. Rest briefly before switching axes. In front view, vertical motion also adjusts depth. The camera estimates push and pull from changes in palm size, so keep the palm facing the lens.
 4. Pinch the other hand to brace the brick. Sweep that closed hand sideways to turn it. Open the first hand to place.
 5. Tap or briefly pinch a brick once for the grid. Repeat on the same brick for its tools. Tap or pinch empty space to clear the selection.
@@ -30,14 +30,14 @@ On a touchscreen, start dragging a piece, then slide a second finger up to lift 
 
 Keep the first hand pinched. Make a V with your free index and middle fingers to send a copy to the rim while the original stays in your claw. Holding a V makes one copy. Relax to an open palm before making the next one.
 
-Make a fist with your free hand until the ring appears. Open that hand, move it in a direction until a sector lights up, and pinch to choose. The item stays still while you choose. Pinch in the center to close the ring.
+Make a fist with your free hand until the numbered ring opens. Show a number with that hand. The thumb is ignored. Hold the number until the green arc fills and the tool clicks. Changing the number restarts the arc. Curl back into a fist before it fills and hold briefly to cancel. The brick stays still while you choose.
 
-| Direction | Action |
+| Fingers | Action |
 | --- | --- |
-| Up | Turn the item a quarter turn |
-| Right | Park a copy and continue holding the original |
-| Down | Park the held item |
-| Left | Choose a color for the grabbed piece. Open, move toward a swatch and pinch again. |
+| 1 | Turn the brick or assembly 90°. |
+| 2 | Send a copy to the edge. Keep holding the original. |
+| 3 | Park the original at the edge. |
+| 4 | Open the color ring. Keep your palm open and sweep toward a color. Hold there or pinch to apply it to the grabbed piece. |
 
 ## Move one step with one hand
 

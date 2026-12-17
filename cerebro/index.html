@@ -1762,7 +1762,10 @@ function drawGrid(g){
    g.beginPath();a.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();
    g.strokeStyle=c+'ce';g.lineWidth=1;g.fillStyle=c+'29';g.fill();g.stroke()
   };
-  if(h.owner==='hand'&&!rail&&h.tool&&!h.tool.closed)wallMarks(g,b,v,h.tool);
+  if(h.owner==='hand'&&!rail){
+   if(h.ghost)wallMarks(g,b,v,h.ghost);
+   else if(h.tool&&!h.tool.closed)wallMarks(g,b,v,h.tool)
+  }
   const side=u<0?400:-400;
   const top=b.y+Math.min(b.h,400-b.y);
   if(b.y<400){
@@ -1844,7 +1847,9 @@ function readPalm(f,aspect){
  else if(n===0&&Math.abs(thumb)>.65*span&&Math.abs(thumb)>Math.abs(f[4].x-f[2].x)*1.2&&free>.47)
   sign=thumb>0?'up':'down';
  else if(n===0&&[8,12,16,20].filter(down).length>=3&&gap(8,0)<1.42*span&&gap(12,0)<1.45*span)sign='fist';
- return {sign,x,y,size,bones,aspect}
+ // The thumb is deliberately excluded from the four tool counts.
+ const cropped=[0,5,9,13,17].some(i=>Math.min(f[i].x,1-f[i].x,f[i].y,1-f[i].y)<.018);
+ return {sign,x,y,size,bones,aspect,count:n,cropped}
 }
 function signTarget(t){
  if(active||touches2.size||paused)return null;
@@ -1857,6 +1862,15 @@ function trackSign(t,f,aspect,now,confirmed){
  if(!confirmed)return !!t.command;
  const m=t.hand=f.physical||readPalm(f,aspect);
  const sign=m.sign,target=signTarget(t);
+ if(hold?.wheel&&t!==tracks[lead]){
+  t.command=null;t.armedSign=null;
+  return !hold.wheel.paint
+ }
+ if(target&&m.cropped){
+  t.command=null;t.armedSign=null;return true
+ }
+ if(t.fistNext&&sign==='fist'&&target===hold&&hold){t.latch=false;t.fistNext=false}
+ if(sign==='open')t.fistNext=false;
  if(t.latch){
   if(sign==='open'){
    t.relax??=now;
@@ -2592,74 +2606,116 @@ function guidedPlace(h,x,y){
  const height=q.y+(front?b.y-a.y:h.shift-q.lift);
  return locate(h.row,q.x+dx+u,q.z+dz+v,h.rest,Math.max(0,height))
 }
+// From the middle of the comfortable range, make small corrections first, then
+// travel faster. This remains position control: holding still never auto-scrolls.
+function depthTravel(value){
+ const x=Math.abs(value);
+ return Math.sign(value)*(Math.max(0,x-.012)*36+Math.max(0,x-.062)*75+Math.max(0,x-.165)*35)
+}
+function pausePalm(h){
+ const b=h.tool;
+ if(!b||b.closed)return;
+ h.ghost={paused:true};
+ h.tool=null;h.locked=false;dirty=true
+}
 function reach(t,i,now){
  const h=hold;if(!h)return;
  if(!t||!t.hand){
   if(h.tool&&h.locked&&now-h.tool.seen<225)return;
+  pausePalm(h);h.locked=false;h.tool=null;return
+ }
+ const m=t.hand,x=t.palm.x,y=t.palm.y,closed=t.closed;
+ if(!h.hasAux){h.hasAux=true;h.waitOpen=closed}
+ if(h.waitOpen){if(closed)return;h.waitOpen=false}
+ let b=h.tool;
+ if(m.cropped||m.size<.033||!h.at||h.at.bad){
+  pausePalm(h);h.tool=null;h.locked=false;return
+ }
+ if(h.ghost&&(closed||m.sign!=='open'))return;
+ if(!closed&&m.sign!=='open'){
   h.locked=false;h.tool=null;return
  }
- const m=t.hand,x=t.palm.x,y=t.palm.y;
- if(!h.hasAux){h.hasAux=true;h.waitOpen=t.closed}
- if(h.waitOpen){if(t.closed)return;h.waitOpen=false}
- let b=h.tool;
- const closed=t.closed;
- if(!b||b.closed!==closed||b.id!==i||now-b.seen>275||b.track!==t){
-  b=h.tool={x,y,closed,base:h.shift,id:i,track:t,index:0,seen:now,origin:m,depth:0,stamp:m,axis:null};
+ // Never integrate motion across a detection gap. Start at the last legal pose.
+ if(!b||b.closed!==closed||b.id!==i||now-b.seen>280||b.track!==t||t.rebasePalm){
+  t.rebasePalm=false;
+  b=h.tool={x,y,closed,base:h.shift,id:i,track:t,index:0,seen:now,origin:m,depth:0,stamp:m,axis:null,
+   bias:0,rest:now,raw:0,confirm:0,rejoin:!!h.ghost};
   h.locked=closed;
   if(closed){h.stop={x:h.x,y:h.y};clickTone(.88,'grab')}
   dirty=true;return
  }
- 
- b.seen=now;
  if(closed){
+  b.seen=now;
   if(Math.abs(x-b.x)>.135){changeTurn(x>b.x?1:-1);b.x=x}
   return
  }
- // Arm only while a usable open palm is visible; curl or disappearance leaves the last stud intact.
- if(m.sign!=='open'||m.size<.033||!h.at||h.at.bad){
-  h.tool=null;return
- }
  if(m===b.stamp)return;
- b.stamp=m;
- const distance=ratioChange(m,b.origin);
- const diff=distance-b.depth;
- b.depth+=diff*(Math.abs(diff)>.055?.8:.48);
- const z=b.depth*24;
- const lift=(b.y-y)*(front?29:49);
- if(!b.axis){
-  if(Math.abs(z)>.99&&Math.abs(z)>Math.abs(lift)*.70)b.axis='Z';
-  else if(Math.abs(lift)>1.46)b.axis=front?'Z':'Y';
-  else return;
-  b.bySize=Math.abs(z)>.99&&Math.abs(z)>Math.abs(lift)*.70;
-  setOrigin(h);b.base=h.shift
+ b.stamp=m;b.seen=now;
+ if(b.rejoin){
+  if(Math.abs(ratioChange(m,b.origin))>.085){b.origin=m;b.y=y;return}
+  b.rejoin=false;h.ghost=null;b.y=y;
+  b.origin={...m,bones:m.bones.map((v,i)=>(v+b.origin.bones[i])/2)};
+  dirty=true;return
  }
- const delta=b.bySize?z:lift;
- const n=bound(Math.round(delta),-40,40);
- // Separate engage/release thresholds keep a resting hand on the same detent.
- if(Math.abs(delta-b.index)>.72&&n!==b.index){
+ const sample=ratioChange(m,b.origin);
+ // Reject a single implausible landmark jump. The next matched frame can resume.
+ if(Math.abs(sample-b.raw)>.16&&Math.abs(sample-(b.jump??0))>.055){
+  b.jump=sample;return
+ }
+ b.jump=null;
+ const v=sample-b.depth;
+ b.depth+=v*(Math.abs(v)>.036?.78:.44);
+ const z=depthTravel(b.depth),lift=(b.y-y)*(front?29:49);
+ b.raw=sample;
+ const dominant=Math.abs(z)>.9&&Math.abs(z)>Math.abs(lift)*.72;
+ if(!b.axis){
+  if(!dominant&&Math.abs(lift)<=1.46){b.confirm=0;return}
+  const candidate=dominant?'push':'lift';
+  if(candidate!==b.candidate){b.candidate=candidate;b.confirm=0}
+  if(++b.confirm<2)return;
+  b.axis=dominant||front?'Z':'Y';b.bySize=dominant;
+  setOrigin(h);b.base=h.shift;b.rest=now;b.other=dominant?y:sample
+ }
+ const delta=(b.bySize?z:lift)+b.bias;
+ if(now-b.rest>340){
+  const switched=b.bySize?Math.abs(y-b.other)>.039:Math.abs(sample-b.other)>.055;
+  if(switched&&Math.abs(delta-b.index)<.9){
+   // Change axes without consuming the first deliberate movement.
+   const firstY=b.bySize?b.other:y;
+   const ref=b.bySize?m:b.otherHand||m;
+   h.tool={...b,y:firstY,axis:null,origin:ref,bias:0,depth:0,raw:0,confirm:0,index:0,block:null};
+   return
+  }
+ }
+ const goal=bound(Math.round(delta),-40,40);
+ const n=bound(goal,b.index-4,b.index+4);
+ const detent=b.bySize?.76+bound((Math.abs(b.depth)-.06)*5,0,.49):.76;
+ if(Math.abs(delta-b.index)>detent&&n!==b.index){
   const q=h.plane;if(!q)return;
   let moved=false;
   const step=Math.sign(n-b.index);
   while(n!==b.index){
    const k=b.index+step,last=q.offset,prior=h.shift;
    if(b.axis==='Z')q.offset=k;else h.shift=bound(b.base+8*k,-800,800);
-   const test=guidedPlace(h,h.x,h.y),[u,v]=local(q.x,q.z,doc.angle);
+   const test=guidedPlace(h,h.x,h.y),v0=local(q.x,q.z,doc.angle)[1];
    const limit=400-(doc.angle%2?q.w:q.d)/2;
-   if(!test||test.bad||Math.abs(v-q.offset*20)>limit+.05||q.y+h.shift-q.lift<0){
+   if(!test||test.bad||Math.abs(v0-q.offset*20)>limit+.05||q.y+h.shift-q.lift<0){
     q.offset=last;h.shift=prior;
     if(b.block!==k)stepCue(b.axis,step,true);
-    b.block=k;break
+    b.block=k;
+    // Slip the reference at the stop. Pulling back should immediately move away.
+    b.bias=b.index;b.origin=m;b.y=y;b.depth=0;b.raw=0;b.rest=now;b.other=b.bySize?y:0;
+    dirty=true;break
    }
    b.block=null;b.index=k;moved=true
   }
   if(moved){
-   h.adjusted=true;h.movedAxis=true;b.motion=now;
+   h.adjusted=true;h.movedAxis=true;b.rest=now;b.other=b.bySize?y:sample;b.otherHand=m;
    urgent=dirty=true
   }
  }
- // Resting the palm lets the next intentional motion choose another axis.
- if(b.axis&&now-(b.motion??b.seen)>330&&Math.abs(delta-b.index)<.61&&!b.block)h.tool=null
 }
+
 function gripMove(t,u,v,aux,i,now){
  const h=hold,pinned=h.locked;
  reach(aux,i,now);
@@ -2681,7 +2737,7 @@ function steadyGrip(h){
  if(!t)return;
  t.offset={x:h.x-t.point.x*W,y:h.y-t.point.y*H,fromX:t.point.x*W,fromY:t.point.y*H};
  t.dropX=h.x;t.dropY=h.y;
- h.tool=null;h.locked=false
+ h.tool=null;h.ghost=null;h.locked=false
 }
 // Only the shelf changes. Rebuilding the plate here would drop the other hand's grip.
 function copyAside(row,t){
@@ -2716,7 +2772,7 @@ function openWheel(h,t,paint=false){
   x=aim.x<W/2?W-r-8:r+8;
   if(Math.hypot(aim.x-x,aim.y-y)<r+38)y=bound(aim.y+(aim.y>H/2?-1:1)*(r+43),r+8,H-r-8)
  }
- h.wheel={t,r,x,y,paint,choice:-1,ready:false,dx:0,dy:0};
+ h.wheel={t,r,x,y,paint,choice:-1,ready:false,dx:0,dy:0,progress:0,samples:0};
  hideGrip(1-lead);clickTone(paint?1.42:1.08,'grab');dirty=urgent=true
 }
 function changeHeldColor(h,ink){
@@ -2731,7 +2787,7 @@ function changeHeldColor(h,ink){
 }
 function chooseWheel(h,w,t){
  const item=(w.paint?wheelPaint:wheelTools)[w.choice];
- h.wheel=null;steadyGrip(h);dirty=urgent=true;t.latch=true;t.relax=null;
+ h.wheel=null;steadyGrip(h);dirty=urgent=true;t.latch=true;t.relax=null;t.fistNext=item!=null;
  if(item==null){clickTone(.73,'snap');return}
  if(item==='inks'){openWheel(h,t,true);return}
  if(item==='copy'){copyAside(h.at.row,t);return}
@@ -2747,68 +2803,120 @@ function chooseWheel(h,w,t){
  }else changeHeldColor(h,item);
  clickTone(1.18,'snap');pulse(h.x,h.y,0xe9ff86,38)
 }
-// A broad directional stroke selects the wedge. Keep that direction through finger closure.
+// Only confirmed frames count. Changing fingers, losing either hand or easing back to
+// a fist clears progress. A number always acts once, even if held past the click.
+function resetCount(w){
+ w.choice=-1;w.evidence=0;w.progress=0;w.samples=0;w.last=0;dirty=true
+}
+function countWheel(w,slot,now,delay){
+ if(slot!==w.choice||now-w.last>260){
+  resetCount(w);w.choice=slot
+ }
+ if(w.samples)w.evidence+=Math.min(100,now-w.last);
+ w.samples++;w.last=now;
+ w.progress=Math.min(w.samples<3?.8:1,w.evidence/delay);
+ dirty=urgent=true;
+ return w.progress>=1
+}
 function driveWheel(h,assigned,now,confirmed){
- const w=h.wheel,a=assigned.find(p=>p.t===w.t);
+ const w=h.wheel,a=assigned.find(p=>p.i!==lead);
  steadyGrip(h);
- if(!a||a.t.absent){
-  w.lost??=now;
-  if(now-w.lost>340){h.wheel=null;dirty=true}
+ if(a)hideGrip(a.i);
+ if(!confirmed)return;
+ if(!a||!a.t.hand||a.t.absent||a.t.hand.cropped||tracks[lead]?.absent){
+  resetCount(w);w.lost??=now;
+  if(now-w.lost>1400){h.wheel=null;dirty=true}
   return
  }
- const {t,i}=a,m=t.hand;hideGrip(i);
- if(!confirmed||!m||tracks[lead]?.absent)return;
- if(w.lost){w.ready=false;w.lost=0;w.choice=-1;w.dx=w.dy=0}
+ const {t}=a,m=t.hand;
+ if(w.lost!=null||w.t!==t){
+  w.cancel=null;w.dx=w.dy=0;
+  w.lost=null;w.t=t;w.ready=false;resetCount(w)
+ }
+ if(m.sign==='fist'){
+  if(w.progress||w.choice!==-1)resetCount(w);
+  if(w.started||w.paint){
+   w.cancel??=now;
+   if(now-w.cancel>260){w.choice=-1;chooseWheel(h,w,t)}
+  }
+  return
+ }
+ w.cancel=null;
+ if(!w.paint){
+  if(!m.count){resetCount(w);return}
+  w.started=true;
+  // Let an unfolding hand pass through the intermediate numbers.
+  const delay=[0,260,260,360,320][m.count];
+  if(countWheel(w,m.count-1,now,delay))chooseWheel(h,w,t);
+  return
+ }
+ // Color keeps the original full palette. Sweep once, then dwell or pinch.
  if(!w.ready){
-  if(!t.closed&&m.sign!=='fist'&&a.instant>.54){w.ready=true;w.origin=m;dirty=true}
+  if(!t.closed&&m.sign==='open'&&a.instant>.54){w.ready=true;w.origin=m;dirty=true}
   return
  }
  if(a.start){chooseWheel(h,w,t);return}
  if(t.closed||a.instant<.52)return;
  const dx=m.x-w.origin.x,dy=(m.y-w.origin.y)*m.aspect;
  const d=Math.hypot(dx,dy)/bound(w.origin.size,.065,.23);
- const angle=Math.atan2(dy,dx),count=w.paint?wheelPaint.length:4;
- const step=2*PI/count;
+ const angle=Math.atan2(dy,dx),count=wheelPaint.length,step=2*PI/count;
  let slot=(Math.round((angle+PI/2)/step)+count)%count;
- if(d<(w.choice<0?.29:.19))slot=-1;
- if(slot>=0&&w.choice>=0&&Math.cos(angle+PI/2-w.choice*step)>Math.cos(.6*step))slot=w.choice;
- if(slot!==w.choice){
-  w.choice=slot;
-  if(slot>=0)stepCue('X',1)
- }
- const dist=slot<0?Math.min(.2,d):.695;
+ if(d<(w.choice<0?.27:.18))slot=-1;
+ if(slot>=0&&w.choice>=0&&Math.cos(angle+PI/2-w.choice*step)>Math.cos(.62*step))slot=w.choice;
+ if(slot!==w.choice&&slot>=0)stepCue('X',1);
+ if(slot<0)resetCount(w);
+ else if(countWheel(w,slot,now,370)){chooseWheel(h,w,t);return}
+ const dist=slot<0?Math.min(.18,d):.695;
  w.dx=Math.cos(slot<0?angle:slot*step-PI/2)*dist;
  w.dy=Math.sin(slot<0?angle:slot*step-PI/2)*dist;
- dirty=urgent=true
+ dirty=true
 }
 function drawWheel(g,w){
  const {x,y,r,choice,paint}=w,items=paint?wheelPaint:wheelTools,n=items.length;
- g.save();g.translate(x,y);
- g.fillStyle='#05242ceb';g.beginPath();g.arc(0,0,r+3,0,PI*2);g.fill();
- g.lineWidth=1.3;g.strokeStyle='#f7e9bf';g.stroke();
+ g.save();g.translate(x,y);g.lineCap=g.lineJoin='round';
+ g.textAlign='center';g.textBaseline='middle';
+ g.fillStyle='#05242cf7';g.beginPath();g.arc(0,0,r+3,0,PI*2);g.fill();
+ g.lineWidth=1.4;g.strokeStyle='#f7e9bf';g.stroke();
  for(let j=0;j<n;j++){
-  const a=j*2*PI/n-PI/2,span=PI/n-.024,hot=choice===j;
+  const a=j*2*PI/n-PI/2,span=PI/n-.021,hot=choice===j;
   const p=a-span,q=a+span;
-  g.beginPath();g.arc(0,0,r,p,q);g.arc(0,0,r*.36,q,p,true);g.closePath();
-  g.fillStyle=paint?'#'+color[items[j]].toString(16).padStart(6,'0'):hot?'#ffdc74':'#1d474e';
-  g.fill();g.strokeStyle=hot?'#ffffdf':'#a1cec754';g.lineWidth=hot?3:1;g.stroke();
+  g.beginPath();g.arc(0,0,r,p,q);g.arc(0,0,r*.372,q,p,true);g.closePath();
+  g.fillStyle=paint?'#'+color[items[j]].toString(16).padStart(6,'0'):hot?'#ffdc74':'#17434d';
+  g.fill();g.strokeStyle=hot?'#ffffdf':'#a1cec754';g.lineWidth=hot?2.4:1;g.stroke();
   if(!paint){
-   g.save();g.translate(Math.cos(a)*r*.70,Math.sin(a)*r*.70);
-   g.scale(1.18,1.18);g.translate(-12,-12);g.strokeStyle=hot?'#092a33':'#fffde7';g.lineWidth=2;
-   g.lineCap=g.lineJoin='round';g.stroke(new Path2D(signs[items[j]]));g.restore()
+   g.save();g.translate(Math.cos(a)*r*.685,Math.sin(a)*r*.685);
+   const s=bound(r/92,.8,1.24);g.scale(s,s);
+   g.fillStyle=hot?'#113a42':'#ffe48f';g.font='bold 21px Body,sans-serif';
+   g.fillText(String(j+1),-13,1);
+   g.translate(0,-11);g.scale(.91,.91);g.strokeStyle=hot?'#0b343c':'#fffdf0';g.lineWidth=2.15;
+   g.stroke(new Path2D(signs[items[j]]));g.restore()
   }
  }
- const dx=w.dx*r,dy=w.dy*r;
- g.beginPath();g.arc(dx,dy,choice<0?11:paint?12:21,0,PI*2);
- g.lineWidth=2.5;g.strokeStyle=w.ready?'#fbffb1':'#739a9b';g.stroke();
- if(choice<0){
-  g.beginPath();g.moveTo(-4,-4);g.lineTo(4,4);g.moveTo(-4,4);g.lineTo(4,-4);g.stroke()
+ const mid=r*.293;
+ g.strokeStyle='#45727a';g.lineWidth=3;
+ g.beginPath();g.arc(0,0,mid,0,2*PI);g.stroke();
+ if(choice>=0){
+  g.beginPath();g.arc(0,0,mid,-PI/2,2*PI*(w.progress||0)-PI/2);
+  g.strokeStyle='#b9ff89';g.lineWidth=4;g.stroke();
+  if(!paint){
+   g.fillStyle='#fff9dc';g.font='bold '+Math.round(mid*1.18)+'px Body,sans-serif';g.fillText(String(choice+1),0,2)
+  }else{
+   g.beginPath();g.arc(0,0,mid*.68,0,2*PI);g.fillStyle='#'+color[wheelPaint[choice]].toString(16).padStart(6,'0');g.fill()
+  }
+ }else{
+  g.save();g.translate(-12,-12);g.strokeStyle='#b8dee0';g.lineWidth=1.65;
+  g.stroke(new Path2D(signs[paint?'inks':'hands']));g.restore()
+ }
+ if(paint){
+  g.beginPath();g.arc(w.dx*r,w.dy*r,choice<0?4:12,0,PI*2);
+  g.lineWidth=2.6;g.strokeStyle='#f9ffce';g.stroke()
  }
  g.restore()
 }
+
 // Graduation marks use the room transform, so depth stays readable after turns and zoom.
 function wallMarks(g,b,v,tool){
- const z=bound(v,-400,400),ink=tool?.block!=null?'#ff7759':'#77dfff';
+ const z=bound(v,-400,400),ink=tool.paused?'#ffce71':tool?.block!=null?'#ff7759':'#77dfff';
  const y=bound(b.y,2,345);
  g.save();g.beginPath();g.rect(work.x,work.y,W-2*work.x,work.base-work.y);g.clip();
  const line=(a,c,t,w)=>{
@@ -2829,7 +2937,7 @@ function wallMarks(g,b,v,tool){
    line(foot,end,long?'#eefffd':ink,long?1.65:1)
   }
   line(at(z,-3),at(z,54),'#07313d',4.5);line(at(z,-3),at(z,54),ink,2.25);
-  g.beginPath();g.arc(p.x,p.y,4.2,0,PI*2);g.fillStyle=ink;g.fill();g.strokeStyle='#083544';g.lineWidth=1.4;g.stroke()
+  g.beginPath();g.arc(p.x,p.y,4.2,0,PI*2);g.fillStyle=tool.paused?'#083544':ink;g.fill();g.strokeStyle=tool.paused?ink:'#083544';g.lineWidth=tool.paused?2.5:1.4;g.stroke()
  }
  if(focus){
   const p=sideX[tool.origin.x<.5?0:1],k=tool.index;
@@ -3759,6 +3867,7 @@ function hands(list,now,confirmed=true,stamp=now){
   t.last=now;t.pts=f;t.absent=false;
   if(confirmed&&f.side)t.side=f.side;
   if(returning){
+   t.rebasePalm=true;
    t.aim=t.pinchAim=t.focus=null;
    if(i===lead&&hold?.owner==='hand'){
     t.rejoin=true;t.aux=null;t.openCandidate=t.openFlow=false;
@@ -3815,7 +3924,7 @@ function hands(list,now,confirmed=true,stamp=now){
   showGrip(i,contact?contact.x:pinned?hold.x:u,contact?contact.y:pinned?hold.y:v,closed,t.roll*.55,t.width,!!t.focus)
  }
  for(const i of available)if(confirmed&&tracks[i]){
-  const t=tracks[i];if(!t.absent){t.command=null;t.armedSign=false;t.hand=null;t.openCandidate=t.openFlow=false;t.gone=now;t.focus=null;t.absent=true;setClaw(i);dirty=true}
+  const t=tracks[i];if(!t.absent){t.rebasePalm=true;t.command=null;t.armedSign=false;t.hand=null;t.openCandidate=t.openFlow=false;t.gone=now;t.focus=null;t.absent=true;setClaw(i);dirty=true}
   if(i===lead&&now-t.last>110&&!t.waiting){
    t.waiting=true;notice('Holding here · Bring the pinch back',730)
   }
