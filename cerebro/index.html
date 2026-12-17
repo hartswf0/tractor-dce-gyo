@@ -658,7 +658,7 @@ onmessage=({data:m})=>{
    const x=models[key].detectForVideo(frame,time);
    if(key==='head'){
     const pts=x.detections?.[0]?.keypoints;
-    if(pts?.length>=2)result.head={l:pts[0],r:pts[1]}
+    if(pts?.length>=2)result.head={l:pts[0],r:pts[1],nose:pts[2]}
    }else{
     result.hands=x.landmarks||[];
     result.sides=(x.handednesses||x.handedness||[]).map(row=>row[0]?.score>.74?row[0].categoryName:null)
@@ -935,6 +935,7 @@ function sceneChange(){
 let constrained=false,lastPaint=-Infinity,dpr=0,work,fitPhone=0,offsetPhone=0;
 function inWork(x,y){return x>=work.x&&x<=W-work.x&&y>work.y&&y<work.base}
 function retune(){
+ if(stage?.active)return;
  const cap=constrained?600000:stream?1250000:2180000;
  renderer.shadowMap.enabled=!constrained;shade.visible=!constrained;
  const desired=Math.min(devicePixelRatio||1,constrained?(devicePixelRatio>1?1.12:.80):stream?1.45:1.75,Math.sqrt(cap/(W*H)));
@@ -1221,7 +1222,7 @@ function etch(){
  const line=(x,y,u,v,c,w=1)=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=c;g.lineWidth=w;g.stroke()};
  const m=W/2,teal='#91cac5';
  if(!small){
-  g.font='600 11px Body';g.fillStyle='#c0dad8';g.fillText('C E R E B R O',m,top+12)
+  g.font='600 11px Body';g.fillStyle='#c0dad8';if(!keeperRun)g.fillText('C E R E B R O',m,top+12)
  }
  for(const q of glassItems){
   const world=q.world!=null;
@@ -1306,6 +1307,8 @@ let doc=original(),chosen=[],hold=null,front=false;
 let undo=[],redo=[],nextId=0;
 const uid=()=>Date.now().toString(36)+'_'+(++nextId);
 
+const keeperRun=new URLSearchParams(location.search).get('take')==='keeper';
+let stage=null;
 const storeKey='WAG.cerebro.v1',spatial=window.ButterSpatial;
 let paused=false,pointing=null,notification=0,walkingTo=false,hoverID=null,hoverGlass=null;
 const selected=()=>chosen.map(id=>itemMap.get(id)?.p).filter(Boolean);
@@ -1427,7 +1430,7 @@ function updateLight(){
   lamp.burst=performance.now();const a=project(light.x,light.y+14,light.z);
   pulse(a.x,a.y,0xffdd77,85);signalBell()
  }
- lamp.socket=socket;lamp.lit=lit;lamp.tip=light;lamp.last=0
+ lamp.socket=socket;lamp.lit=lit;lamp.tip=light;lamp.last=0;stage?.check()
 }
 function signalBell(){
  if(!sound||audio?.state!=='running')return;
@@ -1516,6 +1519,7 @@ function restoreBundle(v){
  return {current:v.current,rooms:v.rooms.map((a,i)=>({name:String(a.name||'Island '+i).slice(0,36),doc:validate(a.doc)})),slot:0,chosen:[]}
 }
 function saveLocal(){
+ if(keeperRun)return;
  try{localStorage.setItem(storeKey,JSON.stringify(bundleOut()))}
  catch{notice('Storage full · Export your rooms',4200)}
 }
@@ -3167,6 +3171,7 @@ function cancelInput(){
  Canvas.style.cursor='';$('tip').hidden=true
 }
 function down(e){
+ if(stage?.active||e.target.closest?.('#keeper'))return;
  hoverGlass=null;
  if(e.button!==0||paused||e.target.closest('[data-op]')||hold?.owner==='hand')return;
  const {clientX:x,clientY:y,pointerId:id}=e;
@@ -3197,6 +3202,7 @@ function down(e){
  }
 }
 function move(e){
+ if(stage?.active||e.target.closest?.('#keeper'))return;
  if(paused)return;
  const {clientX:x,clientY:y,pointerId:id}=e;
  if(hold?.rail){if(active?.id===id&&hold.owner==='pointer')railMove(x,y);return}
@@ -3261,6 +3267,7 @@ function move(e){
  }
 }
 function up(e){
+ if(stage?.active||e.target.closest?.('#keeper'))return;
  if(brace?.id===e.pointerId){brace=null;return}
  clearTimeout(pressTimer);if(unfold&&!unfold.timed)settle();
  touches2.delete(e.pointerId);pinchDistance=0;
@@ -3318,6 +3325,7 @@ addEventListener('pointerup',e=>{
  tapped={b:tap.b,t:performance.now()};action(tap.b.dataset.op)
 });
 addEventListener('click',e=>{
+ if(stage?.active||e.target.closest('#keeper'))return;
  const n=e.target.closest('button');
  if(e.detail&&tapped?.b===n&&performance.now()-tapped.t<550){tapped=null;return}
  if(!n||n.disabled)return;
@@ -3331,6 +3339,7 @@ addEventListener('click',e=>{
  }
 });
 addEventListener('wheel',e=>{
+ if(stage?.active||e.target.closest?.('#keeper'))return;
  if(paused)return;
  e.preventDefault();const n=Math.sign(e.deltaY);if(!n)return;
  if(hold?.rail)return;
@@ -3339,6 +3348,7 @@ addEventListener('wheel',e=>{
  else target.z=bound(target.z*Math.exp(bound(e.deltaY,-120,120)*.0025),C.min,C.max)
 },{passive:false});
 addEventListener('keydown',e=>{
+ if(stage?.active||e.target.closest?.('#keeper'))return;
  const k=e.key.toLowerCase();
  if(k==='escape'){cancelInput();select([]);return}
  if((k===' '||k==='enter')&&e.target.closest('button'))return;
@@ -3475,6 +3485,7 @@ function receive(msg){
  lag=latency>78?lag+1:Math.max(0,lag-1);
  if(!constrained&&lag>=2){constrained=true;retune();shadowDirty=dirty=true}
  if(now-time>360){if(!msg.handsOnly)anchorImage=null;return}
+ if(stage?.active){stage.detect(msg,now);anchorImage=null;return}
  if(!msg.faceOnly&&msg.cost.hands!=null&&wants.hands&&ready.hands){
   if(timing){confirmStamp=time;checkAges.push(now-time)}
   for(const [i,f] of msg.hands.entries()){f.pinch=ratioOf(f);f.side=msg.sides?.[i];f.physical=readPalm(f,(video.videoHeight||480)/(video.videoWidth||640))}
@@ -3608,7 +3619,7 @@ function sendFrame(t){
  try{
   feedCtx.drawImage(video,0,0,width,height);
   const rgba=feedCtx.getImageData(0,0,width,height);
-  const next=pyramid(rgba);
+  const next=stage?.active?null:pyramid(rgba);
   if(a&&pose&&now-lastAnchor<220&&now-lastMotion<155){
    pose=transport(currentImage,next,pose);
    paintPose(pose,now,staged);motionTicks++
@@ -4065,6 +4076,7 @@ function frame(t){
  requestAnimationFrame(frame);
  const dt=Math.min(.08,Math.max(.001,(t-clock)*.001));clock=t;
  if(paused||document.hidden)return;
+ if(stage?.active){stage.frame(t,dt);return}
  if(lamp.socket&&!reduced&&t-lamp.last>(lamp.lit?42:65)&&(!chosen.length||lamp.lit)&&!dialMode&&!live()){
   lamp.last=t;if(!dirty)drawScope()
  }
@@ -4096,26 +4108,256 @@ function frame(t){
  // Edits, pointer moves and releases stay immediate.
  if(dirty&&(!constrained||active||hold?.owner==='pointer'||urgent||shadowDirty||t-lastPaint>=44)){draw();urgent=false}
 }
+// One fixed shot. The workshop and the stage never consume gestures at the same time.
+function keeperStudio(){
+ const panel=document.createElement('section');panel.id='keeper';
+ document.title='The Keeper · Cerebro Mental';
+ panel.innerHTML=`<style>
+ #keeper{z-index:80;pointer-events:none;position:fixed;inset:0;color:#f9f3e1;font:600 15px Body,system-ui;text-align:center}
+ #keeper header,#keeper footer{position:absolute;display:flex!important;gap:10px;align-items:center;justify-content:center;left:0;right:0}
+ #keeper header{top:max(5px,env(safe-area-inset-top));height:43px;pointer-events:none;background:none;padding:0}
+ #keeper a,#keeper button{padding:0 16px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #80b9b775;background:#0b3037;color:inherit;pointer-events:auto;text-decoration:none;min-height:42px;font:inherit;letter-spacing:0;border-radius:30px;touch-action:manipulation}
+ #keeper #roll,#keeper #export{background:#ffcf57;color:#172e2e;border-color:#fff0b1}
+ #keeper #line1{background:#09252dcc;padding:7px 12px;border-radius:22px;letter-spacing:.1px}
+ #keeper [hidden]{display:none!important}
+ #keeper footer{bottom:max(8px,env(safe-area-inset-bottom));flex-wrap:wrap}
+ #keeper #rec{height:4px;position:absolute;left:0;background:#ffbf4f;top:0}
+ body.shoot{background:#04181e}
+ body.shoot #space{position:fixed;inset:0;margin:auto;width:min(100vw,calc((100dvh - 116px)*1.25))!important;aspect-ratio:5/4;height:auto!important;touch-action:none}
+ body.shoot #map,body.shoot #ui{display:none!important}
+ body:has(#keeper) #brand{visibility:hidden}
+ @media(max-height:530px){#keeper header{height:36px;top:3px}#keeper footer{bottom:3px}#keeper button,#keeper a{min-height:36px;font-size:13px}body.shoot #space{width:min(100vw,calc((100dvh - 85px)*1.25))!important}}
+ </style><header><span id="line1" role="status"></span><button id="roll">Play the keeper</button></header>
+ <div id="rec"></div><footer hidden><button id="backSet">Build</button><button id="again">Retake</button><button id="export">Save film</button></footer>`;
+ document.body.append(panel);
+ const bar=panel.querySelector('footer'),again=$('again'),save=$('export'),start=$('roll'),status=$('line1'),progress=$('rec');
+ const say=s=>{if(s!==status.textContent)status.textContent=s};
+ const check=()=>{
+  if(mode!=='build')return;
+  const ok=lamp.lit&&doc.parts.some(p=>p.part==='actor');
+  start.hidden=!ok;status.hidden=ok;
+  say(!lamp.socket?'Return to Lantern':!lamp.lit?'Fit the lantern on the tower':'Place a keeper on the plate')
+ };
+ let mode='build',set,cam1,person,ship,glow,ray,shine,sea,halo,water;
+ let tape=[],at=0,base=0,recording,oldFrame=0,raw,sm,faceTime=0,seen=[0,0],handsX=[.23,.77],highSince=0,first=0,grab=null,origin=null;
+ const duration=6000,pre=960;
+ const smooth=n=>{const x=bound(n,0,1);return x*x*(3-2*x)};
+ const empty=()=>[0,0,0,0,0,0,0,0,0]; // yaw, nod, tilt, then shoulder, spread and wrist for each hand
+ const rest=()=>{sm=empty();raw=empty();faceTime=0;seen=[0,0];highSince=first=0;origin=null;handsX=[.23,.77];tape=[];grab=null};
+ function makeSet(){
+  set=new T.Scene();cam1=new T.PerspectiveCamera(32,1.25,1,4800);
+  cam1.position.set(110,372,885);cam1.lookAt(9,132,0);
+  const sky=document.createElement('canvas');sky.width=8;sky.height=512;
+  const g=sky.getContext('2d'),grad=g.createLinearGradient(0,0,0,512);
+  for(const [n,c] of [[0,'#102037'],[.15,'#295674'],[.31,'#ffba83'],[.59,'#316070'],[1,'#052437']])grad.addColorStop(n,c);
+  g.fillStyle=grad;g.fillRect(0,0,8,512);const skyTex=new T.CanvasTexture(sky);skyTex.colorSpace=T.SRGBColorSpace;skyTex.encoding=T.sRGBEncoding;set.background=skyTex;
+  set.fog=new T.FogExp2(0x538392,.00036);
+  set.add(new T.HemisphereLight(0xfff9ee,0x9dbccd,1.48));
+  const sun=new T.DirectionalLight(0xffdea5,2.6);sun.position.set(-420,540,510);set.add(sun);
+  const edge=new T.DirectionalLight(0x86dfff,2.1);edge.position.set(370,230,-290);set.add(edge);
+  sea=new T.Mesh(new T.PlaneGeometry(5600,3000),new T.MeshPhongMaterial({color:0x075068,shininess:34}));sea.rotation.x=-PI/2;sea.position.set(0,-3,-650);set.add(sea);
+  const glints=[];for(let i=0;i<155;i++){
+   const x=(i*97%337-168)*3.3,z=(i*67%439-224)*2.5;
+   glints.push(x,-1,z,x+7+i%31,-1,z)
+  }
+  water=segments(set,glints,0x7dd2d3,.4);
+  ship=new T.Group();set.add(ship);
+  for(const z of [-100,-20])set.add(object({part:"3032",color:2,x:100,y:-8,z,r:0}));
+  person=null;
+  const originals=makeHarbor().doc.parts;
+  const boatIDs=new Set(originals.filter(p=>p.x>0&&p.z>=90&&p.z<=150&&p.y>0).map(p=>p.id));
+  for(const p of doc.parts){
+   if(originals.some(q=>q.id===p.id&&q.z>=260&&q.x===p.x&&q.z===p.z&&p.y===0))continue;
+   const o=object(p);
+   if(boatIDs.has(p.id)){o.position.x-=160;o.position.z-=120;ship.add(o)}
+   else set.add(o);
+   if(!person&&p.part==='actor'){person=o.userData.rig;o.rotation.y=-.10}
+  }
+  // Show the real set. The three loose practice bricks stay off the stage.
+  const pin=lamp.tip;
+  glow=new T.Group();set.add(glow);glow.position.set(pin.x,pin.y+14,pin.z);
+  const fl=document.createElement('canvas');fl.width=fl.height=128;
+  const c=fl.getContext('2d'),l=c.createRadialGradient(64,64,0,64,64,64);
+  l.addColorStop(0,'#fffde9');l.addColorStop(.15,'#fff087');l.addColorStop(.4,'#ffad3f66');l.addColorStop(1,'#ff9f3400');c.fillStyle=l;c.fillRect(0,0,128,128);
+  halo=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(fl),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));halo.position.z=20;glow.add(halo);
+  shine=new T.PointLight(0xffbf48,4500,455,1.65);shine.position.set(18,1,34);glow.add(shine);
+  ray=new T.Group();glow.add(ray);
+  const beam=new T.Mesh(new T.CylinderGeometry(6,73,675,32,1,true),new T.MeshBasicMaterial({color:0xffe18b,opacity:.13,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
+  beam.rotation.z=1.30;beam.position.set(325,-90,0);ray.add(beam)
+ }
+ function paint(p,ms,clock){
+  const a=person;
+  a.headP.rotation.set(p[1],-p[0],p[2],'YXZ');
+  for(let j=0;j<2;j++){
+   const k=3+3*j,sign=j?-1:1;
+   (j?a.armLP:a.armRP).rotation.set(-p[k],0,sign*p[k+1],'XYZ');
+   const hand=j?a.slots.handL:a.slots.handR;hand.userData.rest??=hand.rotation.y;hand.rotation.y=hand.userData.rest+sign*p[k+2]
+  }
+  const t=clock*.001,home=smooth((ms-pre)/4100);
+  ship.position.set(218-195*home,4+Math.sin(t*2.3)*1.9,119+Math.sin(home*PI)*30);
+  ship.rotation.set(.018*Math.sin(t*2.3),-.2*Math.cos(home*PI),.027*Math.sin(t*2.3+1));
+  ray.rotation.y=-.76+Math.sin(t*1.12)*.91;halo.scale.setScalar(84+10*Math.cos(t*2.24));
+  water.position.x=Math.sin(t*.86)*18;
+  renderer.clear();renderer.render(set,cam1)
+ }
+ // Use the existing face detector and two hand landmark sets. No image enters the tape.
+ function detect(m,t){
+  if((mode!=='arm'&&mode!=='run')||grab!=null)return;
+  if(m.head){
+   const {l,r,nose}=m.head,aspect=(video.videoHeight||480)/(video.videoWidth||640);
+   const x=(l.x+r.x)/2,y=(l.y+r.y)/2,span=Math.max(.033,Math.hypot(l.x-r.x,(l.y-r.y)*aspect));
+   const yaw=nose?(nose.x-x)/span:0,pitch=nose?(nose.y-y)*aspect/span:0;
+   origin??={x,y,yaw,pitch};
+   raw[0]=bound((origin.x-x)*2+(origin.yaw-yaw)*1.9,-.95,.95);
+   raw[1]=bound((origin.y-y)*1.6+(origin.pitch-pitch)*.76,-.36,.35);
+   raw[2]=bound(-Math.atan2((r.y-l.y)*Math.sign(r.x-l.x)*aspect,Math.abs(r.x-l.x)),-.42,.42);
+   faceTime=t
+  }
+  if(!m.faceOnly&&m.hands?.length){
+   const list=m.hands.map(f=>({x:1-f[9].x,y:f[9].y,grip:ratioOf(f)})).sort((a,b)=>a.x-b.x);
+   list.forEach(({x,y,grip},i)=>{
+    const j=list.length>1?i:Math.abs(x-handsX[0])<Math.abs(x-handsX[1])?0:1;
+    const k=3+j*3;handsX[j]=x;seen[j]=t;
+    raw[k]=bound((.79-y)*4.4,0,2.86);
+    raw[k+1]=bound((Math.abs(x-.5)-.08)*2.4,.03,.95);
+    raw[k+2]=bound((.87-grip)*1.55,-.26,1.3)
+   })
+  }
+ }
+ const capturing=()=>mode==='arm'||mode==='run';
+ function touch(e){
+  if(!capturing())return;
+  const b=Canvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+  if(e.type==='pointerdown'){
+   Canvas.setPointerCapture(e.pointerId);grab={id:e.pointerId,arm:x<.5?0:1};
+   if(live())shutdown()
+  }
+  if(e.pointerId!==grab?.id)return;
+  const t=performance.now(),k=3+3*grab.arm;seen[grab.arm]=faceTime=t;
+  raw[k]=bound((.86-y)*3.8,0,2.86);raw[k+1]=bound(Math.abs(x-.5)*2,0,.93);raw[0]=bound((x-.55)*1.9,-.9,.9);raw[1]=bound((.46-y)*.76,-.3,.3);
+  if(e.type==='pointerup'||e.type==='pointercancel')grab=null
+ }
+ for(const event of ['pointerdown','pointermove','pointerup','pointercancel'])Canvas.addEventListener(event,touch);
+ function begin(){
+  rest();resetFlow();mode='arm';again.hidden=save.hidden=true;bar.hidden=false;
+  say('Raise a hand or drag up in the shot');
+  if(!live())action('both')
+ }
+ function launch(){
+  if(hold||active||!lamp.lit||mode!=='build')return;
+  if(!doc.parts.some(q=>q.part==='actor'))return;
+  cancelInput();select([]);start.hidden=true;status.hidden=false;document.body.classList.add('shoot');
+  makeSet();renderer.setPixelRatio(1);renderer.setSize(800,640,false);
+  begin()
+ }
+ start.onclick=launch;again.onclick=begin;
+ function scrub(ms){
+  if(ms<tape[at].t)at=0;
+  while(at+1<tape.length&&tape[at+1].t<=ms)at++;
+  const a=tape[at],b=tape[at+1]||a,q=bound((ms-a.t)/Math.max(1,b.t-a.t),0,1);
+  return a.v.map((v,k)=>v+(b.v[k]-v)*q)
+ }
+ function replay(t){
+  if(live())shutdown();mode='replay';base=t;at=0;again.hidden=false;
+  save.hidden=!(window.MediaRecorder&&Canvas.captureStream);say('The Keeper  ·  Replay')
+ }
+ function frame(t,dt){
+  if(capturing()&&live())sendFrame(t);
+  if(t-oldFrame<30)return;
+  dt=bound(t-oldFrame,1,100);oldFrame=t;
+  if(capturing()){
+   if(grab)seen[grab.arm]=faceTime=t;
+   for(let i=0;i<sm.length;i++){
+    const last=i<3?faceTime:seen[i<6?0:1],lost=t-last>300;
+    sm[i]+=((lost?0:raw[i])-sm[i])*(1-Math.exp(-dt/(lost?230:i<3?88:55)))
+   }
+   tape.push({t,v:sm.slice()});
+   if(mode==='arm'){
+    while(tape.length>1&&t-tape[1].t>pre)tape.shift();
+    const high=Math.max(sm[3],sm[6])>1.8&&t-Math.max(...seen)<210;
+    if(!high)highSince=0;else highSince||=t;
+    if(highSince&&t-highSince>115){
+     base=t-pre;mode='run';clickTone(1.26,'grab')
+    }else say(!live()?'Drag up in the shot to wave':!ready.hands?'Starting camera  ·  or drag up':t-Math.max(...seen)<300?'Raise your hand to call the boat':'Show an open hand or drag up')
+   }
+   const ms=mode==='run'?t-base:0;
+   if(mode==='run')say('Recording  ·  '+Math.max(1,Math.ceil((duration-ms)/1000)));
+   progress.style.width=100*Math.min(1,ms/duration)+'%';
+   paint(sm,ms,mode==='run'?ms:t);
+   if(ms>=duration){
+    for(const f of tape)f.t-=base;
+    replay(t);signalBell()
+   }
+   return
+  }
+  const ms=mode==='save'?Math.min(duration,t-base):(t-base)%duration;
+  paint(scrub(ms),ms,ms);progress.style.width=100*ms/duration+'%';
+  if(mode==='save'&&ms>=duration)finish(true)
+ }
+ let release=null;
+ function finish(ok){
+  const rec=recording;if(!rec)return;
+  recording=null;rec.keep=ok;
+  if(rec.state!=='inactive')rec.stop();
+  rec.stream.getTracks().forEach(s=>s.stop());save.disabled=again.disabled=false;
+  replay(performance.now())
+ }
+ save.onclick=()=>{
+  if(mode!=='replay')return;
+  let videoStream;
+  try{
+   const type=['video/webm;codecs=vp8','video/mp4','video/webm'].find(s=>MediaRecorder.isTypeSupported(s));
+   if(!type)throw Error();
+   const clips=[];videoStream=Canvas.captureStream(24);
+   const rec=new MediaRecorder(videoStream,{mimeType:type,videoBitsPerSecond:3100000});
+   rec.ondataavailable=e=>{if(e.data.size)clips.push(e.data)};
+   rec.onerror=()=>{finish(false);say('Export unavailable  ·  Replay ready')};
+   rec.onstop=()=>{
+    if(!rec.keep)return;
+    if(!clips.length){say('No video saved  ·  Replay ready');return}
+    if(release)URL.revokeObjectURL(release);
+    release=URL.createObjectURL(new Blob(clips,{type:rec.mimeType||type}));
+    const a=document.createElement('a');a.href=release;a.download='The-Keeper.'+(type.includes('mp4')?'mp4':'webm');document.body.append(a);a.click();a.remove()
+   };
+   base=performance.now();at=0;paint(scrub(0),0,0);rec.start();recording=rec;
+   mode='save';save.disabled=again.disabled=true;say('Rendering film')
+  }catch{videoStream?.getTracks().forEach(s=>s.stop());say('Export unavailable  ·  Replay ready')}
+ };
+ function leave(){
+  if(mode==='build')return;
+  finish(false);shutdown();mode='build';rest();document.body.classList.remove('shoot');
+  set.background.dispose();halo.material.map.dispose();
+  for(const o of [halo,sea,water,ray.children[0]]){if(o!==halo)o.geometry.dispose();o.material.dispose()}
+  set=null;bar.hidden=true;progress.style.width='0';dpr=0;sizeWorld();refresh();check();dirty=shadowDirty=true;
+  if(release){URL.revokeObjectURL(release);release=null}
+ }
+ $('backSet').onclick=leave;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(capturing())leave();else if(mode==='save')finish(false)}});
+ addEventListener('keydown',e=>{if(e.key==='Escape')leave()});
+ return {get active(){return mode!=='build'},get mode(){return mode},check,detect,frame}
+}
+
 let clock=performance.now(),lastChange=clock,settling=true;
 const checked=checkWindow();
 if(!checked.passed)throw Error('Projection test failed. Reload to retry.');
 $('ui').hidden=false;
 buildEdges();buildUI();attachCoins();
 try{
- const old=localStorage.getItem(storeKey);if(old)({rooms,current}=restoreBundle(JSON.parse(old)));else rooms.unshift(makeHarbor())
+ const old=!keeperRun&&localStorage.getItem(storeKey);if(old)({rooms,current}=restoreBundle(JSON.parse(old)));else rooms.unshift(makeHarbor())
 }catch{notice('Could not open that save',2200)}
-const query=new URLSearchParams(location.search),want=query.get('world')?.toLowerCase();
+const query=new URLSearchParams(location.search),want=keeperRun?'lantern':query.get('world')?.toLowerCase();
 if(want==='lantern'&&!rooms.some(q=>q.name.toLowerCase()==='lantern')&&rooms.length<40){
  rooms.push(makeHarbor())
 }
 const found=rooms.findIndex(o=>o.name.toLowerCase()===want);
 if(found>=0)current=found;
 doc=rooms[current].doc;makeWorlds();
+if(keeperRun)stage=keeperStudio();
 
 angle=doc.angle*PI/2;plate.rotation.y=angle;
 sizeWorld();sceneChange();refresh();draw();$('loading').hidden=true;
 requestAnimationFrame(frame);
-addEventListener('resize',()=>{cancelInput();sizeWorld();refresh()});
+addEventListener('resize',()=>{if(stage?.active)return;cancelInput();sizeWorld();refresh()});
 document.fonts.ready.then(()=>{measureSpace();frameRoom();fitEdges();dirty=true});
 
 

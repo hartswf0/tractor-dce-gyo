@@ -2,6 +2,14 @@
 
 [Light the harbor](./?world=lantern) · [Open Beacon](./?world=beacon) · [Open Odyssey](./?world=odyssey) · [Open the empty plate](./?world=yard)
 
+## Cerebro Mental
+
+[All editions and test instructions](./mental/) · [The Keeper](./?take=keeper)
+
+Fit the four-part lamp on the tower. Choose **Play the keeper**. Raise a hand to start a six-second shot. Move your head, wave, or pinch to turn a wrist. Drag up in the shot to perform by touch. The fixed camera records the rendered view only when you choose **Save film** in browsers that support video export. The replay uses local joint angles with a short lead-in. Leaving the shot clears those angles. The character uses two hand landmark sets and a face detector. Arm motion is inferred from hand position. There is no body or expression model.
+
+The Keeper starts fresh on each visit and skips the builder save. The eight comparison editions have independent browser saves. Each snapshot corresponds to one prior version of `cerebro/index.html` in Git, with only its storage key changed.
+
 ## Light the harbor
 
 Find the red and yellow lantern in a gold circle on the right. Pinch it or drag it into the light above the tower. Open your fingers to switch on the beam. Pluck the yellow lens from the tower to switch it off. The boat, breakwater, dock and tower are real pieces. Pull them apart, rebuild or undo. The lantern is saved in the same room as your build.

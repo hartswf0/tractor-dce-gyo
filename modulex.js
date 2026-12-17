@@ -396,6 +396,10 @@
     const worldHome=one('source').querySelector('.visit').href;
     const printNames={...names,odyssey:'The Odyssey',production:'Monkey Business',mento:'Mento cameras',swiss:'Swiss, Frank & Grace'};
     const edition={
+        'cerebro/mental/':['Cerebro Mental','Open all editions of Cerebro, Mano Guía and Hand Butter.'],
+        'cerebro/?take=keeper':['The Keeper','Light the tower. Become the keeper and wave a boat home.','cerebro/mental/keeper.png'],
+        'cerebro/':['Cerebro','Build on the 40 × 40 plate. Try the numbered fist ring.'],
+        'mano-guia-master/':['Mano Guía','Control the claws and move your head to see inside the cottage.'],
         'head-butter/':['Brain Butter','Reach for a brick, pinch to catch it and leave a stack loose on any edge.','head-butter/preview.webp','head-butter/preview.mp4'],
         'legomorph-butter/':['LegoMorph Butter Headtrack','Lean to see behind the lighthouse. Pinch or drag a brick to move it.','legomorph-butter/preview.webp','legomorph-butter/preview.mp4'],
         'odyssey/watch/index.html':['Watch in order','Books 1 to 24','films/odyssey/OD-B01-S03-performed.jpg','films/odyssey/OD-B01-S03-performed.mp4'],
@@ -2541,7 +2545,10 @@
                 toStory.title='Return to the development studies';toStory.dataset.focus='return-story';
                 const history=recordLink('History & code',{},'open-records');
                 history.title=fmtCount(archive.total)+' commits · '+systems.length+' systems';history.append(icon('arrow'));
-                nav.append(toStory,history);types.append(nav)
+                const butter=aLink('Cerebro','cerebro/mental/','cerebro-shortcut');
+                butter.title='Cerebro Mental · Hand Butter, Mano Guía and The Keeper';
+                history.setAttribute('aria-label','History and code');
+                nav.append(toStory,butter,history);types.append(nav)
             }else types.append(el('span','filter-name','Activity'))
         }
         else{

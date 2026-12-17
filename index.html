@@ -21,6 +21,21 @@
         #source code{overflow-wrap:anywhere}
         #source small{margin-left:.5rem}
         #source .row-label{padding:.25rem;background:#edece5}
+        #app a.cerebro-shortcut{color:var(--red)}
+        @media(max-width:550px){
+         #app .story-shortcuts{gap:9px}
+         #app .story-shortcuts :is(a,button){font-size:12px;min-height:40px}
+         #app .story-shortcuts .icon{display:none}
+        }
+        @media(max-width:440px){
+         #app .story-shortcuts a.open-records{font-size:0}
+         #app .story-shortcuts a.open-records::before{content:"History";font-size:12px}
+         #app .story-shortcuts{gap:7px}
+        }
+        @media(max-width:355px){
+         #app .story-shortcuts{gap:5px}
+         #app .story-shortcuts button,#app .story-shortcuts .cerebro-shortcut,#app .story-shortcuts a.open-records::before{font-size:11px}
+        }
     </style>
 </head>
 <body id="top">
@@ -888,6 +903,10 @@
         <section class="project" id="hand-butter">
         <h2 class="section-title">HAND BUTTER — BUILD &amp; STAGE</h2>
         <div class="brick-row" aria-label="Hand Butter launchers">
+            <a href="cerebro/mental/" class="brick brick-3x4 color-green" data-activity="build" data-terms="cerebro mental versions monogea mano guia monoguia manoguia head brain butter hand butter archive" title="Compare the Cerebro builds, from the first room to the numbered ring. Find Hand Butter, Brain Butter and Mano Guía.">Cerebro Mental</a>
+            <a href="cerebro/?take=keeper" class="brick brick-3x4 color-yellow" data-activity="stage" data-terms="cerebro mental motion capture mocap puppet lighthouse film boat lamp lantern face tracking head hands" title="Light the lighthouse. Wave the boat home as the keeper. Replay a six-second film.">The Keeper</a>
+            <a href="cerebro/" class="brick brick-3x4 color-green" data-activity="build" data-terms="cerebro brain butter mano guia monogea hand butter gesture numbered ring copy claw hand track" title="Pick up a brick, raise a fist and choose a tool with one to four fingers.">Cerebro</a>
+            <a href="mano-guia-master/" class="brick brick-3x4 color-green" data-activity="build" data-terms="mano guia manoguia monoguia monogea mono gear mano gear master builder tracking head claws" title="Try the cottage, head ring and two claws.">Mano Guía · Master Builder</a>
             <a href="head-butter/" class="brick brick-3x4 color-green" data-activity="build" data-terms="brain butter brainbutter headbutter head butter headtrack 40 40 hand butter grid gestures camera performer build pinch lean hands edge parking workspace parallax ldraw 2026-12-16" title="Pull a brick onto the Hand Butter grid. Park a stack at the edge. Lean to see behind it.">Brain Butter</a>
             <a href="legomorph-butter/" class="brick brick-3x4 color-green" data-activity="build" data-terms="lego morph butter 2026-12-16 headtrack head tracking parallax webcam hands fish tank grab pinch gestures 3d window ldraw island freight yard build pad chamber" title="Move your head to see behind the lighthouse. Pinch a brick or drag it from the tray to build.">LegoMorph Butter Headtrack</a>
             <a href="WAG-HAND-BUTTER-26.HTML" class="brick brick-3x4 color-green" title="Describe a build. Butter 26 retrieves references, builds sections and saves progress automatically.">OPEN BUTTER 26</a>
@@ -2309,6 +2328,6 @@
     <script src="manifest-history.js?v=5"></script>
     <script src="hello-world-studies.js?v=2"></script>
     <script src="brick-view.js?v=1"></script>
-    <script src="modulex.js?v=11"></script>
+    <script src="modulex.js?v=12"></script>
 </body>
 </html>
