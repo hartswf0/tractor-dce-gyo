@@ -973,7 +973,7 @@ function focalPoint(){
 }
 function updateDetail(dt){
  const d=detail;
- if(wants.head&&(dialMode||touches2.size>1))return false;
+ if(wants.head&&(dialMode||hold?.wheel||touches2.size>1))return false;
  if(wants.head&&baseline&&!measurement&&hold)return false;
  const amount=wants.head&&baseline&&measurement?bound((C.z0/target.z-1.045)*2.6,0,1.23):0;
  const aim=1+Math.min(amount,Math.max(0,3.55/zoom-1));
@@ -1749,7 +1749,7 @@ function railEnd(){
 // Coordinates are projected into the two visible wall planes. Only the current load is drawn.
 function drawGrid(g){
  const h=hold,selection=hasGrid(),rail=h?.rail;
- if(!selection&&!h?.at)return;
+ if(h?.wheel||!selection&&!h?.at)return;
  const row=h?.at?.row||scope()?.row;if(!row?.length)return;
  const b=box(row),[u,v]=local(b.x,b.z,doc.angle);
  const dims=doc.angle%2?[b.d,b.w]:[b.w,b.d];
@@ -1762,6 +1762,7 @@ function drawGrid(g){
    g.beginPath();a.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();
    g.strokeStyle=c+'ce';g.lineWidth=1;g.fillStyle=c+'29';g.fill();g.stroke()
   };
+  if(h.owner==='hand'&&!rail&&h.tool&&!h.tool.closed)wallMarks(g,b,v,h.tool);
   const side=u<0?400:-400;
   const top=b.y+Math.min(b.h,400-b.y);
   if(b.y<400){
@@ -1772,7 +1773,7 @@ function drawGrid(g){
  }
  for(const a of railLayout()){
   const {axis,x,y,h:span}=a,flat=axis==='X',focus=rail?.axis===axis||!rail&&fresh&&flashAxis===axis;
-  if(h&&!rail&&!focus)continue;
+  if(h&&!rail&&(!focus||h.tool?.axis==='Z'))continue;
   if(rail&&axis!==rail.axis)continue;
   const c=focus?ink:axisColor[axis];
   if(!flat)for(const p of [...pockets,...glassItems]){
@@ -1821,22 +1822,32 @@ function drawGrid(g){
  }
  g.restore()
 }
-// Only deliberate signs on a selection count. An open hand re-arms the command.
-function readSign(f,aspect){
- const d=(a,b)=>Math.hypot(f[a].x-f[b].x,(f[a].y-f[b].y)*aspect);
- const span=Math.max(d(5,17),d(0,9)*.82,.026);
- const ext=[8,12,16,20].map(k=>d(k,0)>1.13*d(k-2,0)&&d(k,k-2)>.23*span);
+// Measure only detector frames. Optical flow keeps the pointer current between measurements.
+function readPalm(f,aspect){
+ const gap=(a,b)=>Math.hypot(f[a].x-f[b].x,(f[a].y-f[b].y)*aspect);
+ const bone=(a,b)=>Math.hypot(gap(a,b),.8*((f[a].z||0)-(f[b].z||0)));
+ const span=Math.max(gap(5,17),gap(0,9)*.82,.025);
+ // Wrist and knuckle distances are independent of finger curl. Camera Z is relative to the wrist.
+ const bones=[bone(0,5),bone(0,9),bone(0,13),bone(0,17),bone(5,17)];
+ const size=bones.reduce((s,a)=>s+a,0)/5;
+ const x=1-(f[0].x*2+f[5].x+f[9].x+f[13].x+f[17].x)/6;
+ const y=(f[0].y*2+f[5].y+f[9].y+f[13].y+f[17].y)/6;
+ const ext=[8,12,16,20].map(k=>gap(k,0)>gap(k-2,0)*1.085&&gap(k,k-2)>.18*span);
  const n=ext.filter(Boolean).length;
- if(n>=3)return 'open';
- if(n===2&&ext[0]&&ext[1]&&d(8,12)>.36*span&&d(4,8)>.6*span)return 'V';
- const dy=(f[2].y-f[4].y)*aspect;
- if(n===0&&Math.abs(dy)>.66*span&&Math.abs(dy)>Math.abs(f[4].x-f[2].x)*1.2&&d(4,8)>.47*span)
-  return dy>0?'up':'down';
- return ''
+ const down=k=>gap(k,0)<gap(k-2,0)*1.06||gap(k,k-3)<span*.55;
+ const thumb=(f[2].y-f[4].y)*aspect;
+ const apart=gap(8,12)/span,free=gap(4,8)/span;
+ const v=ext[0]&&ext[1]&&apart>.245&&free>.46&&(n===2||n===3&&apart>.425&&down(16)&&!ext[2]);
+ let sign='';
+ if(v)sign='V';
+ else if(n>=3)sign='open';
+ else if(n===0&&Math.abs(thumb)>.65*span&&Math.abs(thumb)>Math.abs(f[4].x-f[2].x)*1.2&&free>.47)
+  sign=thumb>0?'up':'down';
+ else if(n===0&&[8,12,16,20].filter(down).length>=3&&gap(8,0)<1.42*span&&gap(12,0)<1.45*span)sign='fist';
+ return {sign,x,y,size,bones,aspect}
 }
-// Do not let a command follow a changing selection or an interrupted grip.
 function signTarget(t){
- if(active||touches2.size||paused||t.closed)return null;
+ if(active||touches2.size||paused)return null;
  if(hasGrid())return chosen;
  const owner=tracks[lead];
  if(hold?.owner==='hand'&&!hold.rail&&owner&&owner!==t&&owner.closed&&!owner.absent&&hold.at&&!hold.at.bad&&!hold.fork)return hold;
@@ -1844,23 +1855,36 @@ function signTarget(t){
 }
 function trackSign(t,f,aspect,now,confirmed){
  if(!confirmed)return !!t.command;
- const target=signTarget(t);
- if(!target){
+ const m=t.hand=f.physical||readPalm(f,aspect);
+ const sign=m.sign,target=signTarget(t);
+ if(t.latch){
+  if(sign==='open'){
+   t.relax??=now;
+   if(now-t.relax>=80){t.latch=false;t.relax=null}
+  }else t.relax=null
+ }
+ if(!target||hold?.wheel){
   t.command=null;t.armedSign=null;return false
  }
- const sign=readSign(f,aspect);
  if(!sign||sign==='open'){
   if(sign==='open')t.armedSign=target;
+  if(t.command&&now-t.command.last<102&&t.command.target===target&&
+      (sign!=='open'||t.command.sign==='V'))return true;
   if(t.command)dirty=true;
   t.command=null;return false
  }
- if(t.armedSign!==target){t.command=null;return false}
- if(t.command?.sign!==sign||t.command.target!==target||now-t.command.last>235)
-  t.command={sign,at:now,target};
- const c=t.command;c.last=now;
- c.progress=bound((now-c.at)/(sign==='down'?380:sign==='V'?230:175),0,1);
+ const direct=sign==='V'||sign==='fist'&&target===hold;
+ if(t.latch||sign==='fist'&&!direct||!direct&&(t.armedSign!==target||t.closed)){
+  t.command=null;return false
+ }
+ if(t.command?.sign!==sign||t.command.target!==target||now-t.command.last>285)
+  t.command={sign,at:now,target,samples:0};
+ const c=t.command;c.last=now;c.samples++;
+ const duration=sign==='down'?380:sign==='V'?135:sign==='fist'?200:175;
+ c.progress=Math.min(c.samples<2?.8:1,(now-c.at)/duration);
  dirty=true;return true
 }
+
 function landingAt(row,rest){
  // Find the first contact below each brick. A lintel above a brick isn't a landing site.
  let gap=box(row).y;
@@ -1894,6 +1918,12 @@ function applySign(t){
  for(const other of tracks)if(other){
   other.command=null;other.armedSign=null;other.aim=other.pinchAim=null
  }
+ t.latch=true;t.relax=null;
+ if(sign==='fist'){openWheel(h,t);return true}
+ if(sign==='V'){
+  if(h)steadyGrip(h);
+  copyAside(row,t);return true
+ }
  if(sign==='up'){
   const at=landingAt(row,rest);
   if(!at){stepCue('Y',0,true);notice('No stud here',720);return true}
@@ -1910,12 +1940,6 @@ function applySign(t){
    next[k]=doc[k].slice();next[k][h.from]=null
   }
   remember(next,[],.58);notice('Removed · Undo to restore',1100)
- }else if(!h)pocketCopy();
- else{
-  // Leave the original where it started. Assign fresh IDs to the parked copy.
-  const x=h.x<W/2?rim.x:W-rim.x,y=(work.y+work.base)/2;
-  h.row=parcel(row,false);h.rest=doc.parts;h.from=-1;h.at=null;
-  h.pocket=nearestPocket(x,y);lead=null;releaseAt(x,y)
  }
  return true
 }
@@ -1923,7 +1947,7 @@ function signArc(g){
  for(const t of tracks){
   if(!t?.command||t.absent||t.command.target!==signTarget(t))continue;
   const {sign,progress}=t.command,x=t.point.x*W,y=t.point.y*H;
-  g.save();g.lineWidth=3;g.strokeStyle=sign==='down'?'#ff6c56':sign==='V'?'#ffce62':axisColor.Y;
+  g.save();g.lineWidth=3;g.strokeStyle=sign==='down'?'#ff6c56':sign==='V'?'#ffce62':sign==='fist'?'#a9f2f1':axisColor.Y;
   g.beginPath();g.arc(x,y,22,-PI/2,progress*2*PI-PI/2);g.stroke();
   if(sign==='down'){
    const b=hold?hold.at.b:box(scope().row),p=project(b.x,b.y+b.h,b.z);
@@ -2200,9 +2224,15 @@ function planAt(x,y){
  if(hold.rail)return railPlace(hold);
  if(!inWork(x,y))return null;
  const h=hold;
+ if(h.owner==='hand'&&h.kind==='p'&&!h.rail&&!h.plane&&!h.n&&!h.shift&&!h.hasMoved){
+  h.pick??={x,y};
+  if(Math.hypot(x-h.pick.x,y-h.pick.y)<12)return {row:h.row,b:h.b,bad:null,joined:true};
+  h.hasMoved=true
+ }
  let pos,level=null;
  // Rotating a braced load and lifting in place retain the same studs under the base.
  if(h.at&&h.locked)return locate(h.row,h.at.b.x,h.at.b.z,h.rest,h.at.b.y);
+ if(h.plane)return guidedPlace(h,x,y);
  const match=findSocket(h,x,y);if(match)return match;
  if(!front&&h.at&&h.lastX!=null&&Math.hypot(h.lastX-x,h.lastY-y)<5){
   if(h.shift!==h.prevLift||h.row[0].r!==h.at.row[0].r){
@@ -2249,7 +2279,7 @@ function preview(x,y){
  // Unoccupied glass beyond the working plane also belongs to the nearest edge.
  if(!pocket&&!h.at&&!front&&Math.min(x,W-x)<rim.x+rim.r*.7)pocket=nearestPocket(x,y,true);
  h.pocket=pocket;
- if(!h.rail&&!pocket&&h.at&&!h.at.bad&&last&&!last.bad&&last.joined&&h.owner==='hand'&&last.b.y===h.at.b.y&&last.row[0].r===h.at.row[0].r&&
+ if(!h.movedAxis&&!h.rail&&!pocket&&h.at&&!h.at.bad&&last&&!last.bad&&last.joined&&h.owner==='hand'&&last.b.y===h.at.b.y&&last.row[0].r===h.at.row[0].r&&
     h.lastX!=null&&Math.hypot(x-h.lastX,y-h.lastY)<Math.min(5.5,room.scale.x*H*2.6))h.at=last;
  if(h.at!==last||!h.at){h.lastX=x;h.lastY=y}
  trackStep(last,h.at);
@@ -2276,7 +2306,7 @@ function preview(x,y){
  }
  if(h.fork)msg='New room';else if(pocket&&!pocket.bad)msg='';else if(!at)msg='';
  label('aim',h.rail||at&&!at.bad&&!h.shift?'':msg,x,y+(y<97?38:-51));
- const hint=pocket?'Release to set aside':h.armed?'Tap to place · Esc to cancel':h.owner==='hand'?'Open to release · Other hand lifts':W<620?'Release to place':'Release to place · R turns · Wheel lifts';
+ const hint=pocket?'Release to set aside':h.armed?'Tap to place · Esc to cancel':h.owner==='hand'?'Open to release · Push palm for depth':W<620?'Release to place':'Release to place · R turns · Wheel lifts';
  if($('hint').textContent!==hint)$('hint').textContent=hint;
 }
 function unhook(){
@@ -2481,6 +2511,7 @@ function drawScope(){
   }
  }
  if(hold?.fork){dot(hold.x,hold.y,32,'#ffe67f25','#ffdb69');dot(hold.x,hold.y,37,null,'#ffdb69aa')}
+ if(hold?.wheel)drawWheel(g,hold.wheel);
  if(wants.head&&baseline&&!hold){
   const {cx,cy,d}=helm,a=-PI/2+eye.x*.98;
   dot(cx+Math.cos(a)*d*.59,cy+Math.sin(a)*d*.59,3.5,'#a1ffdb','#082533')
@@ -2540,47 +2571,277 @@ function animateLayers(t){
  }
  if(k<1||timed)dirty=true
 }
-function reach(a,at){
- if(!hold)return;
- if(!a){if(hold.tool&&hold.locked&&performance.now()-hold.tool.seen<230)return;hold.locked=false;hold.tool=null;return}
- const {x,y,closed}=a;
- if(!hold.hasAux){hold.hasAux=true;hold.waitOpen=closed}
- if(hold.waitOpen){if(closed)return;hold.waitOpen=false}
- let b=hold.tool;
- if(!b||b.closed!==closed||b.id!==a.id){
-  b=hold.tool={x,y,closed,base:hold.shift,id:a.id,index:0,seen:performance.now()};
-  hold.locked=closed;
-  if(closed){hold.stop={x:hold.x,y:hold.y};clickTone(.88,'grab')}
+// An actual grip establishes its own local origin. A re-grip never resets the brick.
+function ratioChange(m,origin){
+ const ratios=m.bones.map((s,i)=>Math.log(Math.max(.01,s)/Math.max(.01,origin.bones[i]))).sort((a,b)=>a-b);
+ return (ratios[1]+ratios[2]*2+ratios[3])*.25
+}
+function setOrigin(h){
+ if(!h.at||h.at.bad)return;
+ h.plane={...h.at.b,u:h.x,v:h.y,offset:0,lift:h.shift,turn:h.n}
+}
+function guidedPlace(h,x,y){
+ const q=h.plane;
+ if(!q)return null;
+ // Ignore very small movements of the holding claw while stepping the other axis.
+ const axis=front?(doc.angle%2?'x':'z'):'y',level=q[axis];
+ const a=intersect(q.u,q.v,level,axis),b=intersect(x,y,level,axis);
+ if(!a||!b)return null;
+ const dx=Math.abs(x-q.u)<8?0:b.x-a.x,dz=Math.abs(y-q.v)<8&&!front?0:b.z-a.z;
+ const [u,v]=local(0,-q.offset*20,-doc.angle);
+ const height=q.y+(front?b.y-a.y:h.shift-q.lift);
+ return locate(h.row,q.x+dx+u,q.z+dz+v,h.rest,Math.max(0,height))
+}
+function reach(t,i,now){
+ const h=hold;if(!h)return;
+ if(!t||!t.hand){
+  if(h.tool&&h.locked&&now-h.tool.seen<225)return;
+  h.locked=false;h.tool=null;return
+ }
+ const m=t.hand,x=t.palm.x,y=t.palm.y;
+ if(!h.hasAux){h.hasAux=true;h.waitOpen=t.closed}
+ if(h.waitOpen){if(t.closed)return;h.waitOpen=false}
+ let b=h.tool;
+ const closed=t.closed;
+ if(!b||b.closed!==closed||b.id!==i||now-b.seen>275||b.track!==t){
+  b=h.tool={x,y,closed,base:h.shift,id:i,track:t,index:0,seen:now,origin:m,depth:0,stamp:m,axis:null};
+  h.locked=closed;
+  if(closed){h.stop={x:h.x,y:h.y};clickTone(.88,'grab')}
   dirty=true;return
  }
- b.seen=performance.now();
+ 
+ b.seen=now;
  if(closed){
-  const dx=x-b.x;
-  if(Math.abs(dx)>.135){changeTurn(dx>0?1:-1);b.x=x}
- }else{
-  const step=front?20:8;
-  const delta=(b.y-y)*(front?29:49);
-  if(!b.engaged&&Math.abs(delta)>(front?1.05:1.5))b.engaged=true;
-  if(b.engaged&&Math.abs(delta-b.index)>.92){
-   b.index=Math.round(delta);hold.shift=bound(b.base+step*b.index,front?-800:0,front?800:776);
-   if(Math.abs(hold.shift)<step)hold.shift=0;
-   
-   dirty=true
+  if(Math.abs(x-b.x)>.135){changeTurn(x>b.x?1:-1);b.x=x}
+  return
+ }
+ // Arm only while a usable open palm is visible; curl or disappearance leaves the last stud intact.
+ if(m.sign!=='open'||m.size<.033||!h.at||h.at.bad){
+  h.tool=null;return
+ }
+ if(m===b.stamp)return;
+ b.stamp=m;
+ const distance=ratioChange(m,b.origin);
+ const diff=distance-b.depth;
+ b.depth+=diff*(Math.abs(diff)>.055?.8:.48);
+ const z=b.depth*24;
+ const lift=(b.y-y)*(front?29:49);
+ if(!b.axis){
+  if(Math.abs(z)>.99&&Math.abs(z)>Math.abs(lift)*.70)b.axis='Z';
+  else if(Math.abs(lift)>1.46)b.axis=front?'Z':'Y';
+  else return;
+  b.bySize=Math.abs(z)>.99&&Math.abs(z)>Math.abs(lift)*.70;
+  setOrigin(h);b.base=h.shift
+ }
+ const delta=b.bySize?z:lift;
+ const n=bound(Math.round(delta),-40,40);
+ // Separate engage/release thresholds keep a resting hand on the same detent.
+ if(Math.abs(delta-b.index)>.72&&n!==b.index){
+  const q=h.plane;if(!q)return;
+  let moved=false;
+  const step=Math.sign(n-b.index);
+  while(n!==b.index){
+   const k=b.index+step,last=q.offset,prior=h.shift;
+   if(b.axis==='Z')q.offset=k;else h.shift=bound(b.base+8*k,-800,800);
+   const test=guidedPlace(h,h.x,h.y),[u,v]=local(q.x,q.z,doc.angle);
+   const limit=400-(doc.angle%2?q.w:q.d)/2;
+   if(!test||test.bad||Math.abs(v-q.offset*20)>limit+.05||q.y+h.shift-q.lift<0){
+    q.offset=last;h.shift=prior;
+    if(b.block!==k)stepCue(b.axis,step,true);
+    b.block=k;break
+   }
+   b.block=null;b.index=k;moved=true
+  }
+  if(moved){
+   h.adjusted=true;h.movedAxis=true;b.motion=now;
+   urgent=dirty=true
   }
  }
+ // Resting the palm lets the next intentional motion choose another axis.
+ if(b.axis&&now-(b.motion??b.seen)>330&&Math.abs(delta-b.index)<.61&&!b.block)h.tool=null
 }
-function gripMove(t,u,v,aux){
- const h=hold;if(!h)return;
- const pinned=h.locked,prior=h.shift;
- reach(aux);
+function gripMove(t,u,v,aux,i,now){
+ const h=hold,pinned=h.locked;
+ reach(aux,i,now);
  if(pinned&&!h.locked){
   t.offset={x:h.x-t.point.x*W,y:h.y-t.point.y*H,fromX:t.point.x*W,fromY:t.point.y*H};
   u=h.x;v=h.y
  }
  if(h.locked){u=h.stop.x;v=h.stop.y}
- const d=Math.hypot(u-h.x,v-h.y);
- if(d>1.2||prior!==h.shift){preview(u,v);t.dropX=u;t.dropY=v}
+ if(Math.hypot(u-h.x,v-h.y)>1.2||h.movedAxis){
+  preview(u,v);t.dropX=u;t.dropY=v;h.movedAxis=false;
+  if(h.at&&h.plane){
+   const b=h.at.b,p=project(b.x,b.y+b.h*.5,b.z);
+   showGrip(lead,p.x,p.y,true,t.roll*.55,t.width,true)
+  }
+ }
 }
+function steadyGrip(h){
+ const t=tracks[lead];
+ if(!t)return;
+ t.offset={x:h.x-t.point.x*W,y:h.y-t.point.y*H,fromX:t.point.x*W,fromY:t.point.y*H};
+ t.dropX=h.x;t.dropY=h.y;
+ h.tool=null;h.locked=false
+}
+// Only the shelf changes. Rebuilding the plate here would drop the other hand's grip.
+function copyAside(row,t){
+ let i=doc.park.findIndex(q=>!q);if(i<0)i=doc.park.length;
+ if(i>=looseLimit){notice('Edge full',840);stepCue('Z',1,true);return false}
+ const left=t.hand.x<.5,park=doc.park.slice(),pins=doc.pins.slice(),edges=doc.edges.slice();
+ const leftCount=pins.reduce((n,p)=>n+(p?.[0]===3?1:0),0),rightCount=park.filter(Boolean).length-leftCount;
+ const onLeft=Math.abs(leftCount-rightCount)<3?left:leftCount<rightCount;
+ const b=box(row),pt=project(b.x,b.y+b.h/2,b.z);
+ park[i]=parcel(row,false);pins[i]=[onLeft?3:1,.5];edges[i]=onLeft?-1:1;
+ if(undo.length>=80)undo.shift();
+ undo.push(snapshot());redo.length=0;
+ doc={...doc,park,pins,edges};rooms=rooms.slice();rooms[current]={...rooms[current],doc};
+ ensurePockets();fillPocket(i);fitEdges();saveLocal();refresh();
+ const q=pockets[i],dest=getPose(q.view),from={...dest,xyz:new V(pt.x,-pt.y,210),s:dest.s*1.2};
+ fly(q.view,from,dest,280);pulse(pt.x,pt.y,0xffd163,40);
+ clickTone(1.22,'grab');
+ setTimeout(()=>{
+  if(doc.park[i]!==park[i])return;
+  pulse(q.x,q.y,0xffdb75,38);clickTone(1.41,'snap')
+ },255);
+ return true
+}
+const wheelTools=['turn','copy','park','inks'],wheelPaint=[4,25,14,2,3,1,85,5,15,0];
+function openWheel(h,t,paint=false){
+ steadyGrip(h);h.adjusted=true;
+ const m=t.hand,r=bound(Math.min(W,H)*.238,73,116),p=spatial.inspectionPoint({x:1-m.x,y:m.y});
+ let x=bound(p.x*W,r+8,W-r-8);
+ let y=bound(p.y*H,r+8,H-r-8);
+ const b=h.at.b,aim=project(b.x,b.y+b.h*.5,b.z);
+ if(Math.hypot(aim.x-x,aim.y-y)<r+38){
+  x=aim.x<W/2?W-r-8:r+8;
+  if(Math.hypot(aim.x-x,aim.y-y)<r+38)y=bound(aim.y+(aim.y>H/2?-1:1)*(r+43),r+8,H-r-8)
+ }
+ h.wheel={t,r,x,y,paint,choice:-1,ready:false,dx:0,dy:0};
+ hideGrip(1-lead);clickTone(paint?1.42:1.08,'grab');dirty=urgent=true
+}
+function changeHeldColor(h,ink){
+ const recolor=row=>row.map((p,i)=>!i?{...p,color:ink}:p);
+ h.orig=recolor(h.orig);h.row=recolor(h.row);
+ h.at.row=recolor(h.at.row);
+ const old=heldGroup.children[0],o=object(h.at.row[0]);
+ o.traverse(m=>m.castShadow=false);o.position.copy(old.position);o.rotation.copy(old.rotation);
+ heldGroup.add(o);heldGroup.remove(old);heldGroup.children.unshift(heldGroup.children.pop());
+ const view=iconGroup(h.row);putPose(view,getPose(h.view));view.visible=h.view.visible;
+ overlay.remove(h.view);overlay.add(view);h.view=view;dirty=true
+}
+function chooseWheel(h,w,t){
+ const item=(w.paint?wheelPaint:wheelTools)[w.choice];
+ h.wheel=null;steadyGrip(h);dirty=urgent=true;t.latch=true;t.relax=null;
+ if(item==null){clickTone(.73,'snap');return}
+ if(item==='inks'){openWheel(h,t,true);return}
+ if(item==='copy'){copyAside(h.at.row,t);return}
+ if(item==='park'){
+  const x=t.hand.x<.5?rim.x:W-rim.x,y=(work.y+work.base)/2;
+  h.row=h.at.row;h.pocket=nearestPocket(x,y);h.at=null;lead=null;releaseAt(x,y);return
+ }
+ if(item==='turn'){
+  const turn=shape(h.orig,(h.n+1)&3),b=h.at.b;
+  const test=locate(turn,b.x,b.z,h.rest,b.y);
+  if(!test||test.bad){stepCue('Z',0,true);return}
+  h.locked=true;changeTurn(1);h.locked=false;setOrigin(h)
+ }else changeHeldColor(h,item);
+ clickTone(1.18,'snap');pulse(h.x,h.y,0xe9ff86,38)
+}
+// A broad directional stroke selects the wedge. Keep that direction through finger closure.
+function driveWheel(h,assigned,now,confirmed){
+ const w=h.wheel,a=assigned.find(p=>p.t===w.t);
+ steadyGrip(h);
+ if(!a||a.t.absent){
+  w.lost??=now;
+  if(now-w.lost>340){h.wheel=null;dirty=true}
+  return
+ }
+ const {t,i}=a,m=t.hand;hideGrip(i);
+ if(!confirmed||!m||tracks[lead]?.absent)return;
+ if(w.lost){w.ready=false;w.lost=0;w.choice=-1;w.dx=w.dy=0}
+ if(!w.ready){
+  if(!t.closed&&m.sign!=='fist'&&a.instant>.54){w.ready=true;w.origin=m;dirty=true}
+  return
+ }
+ if(a.start){chooseWheel(h,w,t);return}
+ if(t.closed||a.instant<.52)return;
+ const dx=m.x-w.origin.x,dy=(m.y-w.origin.y)*m.aspect;
+ const d=Math.hypot(dx,dy)/bound(w.origin.size,.065,.23);
+ const angle=Math.atan2(dy,dx),count=w.paint?wheelPaint.length:4;
+ const step=2*PI/count;
+ let slot=(Math.round((angle+PI/2)/step)+count)%count;
+ if(d<(w.choice<0?.29:.19))slot=-1;
+ if(slot>=0&&w.choice>=0&&Math.cos(angle+PI/2-w.choice*step)>Math.cos(.6*step))slot=w.choice;
+ if(slot!==w.choice){
+  w.choice=slot;
+  if(slot>=0)stepCue('X',1)
+ }
+ const dist=slot<0?Math.min(.2,d):.695;
+ w.dx=Math.cos(slot<0?angle:slot*step-PI/2)*dist;
+ w.dy=Math.sin(slot<0?angle:slot*step-PI/2)*dist;
+ dirty=urgent=true
+}
+function drawWheel(g,w){
+ const {x,y,r,choice,paint}=w,items=paint?wheelPaint:wheelTools,n=items.length;
+ g.save();g.translate(x,y);
+ g.fillStyle='#05242ceb';g.beginPath();g.arc(0,0,r+3,0,PI*2);g.fill();
+ g.lineWidth=1.3;g.strokeStyle='#f7e9bf';g.stroke();
+ for(let j=0;j<n;j++){
+  const a=j*2*PI/n-PI/2,span=PI/n-.024,hot=choice===j;
+  const p=a-span,q=a+span;
+  g.beginPath();g.arc(0,0,r,p,q);g.arc(0,0,r*.36,q,p,true);g.closePath();
+  g.fillStyle=paint?'#'+color[items[j]].toString(16).padStart(6,'0'):hot?'#ffdc74':'#1d474e';
+  g.fill();g.strokeStyle=hot?'#ffffdf':'#a1cec754';g.lineWidth=hot?3:1;g.stroke();
+  if(!paint){
+   g.save();g.translate(Math.cos(a)*r*.70,Math.sin(a)*r*.70);
+   g.scale(1.18,1.18);g.translate(-12,-12);g.strokeStyle=hot?'#092a33':'#fffde7';g.lineWidth=2;
+   g.lineCap=g.lineJoin='round';g.stroke(new Path2D(signs[items[j]]));g.restore()
+  }
+ }
+ const dx=w.dx*r,dy=w.dy*r;
+ g.beginPath();g.arc(dx,dy,choice<0?11:paint?12:21,0,PI*2);
+ g.lineWidth=2.5;g.strokeStyle=w.ready?'#fbffb1':'#739a9b';g.stroke();
+ if(choice<0){
+  g.beginPath();g.moveTo(-4,-4);g.lineTo(4,4);g.moveTo(-4,4);g.lineTo(4,-4);g.stroke()
+ }
+ g.restore()
+}
+// Graduation marks use the room transform, so depth stays readable after turns and zoom.
+function wallMarks(g,b,v,tool){
+ const z=bound(v,-400,400),ink=tool?.block!=null?'#ff7759':'#77dfff';
+ const y=bound(b.y,2,345);
+ g.save();g.beginPath();g.rect(work.x,work.y,W-2*work.x,work.base-work.y);g.clip();
+ const line=(a,c,t,w)=>{
+  g.beginPath();g.moveTo(a.x,a.y);g.lineTo(c.x,c.y);g.strokeStyle=t;g.lineWidth=w;g.stroke()
+ };
+ const focus=tool?.axis==='Z',sideX=[];
+ for(const x of [-400,400]){
+  const at=(k,h=0)=>projectRoom(x,y+h,k);
+  const p=at(z,18);
+  sideX.push(p);
+  line(at(-400,18),at(400,18),'#0c2b3b9e',4);
+  line(at(-400,18),at(400,18),ink+'bb',1);
+  for(let i=0;i<=40;i++){
+   const k=400-i*20;
+   const foot=at(k,18),long=i%5===0;
+   const end={x:foot.x-Math.sign(x)*(long?9:4),y:foot.y};
+   line(foot,end,'#062532bc',long?3:2);
+   line(foot,end,long?'#eefffd':ink,long?1.65:1)
+  }
+  line(at(z,-3),at(z,54),'#07313d',4.5);line(at(z,-3),at(z,54),ink,2.25);
+  g.beginPath();g.arc(p.x,p.y,4.2,0,PI*2);g.fillStyle=ink;g.fill();g.strokeStyle='#083544';g.lineWidth=1.4;g.stroke()
+ }
+ if(focus){
+  const p=sideX[tool.origin.x<.5?0:1],k=tool.index;
+  const x=bound(p.x,work.x+23,W-work.x-23),cy=bound(p.y-26,work.y+15,work.base-15);
+  g.beginPath();g.roundRect(x-21,cy-11,42,22,11);g.fillStyle='#062934';g.fill();
+  g.strokeStyle=ink;g.lineWidth=1;g.stroke();
+  g.fillStyle=ink;g.textBaseline='middle';g.textAlign='center';g.font='bold 12px monospace';
+  g.fillText('Z'+(k>0?'+':'')+k,x,cy+.5)
+ }
+ g.restore()
+}
+
 function holdTap(key,u,v){
  if(isWorld(key)){visit(portal(key).world);return}
  if(key?.[0]==='p'){chooseForGrid([key.slice(1)]);return}
@@ -3108,7 +3369,7 @@ function receive(msg){
  if(now-time>360){if(!msg.handsOnly)anchorImage=null;return}
  if(!msg.faceOnly&&msg.cost.hands!=null&&wants.hands&&ready.hands){
   if(timing){confirmStamp=time;checkAges.push(now-time)}
-  for(const [i,f] of msg.hands.entries()){f.pinch=ratioOf(f);f.side=msg.sides?.[i]}
+  for(const [i,f] of msg.hands.entries()){f.pinch=ratioOf(f);f.side=msg.sides?.[i];f.physical=readPalm(f,(video.videoHeight||480)/(video.videoWidth||640))}
   const fresh=transport(anchorImage,currentImage,{hands:msg.hands,head:null});
   lastAnchor=now;pose=fresh;
   hands(fresh.hands,now,true,time);
@@ -3184,7 +3445,7 @@ function transport(prev,next,base){
    const d=offsets[i];
    return addShift(p,d&&Math.hypot(d.x-mid.x,d.y-mid.y)<.046?d:mid)
   });
-  moved.pinch=f.pinch;moved.side=f.side;
+  moved.pinch=f.pinch;moved.side=f.side;moved.physical=f.physical;
   moved.tips=[4,8].every(i=>offsets[i]&&Math.hypot(offsets[i].x-mid.x,offsets[i].y-mid.y)<.034);
   return moved
  });
@@ -3512,7 +3773,8 @@ function hands(list,now,confirmed=true,stamp=now){
   const key=hold?null:spatial.pinchTarget(t,hit,r<.61?.49:r,now);
   if(!hold&&key&&key!==hit&&before?.key===key)t.focus=before;
   const isSign=trackSign(t,f,aspect,now,confirmed);
-  const desired=key&&key[0]!=='a'?.455:.32;
+  if(isSign&&t.closed&&t!==tracks[lead])t.closed=false;
+  const desired=hold?.wheel&&i!==lead?.49:key&&key[0]!=='a'?.455:.32;
   let closed=t.closed;
   if(confirmed&&stamp>(t.releasedAt??-1)){
    if(closed&&r>=.565)closed=false;
@@ -3548,10 +3810,12 @@ function hands(list,now,confirmed=true,stamp=now){
   else if(Math.abs(t.width-opening)>.13)t.width+=(opening-t.width)*.35;
   if(active||touches2.size||hold?.owner==='pointer'){hideGrip(i);continue}
   const pinned=i===lead&&hold?.locked;
-  showGrip(i,pinned?hold.x:u,pinned?hold.y:v,closed,t.roll*.55,t.width,!!t.focus)
+  const b=i===lead&&hold?.plane&&hold.at?.b;
+  const contact=b&&project(b.x,b.y+b.h*.5,b.z);
+  showGrip(i,contact?contact.x:pinned?hold.x:u,contact?contact.y:pinned?hold.y:v,closed,t.roll*.55,t.width,!!t.focus)
  }
  for(const i of available)if(confirmed&&tracks[i]){
-  const t=tracks[i];if(!t.absent){t.command=null;t.armedSign=false;t.openCandidate=t.openFlow=false;t.gone=now;t.focus=null;t.absent=true;setClaw(i);dirty=true}
+  const t=tracks[i];if(!t.absent){t.command=null;t.armedSign=false;t.hand=null;t.openCandidate=t.openFlow=false;t.gone=now;t.focus=null;t.absent=true;setClaw(i);dirty=true}
   if(i===lead&&now-t.last>110&&!t.waiting){
    t.waiting=true;notice('Holding here · Bring the pinch back',730)
   }
@@ -3561,6 +3825,10 @@ function hands(list,now,confirmed=true,stamp=now){
  const top=op?.key.slice(1);
  if(handOp!==top){if(handOp)$(handOp)?.classList.remove('hot');if(top)$(top)?.classList.add('hot');handOp=top}
  // Read both hands before committing. Opening the lead hand wins over a pending command.
+ if(hold?.wheel){
+  if(assigned.some(a=>a.i===lead&&a.end)){hold.wheel=null;steadyGrip(hold)}
+  else{driveWheel(hold,assigned,now,confirmed);return}
+ }
  if(confirmed&&!assigned.some(a=>a.start||a.end&&a.i===lead)){
   for(const a of assigned)if(applySign(a.t))return
  }
@@ -3602,7 +3870,7 @@ function hands(list,now,confirmed=true,stamp=now){
   }
   if(end){
    const x=t.dropX??u,y=t.dropY??v;
-   const tap=Math.hypot(x-t.grab.x,y-t.grab.y)<18&&!hold.n&&!hold.shift;
+   const tap=!hold.adjusted&&Math.hypot(x-t.grab.x,y-t.grab.y)<18&&!hold.n&&!hold.shift;
    if(tap&&(hold.kind==='p'||isWorld('s'+hold.source?.i))){
     const id=hold.kind==='p'?'p'+hold.orig[0].id:'s'+hold.source.i;unhook();holdTap(id,x,y)
    }else releaseAt(x,y);
@@ -3610,12 +3878,9 @@ function hands(list,now,confirmed=true,stamp=now){
   }
   if(instant>.51){showGrip(i,hold.x,hold.y,true,t.roll*.55,.06);continue}
   const aux=tracks[1-i];
-  if(aux?.command?.target===hold){
-   hold.tool=null;hold.locked=false;
-   t.offset={x:hold.x-t.point.x*W,y:hold.y-t.point.y*H,fromX:t.point.x*W,fromY:t.point.y*H};
-   continue
-  }
-  gripMove(t,u,v,aux&&!aux.absent?{...aux.palm,id:1-i,closed:aux.closed}:null)
+  if(aux?.command?.target===hold){steadyGrip(hold);continue}
+  gripMove(t,u,v,aux&&!aux.absent?aux:null,1-i,now)
+
  }
 }
 

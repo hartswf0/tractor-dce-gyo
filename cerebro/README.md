@@ -19,11 +19,25 @@ Grab, axis steps and placement have different pitches. The lamp plays a short ri
 ## Try the red brick in Beacon
 
 1. Point with an open hand. Pinch the red brick with thumb and index. Move it over the plate.
-2. Raise the other open palm to lift. Lower it to come back down. A small movement leaves the height alone. The dotted line marks the stud below the brick.
-3. Pinch the other hand to brace the brick. Sweep that closed hand sideways to turn it. Open the first hand to place.
-4. Tap or briefly pinch a brick once for the grid. Repeat on the same brick for its tools. Tap or pinch empty space to clear the selection.
+2. Face your free palm toward the camera. Push toward it to move the brick toward the back wall. Pull your palm back to bring the brick toward you. The blue sidewall marks are one stud apart with a long tick every five. The blue dots follow the brick. Red means you hit a limit or another piece.
+3. Raise or lower your palm to change height. The first clear motion sets the axis. Rest briefly before switching axes. In front view, vertical motion also adjusts depth. The camera estimates push and pull from changes in palm size, so keep the palm facing the lens.
+4. Pinch the other hand to brace the brick. Sweep that closed hand sideways to turn it. Open the first hand to place.
+5. Tap or briefly pinch a brick once for the grid. Repeat on the same brick for its tools. Tap or pinch empty space to clear the selection.
 
 On a touchscreen, start dragging a piece, then slide a second finger up to lift or sideways to turn. Hold on a stack to inspect it. Pinch empty space to zoom. The compass opens the view ring.
+
+## Use tools without letting go
+
+Keep the first hand pinched. Make a V with your free index and middle fingers to send a copy to the rim while the original stays in your claw. Holding a V makes one copy. Relax to an open palm before making the next one.
+
+Make a fist with your free hand until the ring appears. Open that hand, move it in a direction until a sector lights up, and pinch to choose. The item stays still while you choose. Pinch in the center to close the ring.
+
+| Direction | Action |
+| --- | --- |
+| Up | Turn the item a quarter turn |
+| Right | Park a copy and continue holding the original |
+| Down | Park the held item |
+| Left | Choose a color for the grabbed piece. Open, move toward a swatch and pinch again. |
 
 ## Move one step with one hand
 
@@ -35,7 +49,7 @@ Select a piece and open your hand, or keep a piece pinched and open the other ha
 
 - Thumb up lands the outlined pieces on the first supporting studs or the floor, keeping the same X and Z.
 - Thumb down deletes the outlined pieces after the red arc fills. Relax early to cancel. Undo brings them back.
-- A V with index and middle fingers parks a duplicate at the side. The original stays where it started.
+- A V with index and middle fingers parks a duplicate at the side. While holding, keep moving the original with the first hand.
 
 Use the green scale to adjust height by a single plate.
 
