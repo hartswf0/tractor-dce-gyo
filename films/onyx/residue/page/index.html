@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ONYX standing reserve</title>
+<meta name="claude:search" content="A production foraging board for the ONYX debate films. It lists what every film has to show, read from each film's stage directions, and for each thing the best matches in three stocks: camera footage from the Moving Image Archive, code-made frames from the studio's own repositories (bolas, secondhand-motion, cineosis-lab, tractor-dce-gyo), and a named repertoire of keyed actions, characters, drawn subjects and SCION swarms. It reads like a props and casting breakdown crossed with an archive of earlier creative work.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0d0d0d);--ink:light-dark(#121212,#ecebe6);--mute:light-dark(#5a5a58,#a3a29c);--line:light-dark(#d6d5d0,#2a2a28);--card:light-dark(#fff,#171716);--red:#ff3b1f;--arc:#c98a2b;--res:#19a58e;--own:#8f7ad6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}.w{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2,h3{line-height:1.05;margin:0}h1{font-size:clamp(34px,5vw,54px);font-weight:800}h2{font-size:clamp(26px,3.4vw,38px);font-weight:800;margin:0 0 10px}h3{font-size:22px;font-weight:800}
+p{margin:.55em 0;max-width:72ch}
+.hero{padding:30px 0 16px}.lede{font-size:19px}
+.band{background:var(--ink);color:var(--bg);padding:22px 0;margin:12px 0 0}
+.band .w{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.band b{display:block;font-size:26px;font-weight:800}.band span{font-size:14px;opacity:.8}
+section{padding:30px 0;border-bottom:1px solid var(--line)}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.film{padding:20px 0;border-top:1px solid var(--line)}
+.film .k{font-weight:800;color:var(--red);font-size:14px}
+.recipe{border-left:4px solid var(--red);padding:2px 0 2px 14px;margin:10px 0 14px;max-width:80ch}.recipe li{margin:4px 0}.recipe ul{margin:6px 0;padding-left:18px}
+.need{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px dashed var(--line)}
+.need .t{font-size:14px}.need .t b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600}
+.thin{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:3px;padding:1px 6px;margin-top:4px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.c{flex:none;width:160px;text-decoration:none;font-size:11px;line-height:1.2;color:var(--mute)}
+.c .im{width:160px;height:120px;background-repeat:no-repeat;background-size:auto 120px;border-radius:3px;border-top:4px solid var(--arc);margin-bottom:3px;background-color:#000}
+.c.residue .im{border-top-color:var(--res)}.c.own .im{border-top-color:var(--own)}
+.c span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rep{font-size:13px;color:var(--mute);margin-top:6px}.rep b{color:var(--ink);font-weight:600}
+.reach{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.reach a{text-decoration:none}.reach img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;display:block;background:#000}
+.reach .m{font-size:12px;color:var(--mute)}.reach h4{margin:6px 0 2px;font-size:15px}.reach p{font-size:13px;margin:3px 0}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:3px;padding:1px 6px;color:#fff}.tag.ta{background:var(--arc)}.tag.dr{background:var(--res)}
+details{border-top:1px solid var(--line)}details>summary{cursor:pointer;padding:14px 0;font-weight:600;list-style:none}details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:'+ ';color:var(--red);font-weight:800}details[open]>summary::before{content:'– '}
+.gaps li{margin:4px 0}
+footer{padding:26px 0 60px;font-size:14px;color:var(--mute)}
+@media(max-width:800px){.band .w{grid-template-columns:repeat(2,minmax(0,1fr))}.need{grid-template-columns:minmax(0,1fr)}.reach{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<header class="w hero">
+ <h1>What we already have to make each film</h1>
+ <p class="lede">Every ONYX film's stage directions were read for what it has to show: who, doing what, with what, where. That is 226 needs across 41 films. Each need was searched in three stocks: camera footage, the frames our own code has already made, and the named actions, characters and drawn subjects earlier work left behind.</p>
+ <p>The camera archive is only one stock. The studio repos hold a standing reserve of their own: keyed dummies, a LEGO Odyssey, moving doodles, cut-out casts, SCION proofs. Where one of those already shows the thing, the film can be made by re-running the process that made it.</p>
+</header>
+<div class="band"><div class="w" id="nums"></div></div>
+<main class="w">
+ <section id="first"><h2>Recipes for the first five</h2>
+  <p>Read from the matches below, checked by eye. Each need names which stock carries it, and the process to re-run.</p>
+  <div class="key"><span><i style="background:var(--arc)"></i>camera archive (Moving Image Archive)</span><span><i style="background:var(--res)"></i>code-made, from another project</span><span><i style="background:var(--own)"></i>this film's own earlier rounds</span></div>
+  <div id="slate"></div>
+ </section>
+ <section id="reserve"><h2>The standing reserve: what answers many films</h2>
+  <p>Code-made projects ranked by how many films' needs they answered in the top three. Many of the busiest re-work archive footage, which is why they reach so widely. <span class="tag ta">treated archive</span> marks those; <span class="tag dr">drawn or rendered</span> marks figures and worlds made in code.</p>
+  <div class="reach" id="reach"></div>
+ </section>
+ <section id="gapsec"><h2>Thin in both stocks: what to make</h2>
+  <p>Needs where neither the archive nor the code-made frames scored well. Some are phrasing; most are things nobody has shot or made yet. These are the first commissions for a SCION.</p>
+  <ul class="gaps" id="gaps"></ul>
+ </section>
+ <section id="rest"><h2>Every other film</h2><div id="others"></div></section>
+</main>
+<footer class="w"><p>Code-made stock: 13,008 frames and stills sampled from 8,706 images and videos in 781 project folders across bolas, secondhand-motion, cineosis-lab and tractor-dce-gyo, at most 10 images and 6 videos per folder so no project floods it. Named repertoire: 132 Crash Lab vignettes, 47 range-test motions, 47 proofs from The Physical, 24 cast members, 26 bolas films, 180 secondhand-motion subjects and 114 SCION swarms. Archive: 15,149 shots. All three are searched in the same CLIP space (ViT-B/32 laion2b); title cards, blank canvases and pages of text are filtered out. Tools: <code>tools/onyx/residue.py</code>, <code>repertoire.py</code>, <code>forage.py</code>. Data: <code>films/onyx/residue/</code> and <code>films/onyx/plates/needs.json</code>.</p></footer>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+const SLATE=['M-34','M-49','M-12','M-28','M-35'];
+const RECIPE={
+"M-34":["The river, the dam, the wires and the sunset are all strong in the archive: cut them with SCION 77 (Baraka).","The Woodcutter has no good archive double tending a forest. Use the woodsman cut-outs already made for M-36 and M-12, moved by Crash Lab's keyed actions (sweeping, carrying, a heavy door).","The Engineer is strong in the archive (men at drafting tables), and ALLWAYS-ARGON's studio film already shows a hand drawing on a plan.","The blueprint grid comes from secondhand-motion's line drawings of power lines and rain: a drawn layer that already moves with the footage.","Thin: the silver chalice."],
+"M-49":["The ship, the channel and the docking are strong in the archive (Rotterdam harbour films).","The Pilot's path is secondhand-motion's Sailboat and Wheel: Quick, Draw! doodles that already move with real footage. Crash Lab has a keyed 'At the bow of the ship'.","The Planner at his chart: archive men over maps, and ALLWAYS-ARGON's hand drawing map lines.","Thin: a woman sea captain. The archive gives men in caps, and the Found Odyssey cast is male. Cast her from the archive people on the slate page, or draw her."],
+"M-12":["The building site, the stone carried on a shoulder and the wall going up are strong in the archive.","Our own earlier M-12 rounds already have foreman cut-outs that carry stone: the cast exists.","The tractor-dce-gyo LEGO Odyssey kits build walls brick by brick: a rendered way to show building as it happens.","The Bishop: earlier M-12 cut-outs, and the Found Odyssey's robed Agamemnon.","Museum labels: This Side Up's cardboard labels and the 'SLAB' plaque from an earlier round."],
+"M-28":["The projection booth and the military parade are strong in the archive.","The montage of machines and faces has been made before: slopfeeder's sprite grids, ALLWAYS 055 Words and 059 Ball, and SCION 51 (Mouris, image torrent). Re-run SCION 51 on Potemkin-era plates.","The Surgeon with a lens: archive men with cameras, and the photographer cut-out made for M-30.","The Connoisseur in velvet is thin everywhere: draw him, or cast from archive people."],
+"M-35":["The corridor of doors: archive school and court corridors, and SCION 05 (Norstein, multiplane) already built a corridor with a door.","The Warden: archive guards in uniform; Monte's palace guards.","The Surfer who undulates is secondhand-motion's Snake and Ocean doodles: a drawn line that moves as footage moves. That is the character.","The gate: Crash Lab's 'door opens the wrong way'. The card: the hand-and-card cut-out made for M-17."]};
+const DESC={"bolas/allways-sol":["ta","ALLWAYS Sol: 23 archive-led films for SCION operators 055 to 078, each with critic reports."],
+"cineosis-lab/lab/republic/planes":["ta","Found Republic: archive people cut onto planes."],
+"bolas/paeleo/kingdom":["ta","The Mechanical Riverfront Kingdom: archive plates with captions, in Ernst collage."],
+"cineosis-lab/lab/slopfeeder/roughcut":["ta","Slopfeeder rough cuts: archive edited to a song's beats."],
+"bolas/this-side-up":["dr","This Side Up: cardboard cut-out films, ten case studies."],
+"tractor-dce-gyo/films/onyx/M-12":["dr","ONYX M-12's earlier rounds: comic cut-outs of the Foreman and the Bishop."],
+"bolas/paeleo/return-line":["ta","The Return Line: twenty animated fables cut from archive, subtitled."],
+"bolas/paeleo/scion":["dr","Oulipo SCION: constraint films from the Oulipo workshops."],
+"cineosis-lab/lab/syntagm/operative":["ta","Syntagm Lab: archive cut to the structure of a reading."],
+"cineosis-lab/lab/cels/mix":["ta","Cels: archive people segmented and cut out."],
+"bolas/media/afterlight":["dr","Afterlight: films about what light leaves behind, posterised and drawn."],
+"cineosis-lab/lab/slopfeeder/sprites":["ta","Slopfeeder sprites: archive frames gridded into sprite sheets."],
+"bolas/paeleo/abominable-house":["dr","PAE-04, the Abominable House: one scene made by several swarms."],
+"tractor-dce-gyo/films/onyx/M-35":["dr","ONYX M-35's earlier rounds."],
+"bolas/media/films/crash-lab-film.mp4":["dr","Crash Lab: 132 keyed vignettes, Bola, Shim and Dot in a measured bay."],
+"bolas/afterlight/room":["dr","Afterlight screening room: shadow theatre."]};
+const KIND={who:'Who',do:'Doing',thing:'Thing',place:'Where'};
+const row=n=>`<div class="need"><div class="t"><b>${KIND[n.kind]}${n.side==='W'?' · winner':n.side==='L'?' · loser':''}</b>${esc(n.need)}${n.thin?'<br><span class="thin">thin in both</span>':''}</div><div><div class="strip">${n.cells.map((c,i)=>`<a class="c ${c.lane}" ${c.u?`href="${esc(c.u)}" target="_blank" rel="noopener"`:''}><div class="im" role="img" aria-label="${esc(c.t)}" style="background-image:url(${n.sprite});background-position:-${i*160}px 0"></div><span>${esc(c.t)}${c.y?' · '+c.y:''}</span></a>`).join('')}</div><div class="rep">Repertoire: ${n.rep.map(r=>`<b>${esc(r.title)}</b> <span>(${esc(r.src)})</span>`).join(' · ')}</div></div></div>`;
+fetch('data.json').then(r=>r.json()).then(D=>{
+ const by=Object.fromEntries(D.films.map(f=>[f.id,f]));
+ const nn=D.films.reduce((a,f)=>a+f.needs.length,0), th=D.films.reduce((a,f)=>a+f.needs.filter(n=>n.thin).length,0);
+ $('nums').innerHTML=[[nn,'needs, read from 41 films'],['13,008','code-made frames from 781 projects'],['570','named actions, characters, subjects and swarms'],[th,'needs thin in both stocks']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const head=f=>`<div class="k">${f.id} · ${esc(f.winner)} wins</div><h3>${esc(f.title)}: ${esc(f.p1)} against ${esc(f.p2)}</h3>`;
+ $('slate').innerHTML=SLATE.map(id=>{const f=by[id];return `<div class="film" id="${id}">${head(f)}<div class="recipe"><ul>${RECIPE[id].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>${f.needs.map(row).join('')}</div>`}).join('');
+ $('reach').innerHTML=D.reach.map(r=>{const d=DESC[r.project]||['',r.about];return `<a ${r.u?`href="${esc(r.u)}" target="_blank" rel="noopener"`:''}>${r.img?`<img loading="lazy" src="${r.img}" alt="${esc(r.label)}">`:''}<h4>${esc(r.label)}</h4>${d[0]?`<span class="tag ${d[0]}">${d[0]==='ta'?'treated archive':'drawn or rendered'}</span>`:''}<p>${esc(d[1])}</p><div class="m">${r.films.length} films · ${r.needs} needs: ${r.films.map(esc).join(', ')}</div></a>`}).join('');
+ $('gaps').innerHTML=D.films.flatMap(f=>f.needs.filter(n=>n.thin).map(n=>`<li><b>${f.id}</b> ${esc(n.need)}</li>`)).join('');
+ $('others').innerHTML=D.films.filter(f=>!SLATE.includes(f.id)).map(f=>`<details id="${f.id}"><summary>${f.id} · ${esc(f.title)}: ${esc(f.p1)} against ${esc(f.p2)} <span style="color:var(--mute);font-weight:400">(${f.needs.length} needs)</span></summary>${f.needs.map(row).join('')}</details>`).join('');
+});
+}
+</script>
+</body></html>
