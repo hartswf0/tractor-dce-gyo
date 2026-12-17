@@ -86,7 +86,14 @@ for f, m in man.items():
         if rows:
             S = Xc[rows] @ Pc.T
             best = np.sort(S, 0)[-2:].mean(0) if len(rows) > 1 else S[0]
-            v = np.full(len(ids), best.min()); np.maximum.at(v, PSHOT, best); ch['cast'] = v
+            v = np.full(len(ids), best.min()); np.maximum.at(v, PSHOT, best)
+            ch['cast'] = np.where(JUNK, v.min(), v)
+            o = np.argsort(-best)   # best person first, so each shot keeps its best person
+            who = {}
+            for pi in o:
+                if PSHOT[pi] not in who: who[PSHOT[pi]] = int(pi)
+                if len(who) >= K: break
+            r['castwho'] = {ids[k]: p for k, p in who.items()}
     r['channels'] = {}
     zW = z(ch['txtW']) if 'txtW' in ch else None
     for c, s in ch.items():
