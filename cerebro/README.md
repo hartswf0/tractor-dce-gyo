@@ -13,9 +13,23 @@ Lean to look around. The view stays still while you hold a brick or use a ring, 
 1. Point with an open hand. Pinch the red brick with thumb and index. Move it over the plate.
 2. Raise the other open palm to lift. Lower it to come back down. A small movement leaves the height alone. The dotted line marks the stud below the brick.
 3. Pinch the other hand to brace the brick. Sweep that closed hand sideways to turn it. Open the first hand to place.
-4. Tap or briefly pinch the lighthouse base. Use the stacked layers symbol to see how the tower fits together.
+4. Tap or briefly pinch a brick once for the grid. Repeat on the same brick for its tools. Tap or pinch empty space to clear the selection.
 
-On a touchscreen, start dragging a piece, then slide a second finger up to lift or sideways to turn. Hold on a stack to inspect it. Pinch empty space to zoom. A tap or short pinch on a brick brings its tools around it. Pinching empty space closes the ring. The compass opens the view ring.
+On a touchscreen, start dragging a piece, then slide a second finger up to lift or sideways to turn. Hold on a stack to inspect it. Pinch empty space to zoom. The compass opens the view ring.
+
+## Move one step with one hand
+
+Select a piece. The blue scale on the left changes depth (Z), the green scale on the right changes height (Y) and the gold scale below changes position across the plate (X). Tap or briefly pinch toward an arrow for one step. Drag along the scale for several steps. Open to set it down. The other two axes stay fixed. The center of each scale is a neutral grip.
+
+Each horizontal or depth step moves one stud. Each height step moves one plate. Up on the blue scale moves away from you. The scales follow the view through quarter turns. The marks on the walls show the moving build and each axis has its own pitch. The readout shows the change while you slide. A blocked step stops at the last clear position. Undo reverses the entire slide.
+
+With a piece selected, show an open hand, then hold a thumb up or down briefly to raise or lower one plate. Open again to rearm. A V with index and middle fingers sets a copy aside. These signs work before grabbing. Use the tool ring to delete.
+
+## Choose how much to carry
+
+Tap or pinch the count above a connected build to change what moves. The outline and count preview the choice. Lift the section that depends on the selected brick, the whole connected model, or just the selected piece. Equivalent choices are skipped. A roof on two columns stays in place when only one of them leaves. Choosing a single piece can leave loose pieces in midair.
+
+Try the front corner of the lighthouse base. Change the count, then move the selection one step. Open the tool ring and tap the layers symbol to spread the section apart for inspection.
 
 ## The edges
 

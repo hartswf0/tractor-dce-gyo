@@ -1305,7 +1305,7 @@ function restore(s,quiet=false){
 }
 function commit(s,rate){
  if(undo.length>=80)undo.shift();
- undo.push(snapshot());redo.length=0;restore(s,true);clickTone(rate)
+ undo.push(snapshot());redo.length=0;restore(s,true);if(rate!==0)clickTone(rate)
 }
 function remember(next,ids=[],sound=1){
  const list=rooms.slice();list[current]={...rooms[current],doc:next};
@@ -1358,12 +1358,287 @@ function supports(p,q){
   return down.some(([i,j])=>Math.abs(i-x)<.1&&Math.abs(j-z)<.1)
  })
 }
-// Carry the parts snapped above the one in your hand. Picking the top peels it away.
-function stack(row){
- const out=row.slice(),seen=ids(row);
- for(const p of out)for(const q of doc.parts)if(!seen.has(q.id)&&supports(p,q)){seen.add(q.id);out.push(q)}
+// A part resting on a bridge travels only if its last support is leaving too.
+let graphMemo=null,scopeMode='branch',scopeId=null,cacheGroup=null;
+function links(parts){
+ if(graphMemo?.parts===parts)return graphMemo.nodes;
+ const nodes=new Map(),levels=new Map();
+ for(const p of parts){
+  const node={p,up:[],below:[]};nodes.set(p.id,node);
+  const row=levels.get(p.y)||[];row.push(node);levels.set(p.y,row)
+ }
+ for(const node of nodes.values()){
+  const p=node.p;
+  for(const q of levels.get(p.y+library[p.part].h)||[])if(supports(p,q.p)){
+   node.up.push(q);q.below.push(node)
+  }
+ }
+ graphMemo={parts,nodes};return nodes
+}
+function carry(row,mode='branch'){
+ if(!row.length||mode==='one')return row;
+ const g=links(doc.parts),out=row.slice(),seen=ids(row),all=mode==='whole';
+ for(const p of out){
+  const node=g.get(p.id);if(!node)continue;
+  for(const next of all?node.up.concat(node.below):node.up){
+   if(seen.has(next.p.id)||!all&&!next.below.every(n=>seen.has(n.p.id)))continue;
+   seen.add(next.p.id);out.push(next.p)
+  }
+ }
  return out
 }
+function cluster(){
+ const row=selected(),id=row[0]?.id;
+ if(!row.length)return null;
+ if(cacheGroup?.parts===doc.parts&&cacheGroup.chosen===chosen)return cacheGroup;
+ const branch=carry(row),whole=carry(row,'whole');
+ const options=[{mode:'branch',row:branch}];
+ if(whole.length>branch.length)options.push({mode:'whole',row:whole});
+ if(branch.length>row.length)options.push({mode:'one',row});
+ return cacheGroup={parts:doc.parts,chosen,id,options}
+}
+function scope(){
+ const q=cluster();if(!q)return null;
+ return q.options.find(a=>q.id===scopeId&&scopeMode===a.mode)||q.options[0]
+}
+function cycleScope(){
+ const q=cluster();if(!q||q.options.length<2)return;
+ const next=q.options[(q.options.indexOf(scope())+1)%q.options.length];
+ scopeMode=next.mode;scopeId=q.id;highlight();clickTone(.9,'snap')
+}
+function stack(row){
+ if(row.length&&row.length===chosen.length&&row.every((p,i)=>p.id===chosen[i]))return scope()?.row||row;
+ return carry(row)
+}
+function chooseForGrid(list){
+ const again=list.length===1&&chosen.length===1&&chosen[0]===list[0]&&!dialMode;
+ settle();walkingTo=false;hoverID=null;dialOrigin=null;
+ if(!again){scopeId=null;scopeMode='branch'}
+ chosen=list;dialMode=again?'edit':'';refresh()
+}
+// X and Z follow the near edge and far wall after each quarter turn.
+const axisColor={X:'#ffc865',Y:'#a4ef99',Z:'#88d6ff'};
+let tickTime=-1000,flashAxis='',tickMark=0;
+function stepCue(axis,n=1,blocked=false){
+ const now=performance.now();tickMark=now;flashAxis=axis;dirty=true;
+ if(!sound||now-tickTime<56)return;
+ tickTime=now;
+ try{if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(blocked?12:5)}catch{}
+ if(!audio||audio.state!=='running')return;
+ const tone=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
+ const pitch=blocked?196:({X:660,Y:990,Z:440}[axis])*(n<0?.89:1);
+ tone.type='sine';tone.frequency.setValueAtTime(pitch*1.45,t);
+ tone.frequency.exponentialRampToValueAtTime(pitch,t+.011);
+ gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.046,t+.003);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+.045);
+ tone.connect(gain);gain.connect(audio.destination);tone.start(t);tone.stop(t+.046)
+}
+function trackStep(last,at){
+ if(!last||!at||!hold||hold.rail||at.bad)return;
+ const [x,z]=local(at.b.x-last.b.x,at.b.z-last.b.z,doc.angle);
+ const y=at.b.y-last.b.y;
+ if(y&&Math.abs(y)>=8){if(!at.joined)stepCue('Y',y);return}
+ if(Math.max(Math.abs(x),Math.abs(z))>=19){
+  if(Math.abs(x)>=Math.abs(z))stepCue('X',x);else stepCue('Z',-z)
+ }
+}
+function railLayout(){
+ const a=bound(W*.066,24,42),cy=bound((projectRoom(0,0,0).y+work.y*.15)/1.15,work.y+60,work.base-60);
+ const low=bound(projectRoom(0,0,400).y+36,work.y+60,work.base-15);
+ const half=bound(Math.min(W,H)*.176,54,83);
+ return [{axis:'Z',x:a,y:cy,h:half},{axis:'Y',x:W-a,y:cy,h:half},{axis:'X',x:W*.5,y:low,h:half}]
+}
+function projectRoom(x,y,z){
+ const p=new V(x,y,z).applyMatrix4(room.matrixWorld).project(cam);
+ return {x:(1+p.x)*W*.5,y:(1-p.y)*H*.5}
+}
+function hasGrid(){return !!chosen.length&&!hold&&!dialMode&&!walkingTo&&!paused&&!unfold}
+function scopePoint(){
+ const c=cluster();if(!c||c.options.length<2)return null;
+ // Keep the scope toggle clear of the entire structure and stable across choices.
+ const b=box((c.options.find(o=>o.mode==='whole')||c.options[0]).row),a=project(b.x,b.y+b.h,b.z);
+ for(const i of [-1,1])for(const j of [-1,1])a.y=Math.min(a.y,project(b.x+i*b.w/2,b.y+b.h,b.z+j*b.d/2).y);
+ return {x:bound(a.x,66,W-66),y:bound(a.y-27,work.y+18,work.base-30)}
+}
+function gridHit(x,y){
+ if(!hasGrid())return null;
+ const badge=scopePoint();
+ if(badge&&Math.abs(x-badge.x)<30&&Math.abs(y-badge.y)<22)return 'uScope';
+ for(const r of railLayout()){
+  const along=r.axis==='X'?x-r.x:r.y-y,across=r.axis==='X'?y-r.y:x-r.x;
+  if(Math.abs(across)<24&&Math.abs(along)<r.h+11)return 'u'+r.axis
+ }
+ return null
+}
+function railPlace(h){
+ const r=h.rail,n=r.n,step=r.axis==='Y'?8:20;
+ const [dx,dz]=local(r.axis==='X'?n*step:0,r.axis==='Z'?-n*step:0,-doc.angle);
+ const dy=r.axis==='Y'?n*step:0;
+ const row=h.orig.map(p=>({...p,x:p.x+dx,y:p.y+dy,z:p.z+dz}));
+ const b=box(row);
+ let bad=b.y<0||b.y+b.h>810||Math.abs(b.x)+b.w/2>400.01||Math.abs(b.z)+b.d/2>400.01?'Grid limit':null;
+ let joined=b.y===0;
+ if(!bad)outer:for(const p of row)for(const t of h.rest){
+  if(!touches(bounds(p),bounds(t)))continue;
+  const top=t.y+library[t.part].h;
+  if(p.y<top-.05&&p.y+library[p.part].h>t.y+.05){bad='Occupied';break outer}
+  if(supports(t,p))joined=true
+ }
+ return {row,b,bad,joined}
+}
+function railStart(axis,x,y,owner){
+ const p=selected()[0];if(!p||hold)return false;
+ const r=railLayout().find(q=>q.axis===axis);if(!r)return false;
+ const start=axis==='X'?x:-y,center=axis==='X'?r.x:-r.y;
+ if(!take('p'+p.id,x,y,owner,true))return false;
+ hold.rail={axis,start,n:0,direction:Math.abs(start-center)<12?0:Math.sign(start-center),moved:false,unit:owner==='hand'?23:18};
+ hold.armed=false;notice('');preview(x,y);return true
+}
+function railSet(n){
+ const h=hold;if(!h?.rail||n===h.rail.n)return;
+ const r=h.rail,old=r.n;r.n=n;
+ const p=railPlace(h);
+ if(p.bad){r.n=old;if(r.blocked!==n)stepCue(r.axis,1,true);r.blocked=n;return}
+ r.blocked=null;preview(h.x,h.y);stepCue(r.axis,n-old)
+}
+function railMove(x,y){
+ const r=hold.rail,v=((r.axis==='X'?x:-y)-r.start)/r.unit;
+ if(Math.abs(v-r.n)<.68)return;
+ r.moved=true;const target=bound(Math.round(v),-100,100);
+ // Check every crossed step so a fast movement can't tunnel through another build.
+ const sign=Math.sign(target-r.n);
+ while(r.n!==target){const i=r.n;railSet(i+sign);if(i===r.n)break}
+}
+function railEnd(){
+ const r=hold.rail;
+ if(!r.moved&&r.direction)railSet(r.direction);
+ if(!r.n){unhook();return}
+ const byId=new Map(hold.at.row.map(p=>[p.id,p]));
+ unhook();remember({...doc,parts:doc.parts.map(p=>byId.get(p.id)||p)},chosen,0)
+}
+function nudge(axis,dir){
+ const r=railLayout().find(q=>q.axis===axis);
+ if(railStart(axis,r.x,r.y,'hand')){hold.rail.moved=true;railSet(dir);railEnd()}
+}
+// Coordinates are projected into the two visible wall planes. Only the current load is drawn.
+function drawGrid(g){
+ const h=hold,selection=hasGrid(),rail=h?.rail;
+ if(!selection&&!h?.at)return;
+ const row=h?.at?.row||scope()?.row;if(!row?.length)return;
+ const b=box(row),[u,v]=local(b.x,b.z,doc.angle);
+ const dims=doc.angle%2?[b.d,b.w]:[b.w,b.d];
+ const coords={X:(u+400-dims[0]/2)/20,Z:(400-v-dims[1]/2)/20,Y:b.y/8};
+ const fresh=performance.now()-tickMark<155;
+ const ink=rail?.blocked!=null?'#ff8064':axisColor[rail?.axis||flashAxis]||'#ffe19f';
+ g.save();g.lineJoin=g.lineCap='round';g.textAlign='center';g.textBaseline='middle';
+ if(h?.at&&!h.at.bad){
+  const face=(a,c)=>{
+   g.beginPath();a.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();
+   g.strokeStyle=c+'ce';g.lineWidth=1;g.fillStyle=c+'29';g.fill();g.stroke()
+  };
+  const side=u<0?400:-400;
+  const top=b.y+Math.min(b.h,400-b.y);
+  if(b.y<400){
+   const quad=[[-1,b.y],[1,b.y],[1,top],[-1,top]];
+   face(quad.map(([i,y])=>projectRoom(u+i*dims[0]/2,y,-400)),axisColor.X);
+   face(quad.map(([i,y])=>projectRoom(side,y,v+i*dims[1]/2)),axisColor.Z)
+  }
+ }
+ for(const a of railLayout()){
+  const {axis,x,y,h:span}=a,flat=axis==='X',focus=rail?.axis===axis||!rail&&fresh&&flashAxis===axis;
+  if(h&&!rail&&!focus)continue;
+  if(rail&&axis!==rail.axis)continue;
+  const c=focus?ink:axisColor[axis];
+  if(!flat)for(const p of pockets){
+   if(!p.view||Math.abs(x-p.x)>24+p.size/2||Math.abs(y-p.y)>span+12+p.size/2)continue;
+   g.beginPath();g.arc(p.x,p.y,p.size*.56,0,2*PI);g.fillStyle='#09242bee';g.fill()
+  }
+  g.save();g.translate(x,y);
+  const point=(n,w=0)=>flat?[n,w]:[w,-n];
+  function stroke(p,q,tint,width=1){
+   g.beginPath();g.moveTo(...p);g.lineTo(...q);g.strokeStyle=tint;g.lineWidth=width;g.stroke()
+  }
+  stroke(point(-span),point(span),'#09232ad9',7);
+  stroke(point(-span),point(span),c+'96',1.2);
+  for(let i=-5;i<=5;i++){
+   if(!i)continue;
+   const n=i*span/6,k=i%3===0?5:2.25;
+   stroke(point(n,-k),point(n,k),c,i%3===0?1.6:1)
+  }
+  for(const sign of [-1,1]){
+   const n=sign*span;
+   for(const j of [-1,1])stroke(point(n-6*sign,j*5),point(n),c,2)
+  }
+  const delta=rail&&rail.axis===axis?rail.n:null;
+  const value=delta!=null?(delta>0?'+':'')+delta:String(Math.round(coords[axis]*2)/2);
+  const text=axis+' '+value;
+  g.font='600 11px Mono, monospace';
+  const w=bound(g.measureText(text).width+12,36,47);
+  g.beginPath();g.roundRect(-w/2,-11,w,22,11);g.fillStyle=focus?c:'#09272e';g.fill();
+  g.strokeStyle=c;g.lineWidth=1;g.stroke();g.fillStyle=focus?'#05262e':c;g.fillText(text,0,1,w-6);
+  g.restore()
+ }
+ if(selection){
+  const badge=scopePoint();
+  if(badge){
+   const which=scope(),total=which.row.length;
+   g.save();g.translate(badge.x,badge.y);
+   g.fillStyle='#0b3036';g.strokeStyle='#c3f5da';g.lineWidth=1;
+   g.beginPath();g.roundRect(-25,-13,50,26,13);g.fill();g.stroke();
+   const n=total===1?1:which.mode==='whole'?3:2;
+   for(let i=0;i<n;i++){
+    const y=(i-(n-1)/2)*4;
+    g.beginPath();g.moveTo(-17,y-1);g.lineTo(-11,y+1.5);g.lineTo(-5,y-1);g.lineWidth=1.6;g.stroke()
+   }
+   g.font='600 12px Mono,monospace';g.fillStyle='#efffef';g.fillText(String(total),9,.5,23);g.restore()
+  }
+ }
+ g.restore()
+}
+// Only deliberate signs on a selection count. An open hand re-arms the command.
+function readSign(f,aspect){
+ const d=(a,b)=>Math.hypot(f[a].x-f[b].x,(f[a].y-f[b].y)*aspect);
+ const span=Math.max(d(5,17),d(0,9)*.82,.026);
+ const ext=[8,12,16,20].map(k=>d(k,0)>1.13*d(k-2,0)&&d(k,k-2)>.23*span);
+ const n=ext.filter(Boolean).length;
+ if(n>=3)return 'open';
+ if(n===2&&ext[0]&&ext[1]&&d(8,12)>.36*span&&d(4,8)>.6*span)return 'V';
+ const dy=(f[2].y-f[4].y)*aspect;
+ if(n===0&&Math.abs(dy)>.66*span&&Math.abs(dy)>Math.abs(f[4].x-f[2].x)*1.2&&d(4,8)>.47*span)
+  return dy>0?'up':'down';
+ return ''
+}
+function trackSign(t,f,aspect,now,confirmed){
+ if(!confirmed)return !!t.command;
+ if(!hasGrid()||active||touches2.size||t.closed){
+  t.command=null;t.armedSign=false;return false
+ }
+ const sign=readSign(f,aspect);
+ if(!sign||sign==='open'){
+  if(sign==='open')t.armedSign=true;
+  if(t.command)dirty=true;
+  t.command=null;return false
+ }
+ if(!t.armedSign)return false;
+ if(t.command?.sign!==sign)t.command={sign,at:now,part:chosen[0]};
+ const ms=sign==='V'?320:235;
+ const c=t.command;
+ c.progress=bound((now-c.at)/ms,0,1);dirty=true;
+ if(c.progress>=1&&c.part===chosen[0]){
+  t.command=null;t.armedSign=false;t.aim=t.pinchAim=null;
+  if(sign==='V')pocketCopy();else nudge('Y',sign==='up'?1:-1)
+ }
+ return true
+}
+function signArc(g){
+ for(const t of tracks){
+  if(!t?.command||t.absent||!hasGrid())continue;
+  const {sign,progress}=t.command,x=t.point.x*W,y=t.point.y*H;
+  g.save();g.lineWidth=3;g.strokeStyle=sign==='V'?'#ffce62':axisColor.Y;
+  g.beginPath();g.arc(x,y,22,-PI/2,progress*2*PI-PI/2);g.stroke();g.restore()
+ }
+}
+
 function shape(row,n){
  if(!n)return row;
  const o=box(row);
@@ -1447,7 +1722,7 @@ function outlineBox(b,ink){
  marker.material.color.setHex(ink);
 }
 function highlight(){
- const row=selected();
+ const row=scope()?.row||[];
  outlineBox(row.length?box(row):hoverID&&itemMap.has(hoverID)?bounds(itemMap.get(hoverID).p):null,row.length?0xd1ff6c:0xfaffff);
  dirty=true
 }
@@ -1464,7 +1739,7 @@ const turnKey=k=>k==='aPlateL'||k==='aPlateR';
 const turnZones=[];let turnCover=null;
 function paintTurns(g){
  turnZones.length=0;
- if(!rim||hold||walkingTo||paused||active?.drag||touches2.size>1)return;
+ if(!rim||hold||dialMode||walkingTo||paused||active?.drag||touches2.size>1)return;
  const turnHot=key=>active?.key===key||tracks.some(t=>t?.focus?.key===key&&!t.absent);
  const c=new V().applyMatrix4(room.matrixWorld).project(cam);
  const mid=W*(c.x+1)*.5;
@@ -1501,6 +1776,7 @@ function activateTurn(key){
  action(key==='aPlateL'?'leftward':'rightward')
 }
 function targetAt(x,y,pad=3){
+ const grid=gridHit(x,y);if(grid)return grid;
  const n=document.elementFromPoint(x,y)?.closest('button');
  if(n){
   if(n.disabled)return null;
@@ -1610,7 +1886,7 @@ function take(key,x,y,owner,armed=false,clone=false,single=false){
   putPose(view,hold.dest)
  }
  hoverID=hoverGlass=null;walkingTo=false;
- if(!clone){clickTone(1,'grab');pulse(x,y,0xffe573,34)}
+ if(!clone&&!armed){clickTone(1,'grab');pulse(x,y,0xffe573,34)}
  shadowDirty=dirty=true;
  $('tip').hidden=true;document.body.classList.add('moving');Canvas.style.cursor=owner==='hand'?'':'grabbing';
  refresh();
@@ -1619,12 +1895,13 @@ function take(key,x,y,owner,armed=false,clone=false,single=false){
  return true
 }
 function changeTurn(n=1){
- if(!hold)return;hold.n=(hold.n+n)&3;hold.row=shape(hold.orig,hold.n);
+ if(!hold||hold.rail)return;hold.n=(hold.n+n)&3;hold.row=shape(hold.orig,hold.n);
  const old=hold.view;overlay.remove(old);hold.view=iconGroup(hold.row);overlay.add(hold.view);
  hold.motion=null;hold.dest=null;
  preview(hold.x,hold.y)
 }
 function planAt(x,y){
+ if(hold.rail)return railPlace(hold);
  if(!inWork(x,y))return null;
  const h=hold;
  let pos,level=null;
@@ -1666,19 +1943,20 @@ function preview(x,y){
  const h=hold;if(!h)return;
  h.x=x;h.y=y;dirty=true;
  
- h.fork=y<work.y-9&&h.kind!=='s'||y<work.y-9&&h.kind==='s'&&h.traveled;
+ h.fork=!h.rail&&y<work.y-9&&(h.kind!=='s'||h.traveled);
  if(y>=work.y&&y<work.base)h.traveled=true;
- let pocket=nearestPocket(x,y);
+ let pocket=h.rail?null:nearestPocket(x,y);
  
  const last=h.at;
  h.at=pocket?null:planAt(x,y);h.prevLift=h.shift;
  // Unoccupied glass beyond the working plane also belongs to the nearest edge.
  if(!pocket&&!h.at&&!front&&Math.min(x,W-x)<rim.x+rim.r*.7)pocket=nearestPocket(x,y,true);
  h.pocket=pocket;
- if(!pocket&&h.at&&!h.at.bad&&last&&!last.bad&&last.joined&&h.owner==='hand'&&last.b.y===h.at.b.y&&last.row[0].r===h.at.row[0].r&&
+ if(!h.rail&&!pocket&&h.at&&!h.at.bad&&last&&!last.bad&&last.joined&&h.owner==='hand'&&last.b.y===h.at.b.y&&last.row[0].r===h.at.row[0].r&&
     h.lastX!=null&&Math.hypot(x-h.lastX,y-h.lastY)<Math.min(5.5,room.scale.x*H*2.6))h.at=last;
  if(h.at!==last||!h.at){h.lastX=x;h.lastY=y}
- if(h.at&&!h.at.bad&&h.at.joined&&h.at.b.y>0&&(!last||last.bad||last.b.y!==h.at.b.y)){
+ trackStep(last,h.at);
+ if(!h.rail&&h.at&&!h.at.bad&&h.at.joined&&h.at.b.y>0&&(!last||last.bad||last.b.y!==h.at.b.y)){
   const p=project(h.at.b.x,h.at.b.y,h.at.b.z);
   pulse(p.x,p.y,0xc4f46a,24);clickTone(1.14,'snap')
  }
@@ -1700,7 +1978,7 @@ function preview(x,y){
   msg=at.bad||(front||h.shift?Math.round(at.b.y/8)+' plates up':at.b.y?'Snap · '+Math.round(at.b.y/8)+' plates':'');
  }
  if(h.fork)msg='New room';else if(pocket&&!pocket.bad)msg='';else if(!at)msg='';
- label('aim',msg,x,y+(y<97?38:-51));
+ label('aim',h.rail?'':msg,x,y+(y<97?38:-51));
  const hint=pocket?'Release to set aside':h.armed?'Tap to place · Esc to cancel':h.owner==='hand'?'Open to release · Other hand lifts':W<620?'Release to place':'Release to place · R turns · Wheel lifts';
  if($('hint').textContent!==hint)$('hint').textContent=hint;
 }
@@ -1853,7 +2131,7 @@ function followDial(){
 }
 let dialCircle=null;
 function quietEdges(g){
- if(!hold&&!dialMode&&!walkingTo)return;
+ if(!hold&&!dialMode&&!walkingTo&&!chosen.length)return;
  const atTop=hold&&hold.y<work.y+30;
  const atBottom=hold&&hold.y>work.base-16;
  for(const top of [true,false]){
@@ -1869,7 +2147,7 @@ function quietEdges(g){
 }
 function drawScope(){
  const g=$('scope').getContext('2d');g.clearRect(0,0,W,H);
- quietEdges(g);paintTurns(g);
+ quietEdges(g);paintTurns(g);drawGrid(g);signArc(g);
  const dot=(x,y,r,fill,stroke)=>{
   g.beginPath();g.arc(x,y,r,0,PI*2);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.stroke()}
  };
@@ -1891,7 +2169,7 @@ function drawScope(){
   if(b.y>0)dot(land.x,land.y,3,ink,'#233e3d');
   if(hold.locked)dot(land.x,land.y,15,null,'#ffdf6b')
  }
- if(hold&&!hold.fork){
+ if(hold&&!hold.fork&&!hold.rail&&!hold.at){
   for(const side of [-1,1]){
    const x=side<0?rim.x*.94:W-rim.x*.94;
    const y=bound(hold.y,work.y+23,work.base-23);
@@ -1985,7 +2263,7 @@ function reach(a,at){
   if(b.engaged&&Math.abs(delta-b.index)>.92){
    b.index=Math.round(delta);hold.shift=bound(b.base+step*b.index,front?-800:0,front?800:776);
    if(Math.abs(hold.shift)<step)hold.shift=0;
-   if(performance.now()-(hold.chime||0)>95){clickTone(.65,'snap');hold.chime=performance.now()}
+   
    dirty=true
   }
  }
@@ -2004,7 +2282,7 @@ function gripMove(t,u,v,aux){
 }
 function holdTap(key,u,v){
  if(isWorld(key)){visit(portal(key).world);return}
- if(key?.[0]==='p'){select([key.slice(1)]);return}
+ if(key?.[0]==='p'){chooseForGrid([key.slice(1)]);return}
  if(!key){if(walkingTo)walkHere(u,v);else if(dialMode||chosen.length)select([])}
 }
 
@@ -2056,6 +2334,7 @@ function refresh(){
  pressed('walk',walkingTo);pressed('wave',actor&&row[0].wave);
  for(const a of document.querySelectorAll('.swatch'))pressed(a.id,row.length&&row.every(p=>p.color===Number(a.id.slice(5))));
  $('hint').style.visibility=$('editing').hidden?'visible':'hidden';
+ if(!chosen.length){scopeId=null;scopeMode='branch'}
  if(!hold){
   $('hint').innerHTML=front?'Drag up to lift <b>·</b> Wheel changes depth':wants.hands?'Pinch to pick up <b>·</b> Open to place':'Pull from any edge <b>·</b> Leave it loose or snap to the grid';
   highlight()
@@ -2143,6 +2422,7 @@ async function readFile(file){
 }
 $('open').onchange=e=>{readFile(e.target.files[0]);e.target.value=''};
 function turn(by){
+ if(hold?.rail)return;
  if(hold)return changeTurn(by);
  remember({...doc,angle:doc.angle+by},chosen,.88);
 }
@@ -2205,7 +2485,7 @@ function zoomPlate(factor){
  zoom=bound(zoom*factor,.8,tall()?2.9:1.85);frameRoom();fitEdges();
 }
 function shiftHold(n){
- if(!hold)return;
+ if(!hold||hold.rail)return;
  hold.shift=bound(hold.shift+n*(front?20:8),front?-800:0,800);
  preview(hold.x,hold.y)
 }
@@ -2221,6 +2501,7 @@ function down(e){
  const {clientX:x,clientY:y,pointerId:id}=e;
 
  if(live()){hideGrip(0);hideGrip(1)}
+ if(hold?.rail)return;
  if(hold?.owner==='pointer'&&active&&id!==active.id&&!brace){
   e.preventDefault();Canvas.setPointerCapture(id);brace={x,y,id,shift:hold.shift,index:0,turned:0};return
  }
@@ -2235,6 +2516,7 @@ function down(e){
  Canvas.setPointerCapture(id);Canvas.focus({preventScroll:true});
  const key=targetAt(x,y,e.pointerType==='touch'?7:2);
  active={x,y,id,key,panX,panY,drag:false,eye:{...target},multi:e.shiftKey,clone:e.altKey,solo:e.metaKey||e.ctrlKey};
+ if(key?.[0]==='u'&&key!=='uScope'){railStart(key[1],x,y,'pointer');return}
  if(turnKey(key))dirty=true;
  if(key?.[0]==='p'&&!hold){
   const ref=active;pressTimer=setTimeout(()=>{if(ref===active&&!active.drag&&!hold)separate(itemMap.get(key.slice(1))?.p)},340)
@@ -2246,6 +2528,7 @@ function down(e){
 function move(e){
  if(paused)return;
  const {clientX:x,clientY:y,pointerId:id}=e;
+ if(hold?.rail){if(active?.id===id&&hold.owner==='pointer')railMove(x,y);return}
  if(brace?.id===id&&hold){
   const d=brace.x-x,steps=Math.round(-d/54);
   if(steps!==brace.turned){changeTurn(Math.sign(steps-brace.turned));brace.turned=steps}
@@ -2284,7 +2567,7 @@ function move(e){
  if(t&&t.id!==id)return;
  if(t&&!t.drag){
   if(Math.hypot(x-t.x,y-t.y)<(turnKey(t.key)?14:e.pointerType==='touch'?7:4))return;
-  if(turnKey(t.key))t.key=null;
+  if(turnKey(t.key)||t.key==='uScope')t.key=null;
   t.drag=true;settle();clearTimeout(pressTimer);
   if(isWorld(t.key)&&Math.abs(x-t.x)>Math.abs(y-t.y)*1.3&&rooms.length>5){t.scroll=true;cycleWorlds(x<t.x?1:-1);return}
   if(!hold&&t.key&&t.key[0]!=='a')take(t.key,t.x,t.y,'pointer',false,t.clone,t.solo);
@@ -2313,8 +2596,10 @@ function up(e){
  const a=active;if(!a||a.id!==e.pointerId||paused)return;
  active=null;hideGrip(2);Canvas.style.cursor='';$('tip').hidden=true;
  const x=e.clientX,y=e.clientY,k=a.key;
+ if(hold?.rail&&hold.owner==='pointer'){railMove(x,y);railEnd();return}
  if(hold?.owner==='pointer'){releaseAt(x,y);return}
  if(a.drag)return;
+ if(k==='uScope'){cycleScope();return}
  if(turnKey(k)){if(Math.hypot(x-a.x,y-a.y)<16)activateTurn(k);return}
  if(isWorld(k)){visit(portal(k).world);return}
  if(!k){
@@ -2336,7 +2621,7 @@ function up(e){
  if(k[0]==='p'){
   const p=k.slice(1);
   if(a.clone)take(k,x,y,'pointer',true,true);
-  else select(a.multi?chosen.includes(p)?chosen.filter(n=>n!==p):chosen.concat(p):[p]);
+  else chooseForGrid(a.multi?chosen.includes(p)?chosen.filter(n=>n!==p):chosen.concat(p):[p]);
  }else if(k[0]!=='a')take(k,x,y,'pointer',true)
 }
 addEventListener('pointerdown',down);
@@ -2361,6 +2646,7 @@ addEventListener('click',e=>{
 addEventListener('wheel',e=>{
  if(paused)return;
  e.preventDefault();const n=Math.sign(e.deltaY);if(!n)return;
+ if(hold?.rail)return;
  if(hold){shiftHold(-n);return}
  if(wants.head||e.shiftKey||e.ctrlKey||zoom!==1)zoomPlate(Math.exp(-bound(e.deltaY,-100,100)*.0025));
  else target.z=bound(target.z*Math.exp(bound(e.deltaY,-120,120)*.0025),C.min,C.max)
@@ -2746,9 +3032,20 @@ function hideGrip(i){
 }
 // Forecast only the next short motion. Score actual projected silhouettes, not
 // a world-space radius. The ray through a visible surface always wins.
+// The exposed ring is a set of contiguous hand targets. Keep touch targets unchanged.
+function ringTarget(x,y){
+ if(!dialMode||!dialCircle||hold)return null;
+ const tools=$('orbital').children,n=tools.length;
+ if(!n)return null;
+ const dx=x-dialCircle.x,dy=y-dialCircle.y;
+ if(Math.abs(Math.hypot(dx,dy)-dialCircle.r)>31)return null;
+ const i=(n+Math.round((Math.atan2(dy,dx)+PI/2)*n/(2*PI)))%n;
+ return tools[i].disabled||tools[i].id==='del'?null:{key:'a'+tools[i].id,x,y}
+}
 function attract(t,x,y,now,ratio,dt,recovery){
+ const tool=ringTarget(x,y);if(tool)return tool;
  const exact=targetAt(x,y,0);
- if(turnKey(exact)||exact?.[0]==='a')return {key:exact,x,y};
+ if(turnKey(exact)||exact?.[0]==='u'||exact?.[0]==='a')return {key:exact,x,y};
  if(dialMode&&exact==null)return null;
  const previous=recovery?null:t.focus;
  const elapsed=bound(dt,12,95),weight=1-Math.exp(-elapsed/30);
@@ -2896,11 +3193,12 @@ function hands(list,now,confirmed=true,stamp=now){
   const hit=t.focus?.key||null;
   const key=hold?null:spatial.pinchTarget(t,hit,r<.61?.49:r,now);
   if(!hold&&key&&key!==hit&&before?.key===key)t.focus=before;
+  const isSign=trackSign(t,f,aspect,now,confirmed);
   const desired=key&&key[0]!=='a'?.455:.32;
   let closed=t.closed;
   if(confirmed&&stamp>(t.releasedAt??-1)){
    if(closed&&r>=.565)closed=false;
-   else if(!closed&&r<(now-t.releasedAt<120?Math.min(.36,desired):desired))closed=true;
+   else if(!isSign&&!closed&&r<(now-t.releasedAt<120?Math.min(.36,desired):desired))closed=true;
    if(!closed&&r>.57)t.opened=true
   }
   if(!confirmed&&closed&&f.tips&&instant>.66&&instant-(t.lastRatio||0)>.04&&now-lastAnchor<155)closed=false;
@@ -2935,7 +3233,7 @@ function hands(list,now,confirmed=true,stamp=now){
   showGrip(i,pinned?hold.x:u,pinned?hold.y:v,closed,t.roll*.55,t.width,!!t.focus)
  }
  for(const i of available)if(confirmed&&tracks[i]){
-  const t=tracks[i];if(!t.absent){t.openCandidate=t.openFlow=false;t.gone=now;t.focus=null;t.absent=true;setClaw(i);dirty=true}
+  const t=tracks[i];if(!t.absent){t.command=null;t.armedSign=false;t.openCandidate=t.openFlow=false;t.gone=now;t.focus=null;t.absent=true;setClaw(i);dirty=true}
   if(i===lead&&now-t.last>110&&!t.waiting){
    t.waiting=true;notice('Holding here · Bring the pinch back',730)
   }
@@ -2950,6 +3248,14 @@ function hands(list,now,confirmed=true,stamp=now){
   if(active||touches2.size||hold?.owner==='pointer')continue;
   if(start&&t.opened&&lead===null&&!hold&&hadLead===null){
    if(turnKey(key)){activateTurn(key);break}
+   if(key==='uScope'){cycleScope();break}
+   if(key?.[0]==='u'){
+    if(railStart(key[1],u,v,'hand')){
+     lead=i;t.focus=null;t.aim=t.pinchAim=null;
+     hold.rail.origin=t.rawPalm;hold.rail.distance=0
+    }
+    break
+   }
    if(key?.[0]==='a'){
     const op=key.slice(1);
     if(!['both','head','hands','load','save','mpd','stop'].includes(op))action(op);
@@ -2959,6 +3265,19 @@ function hands(list,now,confirmed=true,stamp=now){
    if(take(key,u,v,'hand')){lead=i;t.grab={x:u,y:v,time:now};t.dropX=u;t.dropY=v;t.focus=null;t.hoverStart=null}
   }
   if(lead!==i||hold?.owner!=='hand')continue;
+  if(hold.rail){
+   if(end){railEnd();lead=null;t.aim=t.pinchAim=null}
+   else if(instant<=.51){
+    // Once acquired, measure the palm. Opening the index mustn't add a step.
+    const a=hold.rail,flat=a.axis==='X';
+    if(t.rejoin){a.origin=t.rawPalm;a.base=a.distance;t.rejoin=false}
+    const offset=(a.base||0)+(flat?(t.rawPalm.x-a.origin.x)*W*1.2:(a.origin.y-t.rawPalm.y)*H*1.105);
+    const delta=offset-a.distance;
+    a.distance+=delta*(Math.abs(delta)>11?.85:.46);
+    if(flat)railMove(a.start+a.distance,v);else railMove(u,-a.start-a.distance)
+   }
+   continue
+  }
   if(end){
    const x=t.dropX??u,y=t.dropY??v;
    const tap=Math.hypot(x-t.grab.x,y-t.grab.y)<18&&!hold.n&&!hold.shift;
@@ -3062,7 +3381,7 @@ function frame(t){
  if(Math.abs(next.x-eye.x)+Math.abs(next.y-eye.y)+Math.abs(next.z-eye.z)>.00035){
   eye=next;aperture(cam,eye,w);shift=dirty=true;
  }
- if(shift&&hold?.owner==='pointer'&&!brace)preview(hold.x,hold.y);
+ if(shift&&hold?.owner==='pointer'&&!brace&&!hold.rail)preview(hold.x,hold.y);
  if(pointing&&t-pointing.t>1040)pointing=null;
  motionStep(t);animateTouch(t,dt);breatheEdges(dt);actors(t);animateLayers(t);
  if(dirty)lastChange=t;settling=t-lastChange<300;
