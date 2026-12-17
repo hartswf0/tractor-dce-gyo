@@ -23,7 +23,7 @@ Tap or briefly pinch any brick to bring its ring into view. Close the ring with 
 
 Reach for the floating arch. Pause over the grid for the second chime, then pull horizontally along the studs and release. The original stays by the water. A whole row takes one undo. For a single move, release before the chime.
 
-- A second pinch turns the held object. Two fingers on open water zoom the scene.
+- Pinch a different piece with each hand. Open either pinch to place just that piece. Aim the second pinch at the held piece to turn it, or drag open water to move the view. Two pinches on open water zoom the scene.
 - A double pinch makes a copy at the edge. Dip a held piece in the sun to cycle colors.
 - Tap the shell to undo. Hold for redo. Ring the bell to toggle sound.
 - Grab the world in the bubble to travel. Carry a piece into the bubble to take a copy. Hold the bubble to go home.

@@ -97,7 +97,7 @@ onmessage=({data:m})=>{
  // Both corrections are measured on exactly the same capture.
  const frame=new ImageData(new Uint8ClampedArray(m.pixels),m.width,m.height);
  const result={time,head:null,hands:[],cost:{},fault:{}};
- for(const key of ['head','hands'])if(m[key]){
+ for(const key of ['hands','head'])if(m[key]){
   const start=performance.now();
   try{
    const x=models[key].detectForVideo(frame,time);
@@ -109,7 +109,11 @@ onmessage=({data:m})=>{
     result.sides=(x.handednesses||x.handedness||[]).map(row=>row[0]?.score>.74?row[0].categoryName:null)
    }
   }catch(e){result.fault[key]=String(e)}
-  result.cost[key]=performance.now()-start
+  result.cost[key]=performance.now()-start;
+  // Deliver the hands before doing any face work on the same capture.
+  if(key==='hands'&&m.head){
+   postMessage({...result,handsOnly:true});result.hands=[];result.faceOnly=true
+  }
  }
  postMessage(result)
 };
@@ -507,12 +511,17 @@ function relight(){
  finished=!!(a&&b&&Math.hypot(a.x-b.x,a.y-b.y-.4,a.z-b.z)<.3)
 }
 function rebuild(){
- for(const t of tracks)if(t)t.focus=null;
+ for(const t of tracks)if(t&&!t.closed)t.focus=null;
  disposeGroup(deck);deck=null;
- for(const item of floating)disposeGroup(item.g);
- floating=world.loose.map((b,i)=>({g:mini(b.rows),i,b}));
+ const prior=new Map(floating.map(item=>[item.b,item]));
+ floating=world.loose.map((b,i)=>{
+  const item=prior.get(b);prior.delete(b);
+  if(item){item.i=i;return item}
+  return {g:mini(b.rows),i,b}
+ });
+ for(const item of prior.values())disposeGroup(item.g);
  pieces=world.parts.map(p=>({p,b:extents(p)}));mapID=new Map(world.parts.map(p=>[p.id,p]));
- indexBuild();relight();shadows();layoutLoose();redraw=true
+ indexBuild();relight();shadows();layoutLoose();resolveHolds();redraw=true
 }
 function showWorld(id,state,travel=true){
  if(hold)cancel();
@@ -678,7 +687,7 @@ function render(){
  for(const o of floating){
   const active=aimed?.float===o,amount=o.size*(active?1.20:1);
   o.g.position.set(o.x,-o.y,55);o.g.rotation.set(.47,-.53+(active?.2:0),-.08);
-  o.g.scale.setScalar(amount/o.g.userData.span);o.g.visible=hold?.src!==o
+  o.g.scale.setScalar(amount/o.g.userData.span);o.g.visible=!hauling(o)
  }
  if(miniature){
   miniature.position.set(orb.x,-orb.y+3,80);
@@ -846,18 +855,21 @@ function paintHUD(){
  g.globalAlpha=1;
  for(const o of stockRim)oval(o.x,o.y+o.r*.56,o.r*.87,o.r*.25,null,aimed?.float===o?cream:"#9bfff85e",1);
  for(const f of floating){
-  if(hold?.src===f)continue;
+  if(hauling(f))continue;
   motionRipples(f,f.i*.49);
   if(f.b.rows.length>1)oval(f.x,f.y+f.r*.38,f.r*1.08,f.r*.54,null,'#c1ffffb0',1.25,0,PI)
  }
- guide();collarArt();markRun();props();showRing();
+ guide();
+ if(!hold)collarArt(null);
+ for(const e of gestures.values())if(e.hold){collarArt(e.hold);markRun(e.hold)}
+ props();showRing();
  if(engaged?.q?.prop&&!engaged.moving&&engaged.type!=='hand'){
   const q=engaged.q.prop,u=clamp((performance.now()-engaged.when)/680);
   if(u>.15)oval(q.x,q.y,q.r+7,q.r+7,null,cream,2.6,-PI/2,-PI/2+TAU*u)
  }
  if(aimed&&!hold&&!aimed.piece&&!aimed.tool&&!aimed.prop){const p=pointOf(aimed);if(p)pin(p,aimed.float?.r||17,'#d4ff8d')}
- if(hold&&hold.land){
-  const p=hold.land;
+ for(const e of gestures.values())if(e.hold?.land){
+  const hold=e.hold,p=hold.land;
   g.save();g.translate(p.x,p.y);
   oval(0,1,19,9,'#e5ffad2e',hold.valid?'#ceffa4':'#ffa36b',2);dot(0,0,3,cream);g.restore()
  }
@@ -910,6 +922,19 @@ function pointOf(h){
  if(h.piece){const a=extents(h.piece);return project(new V(a.x,a.y+a.h*.5,a.z))}
  return h.prop||h.point||null
 }
+// One input owns one interaction. A pair can carry two unrelated objects
+// or turn the camera while a part is pinned to its current studs.
+const gestures=new Map(),tapTimes=new Map();
+const gripOwner=k=>gestures.get(k)?.hold;
+function hauling(o){
+ for(const e of gestures.values())if(e.hold?.src?.b===o.b&&!o.stock)return true;
+ return false
+}
+function activeGrip(){
+ engaged=gestures.values().next().value||null;
+ hold=null;
+ for(const e of gestures.values())if(e.hold){hold=e.hold;break}
+}
 const hitVector=new V();
 function direct(x,y){
  ground(x,y);
@@ -934,6 +959,7 @@ function hitAt(x,y,pad=0){
 
  let best=Infinity,result=null;
  for(const f of [...floating,...stockRim]){
+  if(hauling(f))continue;
   const d=distance(at,f);
   if(d<Math.max(f.r,24)+pad&&d<best){best=d;result={float:f,key:'f'+f.i}}
  }
@@ -982,25 +1008,26 @@ function stack(p){
  }
  return rows
 }
-function lift(hit,at){
+function lift(hit,at,e){
  const src=hit.float,p=hit.piece;
- const rows=src?.stock?cloneUnit(src.b.rows):copy(src?src.b.rows:pickUnit(p));
+ const rows=src?.stock?cloneUnit(src.b.rows):copy(src?src.b.rows:pickUnit(p).filter(a=>!heldIDs.has(a.id)));
+ if(!rows.length)return;
  if(!src){
   for(const r of rows)heldIDs.add(r.id);
   drawDeck()
  }
  const ghost=mini(rows);
- hold={src,rows,ghost,b:box(rows),lamp:rows.some(p=>p.id==='lamp'),x:at.x,y:at.y,twisted:false};
- clickFeel('take');ripple(at,33,gold);follow(at)
+ e.hold={owner:e.owner,src,rows,ghost,b:box(rows),lamp:rows.some(p=>p.id==='lamp'),x:at.x,y:at.y,twisted:false};
+ activeGrip();clickFeel('take');ripple(at,33,gold);follow(at,e.hold)
 }
-function twist(){
- if(!hold)return;
- const h=hold,b=h.b;if(h.run){disposeGroup(h.run.preview);h.run=null;h.cell=null}
+function twist(h=hold){
+ if(!h)return;
+ const b=h.b;if(h.run){disposeGroup(h.run.preview);h.run=null;h.cell=null}
  for(const p of h.rows){
   const dx=p.x-b.x;p.x=b.x-(p.z-b.z);p.z=b.z+dx;p.r=(p.r+1)%4
  }
  h.twisted=true;h.b=box(h.rows);disposeGroup(h.ghost);h.ghost=mini(h.rows);
- tock('turn');follow(h)
+ tock('turn');follow(h,h)
 }
 function landing(x,y,h){
  const light=h.lamp&&destination(),base=mapID.get('lampbase');
@@ -1024,8 +1051,8 @@ function landing(x,y,h){
  for(const a of pieces)if(visiblePiece(a)&&overlap(test,a.b))level=Math.max(level,a.b.y+a.b.h);
  return {x:dx,y:level-h.b.y,z:dz}
 }
-function follow(at){
- const h=hold;if(!h)return;
+function follow(at,h=hold){
+ if(!h)return;
  h.x=at.x;h.y=at.y;if(h.run){extendRun(h);return}
  h.travel=distance(h,orb)<orb.r*1.22;
  const dye=distance(h,sunSpot)<sunSpot.r+15;
@@ -1062,46 +1089,66 @@ function follow(at){
  if(s?.light&&h.cell!==cell){ripple(q,52,cream);tock('turn')}
  if(h.cell!==cell)h.since=performance.now();h.cell=cell;redraw=true
 }
+function finishGrip(e){
+ if(!e)return;
+ const h=e.hold;
+ if(h){
+  disposeGroup(h.ghost);disposeGroup(h.run?.preview);
+  if(!h.src)for(const p of h.rows)heldIDs.delete(p.id)
+ }
+ gestures.delete(e.owner);touch.delete(e.owner);
+ if(e.pair)touch.delete(e.pair.owner);
+ activeGrip();setAim(null);redraw=true
+}
 function clearDrag(){
- if(hold){disposeGroup(hold.ghost);disposeGroup(hold.run?.preview)}
- hold=null;engaged=null;heldIDs.clear();touch.clear();setAim(null);redraw=true
+ for(const e of gestures.values())finishGrip(e);
+ heldIDs.clear();touch.clear();activeGrip();setAim(null);redraw=true
+}
+function cancelOne(e){
+ const lifted=e?.hold;
+ finishGrip(e);turnRate=0;
+ if(lifted){drawDeck();tock('water')}
 }
 function cancel(){
  const lifted=!!hold;clearDrag();turnRate=0;
- if(lifted){rebuild();tock('water')}
+ if(lifted){drawDeck();tock('water')}
 }
-let lastTap=null;
-function put(at,tap){
- const h=hold,src=h.src,wasLit=finished,now=performance.now();
- if(h.run&&!tap){stampRun(h);return}
+function put(at,tap,e){
+ const h=e.hold,src=h.src,wasLit=finished,now=performance.now();
+ if(h.run&&!tap){stampRun(h,e);return}
+ const lastTap=tapTimes.get(e.owner);
  const repeat=tap&&lastTap?.id===(src?.stock?src.i:h.rows[0].id)&&now-lastTap.when<480;
- lastTap=tap&&!repeat?{id:src?.stock?src.i:h.rows[0].id,when:now}:null;
+ if(tap&&!repeat)tapTimes.set(e.owner,{id:src?.stock?src.i:h.rows[0].id,when:now});
+ else tapTimes.delete(e.owner);
  if(tap&&!repeat){
   const original=!src&&mapID.get(h.rows[0].id);
-  clearDrag();drawDeck();if(original)selectPivot(original);else if(src?.stock){
+  finishGrip(e);drawDeck();if(original&&!engaged)selectPivot(original);else if(src?.stock){
    if(world.loose.length<240){remember();sidePiece(h.rows,src);rebuild();save();ripple(floating.at(-1));clickFeel('snap')}
   }else tock('tick');return
  }
- if(!repeat&&h.blocked){ripple(at,54,'#ff8265');cancel();tock('error');return}
- if(h.travel&&!tap){
-  const rows=cloneUnit(h.rows);clearDrag();rebuild();voyage(rows);return
+ if(!repeat&&h.blocked){ripple(at,54,'#ff8265');cancelOne(e);tock('error');return}
+ if(h.travel&&!tap&&gestures.size===1){
+  const rows=cloneUnit(h.rows);finishGrip(e);rebuild();voyage(rows);return
  }
  const s=h.shift;
- if((repeat||!s&&!src)&&world.loose.length>=240){cancel();return}
+ if((repeat||!s&&(!src||src.stock))&&world.loose.length>=240){cancelOne(e);return}
  remember();
  if(repeat){
   world.loose.push({u:at.x/W<.5?.1:.9,v:clamp((at.y-safe)/(H-safe-foot)+.12,.12,.87),rows:cloneUnit(h.rows)})
  }else{
-  if(src&&!src.stock)world.loose.splice(src.i,1);
-  else world.parts=world.parts.filter(p=>!heldIDs.has(p.id));
+  if(src&&!src.stock){
+   const i=world.loose.indexOf(src.b);if(i>=0)world.loose.splice(i,1)
+  }else if(!src){
+   const own=new Set(h.rows.map(p=>p.id));world.parts=world.parts.filter(p=>!own.has(p.id))
+  }
   if(s){
    for(const p of h.rows){if(Number.isFinite(ceiling)&&!src)delete p.group;p.x+=s.x;p.y+=s.y;p.z+=s.z;world.parts.push(p)}
   }else world.loose.push({u:clamp(at.x/W),v:clamp((at.y-safe)/(H-safe-foot)),rows:h.rows})
  }
  const p=h.land||at;
- clearDrag();rebuild();save();ripple(repeat?floating.at(-1):p,46);
- if(!repeat&&s){const row=h.rows[0],bb=extents(row);pivot={x:bb.x,y:bb.y+bb.h*.5,z:bb.z,id:row.id};planCuts();pointerDepth=1;ringOpen=true}
- else if(!s&&!src){ringOpen=false;resetStudy();placeCamera();drawDeck()}
+ finishGrip(e);rebuild();save();ripple(repeat?floating.at(-1):p,46);
+ if(!engaged&&!repeat&&s){const row=h.rows[0],bb=extents(row);pivot={x:bb.x,y:bb.y+bb.h*.5,z:bb.z,id:row.id};planCuts();pointerDepth=1;ringOpen=true}
+ else if(!engaged&&!s&&!src){ringOpen=false;resetStudy();placeCamera();drawDeck()}
  if(finished&&!wasLit){tock('light');ripple(destination(),110,gold)}
  if(repeat||s)clickFeel('snap');else tock('water')
 }
@@ -1126,31 +1173,39 @@ function action(hit,long,physical){
  }
 }
 function begin(at,type,owner,hit){
- if(engaged||busy)return;
+ if(gestures.has(owner)||busy||gestures.size>=2)return;
  const q=hit||hitAt(at.x,at.y,type==='mouse'?1:9);
- turnRate=0;engaged={type,owner,q,start:{x:at.x,y:at.y},last:{x:at.x,y:at.y},when:performance.now(),moving:false,pair:null};
- setAim(null);
+ if(q.float&&hauling(q.float)||q.piece&&heldIDs.has(q.piece.id))return;
+ if(engaged&&(q.tool||q.prop||ringLayer==='trade'||ringLayer==='paint'))return;
+ const e={type,owner,q,start:{x:at.x,y:at.y},last:{x:at.x,y:at.y},when:performance.now(),moving:false,pair:null,hold:null};
+ if(engaged){e.bimanual=true;engaged.bimanual=true}
+ gestures.set(owner,e);activeGrip();turnRate=0;setAim(null);
  if(q.tool){
-  const c=q.disk;engaged.angle=Math.atan2(at.y-c.y,at.x-c.x);engaged.sweep=0;engaged.initial=detail;
+  const c=q.disk;e.angle=Math.atan2(at.y-c.y,at.x-c.x);e.sweep=0;e.initial=detail;
   if(q.tool==='depth'){dial=detail;baseline=null;look.z=eye.z=0}
   tock('take')
- }
- else if(ringLayer==='trade'){engaged.trading=true}
- else if(ringLayer==='paint'){engaged.dismiss=true}
- else if(q.piece||q.float)lift(q,at);else ripple(at,32)
+ }else if(ringLayer==='trade')e.trading=true;
+ else if(ringLayer==='paint')e.dismiss=true;
+ else if(q.piece||q.float)lift(q,at,e);else ripple(at,32)
 }
-function extra(at,owner){
- const e=engaged;if(!e||owner===e.owner||e.pair)return;
- if(hold){twist();return}
- if(e.q.prop||e.q.tool)return;
+function extra(at,owner,hit,type=engaged?.type){
+ const e=engaged;if(!e||owner===e.owner||e.pair||gestures.size>=2||e.q.prop||e.q.tool||e.trading||e.dismiss)return;
+ const q=hit||hitAt(at.x,at.y,type==='mouse'?1:9);
+ const h=e.hold;
+ if(h){
+  const same=distance(at,h.land||h)<clamp((h.ghost.userData.span*scale)*.34,16,34);
+  if(same&&!(q.float&&q.float!==h.src)){twist(h);return}
+ }
+ if(h||q.float||q.piece){begin(at,type,owner,q);return}
+ if(q.prop||q.tool)return;
  e.pair={owner,x:at.x,y:at.y,zoom,span:Math.max(18,distance(at,e.last))};e.moving=true
 }
 function move(at,owner){
- const e=engaged;if(!e)return;
+ const e=gestures.get(owner)||(engaged?.pair?.owner===owner?engaged:null);if(!e)return;
  if(e.pair&&(e.pair.owner===owner||e.owner===owner)){
   if(e.owner===owner)e.last={x:at.x,y:at.y};else Object.assign(e.pair,{x:at.x,y:at.y});
   zoom=clamp(e.pair.zoom*distance(e.pair,e.last)/e.pair.span,.62,3.3);
-  placeCamera();redraw=true;return
+  placeCamera();gripReproject();redraw=true;return
  }
  if(e.owner!==owner)return;
  const prev=e.last;
@@ -1158,9 +1213,10 @@ function move(at,owner){
  if(distance(e.start,at)>(e.type==='hand'?15:e.type==='mouse'?4:7))e.moving=true;
  if(e.q.tool){if(e.q.tool==='turn'||e.q.tool==='depth')adjust(e,at);return}
  if(e.trading||e.dismiss)return;
- if(hold){
-  if(hold.shift&&hold.anchor&&distance(at,hold.anchor)<clamp(scale*.39,5,15))return;
-  hold.anchor={x:at.x,y:at.y};follow(at);return
+ const h=e.hold;
+ if(h){
+  if(h.shift&&h.anchor&&distance(at,h.anchor)<clamp(scale*.39,5,15))return;
+  h.anchor={x:at.x,y:at.y};follow(at,h);return
  }
  if(e.q.key==='bottle'&&e.moving){e.bob={x:at.x,y:at.y,r:bottle.r};return}
  if(!e.moving||e.q.prop)return;
@@ -1168,7 +1224,7 @@ function move(at,owner){
  let d=0;
  if(panMode||flatView&&e.q.key!=='rim'){
   const a=ground(prev.x,prev.y),b=ground(at.x,at.y);
-  panX=clamp(panX+a.x-b.x,-radius,radius);panZ=clamp(panZ+a.z-b.z,-radius,radius);placeCamera();redraw=true;return
+  panX=clamp(panX+a.x-b.x,-radius,radius);panZ=clamp(panZ+a.z-b.z,-radius,radius);placeCamera();gripReproject();redraw=true;return
  }
  if(e.q.key==='rim'){
   flatView=false;
@@ -1179,16 +1235,17 @@ function move(at,owner){
   d=x*4.5/Math.min(W,H);
   pitch=clamp(pitch+y*2.9/Math.min(W,H),.27,1.21)
  }
- yaw+=d;placeCamera();redraw=true
+ yaw+=d;placeCamera();gripReproject();redraw=true
 }
 function end(at,owner){
- const e=engaged;if(!e)return;
- if(e.pair?.owner===owner){e.pair=null;return}
+ if(engaged?.pair?.owner===owner){engaged.pair=null;return}
+ const e=gestures.get(owner);if(!e)return;
  if(owner!==e.owner)return;
  if(e.type!=='hand'&&distance(at,e.last)>.5)move(at,owner);
  const long=performance.now()-e.when>680;
- if(hold){put(e.last,!e.moving&&!hold.twisted);return}
- clearDrag();
+ if(e.hold){put(e.last,!e.moving&&!e.hold.twisted,e);return}
+ finishGrip(e);
+ if(e.bimanual)return;
  if(e.q.tool){
   if(e.q.tool==='depth'||e.q.tool==='turn'||!e.moving||distance(e.last,e.q.point)<e.q.point.r+20)ringAction(e.q,e);
   return
@@ -1204,7 +1261,7 @@ surface.addEventListener('pointerdown',e=>{
  const a={x:e.clientX,y:e.clientY},id=e.pointerId;
  if(engaged?.type==='hand'&&[palm,headPad,handsPad].some(q=>distance(a,q)<q.r+5))cancel();
  touch.set(id,a);
- if(engaged)extra(a,id);else begin(a,e.pointerType,id)
+ if(engaged)extra(a,id,null,e.pointerType);else begin(a,e.pointerType,id)
 });
 surface.addEventListener('pointermove',e=>{
  const a={x:e.clientX,y:e.clientY};
@@ -1214,7 +1271,7 @@ surface.addEventListener('pointermove',e=>{
 surface.addEventListener('pointerup',e=>{
  if(touch.delete(e.pointerId))end({x:e.clientX,y:e.clientY},e.pointerId)
 });
-surface.addEventListener('pointercancel',e=>{if(touch.delete(e.pointerId))cancel()});
+surface.addEventListener('pointercancel',e=>{if(touch.delete(e.pointerId))cancelOne(gestures.get(e.pointerId))});
 surface.addEventListener('pointerleave',()=>{if(!handMode)setAim(null)});
 surface.addEventListener('contextmenu',e=>e.preventDefault());
 surface.addEventListener('wheel',e=>{
@@ -1226,12 +1283,35 @@ addEventListener('keydown',e=>{
  if(e.key==='r'&&hold)twist();
  if(e.key==='z'&&(e.ctrlKey||e.metaKey)&&!engaged){e.preventDefault();rewind(!e.shiftKey)}
 });
+// When one hand places a part below the other, preserve the other hand's
+// stud coordinates and refresh only its support height.
+function resolveHolds(){
+ for(const e of gestures.values()){
+  const h=e.hold;
+  if(!h?.shift||h.shift.light||h.blocked)continue;
+  const b=h.place;
+  let y=0;
+  for(const q of pieces)if(visiblePiece(q)&&overlap(q.b,b))y=Math.max(y,q.b.y+q.b.h);
+  if(Math.abs(b.y-y)<.015&&!h.run)continue;
+  if(h.run){disposeGroup(h.run.preview);h.run=null;h.since=performance.now()}
+  h.shift.y=y-h.b.y;b.y=y;h.joints=[];
+  for(const p of h.rows){
+   const r={...p,x:p.x+h.shift.x,y:p.y+h.shift.y,z:p.z+h.shift.z},a=extents(r);
+   if(Math.abs(a.y-y)<.08)h.joints.push(...contacts({p:r,b:a}));
+   if(Number.isFinite(ceiling)){
+    const collision=pieces.find(z=>!underCut(z.b)&&!heldIDs.has(z.p.id)&&overlap(a,z.b)&&z.b.y<a.y+a.h-.045&&a.y<z.b.y+z.b.h-.045);
+    if(collision){h.blocked=true;h.valid=false;h.enemy=collision.b;break}
+   }
+  }
+  projectHeld(h)
+ }
+}
 
 // Every camera frame contributes one shared grayscale pyramid. Match the
 // eye and joint patches at three scales, coarse to fine. Only model anchors
 // can introduce a new viewer or hand. Raw frames are not saved.
 const feedCanvas=document.createElement('canvas'),feedCtx=feedCanvas.getContext('2d',{alpha:false,willReadFrequently:true});
-let currentImage=null,anchorImage=null,pose=null,motionTicks=0,lastAnchor=-1,staged=false;
+let currentImage=null,anchorImage=null,pose=null,motionTicks=0,lastAnchor=-1;
 function pyramid(image){
  const {width:w,height:h,data}=image;
  const first=new Uint8Array(w*h);
@@ -1298,6 +1378,7 @@ function transport(prev,next,base){
    return addShift(p,d&&Math.hypot(d.x-mid.x,d.y-mid.y)<.046?d:mid)
   });
   moved.pinch=f.pinch;moved.side=f.side;
+  moved.tips=!!offsets[4]&&!!offsets[8]&&[4,8].every(i=>Math.hypot(offsets[i].x-mid.x,offsets[i].y-mid.y)<.046);
   return moved
  });
  return {head,hands}
@@ -1306,7 +1387,8 @@ function transport(prev,next,base){
 // Camera permissions are requested only from the golden hand.
 const video=$('video');
 let worker=null,stream=null,session=0,inFlight=false,sendAt=0,readyHands=false,readyHead=false,starting=false;
-let requestedModels=new Set();
+let requestedModels=new Set(),latest=null,lastHead=-Infinity,videoTick=null,flowHead=null;
+const latency={frames:0,releases:0,flowReleases:0,modelMs:0};
 function beginModels(){
  if(!worker)return;
  for(const k of ['head','hands']){
@@ -1317,7 +1399,8 @@ function beginModels(){
 function waitingForModels(){return listenHead&&!readyHead||listenHands&&!readyHands}
 let tracks=[null,null],baseline=null,lastFace=0,captures=0,lastCost=null,readyAt=0;
 function stopVideo(){
- session++;requestedModels.clear();worker?.terminate();worker=null;
+ session++;requestedModels.clear();
+ if(videoTick!==null)video.cancelVideoFrameCallback?.(videoTick);videoTick=null;worker?.terminate();worker=null;
  if(stream)for(const t of stream.getTracks())t.stop();
  stream=null;video.srcObject=null;
  if(engaged?.type==='hand')cancel();
@@ -1355,29 +1438,59 @@ async function startVideo(){
     return
    }
    if(m.fault?.head)readyHead=false;
-   inFlight=false;captures++;lastCost=m.cost;
-   for(const [i,f] of m.hands.entries()){f.pinch=ratioOf(f);f.side=m.sides?.[i]}
-   pose=transport(anchorImage,currentImage,m);anchorImage=null;lastAnchor=performance.now();staged=true
+   const now=performance.now();
+   lastCost=m.cost;
+   if(!m.faceOnly){
+    if(m.cost.hands!==undefined){
+     captures++;latency.modelMs=now-m.time;
+     for(const [i,f] of m.hands.entries()){f.pinch=ratioOf(f);f.side=m.sides?.[i]}
+     const corrected=transport(anchorImage,currentImage,{hands:m.hands,head:null});
+     pose={hands:corrected.hands,head:flowHead};lastAnchor=now;
+     // Commit the grip transition now, without waiting for the render loop.
+     if(listenHands)hands(pose.hands,now,true,m.time)
+    }
+   }
+   if(m.handsOnly)return;
+   if(m.cost.head!==undefined&&listenHead){
+    flowHead=m.head?transport(anchorImage,currentImage,{head:m.head,hands:[]}).head:null;
+    if(flowHead)measureHead(flowHead,now);
+    if(!pose)pose={head:flowHead,hands:[]};else pose.head=flowHead;
+    if(!listenHands)lastAnchor=now
+   }
+   inFlight=false;anchorImage=null;dispatchFrame()
   };
   worker.onerror=e=>{if(run===session)failSession(e.message||'Tracker unavailable')};
   beginModels();
+  if(video.requestVideoFrameCallback){
+   const tick=(_,info)=>{
+    if(run!==session)return;
+    videoTick=video.requestVideoFrameCallback(tick);sendFrame(info.mediaTime)
+   };
+   videoTick=video.requestVideoFrameCallback(tick)
+  }
   stream.getVideoTracks()[0].onended=()=>{if(run===session)stopVideo()}
  }catch(e){if(run===session)failSession(e.message)}
 }
 function resetFlow(){
- currentImage=anchorImage=pose=null;lastAnchor=-1;lastMotion=0;staged=false;
- feedCanvas.width=1;feedCanvas.height=1;
+ currentImage=anchorImage=pose=latest=flowHead=null;lastAnchor=-1;lastMotion=0;lastHead=-Infinity;
+ feedCanvas.width=1;feedCanvas.height=1
 }
-function sendFrame(t){
- if(!worker||!stream||video.readyState<2)return;
- const h=readyHead&&listenHead,a=readyHands&&listenHands;
- if(!h&&!a)return;
- const now=performance.now();
- if(lastTime===video.currentTime){
-  if(staged&&pose){paintPose(pose,now,true);staged=false}
-  return
- }
- lastTime=video.currentTime;
+function dispatchFrame(){
+ if(!latest||inFlight||!worker||!stream)return;
+ const f=latest,now=performance.now();
+ if(now-f.time>83){latest=null;return}
+ const a=readyHands&&listenHands;
+ const h=readyHead&&listenHead&&(!a||now-lastHead>(hold?132:96));
+ if(!a&&!h)return;
+ latest=null;anchorImage=f.pyr;inFlight=true;
+ if(h)lastHead=now;
+ worker.postMessage({type:'anchor',head:h,hands:a,time:f.time,width:f.width,height:f.height,pixels:f.pixels},[f.pixels])
+}
+function sendFrame(frameId){
+ if(!worker||!stream||video.readyState<2||lastTime===frameId)return;
+ const a=readyHands&&listenHands;
+ if(!(readyHead&&listenHead)&&!a)return;
+ const now=performance.now();lastTime=frameId;
  const ratio=video.videoHeight/video.videoWidth;
  const width=4*Math.round((a?352:256)/Math.max(1,ratio)/4),height=4*Math.round(width*ratio/4);
  if(feedCanvas.width!==width||feedCanvas.height!==height){
@@ -1385,24 +1498,22 @@ function sendFrame(t){
  }
  try{
   feedCtx.drawImage(video,0,0,width,height);
-  const rgba=feedCtx.getImageData(0,0,width,height);
-  const next=pyramid(rgba);
-  if(pose&&now-lastAnchor<420&&now-lastMotion<235){
-   pose=transport(currentImage,next,pose);
-   paintPose(pose,now,staged);motionTicks++
-  }else if(staged&&pose)paintPose(pose,now,true);
-  staged=false;currentImage=next;lastMotion=now;
-  if(!inFlight&&now>=sendAt){
-   anchorImage=next;inFlight=true;sendAt=now+(a?(hold||tracks.some(t=>t?.focus||t?.aim)?31:64):100);
-   worker.postMessage({type:'anchor',head:h,hands:a,time:now,width,height,pixels:rgba.data.buffer},[rgba.data.buffer])
+  const rgba=feedCtx.getImageData(0,0,width,height),next=pyramid(rgba),prev=currentImage;
+  currentImage=next;latency.frames++;
+  // There is at most one pending capture. A newer frame replaces it.
+  latest={time:now,width,height,pixels:rgba.data.buffer,pyr:next};dispatchFrame();
+  if(pose&&now-lastAnchor<245&&now-lastMotion<155){
+   pose=transport(prev,next,pose);flowHead=pose.head;
+   paintPose(pose,now,false);motionTicks++
   }
+  lastMotion=now
  }catch(e){console.warn(e);failSession('Camera frame unavailable')}
 }
 function ratioOf(f){
  const length=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*(video.videoHeight||480)/(video.videoWidth||640));
  return length(f[8],f[4])/Math.max(.03,length(f[5],f[17]),length(f[0],f[9])*.8)
 }
-function hands(list,now,confirmed=true){
+function hands(list,now,confirmed=true,stamp=now){
  const available=new Set([0,1]),assigned=[];
  const aspect=(video.videoHeight||480)/(video.videoWidth||640);
  const length=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*aspect);
@@ -1419,7 +1530,7 @@ function hands(list,now,confirmed=true){
   const i=pair?pair[j]:[...available].sort((a,b)=>cost(a,f)-cost(b,f))[0];
   if(i==null)continue;
   const old=tracks[i];
-  const key='h'+i,driver=engaged?.owner===key;
+  const key='h'+i,driver=gestures.get(key);
   if(driver&&old){
    const d=length(f[0],old.pts[0]);
    if(d>clamp(.13+(now-old.last)*.0013,.18,.37)||old.gone&&old.side&&f.side&&old.side!==f.side&&d>.085)continue
@@ -1438,13 +1549,13 @@ function hands(list,now,confirmed=true){
    t.wy=lerp(t.wy||0,clamp((f[0].y-t.pts[0].y)/elapsed,-.0015,.0015),.5)
   }else{
    t.vx=t.vy=t.wx=t.wy=0;t.focus=null;t.opening=false;
-   if(driver)t.offset={x:engaged.last.x-a.x,y:engaged.last.y-a.y,at:a}
+   if(driver)t.offset={x:driver.last.x-a.x,y:driver.last.y-a.y,at:a}
   }
   Object.assign(t,{x:a.x,y:a.y,last:now,pts:f,r:instant,gone:0,tilt:clamp(Math.atan2(f[9].x-f[0].x,(f[0].y-f[9].y)*aspect),-.92,.92)*.75});
   if(confirmed&&f.side)t.side=f.side;
-  if(!confirmed&&(t.closed?instant>.53:instant<.57))sendAt=0;
+  
   let pos={...a};
-  if(!engaged&&!t.closed){
+  if(!t.closed&&(!engaged||engaged.type==='hand')){
    const lookAhead=clamp(elapsed*.55,8,25);
    const guess={x:a.x+t.vx*lookAhead,y:a.y+t.vy*lookAhead};
    const hit=hitAt(guess.x,guess.y,clamp(Math.min(W,H)*.052,19,36));
@@ -1461,23 +1572,25 @@ function hands(list,now,confirmed=true){
    }else pos=guess
   }
   let close=t.closed;
-  if(confirmed){
-   if(!close&&r>.60)t.opened=true;
-   if(!close&&r<(t.focus?.prop ? .36 : .46)&&t.opened)close=true;
-   else if(close){
-    if(r>.66){
-     if(t.opening||t.openFlow&&r>.82)close=false;
-     else{t.opening=true;sendAt=0}
-    }else t.opening=false
-   }
+  if(confirmed&&stamp>(t.releasedAt||-1)){
+   if(!close&&r>.56)t.opened=true;
+   if(close&&r>=.565)close=false;
+   else if(!close&&r<(t.focus?.prop?.r ? .36 : .435)&&t.opened)close=true
   }
-  t.openFlow=!confirmed&&close&&instant>.61;
+  // Use separated, independently matched tips on the camera frame,
+  // even when the next landmark measurement is still being computed.
+  if(close&&f.tips&&instant>.64&&instant-(t.lastRatio||0)>.035&&now-lastAnchor<165){
+   close=false;latency.flowReleases++
+  }
+  t.lastRatio=instant;
   if(close&&!t.closed){
    t.opening=false;t.offset={x:pos.x-a.x,y:pos.y-a.y,at:a};
    if(!engaged)begin(pos,'hand',key,t.focus);
-   else if(engaged.type==='hand')extra(pos,key)
+   else if(engaged.type==='hand')extra(pos,key,t.focus,'hand')
   }else if(!close&&t.closed){
-   end(pos,key);t.focus=null;t.offset=null;t.opening=false
+   t.closed=false;t.gap=1;t.releasedAt=confirmed?stamp:now;t.strike=0;
+   t.focus=null;t.offset=null;t.opening=false;latency.releases++;
+   end(pos,key)
   }else if(close){
    const o=t.offset;
    if(o){
@@ -1485,20 +1598,20 @@ function hands(list,now,confirmed=true){
     pos.x+=o.x*o.gain;pos.y+=o.y*o.gain
    }
    // The finger extends during release. Keep the last pinched position.
-   if(!t.opening&&instant<.65)move(pos,key);
-   else if(driver)pos=engaged.last
+   if(instant<.505)move(pos,key);
+   else if(driver)pos=driver.last
   }
   t.visual=pos;t.closed=close
  }
  for(const i of available)if(tracks[i]&&confirmed)tracks[i].gone||=now;
- if(!engaged)setAim(tracks.find(t=>t&&!t.gone&&t.focus&&t.focus.key!=='water')?.focus)
+ if(!engaged||engaged.type==='hand')setAim(tracks.find(t=>t&&!t.closed&&!t.gone&&t.focus&&t.focus.key!=='water')?.focus)
 }
 function ageTracks(now){
  for(const [i,t] of tracks.entries()){
   if(!t)continue;
   if(now-t.last>180)t.gone||=t.last;
-  if(t.gone&&now-t.gone>(t.closed?960:300)){
-   if(engaged?.owner==='h'+i)cancel();
+  if(t.gone&&now-t.gone>(t.closed?330:190)){
+   if(gestures.has('h'+i))cancelOne(gestures.get('h'+i));
    if(engaged?.pair?.owner==='h'+i)engaged.pair=null;
    tracks[i]=null
   }
@@ -1508,15 +1621,15 @@ function ageTracks(now){
   baseline=null;look={x:0,y:0,z:0};eye.z=0
  }
 }
-function paintPose(p,now,confirmed){
- if(p.head&&listenHead){
-  const {l,r}=p.head;
+function measureHead({l,r},now){
   const aspect=(video.videoHeight||480)/(video.videoWidth||640);
   const mid={x:(l.x+r.x)*.5,y:(l.y+r.y)*.5,gap:Math.max(.02,Math.hypot(l.x-r.x,(l.y-r.y)*aspect))};
   baseline??=mid;lastFace=now;
   const gaze={x:clamp((baseline.x-mid.x)*4,-1.3,1.3),y:clamp((baseline.y-mid.y)*3.6,-1,1),z:clamp(Math.log(mid.gap/baseline.gap),-.28,.34)};
   for(const k of ['x','y','z'])if(Math.abs(gaze[k]-look[k])>(k==='z'?.012:.028))look[k]=gaze[k]
- }
+}
+function paintPose(p,now,confirmed){
+ if(p.head&&listenHead)measureHead(p.head,now);
  if(listenHands)hands(p.hands||[],now,confirmed)
 }
 
@@ -1631,7 +1744,7 @@ function frameLines(b,color,alpha=1,both=true){
  }
  g.stroke();g.restore()
 }
-function collarArt(){
+function collarArt(hold){
  if(hold?.land){
   const q=hold.place;
   if(q){
@@ -1647,7 +1760,7 @@ function collarArt(){
    for(const v of links){const p=project(v);dot(p.x,p.y,clamp(scale*.12,2.4,4.8),'#bcff7c','#014841',1.35)}
   }
  }
- if(engaged?.q?.key==='depth'&&cutHints.length){
+ if(engaged?.q?.tool==='depth'&&cutHints.length){
   let n=0;
   for(const h of cutHints){
    if(Math.abs(h.b.x-pivot.x)>6||Math.abs(h.b.z-pivot.z)>6)continue;
@@ -1658,9 +1771,9 @@ function collarArt(){
 }
 // A parked assembly can be used as a physical stamp. Rest it on a stud,
 // wait for the second click, and pull along a row. One undo covers the run.
-function chargeRun(){
- const h=hold;
- if(!h?.src||!h.shift||h.blocked||h.run||!engaged?.moving||h.rows.length>100)return;
+function chargeRun(e){
+ const h=e.hold;
+ if(!h?.src||!h.shift||h.blocked||h.run||!e.moving||h.rows.length>100)return;
  const elapsed=performance.now()-h.since;
  if(elapsed<680)return;
  h.run={shift:{...h.shift},x:h.x,y:h.y,steps:[],key:''};
@@ -1687,8 +1800,7 @@ function extendRun(h){
  if(extra.length)r.preview=batches(extra,scene,false);
  if(n)tock('tick');redraw=true
 }
-function markRun(){
- const h=hold;
+function markRun(h=hold){
  if(!h?.src||!h.land)return;
  if(!h.run){
   const u=clamp((performance.now()-h.since)/680);
@@ -1704,12 +1816,12 @@ function cloneUnit(rows,s={x:0,y:0,z:0}){
  const group=rows.length>1?uid():undefined;
  return rows.map(p=>({...p,group,id:uid(),x:p.x+s.x,y:p.y+s.y,z:p.z+s.z}))
 }
-function stampRun(h){
+function stampRun(h,e){
  const run=h.run;
- if(world.parts.length+run.steps.length*h.rows.length>24750){cancel();return}
+ if(world.parts.length+run.steps.length*h.rows.length>24750){cancelOne(e);return}
  remember();
  for(const off of run.steps)world.parts.push(...cloneUnit(h.rows,off));
- const at=h.land;clearDrag();rebuild();save();ripple(at,50);clickFeel('snap')
+ const at=h.land;finishGrip(e);rebuild();save();ripple(at,50);clickFeel('snap')
 }
 
 // A ring belongs to the selected object. The outside of the bench supplies
@@ -2058,7 +2170,7 @@ function sculpt(p,angle,gap,locked=false,lost=false,scale=1){
 }
 function paintClaws(){
  for(const [i,t] of tracks.entries())if(t&&listenHands){
-  const q=t.visual||t,p=t.closed&&engaged?.owner==='h'+i&&hold?.land&&!hold.run?hold.land:q;
+  const h=gripOwner('h'+i),q=t.visual||t,p=t.closed&&h?.land&&!h.run?h.land:q;
   const closing=!!t.closed,seen=!!t.gone;
   const target=closing?.015:clamp((t.r-.28)/.66);
   t.gap=lerp(t.gap??target,target,1-Math.exp(-dt*40));
@@ -2072,8 +2184,8 @@ function paintClaws(){
   sculpt(p,(i?-.48:.48)+t.tilt*.64,t.gap,closing,seen,s);
   dot(p.x,p.y,3.65,seen?'#b4cacc':closing?'#beff64':cream,deep,1.45);
  }
- if(engaged&&engaged.type!=='hand'&&(hold||engaged.q.tool)){
-  const p=engaged.last;sculpt(p,-.58,.05,true,false,.78)
+ for(const e of gestures.values())if(e.type!=='hand'&&(e.hold||e.q.tool)){
+  const p=e.last;sculpt(p,-.58,.05,true,false,.78)
  }
 }
 function sensors(){
@@ -2119,8 +2231,9 @@ function sensorAction(k){
  if(!listenHead&&!listenHands)stopVideo();
  else{readyAt=performance.now();beginModels();pose=null;sendAt=0;tock('ready');ripple(k==='head'?headPad:handsPad)}
 }
-function gripReproject(){
- const h=hold;if(!h?.shift)return;
+function gripReproject(){for(const e of gestures.values())projectHeld(e.hold)}
+function projectHeld(h){
+ if(!h?.shift)return;
  const s=h.shift,b=h.b;
  h.land=project(new V(b.x+s.x,b.y+s.y,b.z+s.z));
  const p=project(new V(b.x+s.x,b.y+s.y+b.h*.5,b.z+s.z));
@@ -2142,7 +2255,7 @@ function frame(now){
  dt=clamp((now-clock)/1000,.001,.08);clock=now;time=now*.001;
  requestAnimationFrame(frame);if(sleeping)return;
  if(camOn){
-  sendFrame(now);ageTracks(now);
+  if(videoTick===null)sendFrame(video.currentTime);ageTracks(now);
   if(waitingForModels()&&now-readyAt>42000)failSession('Tracker timeout')
  }
  let changed=false;
@@ -2151,7 +2264,7 @@ function frame(now){
   const d=look[k]-eye[k];
   if(Math.abs(d)>(k==='z'?.002:.004)){eye[k]+=d*(1-Math.exp(-dt*16));changed=true}
  }
- studyFrame();chargeRun();
+ studyFrame();for(const e of gestures.values())chargeRun(e);
  if(spinIn>0){spinIn=Math.max(0,spinIn-dt*2.35);changed=true}
  if(changed){placeCamera();gripReproject();redraw=true}
  if(camOn&&redraw&&!limit){
