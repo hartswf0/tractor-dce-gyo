@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ONYX archive plates</title>
+<meta name="claude:search" content="A review board of archival film plates found for the storyboard beats of four ONYX debate films. Each beat shows its storyboard page beside a row of candidate Moving Image Archive shots that play as five-frame flipbooks, with a first pick marked and a way to choose your own. It works like a casting sheet or contact sheet for found footage.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0d0d0d);--ink:light-dark(#121212,#ecebe6);--mute:light-dark(#5a5a58,#a3a29c);--line:light-dark(#d6d5d0,#2a2a28);--card:light-dark(#fff,#171716);--red:#ff3b1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:800}
+h3{font-size:19px;font-weight:700;line-height:1.25}
+p{margin:.6em 0;max-width:68ch}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:end;padding:28px 0 24px}
+.hero .f{aspect-ratio:4/3;background-color:#000;background-repeat:no-repeat;border-radius:4px}
+.hero .lede{font-size:19px}
+.cap{font-size:13px;color:var(--mute)}
+.band{background:var(--ink);color:var(--bg);padding:26px 0}
+.band p{max-width:none;columns:2 340px;column-gap:36px;margin:0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:26px 0}
+.steps div{border-top:4px solid var(--line);padding-top:10px}
+.steps div.on{border-color:var(--red)}
+.steps b{display:block;font-size:17px}
+.steps span{font-size:14px;color:var(--mute)}
+nav.scroll{display:flex;gap:8px;padding:10px 0;white-space:nowrap}
+nav a,button{font:600 15px Archivo,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:999px;text-decoration:none;min-height:44px;cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:5}}
+section.film{padding:30px 0 10px;border-top:1px solid var(--line)}
+.fh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:6px}
+.fh em{font-style:normal;color:var(--red);font-weight:700}
+.beat{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;padding:20px 0;border-bottom:1px solid var(--line)}
+.beat img{width:100%;border-radius:3px;display:block}
+.beat .k{font-weight:800;color:var(--red);font-size:14px}
+.need{font-size:15px;color:var(--mute)}
+.row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 0 6px;margin-top:6px}
+.c{flex:none;width:200px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;cursor:pointer;position:relative}
+.c .f{width:200px;height:150px;background-color:#000;background-repeat:no-repeat}
+.c .t{padding:6px 8px 8px;font-size:13px;line-height:1.3}
+.c .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c .t a{color:var(--mute)}
+.c.pk{outline:3px solid var(--mute);outline-offset:-3px}
+.c.me{outline:3px solid var(--red);outline-offset:-3px}
+.c .tag{position:absolute;top:6px;left:6px;font:700 12px Archivo;background:#000c;color:#fff;padding:2px 6px;border-radius:3px}
+.c.me .tag{background:var(--red)}
+.note{font-size:14px;margin-top:4px}
+.note b{color:var(--red)}
+footer{padding:30px 0 60px;font-size:14px;color:var(--mute)}
+footer p{max-width:90ch}
+#bar{position:fixed;right:16px;bottom:16px;z-index:9;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);padding:6px 6px 6px 14px;border-radius:999px;box-shadow:0 4px 18px #0003}
+#bar span{font-size:14px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.beat{grid-template-columns:minmax(0,1fr)}.beat img{max-width:420px}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.row{scroll-behavior:auto}}
+</style></head><body>
+<header class="w hero">
+ <div class="f" id="heroF" role="img" aria-label="Archive plate: a man walks among generator housings in a power station"></div>
+ <div>
+  <h1>The archive already holds the winning side of these films</h1>
+  <p class="lede">Each storyboard beat of four ONYX films was searched in plain words across 15,149 Moving Image Archive shots. Every beat came back with real footage. Pick one plate per beat and segmentation starts from those.</p>
+  <p class="cap">Hover or tap any frame to flip through five moments of the shot. Click a card to make it your pick.</p>
+ </div>
+</header>
+<div class="band"><div class="w"><p id="story"></p></div></div>
+<div class="w">
+ <div class="steps" id="steps"></div>
+ <nav class="scroll" id="nav"></nav>
+ <main id="films"></main>
+ <footer>
+  <p><b>How the plates were found.</b> Each beat has two or three phrasings (in <code>films/onyx/plates/beats.json</code>), encoded with the CLIP ViT-B/32 laion2b text tower matching the image embeddings cineosis-lab already holds for every archive shot. They are ranked by cosine similarity, one shot per source film, 14 per beat. Search tool: <code>tools/onyx/seek.py</code>. WarGames shots are excluded. The first pick on each beat was chosen from five frames, not the whole clip. Many archive clips contain cuts, and the flipbooks show where.</p>
+  <p><b>Rights.</b> These are study plates from the Moving Image Archive. Check each source's terms on its archive page before anything is published beyond review.</p>
+ </footer>
+</div>
+<div id="bar"><span id="cnt">0 picks</span><button class="go" id="copy">Copy my picks</button></div>
+<script>
+{
+const FW=200,FH=150,N=5;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STORY="Forty-one bouts make one argument. In every film a top-down, representational side meets a situated, practical one: the Bishop's labels against the Foreman's lever, the Cartographer against the Navigator, the Planner against the Drifter, the Engineer's standing-reserve against the Woodcutter's listening, the Warden's walls against the Surfer's flow. The practical side wins every time; M-46 is the only tie. The run goes from meaning as use (M-12), through thought as tool and procedure (M-13 to M-22), culture as lived ritual rather than a transmitted message (M-23 to M-31), technology that orders the world into stock and control that flows rather than encloses (M-32 to M-35), and noise and the parasite as how relations happen (M-36 to M-43), to the endings: piloting, muddling through and symbiosis (M-44 to M-63). The winning side is ordinary practice, and ordinary practice is what the archive is full of: industrial films, amateur reels, newsreels of people at work. So the plates are evidence for the winner. The loser's abstractions (labels, blueprints, metrics, rosters) can be the drawn layer laid over the footage, a map that cannot keep hold of what moves beneath it.";
+const STEPS=[["1 · Plates","Archive footage for each beat. This board.",1],["2 · Trim and track","Cut each pick to one continuous shot, fetch it at full size, track the figure with SAM 2.",0],["3 · Secondhand, secondhand","Trace the tracked figure into line over the plate. One beat, two or three treatments, compared side by side.",0],["4 · One film","Only then a whole film, beat by beat, from the plates you kept.",0]];
+const WHY={"M-34":"The most archive-native film. Its storyboard is already half photographic, and the plates come back close to one-to-one: dams, spillways, turbine halls, felling, mist.","M-35":"The archive is made of the Warden's institutions: corridors, drill fields, punch-card rooms, control consoles. The flow plates (highways, surf) answer them.","M-12":"The opening thesis, meaning as use, which every later film repeats. The building-site plates (masons, a tram street, hands on switches) are strong; the museum and the dog beats are weak.","M-29":"Benjamin's ragpicker is the archive's own method: salvage from the debris. Rubble and crowds come back strong; the chess automaton and the brake have no match yet."};
+const D=document,$=i=>D.getElementById(i);
+let mine={};try{mine=JSON.parse(localStorage.getItem('onyx-plates-mine')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('onyx-plates-mine',JSON.stringify(mine))}catch(e){}$('cnt').textContent=Object.keys(mine).length+' of 36 picked'};
+$('story').textContent=STORY;
+$('steps').innerHTML=STEPS.map(s=>`<div class="${s[2]?'on':''}"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+function pos(el,row,fr){el.style.backgroundPosition=`${-fr*FW}px ${-row*FH}px`}
+fetch('board.json').then(r=>r.json()).then(B=>{
+ $('nav').innerHTML=B.films.map(f=>`<a href="#${f.id}">${f.id} ${esc(f.sub)}</a>`).join('');
+ $('films').innerHTML=B.films.map(f=>{
+  const bs=B.beats.filter(b=>b.film===f.id);
+  return `<section class="film" id="${f.id}"><div class="fh"><h2>${f.id} · ${esc(f.sub)}</h2><span>${esc(f.p1)} ${f.s1} vs ${esc(f.p2)} ${f.s2} · <em>${esc(f.win)} wins</em></span></div><p>${esc(WHY[f.id])}</p>`+
+  bs.map(b=>`<div class="beat" id="b-${b.id}"><div><img loading="lazy" src="pg/${f.id}-${b.page}.jpg" alt="Storyboard page ${b.page} of ${f.id}"><div class="cap">Storyboard page ${b.page}</div></div><div><div class="k">${b.id}</div><h3>${esc(b.beat)}</h3><div class="need">Plate wanted: ${esc(b.plate)} · secondhand-motion doodle: ${b.doodle.map(esc).join(', ')}</div><div class="note"><b>First pick #${b.pick}.</b> ${esc(b.note)}</div><div class="row">`+
+   b.hits.map((h,i)=>`<div class="c${i===b.pick?' pk':''}${mine[b.id]===h.id?' me':''}" data-b="${b.id}" data-h="${h.id}" data-r="${i}" tabindex="0"><div class="f" style="background-image:url(sp/${b.id}.jpg);background-size:${FW*N}px ${FH*b.hits.length}px;background-position:${-2*FW}px ${-i*FH}px"></div><span class="tag">#${i}${i===b.pick?' first pick':''}${mine[b.id]===h.id?' · yours':''}</span><div class="t"><b title="${esc(h.t)}">${esc(h.t)}</b>${h.y?esc(h.y)+' · ':''}${h.d}s · match ${h.s.toFixed(3)} · <a href="${esc(h.u)}" target="_blank" rel="noopener">archive ↗</a></div></div>`).join('')+
+  `</div></div></div>`).join('')+`</section>`}).join('');
+ let tm=null;
+ D.querySelectorAll('.c').forEach(c=>{const f=c.querySelector('.f'),r=+c.dataset.r;
+  const go=()=>{clearInterval(tm);let k=0;pos(f,r,0);tm=setInterval(()=>{k=(k+1)%N;pos(f,r,k)},420)};
+  const stop=()=>{clearInterval(tm);pos(f,r,2)};
+  c.addEventListener('pointerenter',go);c.addEventListener('pointerleave',stop);c.addEventListener('focus',go);c.addEventListener('blur',stop);
+  c.addEventListener('click',e=>{if(e.target.closest('a'))return;const b=c.dataset.b;
+   if(mine[b]===c.dataset.h)delete mine[b];else mine[b]=c.dataset.h;
+   D.querySelectorAll(`.c[data-b="${b}"]`).forEach(x=>{const on=mine[b]===x.dataset.h;x.classList.toggle('me',on);const t=x.querySelector('.tag');t.textContent=t.textContent.replace(' · yours','')+(on?' · yours':'')});save()});
+  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click()}});
+ });
+ const hb=B.beats.find(b=>b.id==='M-34.e'),hf=$('heroF');
+ hf.style.backgroundImage='url(sp/M-34.e.jpg)';
+ const sizeHero=()=>{const w=hf.clientWidth,h=hf.clientHeight;hf.style.backgroundSize=`${w*N}px ${h*hb.hits.length}px`;return[w,h]};
+ let hk=0;const hs=()=>{const[w,h]=sizeHero();hf.style.backgroundPosition=`${-hk*w}px ${-hb.pick*h}px`};
+ new ResizeObserver(hs).observe(hf);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{hk=(hk+1)%N;hs()},700);
+ addEventListener('claude:export',e=>e.detail.setRows('#films',B.beats.map(b=>({Beat:b.id,'Storyboard beat':b.beat,'First pick':b.hits[b.pick]?.t,'First pick link':b.hits[b.pick]?.u,Note:b.note,'Your pick':(b.hits.find(h=>h.id===mine[b.id])||{}).u||''}))));
+ save();
+});
+$('copy').addEventListener('click',async()=>{const t=JSON.stringify(mine,null,1);try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy failed'}setTimeout(()=>$('copy').textContent='Copy my picks',1600)});
+}
+</script>
+</body></html>
