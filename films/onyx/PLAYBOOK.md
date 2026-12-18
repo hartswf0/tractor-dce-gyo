@@ -74,43 +74,21 @@ Choose the next chapter from the movement table in SERIES §4. The rest of movem
 
 It gain-stages the result to −18 LUFS and limits peaks to −2 dBFS. Its numbers go to `mix.json`.
 
-**The gap.** Most places are still synthesised: filtered noise, hums, a tick. The real sounds in `kit/sound/library.json` are the odyssey-game effects, which are code-made as well. Real rooms would make the biggest difference to how the films feel.
+**Done in December 2026:**
+- 23 Radio Aporee field recordings (Public Domain Mark) were downloaded. From each, the steadiest 30 s was cut by measurement: level spread, spikes, clipping, and a rough check for voice-like modulation.
+- They are stored in `kit/sound/rooms/` and wired into `places.json`.
+- Five single strikes (anvil, hammer, stone) went into `kit/sound/hits/`.
+- The script that chose the loops is described in `kit/sound/LICENCES.md`. Its originals are on archive.org as `aporee_<id>`.
 
-**The plan, already researched:**
-- **Source.** Radio Aporee field recordings on archive.org. They carry the Public Domain Mark, which allows any use with no attribution required, though credit them anyway.
-- **Identifiers chosen** (`aporee_<id>`), by place:
+**Still to do:**
+- Real recordings for `night`, `fire`, `cab`, `chart` and `body`.
+- More hits: footsteps on gravel (`aporee_71445`, already downloaded once), typing, paper.
+- **A human listen.** If a later agent has the earshot skill (`earshot realness`, `find`, `timeline`), run it over every room loop and over each finished mix.
 
-  | place | recordings |
-  |---|---|
-  | construction | 62821, 22994, 27955, 29102 |
-  | relaying paving stones, Potsdam | 33913 |
-  | blacksmith | 26643 |
-  | cathedrals | Barcelona 27128, St Louis 14754 |
-  | grandfather clock | 14963 |
-  | bells, Caorle | 55942 |
-  | old towns | Hastings 72527, Zadar 47602 |
-  | reading room, Ljubljana | 17582 |
-  | office | 16800 |
-  | paper factory | 12989 |
-  | sea | 64627, 66182 |
-  | harbour, Cassis | 22805 |
-  | wind in trees | 18579 |
-  | gravel footsteps | 71445 |
-  | typewriter | 18222 |
-  | pebbles, Hastings | 72525 |
-  | market, Shanghai | 20888 |
-  | forest | 53830 |
-  | milk factory | 39899 |
-
-- **How to fetch:**
-  1. `https://archive.org/metadata/aporee_<id>` gives the servers `d1`/`d2` and `dir`.
-  2. The file is at `https://<d1>/<dir>/<file>`.
-  3. On a restricted network, the storage hosts (`ia*.us.archive.org`, `dn*.us.archive.org`) must be allowed.
-- **For each recording:**
-  1. Trim a steady 20 to 40 s loop by measurement: low level variance, no clipping, no speech peaks.
-  2. Store it as Ogg Opus in `kit/sound/rooms/<place>_<n>.ogg`, with a line in `kit/sound/LICENCES.md`.
-  3. Point `places.json` at it.
-- **If a person can listen**, have them check each room once. If an agent has the earshot skill, use it: `earshot realness`, `earshot find`, and `earshot timeline` on the final mix.
+**Fetching more recordings:**
+1. `https://archive.org/metadata/aporee_<id>` gives the servers `d1`/`d2` and `dir`.
+2. The file is at `https://<d1><dir>/<file>`.
+3. On a restricted network, each `ia*/dn*.us.archive.org` storage host must be allowed. That was done for 20 of them in the environment used here.
 
 **Until someone listens, every ONYX soundtrack is measured, not heard. Say so in every report.**
 
