@@ -1,3 +1,17 @@
+# Cerebro · One room
+
+[Direct the Sirens](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&mind=1&v=song1)
+
+Press play. Watch the crew push the camera while the two singers call to the boat. Then try the same moment twice. Scrub to the first voice and tap the man at the mast. Now tap the singer. Which face makes you want to hear the rest?
+
+Drag a face or the crew onto the strip to cut there. Drag a boundary sideways to retime the cut, or pull it up to remove it. The down arrow keeps a six-second take in the Cerebro shot shelf. Open Rig to return to the room.
+
+Cerebro compares the recorded voices, listens for changes in loudness and proposes four shots. It checks angles and obstructions and uses the connected rails to limit camera travel. The pan, tilt and framing are assisted during rehearsal. Drop runs the separate gravity test. Try the tipping jib to inspect the load and fit a wider foot.
+
+The hand icon starts optional local camera tracking. Lean to look around. Pinch to hold a part, pause to reveal connections, then use the second pinch to raise or turn it. Two fingers also work. Camera access needs the hosted version.
+
+The directing room keeps its own rig draft. If you previously built on the free bench in this browser, choose **CEREBRO → Bring in my rig** to work with a copy.
+
 # Cerebro · Free build
 
 [Open the bench](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&free=1&v=gravity1) · [Open the Found Odyssey takes](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&v=gravity1)
