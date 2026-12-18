@@ -3980,6 +3980,7 @@ function hands(list,now,confirmed=true,stamp=now){
   }
  }
 
+ if(stage?.takeWithHand?.(assigned,now))return;
  const op=assigned.find(a=>a.key?.startsWith('a')&&!a.t.closed);
  const top=op?.key.slice(1);
  if(handOp!==top){if(handOp)$(handOp)?.classList.remove('hot');if(top)$(top)?.classList.add('hot');handOp=top}
@@ -4555,7 +4556,7 @@ function odysseyStudio(){
   if(mode!=='build'||keeper.active)return;
   const harbor=!!lamp.socket&&!doc.parts.some(lens);
   if(harbor!==inHarbor){
-   inHarbor=harbor;panel.hidden=false;
+   inHarbor=harbor;switchPanel(!inHarbor);panel.hidden=false;
    const bank=inHarbor?lanternActions:filmActions;
    controls.forEach((el,i)=>el.onclick=bank[i]);
    partner.hidden=dataBtn.hidden=walkBtn.hidden=resetBtn.hidden=phoneBtn.hidden=reshoot.hidden=go.hidden=true;
@@ -4571,16 +4572,15 @@ function odysseyStudio(){
   camera=doc.parts.find(q=>q.id===station&&lens(q))||doc.parts.find(lens);
   const parked=doc.park.some(row=>row?.some(lens));
   panel.hidden=!camera&&!parked&&rooms[current]?.name!=='Sirens';
-  if(opened!==current){
-   opened=current;movie=null;
-   try{const m=JSON.parse(localStorage.getItem(takeKey()));if(m?.cam?.length&&m?.roles)movie=m}catch{}
+  if(opened!==current||collection?.room!==roomKey()){
+   opened=current;openShelf()
   }
   const ok=!!(subject&&camera);
   phoneBtn.hidden=!!hold||!subject||(!camera&&!parked);
   start.hidden=!ok||!!hold;status.hidden=ok&&!hold;
   start.innerHTML=svg('shoot')+'Play '+name(subject);
-  say(!subject?'Put a performer on the plate':!camera?(parked?'Place camera on ring':'Undo to bring back the camera'):hold?'Move the set to frame your shot':'');
-  if(camera&&subject)aimProp(camera,subject)
+  say(!subject?'Put a performer on the plate':!camera?(parked?'Drag a brick to a figure':'Undo to bring back the camera'):hold?'Move the set to frame your shot':'');
+  if(camera&&subject)aimProp(camera,subject);arrangeCine()
  }
  function aimProp(p,who){
   const o=itemMap.get(p.id)?.o;
@@ -4767,7 +4767,7 @@ function sense(t,dt){
  viewLean.lerp(lean,1-Math.exp(-dt*14));
  for(let n=0;n<10;n++){
   const age=t-Math.max(n<4?faceAt:palmAt[n<7?0:1],touchAt);
-  const goal=age<325?raw[n]:n===4||n===7?.34:n===5||n===8?.11:0;
+  const goal=manual||age<325?raw[n]:n===4||n===7?.34:n===5||n===8?.11:0;
   puppet[n]=mix(puppet[n],goal,1-Math.exp(-dt*(age>=325?4:Math.abs(goal-puppet[n])>.16?20:11)))
  }
 }
@@ -4794,20 +4794,18 @@ function sense(t,dt){
  }
  function cue(){
   if(xr)return xr.valid?'Walk to frame · Film when ready':'Finding the floor…';
+  if(manual)return boxOn?'Drag head or either hand':'Puppet · '+name(subject);
+  if(eyes)return 'Through '+name(subject)+'’s eyes';
+  if(boxOn)return 'Audition · '+name(subject);
   if(grip)return motion&&orientationMode?'Turn phone · Slide to move':'Slide down to move in';
-  if(cameraOnly())return 'Tap a figure to act · Pinch to move';
+  if(cameraOnly())return 'Drag to aim · Pinch to move';
   if(!live())return rear()?'Rear lens unavailable · Tap Self':'Drag up to act';
   if(starting||!ready.head||rear()&&!ready.hands)return 'Starting '+(rear()?'rear':'front')+' camera…';
   if(rear())return now()-faceAt<660?'Partner · '+name(subject):'Face the performer with the rear lens';
   if(locked)return 'Lean to frame · Film when ready';
   return now()-faceAt<800?name(subject)+' · Raise a hand':'Look at the front camera'
  }
- function switchRole(actor,who='self'){
-  if(!actor||mode!=='arm'||xr||requesting)return;
-  if(subject?.id!==actor.id){subject=actor;windowFocus()}
-  locked=false;tracking(who);
-  clickTone(1.12,'snap');note((rear()?'Partner · ':'Play ')+name(actor))
- }
+ function switchRole(actor,who='self'){onStage(who,actor)}
  function windowFocus(){
   who=subject.id;
   fix.copy(focusOf(subject));
@@ -4819,7 +4817,7 @@ function sense(t,dt){
  function hitRole(x,y,b){
   let best=null,radius=Infinity;
   const v=new V(),d=cam1.getWorldDirection(new V());
-  for(const {p,o} of itemMap.values()){
+  for(const {p,o} of cast.values()){
    if(!o.userData.rig)continue;
    v.copy(focusOf(p));v.y-=p.role==null?36:18;
    const depth=v.clone().sub(cam1.position).dot(d);
@@ -4845,7 +4843,7 @@ function sense(t,dt){
   if(grip||inHarbor||xr||requesting||e.button!==0||!subject||hold||paused)return;
   if(mode==='build')launch(true);
   if(!acting())return;
-  e.preventDefault();grip={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dz:0};
+  e.preventDefault();trim=true;grip={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dz:0};
   phoneBtn.setPointerCapture(e.pointerId);gripUI(true);clickTone(.95,'grab');
   if(!motion)startMotion();else recenter()
  }
@@ -4855,7 +4853,10 @@ function sense(t,dt){
  }
  function releaseLens(e){
   if(!grip||e&&grip.id!==e.pointerId)return;
-  grip=null;mount.multiply(phone).normalize();compensation.multiply(phone).normalize();stopMotion();gripUI(false);
+  grip=null;
+  if(eyes){
+   const q=new T.Euler().setFromQuaternion(phone,'YXZ');lookX+=q.y;lookY+=q.x
+  }else mount.multiply(phone).normalize();compensation.multiply(phone).normalize();stopMotion();gripUI(false);
   if(acting()){clickTone(1.1,'seat');note('Shot held · Grip again to move')}
  }
  function slip(e){
@@ -4865,7 +4866,7 @@ function sense(t,dt){
   // The control is on the upper rim. Down pulls the set toward you.
  }
  function stepRig(dt){
-  if(grip&&(grip.dx||grip.dz))moveCamera(grip.dx*dt,0,grip.dz*dt)
+  if(!eyes&&grip&&(grip.dx||grip.dz))moveCamera(grip.dx*dt,0,grip.dz*dt)
  }
  phoneBtn.addEventListener('pointerdown',grabLens);
  phoneBtn.addEventListener('pointermove',slip);
@@ -4877,7 +4878,7 @@ function sense(t,dt){
  resetBtn.onclick=()=>{
   if(xr){xr.origin=null;return}
   if(grip)releaseLens();
-  travel.set(0,0,0);mount.setFromRotationMatrix(new M().lookAt(anchor,fix,up));
+  lookX=lookY=0;travel.set(0,0,0);mount.setFromRotationMatrix(new M().lookAt(anchor,fix,up));
   compensation.identity();reference=null;mag=1;viewLean.setScalar(0);lean.setScalar(0);tape=[];logs=[];
   note('Centered · '+name(subject))
  };
@@ -4886,13 +4887,13 @@ function sense(t,dt){
   phoneBtn.hidden=!on||!!xr||requesting;
   partner.hidden=!preview||!!xr||requesting;partner.textContent=rear()?'Self':'Partner';
   partner.title=rear()?'Use the front camera for your performance':'Use the rear camera for another performer';
-  resetBtn.hidden=!preview;walkBtn.hidden=!preview||!canWalk||!locked;
+  resetBtn.hidden=!preview;walkBtn.hidden=eyes||!preview||!canWalk||!locked;
   walkBtn.disabled=requesting;walkBtn.textContent=xr?'Stop walk':'Walk';
   dataBtn.hidden=!playing||!instruments;
   if(!on)readout.hidden=true;
   go.disabled=requesting||!!xr&&!xr.valid||rear()&&(!live()||starting||!ready.head||!ready.hands);
   go.textContent=locked?'Film':'Record';
-  reshoot.hidden=!movie||!playing&&(!preview||locked)
+  reshoot.hidden=!movie||!playing&&(!preview||locked);arrangeCine()
  }
  // Diagnostic samples exist only for the current take. No source images or audio.
  function logSample(kind,values,t=now()){
@@ -4979,6 +4980,560 @@ function sense(t,dt){
  }
  walkBtn.onclick=walkReal;
 
+ // A take owns its stage. Reopening it never replaces the parts on the workbench.
+ const reels=new Map(),loose=new Set();
+ let collection=null,chosenShot=null,shotDoc=null,cast=itemMap,sideSet=null,storage;
+ function archive(){
+  return storage??=new Promise((resolve,reject)=>{
+   const r=indexedDB.open('cerebro.sirens.shots',1);
+   r.onupgradeneeded=()=>{const o=r.result.createObjectStore('takes',{keyPath:'id'});o.createIndex('room','room')};
+   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('blocked'))
+  })
+ }
+ async function saved(room){
+  const db=await archive();
+  return new Promise((ok,fail)=>{
+   const r=db.transaction('takes').objectStore('takes').index('room').getAll(room);
+   r.onsuccess=()=>ok(r.result.sort((a,b)=>a.date-b.date));r.onerror=()=>fail(r.error)
+  })
+ }
+ function keep(q){
+  loose.add(q.id);
+  return archive().then(db=>new Promise((ok,fail)=>{
+   const tx=db.transaction('takes','readwrite');
+   tx.oncomplete=ok;tx.onabort=tx.onerror=()=>fail(tx.error);
+   tx.objectStore('takes').put(q)
+  })).then(()=>{loose.delete(q.id);if(chosenShot===q)syncShelf()}).catch(()=>{
+   if(collection?.list.includes(q)){syncShelf();say('Session only · Download before leaving')}
+  })
+ }
+ const roomKey=()=>rooms[current].name+'·'+current;
+ const makeId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ function openShelf(){
+  chosenShot=null;movie=null;shotDoc=null;
+  const key=roomKey(),legacy=takeKey();
+  if(reels.has(key)){collection=reels.get(key);chooseLast();return}
+  const shelf=collection={room:key,list:[]};reels.set(key,shelf);
+  saved(key).catch(()=>[]).then(list=>{
+   if(!list.length){
+    try{
+     const m=JSON.parse(localStorage.getItem(legacy));
+     if(m?.cam?.length&&m.roles){
+      const q={id:'old-'+key,date:0,room:key,movie:m,actor:Object.keys(m.roles)[0],kind:'self',doc:shelf.first};
+      list.push(q);keep(q)
+     }
+    }catch{}
+   }
+   delete shelf.first;
+   shelf.list.unshift(...list);
+   if(collection===shelf){if(mode==='build'&&!chosenShot)chooseLast();else syncShelf()}
+  });
+  shelf.first=doc;syncShelf()
+ }
+ function chooseLast(){
+  chosenShot=collection.list.at(-1)||null;movie=chosenShot?.movie||null;syncShelf()
+ }
+ function poster(){
+  const thumb=document.createElement('canvas');thumb.width=170;thumb.height=136;
+  try{
+   const c=thumb.getContext('2d');c.drawImage(Canvas,0,0,170,136);return thumb.toDataURL('image/jpeg',.81)
+  }catch{return ''}
+ }
+ function pinShot(kind,id,still){
+  const q={id:makeId(),date:Date.now(),room:collection.room,kind,actor:id,movie,doc:shotDoc||doc,still};
+  collection.list.push(q);chosenShot=q;keep(q);syncShelf(true);return q
+ }
+ function useCast(d){
+  if(sideSet){set.remove(sideSet);sideSet=null}
+  cast=itemMap;shotDoc=d||doc;models.visible=true;
+  if(!d||d===doc||JSON.stringify(d.parts)===JSON.stringify(doc.parts))return;
+  sideSet=new T.Group();cast=new Map();models.visible=false;
+  for(const p of d.parts){
+   const o=object(p);o.visible=!lens(p);sideSet.add(o);cast.set(p.id,{p,o})
+  }
+  set.add(sideSet)
+ }
+ function openTake(q){
+  if(!q||mode==='run'||mode==='save')return;
+  leaveBox();
+  if(mode==='build'){if(!enter())return;makeSet()}
+  if(chosenShot!==q)instruments=null;
+  chosenShot=q;movie=q.movie;useCast(q.doc);
+  subject=cast.get(q.actor)?.p||cast.get(subject?.id)?.p||[...cast.values()].find(v=>v.o.userData.rig)?.p;
+  fix=focusOf(subject);who=subject.id;
+  replay();paint(0);syncShelf();clickTone(.84,'seat')
+ }
+ function restoreShot(q){
+  if(!q.doc)return;
+  // Dropping on the open grid is an undoable set change. A tap only plays it.
+  if(JSON.stringify(doc)!==JSON.stringify(q.doc))remember(q.doc,[],.94);
+  chosenShot=q;movie=q.movie;instruments=null;who=q.actor;check();syncShelf();say('Stage restored · Tap shot to play')
+ }
+ function transplant(q,p){
+  const from=q.movie.roles[q.actor]||Object.values(q.movie.roles)[0];
+  if(!from||!p)return openTake(q);
+  const build=mode==='build';
+  if(build){if(!enter())return;makeSet();useCast(doc)}
+  leaveBox();subject=p;who=p.id;fix=focusOf(p);
+  const baseMovie=movie||q.movie;
+  movie={cam:baseMovie.cam,pov:baseMovie.pov,roles:{...baseMovie.roles,[p.id]:from}};
+  instruments=null;replay();paint(1440);
+  pinShot('puppet',p.id,poster());say('Movement copied · '+name(p));clickTone(1.18,'snap')
+ }
+ // Portable shots contain stage and motion, never the original camera frames.
+ function shareShot(){
+  if(!chosenShot)return;
+  saveBlob(new Blob([JSON.stringify({format:'Cerebro shot 1',doc:chosenShot.doc,movie,actor:chosenShot.actor,kind:chosenShot.kind})],{type:'application/json'}),'shot.json')
+ }
+ async function loadShot(file){
+  if(!file||!['build','replay','arm'].includes(mode))return;
+  try{
+   if(file.size>12000000)throw Error();
+   const s=JSON.parse(await file.text()),d=validate(s.doc);
+   if(s.format!=='Cerebro shot 1'||!s.movie||!d.parts.some(p=>p.part==='actor'))throw Error();
+   function valid(a,n){
+    if(!Array.isArray(a)||!a.length||a.length>2000||a.some((r,i)=>!Array.isArray(r)||r.length!==n||r.some(v=>!Number.isFinite(v)||Math.abs(v)>16000)||(i>0&&a[i-1][0]>r[0])))throw Error();
+    return a
+   }
+   const roles=Object.create(null),ids=d.parts.filter(p=>p.part==='actor').map(p=>p.id);
+   for(const [id,tr] of Object.entries(s.movie.roles))if(ids.includes(id))roles[id]=valid(tr,11);
+   const q={id:makeId(),date:Date.now(),room:collection.room,kind:'import',movie:{cam:valid(s.movie.cam,10),roles,pov:ids.includes(s.movie.pov)?s.movie.pov:null},actor:ids.includes(s.actor)?s.actor:ids[0],doc:d};
+   collection.list.push(q);openTake(q);paint(1240);q.still=poster();keep(q);syncShelf(true)
+  }catch{say('Use a Cerebro .shot.json file')}
+ }
+
+ // A small isolated stage uses another instance of the same dressed minifigure.
+ let booth,solo,boothCam,boxOn=false,manual=false,eyes=false,lookX=0,lookY=0;
+ let gripPoints=new Map(),startMs=0,trim=false;
+ function leaveBox(){
+  boxOn=manual=eyes=false;gripPoints.clear();lookX=lookY=0;
+  panel.classList.remove('booth','byHand');markers.hidden=true
+ }
+ function tryOn(on){
+  boxOn=on;panel.classList.toggle('booth',on);markers.hidden=!manual||!on;
+  if(!on)return;
+  if(!booth){
+   booth=new T.Scene();booth.background=new T.Color(0x0c3039);illum(booth,true);
+   const lines=[];
+   for(let n=-144;n<=144;n+=12)lines.push(n,0,-60,n,0,100,-144,0,n,144,0,n,n,0,-60,n,156,-60);
+   for(let i=0;i<156;i+=12)lines.push(-144,i,-60,144,i,-60);
+   segments(booth,lines,0x5cb7b6,.23);
+   const plate=new T.Mesh(new T.CylinderGeometry(52,54,5,64),new T.MeshPhongMaterial({color:0x167c81,shininess:30}));
+   plate.position.y=-2;booth.add(plate);
+   const ring=new T.Mesh(new T.RingGeometry(48,49.4,64),new T.MeshBasicMaterial({color:0xffd357,side:T.DoubleSide}));
+   ring.rotation.x=-PI/2;ring.position.y=.7;booth.add(ring);
+   const peg=new T.CylinderGeometry(4.2,4.2,2,12),paint=new T.MeshPhongMaterial({color:0x23898b});
+   for(let x=-36;x<=36;x+=12)for(let z=-36;z<=36;z+=12)if(Math.hypot(x,z)<43){
+    const m=new T.Mesh(peg,paint);m.position.set(x,1,z);booth.add(m)
+   }
+   boothCam=new T.PerspectiveCamera(34,1.25,1,580);
+   boothCam.position.set(0,75,224);boothCam.lookAt(0,51,0)
+  }
+  if(solo)booth.remove(solo);
+  solo=object({...subject,x:0,y:2,z:0,r:0,wave:false});solo.scale.setScalar(1);booth.add(solo)
+ }
+ function boothFrame(ms){
+  poseRig(solo.userData.rig,puppet);
+  renderer.clear();renderer.render(booth,boothCam);
+  progress.style.width=100*ms/duration+'%';
+  if(manual){
+   const a=solo.userData.rig;
+   for(const [i,joint] of [a.headP,a.slots.handR,a.slots.handL].entries()){
+    const v=joint.getWorldPosition(new V());if(!i)v.y-=11;
+    v.project(boothCam);
+    const dot=markers.children[i];dot.style.left=(50+v.x*50)+'%';dot.style.top=(50-v.y*50)+'%';
+   }
+  }
+ }
+ function handPose(e,x,y,done){
+  const id=e.pointerId;
+  if(e.type==='pointerdown'){
+   Canvas.setPointerCapture(id);
+   const k=y<.335&&Math.abs(.5-x)<.165?0:x<.5?4:7;
+   gripPoints.set(id,{k,x,y,b:raw.slice()});e.preventDefault()
+  }
+  const pt=gripPoints.get(id);if(!pt)return;
+  const {k,b}=pt,dx=x-pt.x,dy=y-pt.y;
+  if(k){
+   raw[k]=bound(b[k]-dy*5.2,-.5,3);
+   raw[k+1]=bound(b[k+1]+(k===4?-dx:dx)*3.9,-.18,1.65);
+   raw[k+2]=bound(b[k+2]+dx*2.9,-1.2,1.2)
+  }else{
+   raw[0]=bound(b[0]-dx*5,-1.46,1.46);raw[1]=bound(b[1]+dy*2.3,-.75,.75);
+   raw[2]=bound(b[2]+dx*.46,-.45,.45);raw[3]=bound(b[3]-dy,-.43,.43)
+  }
+  if(done){gripPoints.delete(id);clickTone(.78,'seat')}
+ }
+ function lookThrough(p,pose){
+  // +Z is the face normal in model space. Use the animated head pivot.
+  const {o}=cast.get(p.id),a=o.userData.rig;
+  poseRig(a,pose);o.updateMatrixWorld(true);
+  const h=a.headP,rot=h.getWorldQuaternion(new Q()).multiply(new Q().setFromAxisAngle(new V(1,0,0),PI));
+  const origin=h.getWorldPosition(new V()).add(new V(0,-11,1).multiplyScalar(o.scale.x).applyQuaternion(rot));
+  // Open on the other side of the exchange, then let the head and finger pan the view.
+  const target=[...cast.values()].find(v=>v.p.role===(p.role<2?2:1))?.p;
+  // Odysseus is tied just behind the mast. Peek past the post if it still sits there.
+  if(p.role===2&&target&&[...cast.values()].some(v=>v.p.part==='xii-mast'&&Math.hypot(v.p.x-p.x,v.p.z-p.z)<48)){
+   origin.x+=15*Math.sign(target.x-p.x||1)
+  }
+  const q=target?new Q().setFromRotationMatrix(new M().lookAt(origin,focusOf(target),up)):new Q().setFromAxisAngle(up,p.r*PI/2+PI);
+  q.multiply(new Q().setFromEuler(new T.Euler(lookY-pose[1],lookX+pose[0],-pose[2],'YXZ'))).multiply(phone);
+  return [...origin.toArray(),...q.toArray(),0,0]
+ }
+ function sight(ms){
+  const tr=movie?.roles[subject.id];
+  return lookThrough(subject,tr?sample(tr,ms):[0,0,0,0,.25,.1,0,.25,.1,0])
+ }
+ function onStage(kind,p,point=null){
+  if((mode==='build'&&!subject)||mode==='run'||mode==='save'||xr||requesting||inHarbor)return;
+  if(mode==='build'){
+   if(!enter())return;
+   makeSet();useCast(doc)
+  }
+  if(!p||!cast.has(p.id))p=cast.get(subject?.id)?.p||[...cast.values()].find(v=>v.o.userData.rig)?.p;
+  if(!p)return;
+  const changing=subject?.id!==p.id,prev=mode;
+  startMs=movie&&prev==='replay'&&stopped&&timeAt<duration-120?timeAt:0;refreshClock(startMs);progress.style.width=100*startMs/duration+'%';
+  if(grip)releaseLens();
+  leaveBox();stopMotion();fingers.clear();drag=null;pair=null;
+  subject=p;who=p.id;fix=focusOf(p);locked=kind==='camera'||kind==='eyes';
+  eyes=kind==='eyes';manual=kind==='puppet';trim=false;
+  mode='arm';hintAt=high=0;tape=[];stamp=-1e4;logs=[];
+  // A new actor track can be laid over any existing lens movement.
+  const last=movie?.cam;
+  if(last&&prev==='replay'&&!point&&!changing){
+   const row=sample(last,startMs,true);anchor.fromArray(row);travel.setScalar(0);mount.fromArray(row,3).normalize()
+  }
+  if(point){anchor.copy(point);travel.setScalar(0)}
+  if(changing||point)windowFocus();
+  if(manual||eyes){
+   if(live())shutdown();source=kind;physicalLens='user';
+   lean.setScalar(0);viewLean.setScalar(0);reference=null;mag=1;faceAt=-1e4;
+   const prior=movie?.roles[p.id];
+   const pose=prior?sample(prior,startMs):[0,0,0,0,.27,.16,0,.27,.16,0];
+   raw.splice(0,10,...pose);puppet.splice(0,10,...pose);
+   panel.classList.toggle('byHand',manual)
+  }else tracking(kind);
+  tryOn(manual);buttons();syncShelf();note(cue());clickTone(1.04,'snap')
+ }
+ function enter(){
+  if(inHarbor||hold||active||!subject||mode!=='build')return false;
+  firstLive=live()?{...wants}:null;who=subject.id;station=camera?.id;
+  cancelInput();select([]);walking=null;start.hidden=true;document.body.classList.add('shoot');
+  renderer.setPixelRatio(1);renderer.setSize(800,640,false);return true
+ }
+
+ const defs={
+  camera:['Lens','#ffcd49','M3 9h12v11H3zM15 12l6-3v10l-6-3M9 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0m7 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],
+  eyes:['Eyes','#fff4d8','M2 12Q12-3 22 12 12 27 2 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0'],
+  puppet:['Puppet','#6ae1c3','M3 6l9-3 9 3M5 6v7m14-7v7M12 4v4m3 3a3 3 0 1 1-6 0 3 3 0 1 1 6 0M4 13l4 4h8l4-4M8 17v5m8-5v5'],
+  self:['Act','#ff926d','M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v5h-5M16 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0M6 19q6-9 12 0'],
+  partner:['Partner','#baadff','M10 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M2 19v-2q4-7 9 0v2M21 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M13 19v-2q4-7 9 0v2']
+ };
+ const glyph=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+d+'"/></svg>';
+ const gridIcon=glyph('M12 2 1 8l11 6 11-6L12 2M1 12l11 6 11-6M1 16l11 6 11-6');
+ const cubeIcon=glyph('M12 2 2 7v10l10 5 10-5V7L12 2M2 7l10 5 10-5m-10 5v10');
+ panel.insertAdjacentHTML('beforeend',`<style>:root:has(#keeper.cine){--fern:#82e3ce;--milk:#fff6e3;--gold:#ffcf53;--cw:min(100vw,calc((100dvh - 344px)*1.25));--ch:calc(var(--cw)*.8);--lowEdge:calc(49dvh + var(--ch)*.5);--topEdge:calc(49dvh - var(--ch)*.5)}
+#keeper.cine header{justify-content:center;gap:6px;top:max(7px,env(safe-area-inset-top))}
+#keeper.cine #line1{font-size:13px;font-weight:600;line-height:1.12;max-width:55vw;letter-spacing:.1px;padding:4px 6px;background:none}
+#keeper.cine #cinePhone{background:#113a3d;color:#ffe195;border:1px solid #ffda7245}
+#keeper.cine #cinePhone.driving{background:var(--gold);color:#132b30}
+#keeper.cine #cinePhone svg{width:21px;height:21px}
+#keeper.cine #cinePhone,#keeper.cine #roll{height:40px;font-size:13px;min-height:40px}
+#keeper.cine #rec{height:3px}
+#keeper.cine :is(button,.tile){touch-action:none;-webkit-touch-callout:none}
+#keeper.cine .pieces,#keeper.cine .rack,#keeper.cine #meter,#keeper.cine .marks{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center}
+#keeper.cine .pieces{top:var(--loft,18%);gap:clamp(1px,1vw,14px);z-index:2}
+#keeper.cine button.tile,#keeper.cine button.shot{display:grid;place-content:center;justify-items:center;position:relative;overflow:visible;flex:none;width:clamp(48px,14vw,72px);padding:0;height:62px;border:0;background:none;border-radius:9px;cursor:grab;gap:7px;color:#c5dfdf;font:600 11px Body,system-ui}
+#keeper.cine .stone{position:relative;display:grid;place-items:center;background:linear-gradient(163deg,#ffffff40,transparent 68%),var(--clay);border-top:1px solid #ffffffa1;border-radius:5px;box-shadow:inset 1px 1px 1px #fff3,inset -1px -1px 1px #0002,0 4px 0 color-mix(in srgb,var(--clay),#06222a 38%),0 7px 9px #0004;width:41px;height:35px;color:#0e2c33;transition:transform .12s}
+#keeper.cine .stone:before,#keeper.cine .stone:after{content:"";position:absolute;top:-5px;left:6px;width:11px;height:5px;background:var(--clay);border-radius:3px 3px 0 0;box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 1px #0003}
+#keeper.cine .stone:after{left:auto;right:6px}
+#keeper.cine .stone svg{width:24px;height:24px;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round;stroke:currentColor;fill:none}
+#keeper.cine .tile.lit{color:var(--milk)}
+#keeper.cine .tile.lit .stone{outline:2px solid var(--milk);outline-offset:4px;transform:translateY(-3px)}
+#keeper.cine :is(.tile,.shot):is(:active,.lifted) .stone{transform:translateY(3px);filter:brightness(1.18)}
+#keeper.cine .lifted{opacity:.45}
+#keeper.cine .rack{gap:6px;top:var(--shelf,72%);max-width:min(78vw,630px);pointer-events:none}
+#keeper.cine #strip{display:flex;align-items:center;gap:8px;overflow:hidden;max-width:100%;height:72px;padding:6px 4px 2px;scrollbar-width:none;scroll-behavior:smooth}
+#keeper.cine button.shot{gap:0;width:68px;height:59px;--clay:#6cbfac}
+#keeper.cine .shot .stone{height:49px;width:66px;position:relative;overflow:visible}
+#keeper.cine .shot .stone:before,#keeper.cine .shot .stone:after{width:14px;left:11px}
+#keeper.cine .shot .stone:after{left:auto;right:11px}
+#keeper.cine .shot img{pointer-events:none;object-fit:cover;width:60px;height:44px;border-radius:3px}
+#keeper.cine .shot.chosen .stone{--clay:#ffd061;outline:1px solid #ffe294;outline-offset:2px}
+#keeper.cine .shot i{font:500 10px Mono,monospace;position:absolute;bottom:2px;left:3px;color:#fff;background:#001a20ce;border-radius:0 4px 0 0;padding:1px 4px}
+#keeper.cine .shot.unsaved i{color:#ffb476}
+#keeper.cine .rack .nudge{min-width:26px;padding:0;background:none;border:none;color:var(--fern);font-size:23px}
+#keeper.cine #newTake{border-radius:6px;border:1px dashed #87cfc499;background:#0b2e3588;padding:0;width:43px;color:#9dd9ce;font-size:24px}
+#keeper.cine #ghost,#keeper.cine #landHere{position:fixed;z-index:30;left:0;top:0;pointer-events:none;transform:translate(-50%,-120%);will-change:left,top}
+#keeper.cine #ghost button{pointer-events:none;filter:drop-shadow(2px 8px 6px #00191ca6)}
+#keeper.cine #ghost .stone{transform:scale(1.15) rotate(-6deg)}
+#keeper.cine #landHere{transform:translate(-50%,-50%);width:66px;height:66px;border:2px solid var(--gold);border-radius:50%;background:#fcd76b1c;box-shadow:0 0 0 5px #031b2360}
+#keeper.cine #landHere span{position:absolute;left:50%;transform:translateX(-50%);top:100%;font:600 13px Body;white-space:nowrap;padding:4px 9px;color:#092329;background:var(--gold);border-radius:20px}
+body.shoot:has(#keeper.cine){background:radial-gradient(ellipse at 50% 43%,#1c4648,#081f26 63%,#04151a)}
+body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-radius:3px;outline:1px solid #87c5bc5c;box-shadow:0 5px 36px #0004}
+.shoot #keeper.cine .pieces{top:calc((var(--topEdge) + 2px)*.5)}
+.shoot #keeper.cine #line1{font-size:14px;max-width:calc(100vw - 144px);text-wrap:balance}
+.shoot #keeper.cine #cinePhone{position:absolute;right:12px;width:48px;min-height:46px;padding:0;border-radius:50%}
+.shoot #keeper.cine #cinePhone span{display:none}
+.shoot #keeper.cine #magnification{top:calc(var(--topEdge) + 10px);font-size:11px;background:#102429cc;color:#fff6cf}
+.shoot #keeper.cine .rack{top:calc(var(--lowEdge) + 54px);max-width:min(94vw,610px)}
+#keeper.cine #meter{width:min(var(--cw),95vw);top:calc(var(--lowEdge) + 2px);gap:7px;font:12px Mono,monospace;color:#a8d7cf}
+#keeper.cine #ticks{height:48px;flex:1;position:relative;touch-action:none;pointer-events:auto;cursor:ew-resize;display:flex;align-items:center;justify-content:space-between}
+#keeper.cine #ticks i{height:6px;width:1px;background:#75989c}
+#keeper.cine #ticks i:nth-child(5n+1){height:11px}
+#keeper.cine #ticks i:nth-child(10n+1){height:18px;background:#c3e9e1}
+#keeper.cine #ticks b{position:absolute;background:#ffd067;left:0;top:10px;width:3px;border-radius:3px;height:28px;box-shadow:0 0 6px #ffc24244}
+#keeper.cine #ticks b:before{content:'';position:absolute;top:-2px;left:-3px;width:9px;height:7px;clip-path:polygon(0 0,100% 0,50% 100%);background:inherit}
+#keeper.cine #dial{padding:0;min-width:40px;background:none;border:none;font-size:18px;color:#ffdd84}
+#keeper.cine #counter{min-width:48px;font-size:12px}
+#keeper.cine .marks{width:var(--cw);height:var(--ch);top:var(--topEdge);pointer-events:none}
+#keeper.cine .marks i{position:absolute;width:32px;height:32px;box-shadow:0 0 0 1px #163b3f88,0 0 0 5px #54ffe229;transform:translate(-50%,-50%);border:1.5px solid #abfff3;border-radius:50%;background:#7efbe92e}
+#keeper.cine .marks i:first-child{width:42px;height:42px;border-color:var(--gold);background:#ffd06125}
+#keeper.cine .marks i:after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:7px;height:7px;background:#fff9;border-radius:50%}
+#keeper.cine footer{bottom:max(12px,env(safe-area-inset-bottom));gap:clamp(8px,3vw,24px);align-items:center;flex-wrap:nowrap}
+#keeper.cine footer button,#keeper.cine #backSet{font-size:12px;font-weight:600;background:transparent;display:flex;flex-direction:column;gap:4px;border:none;color:#c7e4df;padding:0 3px;min-width:46px;min-height:52px}
+#keeper.cine footer button svg,#keeper.cine #backSet svg{width:23px;height:23px}
+#keeper.cine #backSet{position:fixed;left:12px;top:max(6px,env(safe-area-inset-top));font-size:11px;gap:1px}
+#keeper.cine #cinestart{min-width:66px;min-height:66px;border-radius:50%;border:2px solid #ffebe1;background:#ee5149;box-shadow:inset 0 0 0 4px #102a31;font-weight:700;font-size:12px;color:white}
+#keeper.cine #cinestart:disabled{opacity:.5}
+#keeper.cine #cinestart.rolling{border-radius:20px;background:#ad3937;min-width:55px;min-height:55px}
+#keeper.cine #export{background:transparent;color:#ffda71}
+#keeper.cine footer #again,#keeper.cine footer #reshoot,#keeper.cine footer #cinePartner{display:none}
+#keeper.cine #takeInput{display:none}
+#keeper.cine #cineReset:disabled{display:none}
+#keeper.cine #loadTake{background:none;color:#9ecac4;position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;padding:0 8px;border:none}
+#keeper.cine #loadTake svg{width:22px;height:22px}
+@media(orientation:landscape) and (min-aspect-ratio:1/1){
+ :root:has(#keeper.cine){--cw:min(calc(100vw - 232px),calc((100dvh - 153px)*1.25))}
+ .shoot #keeper.cine .pieces{left:max(44px,calc((100vw - var(--cw))*.25));top:50%;transform:translate(-50%,-50%);flex-direction:column;gap:2px}
+ .shoot #keeper.cine .rack{right:max(3px,calc((100vw - var(--cw))*.25 - 44px));left:auto;top:50%;transform:translateY(-50%);width:88px;flex-direction:column;gap:0;max-height:calc(100dvh - 102px)}
+ .shoot #keeper.cine #strip{flex-direction:column;max-height:100%;height:auto;padding:8px}
+ .shoot #keeper.cine .rack .nudge{min-height:22px;transform:rotate(90deg)}
+ .shoot #keeper.cine #newTake{min-height:34px}
+ .shoot #keeper.cine .tile{max-height:min(60px,16vh)}
+ .shoot #keeper.cine #meter{top:var(--lowEdge);height:34px}
+ .shoot #keeper.cine footer{bottom:4px;gap:15px}
+ .shoot #keeper.cine footer #cinestart{width:48px;height:48px;min-width:48px;min-height:48px;font-size:10px}
+ .shoot #keeper.cine footer button:not(#backSet){font-size:11px;min-height:38px;gap:0}
+ .shoot #keeper.cine footer button svg{width:19px;height:19px}
+ .shoot #keeper.cine header{height:36px;top:3px}
+ .shoot #keeper.cine #cinePhone{min-height:39px}
+}
+@media(max-height:715px) and (orientation:portrait){
+ :root:has(#keeper.cine){--cw:min(100vw,calc((100dvh - 316px)*1.25))}
+ .shoot #keeper.cine .pieces{top:calc(var(--topEdge) - 69px)}
+ .shoot #keeper.cine footer{bottom:6px}
+ .shoot #keeper.cine #cinestart{min-width:52px;min-height:52px;font-size:11px}
+ .shoot #keeper.cine .rack{top:calc(var(--lowEdge) + 43px)}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .shoot #keeper.cine .pieces{top:53%}
+ .shoot #keeper.cine .tile .stone{height:29px;width:34px}
+ .shoot #keeper.cine .tile .stone svg{height:21px}
+}
+@media(max-height:599px), (min-aspect-ratio:2/3){
+ body:not(.shoot) #keeper.cine .pieces{top:6px;left:7px;transform:none;gap:3px}
+ body:not(.shoot) #keeper.cine .tile{height:42px;width:43px;font-size:0;gap:0}
+ body:not(.shoot) #keeper.cine .tile .stone{height:31px;width:36px}
+ body:not(.shoot) #keeper.cine header{justify-content:end;padding-right:10px}
+ body:not(.shoot) #keeper.cine #line1,body:not(.shoot) #keeper.cine #roll{display:none}
+ body:not(.shoot) #keeper.cine .rack{top:auto;bottom:4px;left:auto;right:54px;transform:none;max-width:30vw}
+ body:not(.shoot) #keeper.cine .shot{zoom:.73}
+ body:not(.shoot) #keeper.cine .rack #strip{height:49px}
+ body:not(.shoot) #keeper.cine #cinePhone span{display:none}
+}
+</style>
+ <div class="pieces" id="pieces" aria-label="Drag onto a figure"></div>
+ <div class="rack" id="rack"><button class="nudge" id="earlier" aria-label="Earlier shots">‹</button><div id="strip"></div><button class="nudge" id="later" aria-label="Later shots">›</button><button id="newTake" title="Start a fresh shot on this set" aria-label="New shot">+</button></div>
+ <div id="meter"><button id="dial" aria-label="Play or pause"></button><div id="ticks" role="slider" aria-label="Time in shot" tabindex="0" aria-valuemin="0" aria-valuemax="6000">${'<i></i>'.repeat(61)}<b></b></div><span id="counter">0.00</span></div>
+ <div class="marks" hidden id="joints"><i></i><i></i><i></i></div><div id="ghost" hidden></div><div id="landHere" hidden><span></span></div>
+ <button id="loadTake" title="Open a shared shot" aria-label="Open a shared shot">${glyph('M3 7v14h18V7h-5M8 7H3M12 2v13m-4-4 4 4 4-4')}</button><input type="file" accept=".json,application/json" id="takeInput">`);
+ const pieces=$('pieces'),rack=$('rack'),strip=$('strip'),ghost=$('ghost'),land=$('landHere'),meter=$('meter'),ticks=$('ticks'),dial=$('dial'),markers=$('joints');
+ const boxBtn=extra('boxBtn',''),send=extra('sendShot','');
+ const oldBack=$('backSet').innerHTML,oldSave=save.innerHTML,oldAgain=again.innerHTML;
+ panel.classList.add('cine');
+ function switchPanel(cine){
+  panel.classList.toggle('cine',cine);
+  $('backSet').innerHTML=cine?gridIcon+'Build':oldBack;
+  save.innerHTML=cine?svg('save')+'Film':oldSave;
+  if(!cine){pieces.hidden=rack.hidden=boxBtn.hidden=send.hidden=meter.hidden=$('loadTake').hidden=true}
+ }
+ switchPanel(true);
+ send.innerHTML=cubeIcon+'Shot';send.title='Save a shareable shot with its set and motion';
+ send.onclick=shareShot;
+ $('loadTake').onclick=()=>$('takeInput').click();
+ $('takeInput').onchange=e=>{loadShot(e.target.files[0]);e.target.value=''};
+ resetBtn.innerHTML=svg('center')+'Center';dataBtn.innerHTML=glyph('M2 12h4l3-8 5 16 3-8h5')+'Motion';
+ walkBtn.innerHTML=glyph('M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M4 14l4-5 5-1 3 5h4M13 8l-2 6 5 3 1 5M11 14l-3 7H4')+'Walk';
+ for(const [k,[label,tint,shape]] of Object.entries(defs)){
+  const b=document.createElement('button');b.className='tile';b.dataset.gift=k;b.id='tool-'+k;b.style.setProperty('--clay',tint);
+  b.title=k==='camera'?'Drop on the deck to place the lens':'Drag to a figure · '+label;b.ariaLabel=label;
+  b.innerHTML='<span class="stone">'+glyph(shape)+'</span>'+label;pieces.append(b)
+ }
+ let timeAt=0,stopped=false,seeking=null,fly=null,chain=false;
+ function refreshClock(t){
+  timeAt=clamp(t,0,duration);
+  ticks.lastElementChild.style.left=(timeAt/duration*100)+'%';
+  ticks.setAttribute('aria-valuenow',Math.round(timeAt));
+  $('counter').textContent=(timeAt/1000).toFixed(2)+'s'
+ }
+ function cueDial(){
+  dial.innerHTML=mode==='replay'&&!stopped?glyph('M8 5v14m8-14v14'):glyph('M6 4l13 8-13 8z');
+  dial.disabled=mode==='run'||!movie;dial.title=mode==='replay'?'Pause or play this shot':'Play existing shot'
+ }
+ function seek(ms){
+  if(!movie||mode==='run'||mode==='save'||xr)return;
+  if(mode!=='replay')openTake(chosenShot);
+  stopped=true;cueDial();refreshClock(ms);paint(timeAt);say('Drop a brick at '+(timeAt/1000).toFixed(2)+'s')
+ }
+ dial.onclick=()=>{
+  if(mode!=='replay')return openTake(chosenShot);
+  stopped=!stopped;base=now()-timeAt;cueDial();clickTone(.91,'seat')
+ };
+ function seekAt(e){
+  const r=ticks.getBoundingClientRect();seek(clamp((e.clientX-r.left)/r.width,0,1)*duration)
+ }
+ ticks.onpointerdown=e=>{if(!movie||!['arm','replay'].includes(mode)||xr)return;e.preventDefault();seeking=e.pointerId;ticks.setPointerCapture(seeking);seekAt(e)};
+ ticks.onpointermove=e=>{if(e.pointerId===seeking)seekAt(e)};
+ ticks.onpointerup=ticks.onpointercancel=()=>seeking=null;
+ ticks.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))seek(timeAt+(e.key==='ArrowLeft'?-1:1)*1000/24)};
+ boxBtn.onclick=()=>{tryOn(!boxOn);buttons();note(boxOn?'Audition · '+name(subject):'Back on set · '+name(subject))};
+ $('newTake').onclick=()=>{
+  if(mode==='run'||mode==='save')return;
+  if(mode!=='build')leave();
+  movie=chosenShot=instruments=null;check();syncShelf();say('New shot · Drag a brick')
+ };
+ function nudges(){
+  const vertical=mode!=='build'&&innerWidth>=innerHeight;
+  const overflow=vertical?strip.scrollHeight-strip.clientHeight:strip.scrollWidth-strip.clientWidth;
+  $('earlier').hidden=$('later').hidden=overflow<2&&$('earlier').hidden||overflow<1;
+  if(!strip.children.length)$('earlier').hidden=$('later').hidden=true
+ }
+ for(const [k,s] of [['earlier',-1],['later',1]])$(k).onclick=()=>strip.scrollBy({left:s*150,top:s*140,behavior:'smooth'});
+ function syncShelf(last=false){
+  if(!collection||inHarbor)return;
+  const list=collection.list;strip.replaceChildren();
+  list.forEach((q,i)=>{
+   const b=document.createElement('button');b.className='shot';b.classList.toggle('chosen',q===chosenShot);
+   b.classList.toggle('unsaved',loose.has(q.id));b.dataset.gift=q.id;
+   const label=q.doc?.parts.find(v=>v.id===q.actor);
+   b.title=b.ariaLabel='Shot '+(i+1)+' · '+(defs[q.kind]?.[0]||'Take')+' · '+name(label);
+   b.innerHTML='<span class="stone">'+(q.still?'<img alt="" draggable="false">':svg('shoot'))+'<i>'+String(i+1).padStart(2,'0')+(loose.has(q.id)?' •':'')+'</i></span>';
+   if(q.still)b.querySelector('img').src=q.still;
+   strip.append(b)
+  });
+  arrangeCine();
+  requestAnimationFrame(()=>{nudges();if(last){strip.scrollLeft=strip.scrollWidth;strip.scrollTop=strip.scrollHeight}})
+ }
+ function arrangeCine(){
+  if(inHarbor)return;
+  const build=mode==='build',busy=mode==='save'||mode==='run'||!!xr||requesting;
+  const hide=build&&(!!hold||!!dialMode||paused||!subject||panel.hidden);
+  pieces.hidden=busy||hide;meter.hidden=build||mode==='save';
+  rack.hidden=hide||busy||!collection?.list.length;
+  $('loadTake').hidden=!build||hide;
+  if(build){
+   panel.style.setProperty('--loft',clamp((innerHeight*.217-26),112,260)+'px');
+   panel.style.setProperty('--shelf',Math.round((innerHeight*.71)-22)+'px')
+  }
+  for(const b of pieces.children)b.classList.toggle('lit',mode==='arm'&&source===b.dataset.gift);
+  const act=mode==='arm'&&!locked;
+  boxBtn.hidden=!act||busy;send.hidden=mode!=='replay';
+  if(act)boxBtn.innerHTML=(boxOn?gridIcon+'On set':cubeIcon+'Audition');
+  if(!build){
+   go.hidden=mode!=='arm'||requesting;
+   if(!go.hidden)go.textContent=startMs?'Insert':'Record';
+   partner.hidden=again.hidden=reshoot.hidden=true;
+   resetBtn.hidden=mode!=='arm'||manual;
+   if(mode==='arm'&&!xr)phoneBtn.hidden=boxOn;
+   cueDial()
+  }
+ }
+ addEventListener('resize',()=>{arrangeCine();requestAnimationFrame(nudges)});
+ function actorAt(x,y){
+  if(mode!=='build'){
+   const b=Canvas.getBoundingClientRect();
+   if(x<b.left-15||x>b.right+15||y<b.top-12||y>b.bottom+12)return null;
+   if(boxOn)return {p:subject,x:b.left+b.width/2,y:b.top+b.height/2};
+   const p=hitRole((x-b.left)/b.width,(y-b.top)/b.height,b);if(!p)return null;
+   const v=focusOf(p);v.y-=p.role==null?36:18;v.project(cam1);
+   return {p,x:b.left+b.width*(.5+v.x*.5),y:b.top+b.height*(.5-v.y*.5)}
+  }
+  let best=null,d=clamp(W*.094,26,45);
+  for(const {p,o} of itemMap.values()){
+   if(!o.userData.rig)continue;
+   const pt=project(p.x,p.y+(p.role==null?90:59),p.z),m=Math.hypot(x-pt.x,y-pt.y);
+   if(m<d){best={p,...pt};d=m}
+  }
+  return best
+ }
+ function liftTile(b,x,y,id){
+  if(!b||fly||hold||paused||requesting||xr||mode==='run'||mode==='save')return;
+  fly={b,k:b.dataset.gift,x,y,id};b.classList.add('lifted');clickTone(1,'grab')
+ }
+ function moveTile(x,y){
+  if(!fly)return;
+  const f=fly;
+  if(!f.moved&&Math.hypot(x-f.x,y-f.y)<8)return;
+  if(!f.moved){f.moved=true;const clone=f.b.cloneNode(true);clone.removeAttribute('id');clone.classList.remove('lifted');ghost.replaceChildren(clone);ghost.hidden=false}
+  ghost.style.left=x+'px';ghost.style.top=y+'px';
+  const a=actorAt(x,y),on=mode==='build'?inWork(x,y):Math.abs(y-innerHeight*.49)<Canvas.getBoundingClientRect().height/2+10;
+  if(a?.p!==f.target?.p&&a)clickTone(1.1,'snap');
+  f.target=a;f.on=on||!!a;
+  land.hidden=!f.on;
+  if(f.on){
+   land.style.left=(a?.x??x)+'px';land.style.top=(a?.y??y)+'px';
+   land.firstChild.textContent=a?name(a.p):f.k==='camera'?'Place lens':defs[f.k]?name(subject):mode==='build'?'Restore set':'Replay'
+  }
+ }
+ function dropTile(x,y,cancel=false){
+  if(!fly)return;
+  const f=fly;fly=null;ghost.hidden=land.hidden=true;f.b.classList.remove('lifted');
+  if(cancel||f.moved&&!f.on)return;
+  const p=f.target?.p;
+  if(defs[f.k]){
+   let pt=null;
+   if(f.moved&&mode==='build'&&f.k==='camera'&&!p){pt=intersect(x,y,0);if(pt)pt.y=106}
+   onStage(f.k,p||subject,pt);return
+  }
+  const q=collection.list.find(v=>v.id===f.k);if(!q)return;
+  if(!f.moved)openTake(q);
+  else if(p)transplant(q,p);
+  else if(mode==='build')restoreShot(q);
+  else openTake(q)
+ }
+ for(const bank of [pieces,strip]){
+  bank.onpointerdown=e=>{
+   const b=e.target.closest('[data-gift]');if(!b||e.button)return;
+   e.preventDefault();bank.setPointerCapture(e.pointerId);liftTile(b,e.clientX,e.clientY,e.pointerId)
+  };
+  bank.onpointermove=e=>{if(e.pointerId===fly?.id)moveTile(e.clientX,e.clientY)};
+  bank.onpointerup=bank.onpointercancel=e=>{
+   if(e.pointerId===fly?.id)dropTile(e.clientX,e.clientY,e.type==='pointercancel')
+  };
+  bank.onclick=e=>{if(e.detail===0){liftTile(e.target.closest('[data-gift]'),0,0,0);dropTile(0,0)}}
+ }
+ // The same pieces can be picked up with the builder's tracked claw.
+ function takeWithHand(assigned,t){
+  if(hold||active||dialMode||inHarbor||panel.hidden)return false;
+  if(fly){
+   if(fly.hand==null)return true;
+   const a=assigned.find(v=>v.i===fly.hand);
+   if(a){
+    fly.at=t;const x=a.t.point.x*W,y=a.t.point.y*H;
+    moveTile(x,y);if(a.end||!a.t.closed)dropTile(x,y)
+   }else if(t-fly.at>540)dropTile(0,0,true);
+   return true
+  }
+  for(const a of assigned)if(a.start&&a.t.opened){
+   const x=a.t.point.x*W,y=a.t.point.y*H;
+   const b=document.elementFromPoint(x,y)?.closest('[data-gift]');
+   if(b){liftTile(b,x,y,-1);if(fly){fly.hand=a.i;fly.at=t;return true}}
+  }
+  return false
+ }
+
  function detect(m,t){
   if(!acting()||xr)return;
   sampleSensors(m,t);
@@ -5011,10 +5566,11 @@ function sense(t,dt){
  }
  function paint(ms,preview=false,lensRow=null){
   const t=ms*.001;
-  for(const {o,p} of itemMap.values()){
+  for(const {o,p} of cast.values()){
    const a=o.userData.rig;if(!a)continue;
    const track=movie?.roles[p.id];
    let v=preview&&!locked&&subject.id===p.id?puppet:track?sample(track,ms):null;
+   o.visible=!(preview?eyes&&p.id===subject.id||!locked&&!trim&&movie?.pov===p.id:movie?.pov===p.id);
    if(!v){
     const rower=p.role>=6,wave=.18*Math.sin(t*2.6);
     const arms=rower?1.16+wave:p.role===2?1.04:p.role<2?.32+wave:.27;
@@ -5027,68 +5583,70 @@ function sense(t,dt){
   cam1.projectionMatrix.elements[8]=row[7];cam1.projectionMatrix.elements[9]=row[8];
   cam1.projectionMatrixInverse.copy(cam1.projectionMatrix).invert();
   water.position.x=Math.sin(t*.86)*18;renderer.clear();renderer.render(set,cam1);
-  progress.style.width=100*ms/duration+'%'
+  progress.style.width=100*ms/duration+'%';if(mode==='replay'||mode==='run')refreshClock(ms)
  }
  const acting=()=>mode==='arm'||mode==='run';
  function buttons(){
   const review=mode==='replay',playing=mode==='arm';
   bar.hidden=mode==='build';start.hidden=true;status.hidden=false;
   again.hidden=!review;save.hidden=!review||!(window.VideoEncoder||window.MediaRecorder&&Canvas.captureStream);
-  controlsRig();updateStatus()
+  controlsRig();updateStatus();arrangeCine()
  }
- function begin(only=false){
-  releaseLens();finishWalk();locked=only;mode='arm';hintAt=high=0;stamp=-1e4;tape=[];drag=null;
-  resetFlow();dropTrack(0);dropTrack(1);makeSet();
-  tracking(only?'camera':'self');say(cue())
- }
- function launch(only=false){
-  if(inHarbor||hold||active||(!camera&&only!==true)||!subject||mode!=='build')return;
-  firstLive=live()?{...wants}:null;who=subject.id;station=camera?.id;
-  cancelInput();select([]);walking=null;start.hidden=true;document.body.classList.add('shoot');
-  renderer.setPixelRatio(1);renderer.setSize(800,640,false);begin(only===true)
- }
+ function begin(only=false){onStage(only?'camera':'self',subject)}
+ function launch(only=false){if(mode==='build')begin(only)}
  function record(t){
   if(mode!=='arm'||requesting||xr&&!xr.valid||rear()&&(!live()||starting||!ready.head||!ready.hands))return;
-  base=Math.max(t-pre,tape[0]?.t??t);mode='run';buttons();clickTone(1.26,'grab')
+  const preroll=manual||eyes||locked||rear()||movie?0:pre;
+  base=Math.max(t-preroll,tape[0]?.t??t)-startMs;
+  if(!preroll)tape.length=0;
+  mode='run';buttons();clickTone(1.26,'grab')
  }
  function replay(){
-  mode='replay';fingers.clear();releaseLens();finishWalk();stopMotion();if(live())shutdown();physicalLens='user';base=now();buttons();say('Replay · '+name(subject));
+  mode='replay';stopped=false;timeAt=0;leaveBox();fingers.clear();releaseLens();finishWalk();stopMotion();if(live())shutdown();physicalLens='user';base=now();buttons();say('Shot '+(collection.list.indexOf(chosenShot)+1)+' · '+name(subject));
  }
  function finish(){
   const roles=Object.assign(Object.create(null),movie?.roles);
-  if(!locked)roles[subject.id]=tape.map(f=>[f.t-base,...f.p]);
-  movie={roles,cam:tape.map(f=>[f.t-base,...f.c])};
-  instruments={source:xr?'WebXR':source,actor:locked?null:subject.id,subjects:doc.parts.filter(p=>p.part==='actor').map(p=>({id:p.id,name:name(p)})),samples:logs.filter(v=>v[0]>=base&&v[0]<=base+duration).sort((a,b)=>a[0]-b[0]).map(([t,k,q])=>[Math.round(t-base),k,q])};
-  logs=[];replay();signalBell();
-  try{localStorage.setItem(takeKey(),JSON.stringify(movie))}catch{say('Replay ready · Local storage full')}
+  function overlayTrack(old,rows,cam=false){
+   if(!startMs||!old?.length)return rows;
+   const prefix=old.filter(r=>r[0]<startMs);
+   prefix.push([startMs,...sample(old,startMs,cam)]);
+   return prefix.concat(rows.filter(r=>r[0]>startMs))
+  }
+  if(!locked)roles[subject.id]=overlayTrack(roles[subject.id],tape.map(f=>[f.t-base,...f.p]));
+  const preserve=!locked&&movie?.cam&&!trim;
+  movie={roles,cam:preserve?movie.cam:overlayTrack(movie?.cam,tape.map(f=>[f.t-base,...f.c]),true),pov:preserve?movie.pov:eyes?subject.id:null};
+  instruments={source:xr?'WebXR':source,actor:locked?null:subject.id,subjects:(shotDoc||doc).parts.filter(p=>p.part==='actor').map(p=>({id:p.id,name:name(p)})),samples:logs.filter(v=>v[0]>=base&&v[0]<=base+duration).sort((a,b)=>a[0]-b[0]).map(([t,k,q])=>[Math.round(t-base),k,q])};
+  const kind=xr?'camera':source;logs=[];const id=subject.id;
+  leaveBox();paint(Math.min(duration-30,startMs+1600));const still=poster();
+  pinShot(kind,id,still);replay();signalBell()
  }
  function frame(t,dt){
   if(acting()&&live())sendFrame(t);
   if(t-stamp<(grip||xr?12:24)||mode==='save')return;
   dt=bound((t-stamp)*.001,.001,.09);stamp=t;
-  if(mode==='replay'){paint(Math.max(0,t-base)%duration);return}
+  if(mode==='replay'){if(!stopped)paint(Math.max(0,t-base)%duration);return}
   if(!acting())return;
   if(drag?.puppet)touchAt=t;
   if(rear())go.disabled=!live()||starting||!ready.head||!ready.hands;
   sense(t,dt);stepRig(dt);
   const dist=anchor.clone().add(travel).distanceTo(fix),scale=1/(1-Math.min(viewLean.z,Math.max(0,1-72/Math.max(dist,1)))),seen=t-faceAt<750;
-  readout.hidden=!!xr||cameraOnly()&&!live();
+  readout.hidden=manual||eyes||!!xr||cameraOnly()&&!live();
   if(!readout.hidden)readout.textContent=rear()&&!live()?'Rear camera unavailable':rear()?(seen?'Rear · '+name(subject):'Rear · Find face'):!live()?'Touch · '+name(subject):!seen?'Front · Find face':(cameraOnly()?'Lens':name(subject))+'  '+scale.toFixed(2)+'×';
-  const c=view();
+  const ms=mode==='run'?bound(t-base,0,duration):startMs;
+  const c=eyes?sight(ms):!locked&&movie?.cam&&!trim?sample(movie.cam,ms,true):view();
   tape.push({t,c,p:puppet.slice()});
   if(mode==='arm'){
    while(tape.length>1&&t-tape[1].t>pre)tape.shift();
-   const up=!locked&&!rear()&&!grip&&Math.max(puppet[4],puppet[7])>1.89&&t-Math.max(touchAt,...palmAt)<240;
+   const up=!boxOn&&!manual&&!locked&&!rear()&&!grip&&Math.max(puppet[4],puppet[7])>1.89&&t-Math.max(touchAt,...palmAt)<240;
    if(!up)high=0;else high||=t;
    if(high&&t-high>120)record(t);
    else if(t>hintAt)say(cue())
   }
-  const ms=mode==='run'?bound(t-base,0,duration):0;
   if(mode==='run')say((locked?'Camera':'Recording')+' · '+Math.max(1,Math.ceil((duration-ms)/1000)));
   // Don't saturate the GPU with an unchanged shot while the camera and worker start up.
   if(mode==='arm'&&!grip&&!drag&&!xr&&live()&&(starting||!ready.head||!locked&&!ready.hands)&&t-lastPreview<1150)return;
-  lastPreview=t;paint(ms,true,c);
-  if(ms>=duration)finish()
+  lastPreview=t;if(boxOn){boothFrame(ms);refreshClock(ms)}else paint(ms,true,c);
+  if(mode==='run'&&ms>=duration)finish()
  }
  const fingers=new Map();
  let pair=null;
@@ -5100,19 +5658,21 @@ function sense(t,dt){
   if(!acting()||xr||requesting)return;
   const b=Canvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
   const id=e.pointerId,done=e.type==='pointerup'||e.type==='pointercancel';
+  if(manual){handPose(e,x,y,done);return}
+  if(boxOn)return;
   if(e.type==='pointerdown'){
    if(fingers.size>=2)return;
    Canvas.setPointerCapture(id);
    const p={id,x:e.clientX,y:e.clientY,atX:x,atY:y,side:x<.5?4:7,puppet:false};
    fingers.set(id,p);
-   if(fingers.size===2){pair=spread();drag=null;return}
+   if(fingers.size===2){pair=spread();drag=null;if(!eyes)trim=true;return}
    drag=p;return
   }
   const p=fingers.get(id);if(!p)return;
   const dx=(e.clientX-p.x)/b.width,dy=(e.clientY-p.y)/b.height;p.x=e.clientX;p.y=e.clientY;
   if(fingers.size===2){
    if(!done){
-    const q=spread();moveCamera((pair.x-q.x)/b.width,(q.y-pair.y)/b.height,Math.log(pair.d/q.d)*.84);pair=q
+    const q=spread();if(!eyes)moveCamera((pair.x-q.x)/b.width,(q.y-pair.y)/b.height,Math.log(pair.d/q.d)*.84);pair=q
    }else{fingers.delete(id);pair=null}
    return
   }
@@ -5120,9 +5680,10 @@ function sense(t,dt){
   const dist=Math.hypot((x-p.atX)*b.width,(y-p.atY)*b.height);
   if(dist>7)p.moved=true;
   if(p.moved){
-   if(grip)moveCamera(-dx,dy,0);
+   if(eyes){lookX+=dx*2.55;lookY=bound(lookY+dy*1.66,-1.2,1.2)}
+   else if(grip)moveCamera(-dx,dy,0);
    else if(locked||live()||rear()){
-    mount.multiply(new Q().setFromEuler(new T.Euler(dy*1.24,dx*1.65,0,'YXZ'))).normalize()
+    trim=true;mount.multiply(new Q().setFromEuler(new T.Euler(dy*1.24,dx*1.65,0,'YXZ'))).normalize()
    }else{
     p.puppet=true;
     const k=p.side;touchAt=now();raw[k]=bound((.86-y)*3.8,0,2.86);raw[k+1]=bound(Math.abs(x-.5)*2,0,.93);raw[k+2]=(x-.5)*1.8;
@@ -5132,7 +5693,7 @@ function sense(t,dt){
   if(done){
    fingers.delete(id);drag=null;
    if(e.type==='pointerup'&&!p.moved&&!grip&&mode==='arm'){
-    const act=hitRole(x,y,b);if(act)switchRole(act,rear()?'partner':'self')
+    const act=hitRole(x,y,b);if(act)onStage(eyes?'eyes':rear()?'partner':'self',act)
    }
   }
  }
@@ -5141,7 +5702,7 @@ function sense(t,dt){
   if(mode==='build')return;
   fingers.clear();releaseLens();finishWalk();token++;if(recorder&&recorder.state!=='inactive')recorder.stop();recorder=null;
   stopMotion();if(live())shutdown();physicalLens='user';mode='build';drag=null;high=0;readout.hidden=true;phoneBtn.hidden=false;logs=[];instruments=null;
-  plate.add(models);
+  leaveBox();useCast(null);shotDoc=null;plate.add(models);
   for(const {o,p,ambient} of itemMap.values()){
    ambient.visible=o.visible=true;if(o.userData.rig)poseRig(o.userData.rig,blank())
   }
@@ -5220,7 +5781,7 @@ function saveBlob(blob,ext){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode!=='build'){firstLive=false;leave()}});
  const filmActions=controls.map(b=>b.onclick);
  /*LAB*/
- return {check,launch,guide,snap,detect(m,t){if(inHarbor)keeper.detect(m,t);else detect(m,t)},
+ return {check,launch,guide,snap,takeWithHand,detect(m,t){if(inHarbor)keeper.detect(m,t);else detect(m,t)},
   frame(t,dt){if(inHarbor)keeper.frame(t,dt);else frame(t,dt)},
   get xr(){return !!xr},get mode(){return inHarbor?keeper.mode:mode},get camera(){return camera},get active(){return keeper.active||mode!=='build'}}
 }
