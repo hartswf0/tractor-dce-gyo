@@ -1,19 +1,29 @@
 # The Sirens in Cerebro Mental
 
-[Open the plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=shots2) · [All editions](https://hartswf0.github.io/tractor-field-notes/cerebro/mental/?v=plate1)
+[Open the plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=weave1) · [All editions](https://hartswf0.github.io/tractor-field-notes/cerebro/mental/?v=plate1)
 
 **Can someone tell Odysseus wants to be released without hearing a word?**
 
+## One plate, one clock
+
+Press play for the opening six-second camera move. On the plate, the gold curve shows the camera above the studs. The wedge shows where it looks. Move a gold point to bend the path. Pull its matching dot along the ruler to retime it. The finder, actors, and grid stay visible while you build.
+
+- Drop **Lens** on open studs to add a camera position at the current time. Drop it on a figure to aim an editable curve at that performer. Tap **Lens** to operate the camera yourself.
+- Scrub the ruler to line up an action. Drag any saved shot to the ruler to cut to its camera. Move the mint splice left or right to retime the cut. The performances keep playing. Each committed edit leaves a reusable shot.
+- Tap a shot to try its motion on your current build. Drop the thumbnail onto open grid space to restore the saved staging, or onto a figure to copy a gesture.
+- Drop **Puppet** onto a figure to operate the joints in the finder. Press the red circle to capture. **Release** lets go of the active tool. You can keep moving pieces on the grid throughout.
+- A shot file includes the camera samples and cut times. Imported cuts without local source footage retime the available samples between adjacent cuts.
+
 ## Make the Sirens answer one another
 
-Drag the green **Puppet** onto the first Siren. Raise one arm, press **Record** and turn her head. Her six seconds land on the rim as a shot. Go back to **Build** and drag that shot onto the other Siren. You now have two performances and the original shot remains intact.
+Drag the green **Puppet** onto the first Siren. Raise one arm, press **Record** and turn her head. Her six seconds land on the rim as a shot. Drag that shot onto the other Siren. You now have two performances and the original shot remains intact.
 
 - **Puppet** opens an audition stage. Move the face or either hand with separate fingers. **On set** returns that pose to the scene. **Act** and **Partner** also offer an isolated audition.
 - Drag **Eyes** to a character, then turn the view by dragging in the frame. Odysseus leans past the mast to see the Sirens. **Record** keeps the camera path and the other performances.
 - Drop **Lens** onto the deck to set a viewpoint or onto a figure to aim. Press **Record** and move the phone while holding the gold camera. Drag to aim or pinch to travel.
 - Drag a different shot onto the ruler during replay to cut to its camera angle at that instant. A mint mark shows the edit. The current set and every performance continue through the cut. Both source takes remain on the shelf.
-- Tap a shot to play its saved stage. Drag the tick marks to stop on a moment. Apply a tool and press **Insert** to replace the end of that track in a new take. The earlier frames stay intact. Dropping a shot onto open grid space restores its stage with Undo.
-- **+** starts a fresh shot. **Shot** saves an editable file with the set, camera and character tracks. The import icon at the lower right of Build opens a collaborator’s file. **Motion** saves the current pass including available sensor samples. **Film** renders a silent movie.
+- Tap a shot to audition its motion. Drag the tick marks to stop on a moment. Apply a tool and press **Insert** to replace the end of that track in a new take. The earlier frames stay intact. Dropping a shot onto open grid space restores its stage with Undo.
+- **+** starts a fresh shot. **Shot** saves an editable file with the set, camera and character tracks. The import icon beside the shots opens a collaborator’s file. **Motion** saves the current pass including available sensor samples. **Film** renders a silent movie.
 
 Shots save in IndexedDB on this browser. A dot next to a shot number indicates it is still in memory. If device storage is unavailable, use **Shot** before closing the page. A shot lost before this release cannot be recovered. The last readable legacy take is imported when the shelf opens.
 
@@ -21,15 +31,15 @@ Shots save in IndexedDB on this browser. A dot next to a shot number indicates i
 
 1. Hold **Hold camera** on the plate. The view starts at the yellow camera, or at the gold ring if the camera is still parked. Tilt or turn the phone to aim. Slide the held thumb down to move closer or sideways to travel across the deck. Release to keep the angle. You can also drag in the frame to aim, pinch to move forward or back, and slide two fingers together to change height or move sideways.
 2. Lean closer while facing the front camera. Watch the magnification reading. The crosshair sets your neutral head position and resets the shot. If tracking briefly loses your face the lens holds its distance.
-3. Tap a figure in the view to perform as that character. Or place the camera on the plate, select a figure and choose **Play**. Raise a hand or press **Record** to start a six-second take. Use **Puppet** when camera access is unavailable.
+3. Tap a figure in the idle viewfinder to pose it. Or place the camera on the plate, drag **Act** onto a figure. Raise a hand or press **Record** to start a six-second take. Use **Puppet** when camera access is unavailable.
 4. For two people, choose **Partner** and point the rear lens at the performer. The operator holds the camera control and moves the phone. The performer drives the selected figure. Wait for the face indicator, then press **Record**. Choose **Act** to go back. Use one physical lens at a time.
-5. **Build** returns you to the same plate. Move the camera piece, or select another performer to add a second role. The **Lens** brick keeps the performances and lets you record a different camera path. Tapping a figure switches you back to acting.
+5. Move the camera piece, or select another performer to add a second role. The **Lens** brick keeps the performances and lets you record a different camera path. Tapping a figure switches you back to acting.
 
 ## Walk and save
 
 On devices that offer tracked immersive AR with a DOM overlay, **Walk** is available during a camera-only pass. It uses WebXR position and rotation. The first tracked pose is neutral. A meter corresponds to 260 LDraw units. The phone camera is reserved for spatial tracking in this mode, so perform first, then walk the shot. Outside Walk, movement uses orientation, face distance and finger input.
 
-**Film** downloads a silent take. **Motion** on replay downloads motion JSON. It includes the camera transform, character tracks, and available timestamped face keypoints, both hand landmark sets, grip orientation, acceleration and angular rates, or Walk poses for the last pass. The file contains sensitive motion data. Only capture a willing performer's movements. Camera images are processed on the device. There is no microphone recording or automatic upload. Each saved take keeps its set, character and camera tracks on this device. Detailed samples live in memory for this session and are cleared when returning to Build.
+**Film** downloads a silent take. **Motion** on replay downloads motion JSON. It includes the camera transform, character tracks, and available timestamped face keypoints, both hand landmark sets, grip orientation, acceleration and angular rates, or Walk poses for the last pass. The file contains sensitive motion data. Only capture a willing performer's movements. Camera images are processed on the device. There is no microphone recording or automatic upload. Each saved take keeps its set, character and camera tracks on this device. Detailed samples live in memory for this session and are cleared when you release the tool.
 
 The Keeper and the Sirens share the workshop, control ring, detector worker, renderer and six-second performance controls. Tap the lighthouse world on the upper rim to visit the Keeper. Return via the ship thumbnail. The Sirens workspace takes an initial copy of existing rooms if available and uses a separate local save key. The classic workshop and original Keeper links remain available.
 
