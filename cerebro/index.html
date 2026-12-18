@@ -658,7 +658,7 @@ onmessage=({data:m})=>{
    const x=models[key].detectForVideo(frame,time);
    if(key==='head'){
     const pts=x.detections?.[0]?.keypoints;
-    if(pts?.length>=2)result.head={l:pts[0],r:pts[1],nose:pts[2]}
+    if(pts?.length>=2)result.head={l:pts[0],r:pts[1],nose:pts[2],mouth:pts[3],ears:pts.slice(4,6),box:x.detections[0].boundingBox?.width/m.width,score:x.detections[0].categories?.[0]?.score}
    }else{
     result.hands=x.landmarks||[];
     result.sides=(x.handednesses||x.handedness||[]).map(row=>row[0]?.score>.74?row[0].categoryName:null)
@@ -704,12 +704,20 @@ function euroPose(){
  const x=new OneEuro(),y=new OneEuro(),z=new OneEuro(1.02,.27);
  return (v,t)=>({x:x.step(v.x,t),y:y.step(v.y,t),z:z.step(v.z,t)});
 }
+// Eye separation responds quickly. The face rectangle keeps a head turn from looking like a retreat.
+function framing(span,box,ref){
+ const eyes=span/ref.span;
+ const ratio=box>0&&ref.box>0?eyes*.65+bound(box/ref.box,eyes*.83,eyes*1.26)*.35:eyes;
+ const diff=ratio-1;
+ const scale=1+Math.max(0,diff-.022)*3.2+Math.min(0,diff+.04)*.94;
+ return bound(scale,.76,2.65)
+}
 function measure(face,aspect){
  const {l,r}=face;
  if(!l||!r)return null;
  const span=Math.hypot(l.x-r.x,(l.y-r.y)/aspect);
  if(!(span>.012&&span<.85))return null;
- return {u:1-(l.x+r.x)/2,v:(l.y+r.y)/2,span,aspect,l,r};
+ return {u:1-(l.x+r.x)/2,v:(l.y+r.y)/2,span,aspect,l,r,box:face.box};
 }
 function estimate(m,ref,gain){
  const z=bound(C.z0*ref.span/m.span,C.min,C.max),k=2*z*Math.tan(PI*C.hfov/360)*gain;
@@ -979,12 +987,12 @@ function focalPoint(){
 }
 function updateDetail(dt){
  const d=detail;
- if(wants.head&&(dialMode||hold?.wheel||touches2.size>1))return false;
+ if(wants.head&&(hold?.wheel||touches2.size>1))return false;
  if(wants.head&&baseline&&!measurement&&hold)return false;
- const amount=wants.head&&baseline&&measurement?bound((C.z0/target.z-1.045)*2.6,0,1.23):0;
- const aim=1+Math.min(amount,Math.max(0,3.55/zoom-1));
+ const amount=wants.head&&baseline&&measurement?Math.max(0,(baseline.mag||1)-1):0;
+ const aim=1+Math.min(amount,Math.max(0,4.45/zoom-1));
  if(Math.abs(d.k-aim)<.002&&aim!==1||d.k===1&&aim===1)return false;
- const next=Math.abs(aim-d.k)<.004?aim:d.k+(aim-d.k)*(1-Math.exp(-dt*(aim>d.k?10:8)));
+ const next=Math.abs(aim-d.k)<.004?aim:d.k+(aim-d.k)*(1-Math.exp(-dt*(aim>d.k?17:8)));
  const k=next/d.k;
  if(k>1||hold?.at&&!hold.rail&&next>1.1){
   const p=focalPoint();
@@ -2498,7 +2506,11 @@ function quietEdges(g){
 }
 function drawScope(){
  const g=$('scope').getContext('2d');g.clearRect(0,0,W,H);
- quietEdges(g);stage?.guide?.(g);drawLamp(g);paintTurns(g);drawGrid(g);signArc(g);
+ quietEdges(g);stage?.guide?.(g);drawLamp(g);
+ if(wants.head&&detail.k>1.045&&helm&&!hold?.wheel){
+  g.save();g.font='bold 12px Mono,monospace';g.textAlign='center';g.fillStyle='#ffda76';
+  g.fillText(detail.k.toFixed(2)+'×',helm.cx,helm.cy-helm.d*.5-6);g.restore()
+ }paintTurns(g);drawGrid(g);signArc(g);
  if(hold?.at?.contact){
   const p=hold.at.lantern?lampPoint():hold.at.contact;
   g.beginPath();g.arc(p.x,p.y,10,0,2*PI);g.strokeStyle='#fff488';g.lineWidth=2;g.stroke()
@@ -3449,12 +3461,13 @@ function startDetector(k){
  watchdog[k]=setTimeout(()=>failSensor(k,'Model timed out'),50000);
  worker.postMessage({type:'load',k,home:new URL('../mano-guia-master/',location.href).href})
 }
+let physicalLens='user';
 async function startVideo(){
  const tag=++session;starting=true;
  notice('Allow camera · Video stays on this device',0);
  if(!navigator.mediaDevices?.getUserMedia){failSession('Camera needs HTTPS or localhost');return}
  try{
-  const source=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30},facingMode:'user'}});
+  const source=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30},facingMode:physicalLens==='environment'?{exact:'environment'}:'user'}});
   if(tag!==session){source.getTracks().forEach(t=>t.stop());return}
   stream=source;video.srcObject=stream;lastFrame=performance.now();retune();
   stream.getVideoTracks()[0].onended=()=>{if(tag===session)failSession('Camera disconnected')};
@@ -3584,11 +3597,14 @@ function transport(prev,next,base){
 }
 function paintPose(p,now,confirmed){
  if(timing&&(p.head||p.hands?.length))motionStamp=lastFrame;
- if(confirmed&&wants.head&&ready.head){
-  measurement=p.head&&measure(p.head,video.videoWidth/video.videoHeight);
+ if(confirmed&&wants.head&&ready.head&&p.head){
+  measurement=measure(p.head,video.videoWidth/video.videoHeight||4/3);
   if(measurement){
    if(!baseline){baseline=measurement;notice('Head centered · Lean to look')}
    const eyePose=estimate(measurement,baseline,1.12);
+   const wanted=framing(measurement.span,measurement.box,baseline);
+   const delta=wanted-(baseline.mag??1);
+   if(Math.abs(delta)>.026||wanted===1)baseline.mag=wanted===1?1:(baseline.mag??1)+delta*(Math.abs(delta)>.18?.86:.5);
    eyePose.x=bound(eyePose.x,-Math.min(1.5,.75*w),Math.min(1.5,.75*w));
    eyePose.y=bound(eyePose.y,-.95,1.15);eyePose.z=bound(eyePose.z,1,5.5);
    const mem=baseline.history??=[];
@@ -3614,7 +3630,7 @@ function resetFlow(){
  feedCanvas.width=1;feedCanvas.height=1;
 }
 function sendFrame(t){
- if(!worker||!stream||video.readyState<2)return;
+ if(!worker||!stream||video.readyState<2||stage?.active&&inFlight)return;
  const h=wants.head&&ready.head,a=wants.hands&&ready.hands;
  if(!h&&!a)return;
  const now=performance.now();
@@ -3639,7 +3655,7 @@ function sendFrame(t){
   staged=false;currentImage=next;lastMotion=now;
   if(!inFlight&&now>=sendAt){
    anchorImage=next;inFlight=true;sendAt=now+(a?22:58);
-   const face=h&&(sirenRun&&stage?.active||!a||now-lastHeadSample>(hold?195:96));
+   const face=h&&(stage?.active||!a||now-lastHeadSample>(hold?108:56));
    if(face)lastHeadSample=now;
    worker.postMessage({type:'anchor',head:face,hands:a,time:now,exposed:sirenRun?video.exposed:null,width,height,pixels:rgba.data.buffer},[rgba.data.buffer])
   }
@@ -4024,7 +4040,7 @@ function updateSensors(t,dt){
  if(inFlight&&stream&&t-lastFrame<500&&lastAnchor>0&&performance.now()-lastAnchor>3500){
   failSession('Tracking paused · Try again');return
  }
- if(wants.head&&lastFace>0&&(!measurement||stale)&&t-lastFace>C.grace){
+ if(wants.head&&lastFace>0&&t-lastFace>(stale?660:900)){
   if(!coast){coast=true;measurement=null;notice('Head out of view · Returning to center');previewDots()}
   const a=1-Math.exp(-C.decay*dt);target.x*=1-a;target.y*=1-a;target.z+=(C.z0-target.z)*a
  }
@@ -4088,7 +4104,7 @@ function frame(t){
  requestAnimationFrame(frame);
  const dt=Math.min(.08,Math.max(.001,(t-clock)*.001));clock=t;
  if(paused||document.hidden)return;
- if(stage?.active){stage.frame(t,dt);return}
+ if(stage?.active){if(!stage.xr)stage.frame(t,dt);return}
  if(lamp.socket&&!reduced&&t-lamp.last>(lamp.lit?42:65)&&(!chosen.length||lamp.lit)&&!dialMode&&!live()){
   lamp.last=t;if(!dirty)drawScope()
  }
@@ -4107,7 +4123,7 @@ function frame(t){
  }
 
  // Use approach to magnify. A smaller off-axis eye distance alone shrinks objects behind the screen.
- if(wants.head&&measurement)next.z=Math.max(C.z0,next.z);
+ if(wants.head&&baseline)next.z=Math.max(C.z0,next.z);
  const adjusting=updateDetail(dt);
  if(Math.abs(next.x-eye.x)+Math.abs(next.y-eye.y)+Math.abs(next.z-eye.z)>.00035){
   eye=next;applyDetail();shift=dirty=true;
@@ -4154,7 +4170,7 @@ function keeperStudio(){
  let tape=[],at=0,base=0,recording,oldFrame=0,raw,sm,faceTime=0,seen=[0,0],handsX=[.23,.77],highSince=0,first=0,grab=null,origin=null;
  const duration=6000,pre=960;
  const smooth=n=>{const x=bound(n,0,1);return x*x*(3-2*x)};
- const empty=()=>[0,0,0,0,0,0,0,0,0]; // yaw, nod, tilt, then shoulder, spread and wrist for each hand
+ const empty=()=>[0,0,0,0,0,0,0,0,0,1]; // yaw, nod, tilt, then shoulder, spread and wrist for each hand
  const rest=()=>{sm=empty();raw=empty();faceTime=0;seen=[0,0];highSince=first=0;origin=null;handsX=[.23,.77];tape=[];grab=null};
  function makeSet(){
   set=new T.Scene();cam1=new T.PerspectiveCamera(32,1.25,1,4800);
@@ -4210,6 +4226,7 @@ function keeperStudio(){
   ship.rotation.set(.018*Math.sin(t*2.3),-.2*Math.cos(home*PI),.027*Math.sin(t*2.3+1));
   ray.rotation.y=-.76+Math.sin(t*1.12)*.91;halo.scale.setScalar(84+10*Math.cos(t*2.24));
   water.position.x=Math.sin(t*.86)*18;
+  cam1.zoom=bound(p[9]||1,1,2.15);cam1.updateProjectionMatrix();
   renderer.clear();renderer.render(set,cam1)
  }
  // Use the existing face detector and two hand landmark sets. No image enters the tape.
@@ -4219,7 +4236,7 @@ function keeperStudio(){
    const {l,r,nose}=m.head,aspect=(video.videoHeight||480)/(video.videoWidth||640);
    const x=(l.x+r.x)/2,y=(l.y+r.y)/2,span=Math.max(.033,Math.hypot(l.x-r.x,(l.y-r.y)*aspect));
    const yaw=nose?(nose.x-x)/span:0,pitch=nose?(nose.y-y)*aspect/span:0;
-   origin??={x,y,yaw,pitch};
+   origin??={x,y,yaw,pitch,span,box:m.head.box};raw[9]=Math.max(1,framing(span,m.head.box,origin));
    raw[0]=bound((origin.x-x)*2+(origin.yaw-yaw)*1.9,-.95,.95);
    raw[1]=bound((origin.y-y)*1.6+(origin.pitch-pitch)*.76,-.36,.35);
    raw[2]=bound(-Math.atan2((r.y-l.y)*Math.sign(r.x-l.x)*aspect,Math.abs(r.x-l.x)),-.42,.42);
@@ -4280,8 +4297,8 @@ function keeperStudio(){
   if(capturing()){
    if(grab)seen[grab.arm]=faceTime=t;
    for(let i=0;i<sm.length;i++){
-    const last=i<3?faceTime:seen[i<6?0:1],lost=t-last>300;
-    sm[i]+=((lost?0:raw[i])-sm[i])*(1-Math.exp(-dt/(lost?230:i<3?88:55)))
+    const last=i<3||i===9?faceTime:seen[i<6?0:1],lost=t-last>(i===9?880:300);
+    sm[i]+=((lost?(i===9?1:0):raw[i])-sm[i])*(1-Math.exp(-dt/(lost?230:i<3?88:55)))
    }
    tape.push({t,v:sm.slice()});
    if(mode==='arm'){
@@ -4493,10 +4510,31 @@ function odysseyStudio(){
  #keeper #line1{font-size:14px}
  @media(max-width:370px){#keeper footer button{padding:0 8px;font-size:13px}}
  @media(max-height:530px){body:not(.shoot) #keeper header{top:0;height:34px}#keeper #line1{font-size:12px}}
+ #keeper #cinePhone{touch-action:none;user-select:none;-webkit-touch-callout:none;font-size:13px;padding:0 12px;gap:5px;background:#103638}
+ #keeper #cinePhone.driving{color:#11272b;background:#ffcd52}
+ #keeper #cinePhone svg,#keeper footer svg{width:19px;height:19px}
+ #keeper #line1{max-width:calc(100vw - 158px);line-height:1.1;text-wrap:balance}
+ #keeper #magnification{position:absolute;top:max(60px,calc(env(safe-area-inset-top) + 53px));left:50%;transform:translateX(-50%);background:#06191dda;border-radius:20px;padding:6px 13px;color:#ffda75;font:600 12px Mono,monospace;pointer-events:none}
+ #keeper #roll{padding:0 12px;font-size:14px}
+ #keeper footer{gap:4px}#keeper footer button{padding:0 10px;font-size:13px;min-width:40px}
+ #keeper #cinestart{color:#152b2e;background:#ffcf57}
+ #keeper #cinestart:disabled{opacity:.5}
+ #keeper #cinePartner{border-color:#c4e2dc88}
+ #keeper #roll svg{margin-right:5px}
+ @media(max-width:360px){#keeper header{gap:3px}#keeper #cinePhone,#keeper #roll,#keeper footer button{padding:0 8px;font-size:12px}#keeper #line1{font-size:12px}}
+ @media(max-height:530px){#keeper #magnification{top:46px}#keeper #cinePhone{min-height:34px}}
+ body:xr-overlay{background:#04181e!important}
  </style>`);
  start.dataset.op='shoot';start.ariaLabel='Play the selected actor';
  const extra=(id,text)=>{let n=document.createElement('button');n.id=id;n.textContent=text;bar.insertBefore(n,save);return n};
  const phoneBtn=extra('cinePhone','Phone'),reshoot=extra('reshoot','Reframe'),go=extra('cinestart','Record');
+ const partner=extra('cinePartner','Partner'),resetBtn=extra('cineReset',''),walkBtn=extra('cineWalk','Walk'),dataBtn=extra('cineData','');
+ const readout=document.createElement('span');readout.id='magnification';readout.hidden=true;panel.append(readout);
+ resetBtn.innerHTML=svg('center');resetBtn.title=resetBtn.ariaLabel='Recenter camera and head';
+ dataBtn.innerHTML=svg('save');dataBtn.title=dataBtn.ariaLabel='Download motion and lens data (JSON)';
+ phoneBtn.innerHTML=svg('shoot')+'<span>Hold camera</span>';
+ phoneBtn.title='Hold to steer · Slide down to move in · Release to lock';
+ panel.querySelector('header').append(phoneBtn);bar.append(go);
  const duration=6000,pre=600,centerAt={x:-100,z:340};
  let mode='build',who=null,station=null,subject=null,camera=null,locked=false,high=0,drag=null,stamp=0,base=0,tape=[],movie=null,firstLive=false,token=0,recorder=null,hintAt=0;
  const takeKey=()=>storeKey+'.film.'+current;
@@ -4509,12 +4547,12 @@ function odysseyStudio(){
    inHarbor=harbor;panel.hidden=false;
    const bank=inHarbor?lanternActions:filmActions;
    controls.forEach((el,i)=>el.onclick=bank[i]);
-   phoneBtn.hidden=reshoot.hidden=go.hidden=true;
+   partner.hidden=dataBtn.hidden=walkBtn.hidden=resetBtn.hidden=phoneBtn.hidden=reshoot.hidden=go.hidden=true;
    if(inHarbor){
     delete start.dataset.op;start.textContent='Play the keeper';start.ariaLabel='Play the keeper';camera=null
    }else {start.dataset.op='shoot';start.ariaLabel='Play the selected actor'}
   }
-  if(inHarbor){keeper.check();return}
+  if(inHarbor){phoneBtn.hidden=true;keeper.check();return}
   const p=selected()[0];
   if(p?.part==='actor'&&chosen.length===1)who=p.id;
   if(p&&lens(p))station=p.id;
@@ -4527,9 +4565,10 @@ function odysseyStudio(){
    try{const m=JSON.parse(localStorage.getItem(takeKey()));if(m?.cam?.length&&m?.roles)movie=m}catch{}
   }
   const ok=!!(subject&&camera);
+  phoneBtn.hidden=!!hold||!subject||(!camera&&!parked);
   start.hidden=!ok||!!hold;status.hidden=ok&&!hold;
   start.innerHTML=svg('shoot')+'Play '+name(subject);
-  say(!subject?'Put a performer on the plate':!camera?(parked?'Place the camera on the gold ring':'Undo to bring back the camera'):hold?'Move the set to frame your shot':'');
+  say(!subject?'Put a performer on the plate':!camera?(parked?'Place camera on ring':'Undo to bring back the camera'):hold?'Move the set to frame your shot':'');
   if(camera&&subject)aimProp(camera,subject)
  }
  function aimProp(p,who){
@@ -4566,7 +4605,7 @@ function odysseyStudio(){
   g.restore()
  }
  let set=null,water,sea,cam1,anchor,fix;
- const travel=new V(),offset=new V(),angles=new T.Euler(0,0,0,'YXZ');
+ const travel=new V();
  function makeSet(){
   if(!set){
    set=new T.Scene();cam1=new T.PerspectiveCamera(40,1.25,1,6500);
@@ -4592,26 +4631,32 @@ function odysseyStudio(){
   }
   // Reparent the living workbench. The rig, clothes and every loose piece keep their identity.
   set.add(models);
-  anchor=new V(camera.x,camera.y+104,camera.z);
+  const pin=camera||{...centerAt,y:0};
+  anchor=new V(pin.x,pin.y+104,pin.z);
   fix=focusOf(subject);
   anchor.y+=Math.max(0,anchor.distanceTo(fix)-235)*.36;
   if(anchor.distanceTo(fix)<100)anchor.z+=135;
-  travel.set(0,0,0);offset.set(0,0,0);angles.set(0,0,0)
+  travel.set(0,0,0);mount.setFromRotationMatrix(new M().lookAt(anchor,fix,up))
  }
  function updateStatus(){phoneBtn.setAttribute('aria-pressed',String(motion))}
  function note(s){say(s);hintAt=now()+1500}
  // Store device attitude at exposure. The detector may finish several display frames later.
-let motion=false,orientationMode='',attitude=null,zero=null,historyQ=[],lastQ=0,tiltTimer;
+let motion=false,deviceBasis=false,orientationMode='',attitude=null,zero=null,historyQ=[],lastQ=0,tiltTimer;
 const phone=new Q(),aim=new Q(),Z=new V(0,0,1);
 const screenAngle=()=>rad*(screen.orientation?.angle??window.orientation??0);
 function poseEvent(e){
- if(e.beta==null||e.gamma==null)return;
+ if(!motion||e.beta==null||e.gamma==null)return;
+ if(!deviceBasis){deviceBasis=true;zero=null;aim.identity();phone.identity()}
  const q=new Q().setFromEuler(new T.Euler(e.beta*rad,e.gamma*rad,(e.alpha||0)*rad,'ZXY'));
  q.multiply(new Q().setFromAxisAngle(Z,-screenAngle()));
  sampleQ(q,e.alpha==null?'Tilt':'Motion')
 }
 function gravityEvent(e){
- if(orientationMode==='Motion'||!e.accelerationIncludingGravity)return;
+ if(motion&&acting()&&now()-lastLog>21){
+  const a=e.acceleration,r=e.rotationRate;lastLog=now();
+  if(a||r)logSample('imu',[a?.x,a?.y,a?.z,r?.alpha,r?.beta,r?.gamma],lastLog)
+ }
+ if(deviceBasis||!e.accelerationIncludingGravity)return;
  const {x,y,z}=e.accelerationIncludingGravity;
  if([x,y,z].some(n=>!Number.isFinite(n))||Math.hypot(x,y,z)<5)return;
  const v=new V(x,y,z).normalize().applyAxisAngle(Z,screenAngle());
@@ -4620,30 +4665,30 @@ function gravityEvent(e){
 function sampleQ(q,mode){
  if(!motion)return;
  if(mode!==orientationMode||!zero){
-  zero=q.clone();orientationMode=mode;historyQ=[];reference=null;
+  zero=q.clone();orientationMode=mode;historyQ=[];
   note(mode==='Tilt'?'Gravity tilt only · Drag to pan':'Phone aimed · Turn to frame');
   updateStatus()
  }
  attitude=q;lastQ=now();
  const rel=zero.clone().invert().multiply(q);
  historyQ.push([lastQ,rel]);if(historyQ.length>90)historyQ.shift();
- aim.copy(rel)
+ aim.copy(rel);logSample('orientation',rel.toArray(),lastQ)
 }
 function atExposure(t){
- if(!motion||!historyQ.length)return new Q();
+ if(!motion||!historyQ.length)return compensation.clone();
  let j=historyQ.length-1;
  while(j>0&&historyQ[j][0]>t)j--;
  const [s,v]=historyQ[j],b=historyQ[j+1];
- return b?v.clone().slerp(b[1],clamp((t-s)/Math.max(.1,b[0]-s),0,1)):v.clone()
+ return compensation.clone().multiply(b?v.clone().slerp(b[1],clamp((t-s)/Math.max(.1,b[0]-s),0,1)):v)
 }
 function recenter(){
  zero=attitude?.clone()||null;aim.identity();phone.identity();historyQ=[];
  reference=null;lean.set(0,0,0);viewLean.set(0,0,0);note('Centered · Look straight ahead')
 }
 function stopMotion(){
- motion=false;orientationMode='';clearTimeout(tiltTimer);zero=attitude=null;historyQ=[];
+ motion=false;deviceBasis=false;orientationMode='';clearTimeout(tiltTimer);zero=attitude=null;historyQ=[];
  removeEventListener('deviceorientation',poseEvent);removeEventListener('devicemotion',gravityEvent);
- aim.identity();phone.identity();reference=null;updateStatus()
+ aim.identity();phone.identity();updateStatus()
 }
 async function startMotion(){
  if(motion){stopMotion();note('Phone off · Drag to move');return}
@@ -4662,7 +4707,7 @@ async function startMotion(){
 }
 
  const lean=new V(),viewLean=new V(),puppet=blank(),raw=blank(),feed=feedCanvas;
- let reference=null,faceAt=-10000,palmAt=[-10000,-10000],palmX=[.24,.76],touchAt=-10000;
+ let mag=1,reference=null,faceAt=-10000,palmAt=[-10000,-10000],palmX=[.24,.76],touchAt=-10000;
 function readFace(f,t,q,ratio){
  if(!f?.l||!f.r||!f.nose)return;
  const {l,r,nose}=f;
@@ -4678,20 +4723,23 @@ function readFace(f,t,q,ratio){
  const roll=Math.atan2(line.y,line.x);
  const nx=(.5-nose.x-u)/span,ny=((.5-nose.y)*ratio-v)/span;
  if(center.z<=0)return;
- if(!reference||t-faceAt>1450){
-  reference={center,nx,ny,roll};lean.set(0,0,0)
+ if(!reference){
+  reference={center,nx,ny,roll,span,box:f.box};lean.set(0,0,0)
  }
  const b=reference,dx=(center.x-b.center.x)/b.center.z,dy=(center.y-b.center.y)/b.center.z,dz=1-center.z/b.center.z;
  const zone=(n,w)=>Math.sign(n)*Math.max(0,Math.abs(n)-w);
  lean.set(clamp(zone(dx,.011),-.31,.31),clamp(zone(dy,.012),-.24,.24),clamp(zone(dz,.035),-.46,.51));
- raw[0]=clamp(zone(nx-b.nx,.025)*2.65+lean.x*2.2,-1.26,1.26);
- raw[1]=clamp(zone(b.ny-ny,.022)*1.62-lean.y*.94,-.52,.55);
- raw[2]=clamp(zone(roll-b.roll,.035),-.55,.55);
- raw[3]=clamp(lean.z*.85,-.26,.36);
+ const size=framing(span,f.box,b);
+ if(Math.abs(size-mag)>.027||size===1)mag=size;
+ if(!rear())lean.z=1-1/mag;
+ raw[0]=clamp((rear()?-1:1)*(zone(nx-b.nx,.025)*2.65+(rear()?0:lean.x*2.2)),-1.26,1.26);
+ raw[1]=clamp(zone(b.ny-ny,.022)*1.62-(rear()?0:lean.y*.94),-.52,.55);
+ raw[2]=(rear()?-1:1)*clamp(zone(roll-b.roll,.035),-.55,.55);
+ raw[3]=clamp(dz*.72,-.2,.25);
  faceAt=t
 }
 function readHands(list,t){
- const sorted=list.map(f=>({f,x:1-f[9].x,y:f[9].y})).sort((a,b)=>a.x-b.x);
+ const sorted=list.map(f=>({f,x:rear()?f[9].x:1-f[9].x,y:f[9].y})).sort((a,b)=>a.x-b.x);
  for(const [i,{f,x,y}] of sorted.entries()){
   const side=sorted.length===2?i:Math.abs(x-palmX[0])<Math.abs(x-palmX[1])?0:1;
   const k=4+side*3;
@@ -4704,8 +4752,8 @@ function readHands(list,t){
 }
 function sense(t,dt){
  phone.slerp(aim,1-Math.exp(-dt*17));
- if(t-faceAt>340&&t-touchAt>350)lean.set(0,0,0);
- viewLean.lerp(lean,1-Math.exp(-dt*9.8));
+ if(t-faceAt>900&&t-touchAt>350){lean.set(0,0,0);mag=1}
+ viewLean.lerp(lean,1-Math.exp(-dt*14));
  for(let n=0;n<10;n++){
   const age=t-Math.max(n<4?faceAt:palmAt[n<7?0:1],touchAt);
   const goal=age<325?raw[n]:n===4||n===7?.34:n===5||n===8?.11:0;
@@ -4713,14 +4761,224 @@ function sense(t,dt){
  }
 }
 
+  // A camera grip is relative. At release, bake the current orientation into the camera.
+ const mount=new Q(),pilot=new V(),up=new V(0,1,0);
+ const compensation=new Q();
+ let grip=null,canWalk=false,xr=null,requesting=false,sessionSerial=0;
+ let source='self',logs=[],instruments=null,lastLog=0;
+ const rear=()=>source==='partner',cameraOnly=()=>source==='camera';
+ function tracking(who){
+  const next=who==='partner'?'environment':'user';
+  if(live()&&next!==physicalLens)shutdown();
+  if(who==='camera'&&wants.hands)disable('hands');
+  physicalLens=next;source=who;
+  compensation.identity();reference=null;high=0;faceAt=touchAt=-1e4;palmAt=[-1e4,-1e4];palmX=[.24,.76];
+  drag=null;lean.setScalar(0);viewLean.setScalar(0);puppet.fill(0);raw.fill(0);
+  mag=1;resetFlow();tape=[];logs=[];
+  if(!xr){
+   if(!wants.head)toggleSensor('head');
+   if(!locked&&!wants.hands&&wants.head)toggleSensor('hands')
+  }
+  buttons()
+ }
+ function cue(){
+  if(xr)return xr.valid?'Walk to frame · Film when ready':'Finding the floor…';
+  if(grip)return motion&&orientationMode?'Turn phone · Slide to move':'Slide down to move in';
+  if(cameraOnly())return 'Tap a figure to act · Pinch to move';
+  if(!live())return rear()?'Rear lens unavailable · Tap Self':'Drag up to act';
+  if(!ready.head)return 'Starting '+(rear()?'rear':'front')+' camera…';
+  if(rear())return now()-faceAt<660?'Partner · '+name(subject):'Face the performer with the rear lens';
+  if(locked)return 'Lean to frame · Film when ready';
+  return now()-faceAt<800?name(subject)+' · Raise a hand':'Look at the front camera'
+ }
+ function switchRole(actor,who='self'){
+  if(!actor||mode!=='arm'||xr||requesting)return;
+  if(subject?.id!==actor.id){subject=actor;windowFocus()}
+  locked=false;tracking(who);
+  clickTone(1.12,'snap');note((rear()?'Partner · ':'Play ')+name(actor))
+ }
+ function windowFocus(){
+  who=subject.id;
+  fix.copy(focusOf(subject));
+  if(anchor.clone().add(travel).distanceTo(fix)<55)travel.set(0,0,120);
+  anchor.add(travel);travel.set(0,0,0);
+  mount.setFromRotationMatrix(new M().lookAt(anchor,fix,up));
+  if(motion)recenter()
+ }
+ function hitRole(x,y,b){
+  let best=null,radius=Infinity;
+  const v=new V(),d=cam1.getWorldDirection(new V());
+  for(const {p,o} of itemMap.values()){
+   if(!o.userData.rig)continue;
+   v.copy(focusOf(p));v.y-=p.role==null?36:18;
+   const depth=v.clone().sub(cam1.position).dot(d);
+   if(depth<=0)continue;
+   v.project(cam1);
+   if(Math.abs(v.x)>1.13||Math.abs(v.y)>1.16)continue;
+   const h=b.height*(p.role==null?170:108)/(2*depth*Math.tan(rad*20));
+   const dist=Math.hypot((x-.5-v.x*.5)*b.width*1.18,(y-.5+v.y*.5)*b.height);
+   if(dist<clamp(.57*h,22,b.width*.29)&&dist<radius){radius=dist;best=p}
+  }
+  return best
+ }
+ function lockedView(){
+  return mount.clone().multiply(phone)
+ }
+ function moveCamera(dx,dy,dz,qu=lockedView()){
+  const d=clamp(anchor.distanceTo(fix),140,640);
+  const pos=pilot.set(dx,dy,dz).multiplyScalar(d).applyQuaternion(qu).add(travel).add(anchor);
+  pos.y=clamp(pos.y,9,1200);pos.x=clamp(pos.x,-1300,1300);pos.z=clamp(pos.z,-1300,1300);
+  travel.copy(pos).sub(anchor)
+ }
+ function grabLens(e){
+  if(grip||inHarbor||xr||requesting||e.button!==0||!subject||hold||paused)return;
+  if(mode==='build')launch(true);
+  if(!acting())return;
+  e.preventDefault();grip={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dz:0};
+  phoneBtn.setPointerCapture(e.pointerId);gripUI(true);clickTone(.95,'grab');
+  if(!motion)startMotion();else recenter()
+ }
+ function gripUI(on){
+  phoneBtn.classList.toggle('driving',on);phoneBtn.querySelector('span').textContent=on?'Moving':'Hold camera';
+  phoneBtn.setAttribute('aria-pressed',String(on))
+ }
+ function releaseLens(e){
+  if(!grip||e&&grip.id!==e.pointerId)return;
+  grip=null;mount.multiply(phone).normalize();compensation.multiply(phone).normalize();stopMotion();gripUI(false);
+  if(acting()){clickTone(1.1,'seat');note('Shot held · Grip again to move')}
+ }
+ function slip(e){
+  if(grip?.id!==e.pointerId)return;
+  const axis=v=>Math.sign(v)*bound((Math.abs(v)-9)/66,0,1);
+  grip.dx=axis(e.clientX-grip.x);grip.dz=axis(e.clientY-grip.y);
+  // The control is on the upper rim. Down pulls the set toward you.
+  if(grip.y<75)grip.dz=-grip.dz
+ }
+ function stepRig(dt){
+  if(grip&&(grip.dx||grip.dz))moveCamera(grip.dx*dt,0,grip.dz*dt)
+ }
+ phoneBtn.addEventListener('pointerdown',grabLens);
+ phoneBtn.addEventListener('pointermove',slip);
+ for(const k of ['pointerup','pointercancel','lostpointercapture'])phoneBtn.addEventListener(k,releaseLens);
+ addEventListener('blur',()=>releaseLens());
+ phoneBtn.addEventListener('contextmenu',e=>e.preventDefault());
+ phoneBtn.onclick=e=>{if(e.detail===0&&mode==='build')launch(true)};
+ partner.onclick=()=>switchRole(subject,rear()?'self':'partner');
+ resetBtn.onclick=()=>{
+  if(xr){xr.origin=null;return}
+  if(grip)releaseLens();
+  travel.set(0,0,0);mount.setFromRotationMatrix(new M().lookAt(anchor,fix,up));
+  compensation.identity();reference=null;mag=1;viewLean.setScalar(0);lean.setScalar(0);tape=[];logs=[];
+  note('Centered · '+name(subject))
+ };
+ function controlsRig(){
+  const preview=mode==='arm',on=acting(),playing=mode==='replay';
+  phoneBtn.hidden=!on||!!xr||requesting;
+  partner.hidden=!preview||!!xr||requesting;partner.textContent=rear()?'Self':'Partner';
+  partner.title=rear()?'Use the front camera for your performance':'Use the rear camera for another performer';
+  resetBtn.hidden=!preview;walkBtn.hidden=!preview||!canWalk||!locked;
+  walkBtn.disabled=requesting;walkBtn.textContent=xr?'Stop walk':'Walk';
+  dataBtn.hidden=!playing||!instruments;
+  if(!on)readout.hidden=true;
+  go.disabled=requesting||!!xr&&!xr.valid||rear()&&!live();
+  go.textContent=locked?'Film':'Record';
+  reshoot.hidden=!movie||!playing&&(!preview||locked)
+ }
+ // Diagnostic samples exist only for the current take. No source images or audio.
+ function logSample(kind,values,t=now()){
+  if(!acting()||t<0)return;
+  logs.push([t,kind,values]);
+  if(mode==='arm')while(logs.length>0&&logs[0][0]<t-900)logs.shift()
+ }
+ function sampleSensors(m,t){
+  const s=Number.isFinite(m.time)?m.time:t;
+  const stamp=Number.isFinite(m.exposed)&&Math.abs(s-m.exposed)<750?m.exposed:s;
+  const point=p=>p?[+p.x.toFixed(5),+p.y.toFixed(5),+(p.z||0).toFixed(5)]:null;
+  const a={latency:Math.round(t-stamp)};
+  if(m.head){const f=m.head;a.face=[f.l,f.r,f.nose,f.mouth,...(f.ears||[])].map(point);a.confidence=f.score}
+  if(!m.faceOnly&&m.hands?.length)a.hands=m.hands.map(hand=>hand.map(point));
+  if(a.face||a.hands)logSample('vision',a,stamp)
+ }
+ function saveMotion(){
+  if(!instruments||!movie)return;
+  const file={format:'Cerebro Mental take 2',scene:rooms[current].name,durationMs:duration,roles:movie.roles,
+   camera:movie.cam,units:{positions:'LDraw units, Y up',camera:'ms, x y z, quaternion xyzw, horizontal and vertical frustum shift',projection:'40 degrees vertical, 5:4',
+   actor:'ms, yaw nod roll lean, first shoulder spread wrist, second shoulder spread wrist (radians)',
+   samples:'ms, type, value. Negative times are clipped. Only the most recent pass includes sensor samples.',
+   face:'eyes, nose, mouth, ears in normalized camera coordinates',hands:'21 normalized landmarks per hand',
+   orientation:'phone quaternion xyzw relative to grip start',imu:'linear acceleration m/s², rotation rate alpha beta gamma degrees/s',xr:'local position in m, quaternion xyzw'},
+   ...instruments};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='Cerebro-Sirens-motion.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ dataBtn.onclick=saveMotion;
+ // Handheld XR is a separate camera pass. Keep the existing renderer in the DOM overlay.
+ if(navigator.xr?.isSessionSupported&&window.XRWebGLLayer){
+  navigator.xr.isSessionSupported('immersive-ar').then(ok=>{canWalk=ok;if(acting())controlsRig()}).catch(()=>{})
+ }
+ function finishWalk(){
+  const x=xr;xr=null;sessionSerial++;requesting=false;
+  if(x){x.session.end().catch(()=>{});x.gl.getExtension('WEBGL_lose_context')?.loseContext()}
+  if(acting())controlsRig()
+ }
+ function applyWalk(x,transform,t){
+  const {position:p,orientation:o}=transform;
+  const qp=new Q(o.x,o.y,o.z,o.w),pt=new V(p.x,p.y,p.z);
+  if(!x.origin){
+   x.origin={inverse:qp.clone().invert(),start:pt.clone(),base:mount.clone(),here:travel.clone()};
+   x.valid=true;controlsRig()
+  }
+  const a=x.origin,axes=a.base.clone().multiply(a.inverse);
+  mount.copy(axes).multiply(qp).normalize();
+  travel.copy(pt).sub(a.start).applyQuaternion(axes).multiplyScalar(260).add(a.here);
+  moveCamera(0,0,0);
+  logSample('xr',[...pt.toArray(),...qp.toArray()],t)
+ }
+ async function walkReal(){
+  if(xr){finishWalk();note('Position held');return}
+  if(!canWalk||!locked||mode!=='arm'||requesting)return;
+  releaseLens();if(live())shutdown();lean.setScalar(0);viewLean.setScalar(0);requesting=true;controlsRig();const id=++sessionSerial;
+  let session,gl;
+  try{
+   session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local','dom-overlay'],domOverlay:{root:document.body}});
+   gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true});
+   if(!gl||!session.domOverlayState)throw Error();
+   if(gl.makeXRCompatible)await gl.makeXRCompatible();
+   const layer=new XRWebGLLayer(session,gl,{alpha:true,framebufferScaleFactor:.3});
+   session.updateRenderState({baseLayer:layer});
+   const space=await session.requestReferenceSpace('local');
+   if(id!==sessionSerial||mode!=='arm')throw Error();
+   const x=xr={session,gl,valid:false};requesting=false;controlsRig();tape=[];logs=[];
+   space.addEventListener('reset',()=>x.origin=null);
+   session.addEventListener('end',()=>{if(x===xr){xr=null;gl.getExtension('WEBGL_lose_context')?.loseContext();if(acting())controlsRig()}});
+   function tick(t,f){
+    if(x!==xr||!acting())return;
+    session.requestAnimationFrame(tick);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    const pose=f.getViewerPose(space);
+    if(pose&&!pose.emulatedPosition)applyWalk(x,pose.transform,t);
+    else if(x.valid){x.valid=false;x.origin=null;controlsRig()}
+    frame(t)
+   }
+   session.requestAnimationFrame(tick)
+  }catch{
+   session?.end().catch(()=>{});gl?.getExtension('WEBGL_lose_context')?.loseContext();
+   if(id!==sessionSerial)return;
+   requesting=false;xr=null;controlsRig();note('Walk unavailable · Hold camera to move')
+  }
+ }
+ walkBtn.onclick=walkReal;
+
  function detect(m,t){
-  if(!acting()||drag)return;
+  if(!acting()||xr)return;
+  sampleSensors(m,t);
   if(!m.faceOnly&&m.hands?.length&&!locked)readHands(m.hands,t);
-  if(m.head)readFace(m.head,t,atExposure(m.exposed??m.time??t),(video.videoHeight||480)/(video.videoWidth||640))
+  if(m.head)readFace(m.head,t,rear()?new Q():atExposure(m.exposed??m.time??t),(video.videoHeight||480)/(video.videoWidth||640))
  }
  function view(){
-  const d=anchor.distanceTo(fix),qu=new Q().setFromRotationMatrix(new M().lookAt(anchor,fix,new V(0,1,0))).multiply(new Q().setFromEuler(angles)).multiply(phone);
-  const u=viewLean,gain=locked?.78:.29,dx=u.x*d*gain,dy=u.y*d*gain,dz=d*clamp(u.z*(locked?1.28:.66),-.42,.57);
+  const d=clamp(anchor.clone().add(travel).distanceTo(fix),62,1400),qu=lockedView();
+  const u=rear()||xr?new V():viewLean;
+  const gain=locked?.86:.37,dx=u.x*d*gain,dy=u.y*d*gain,dz=clamp(d*u.z,-d*.36,Math.max(0,d-72));
   const pos=new V(dx,dy,-dz).applyQuaternion(qu).add(anchor).add(travel);
   const h=Math.tan(rad*cam1.fov/2)*Math.max(12,d-dz);
   return [...pos.toArray(),...qu.toArray(),-dx/(h*cam1.aspect),-dy/h]
@@ -4766,96 +5024,118 @@ function sense(t,dt){
   const review=mode==='replay',playing=mode==='arm';
   bar.hidden=mode==='build';start.hidden=true;status.hidden=false;
   again.hidden=!review;save.hidden=!review||!(window.VideoEncoder||window.MediaRecorder&&Canvas.captureStream);
-  reshoot.hidden=!movie||!review&&(!playing||locked);phoneBtn.hidden=!acting();
-  go.hidden=!playing;go.textContent=locked?'Film':'Record';
-  updateStatus()
+  controlsRig();updateStatus()
  }
  function begin(only=false){
-  locked=only;mode='arm';hintAt=high=0;stamp=-1e4;tape=[];drag=null;touchAt=faceAt=-1e4;
-  palmAt=[-1e4,-1e4];puppet.fill(0);raw.fill(0);reference=null;viewLean.set(0,0,0);lean.set(0,0,0);
-  resetFlow();dropTrack(0);dropTrack(1);makeSet();buttons();
-  if(only&&wants.hands)disable('hands');
-  if(!wants.head)toggleSensor('head');
-  if(!only&&!wants.hands&&wants.head)toggleSensor('hands');
-  say(only?'Acting locked · Drag to frame, then Film':'Raise your hand or drag up')
+  releaseLens();finishWalk();locked=only;mode='arm';hintAt=high=0;stamp=-1e4;tape=[];drag=null;
+  resetFlow();dropTrack(0);dropTrack(1);makeSet();
+  tracking(only?'camera':'self');say(cue())
  }
- function launch(){
-  if(inHarbor||hold||active||!camera||!subject||mode!=='build')return;
-  firstLive=live();who=subject.id;station=camera.id;
+ function launch(only=false){
+  if(inHarbor||hold||active||(!camera&&only!==true)||!subject||mode!=='build')return;
+  firstLive=live()?{...wants}:null;who=subject.id;station=camera?.id;
   cancelInput();select([]);walking=null;start.hidden=true;document.body.classList.add('shoot');
-  renderer.setPixelRatio(1);renderer.setSize(800,640,false);begin()
+  renderer.setPixelRatio(1);renderer.setSize(800,640,false);begin(only===true)
  }
  function record(t){
-  if(mode!=='arm')return;
+  if(mode!=='arm'||requesting||xr&&!xr.valid||rear()&&(!live()||!ready.head||!ready.hands))return;
   base=Math.max(t-pre,tape[0]?.t??t);mode='run';buttons();clickTone(1.26,'grab')
  }
  function replay(){
-  mode='replay';stopMotion();if(live())shutdown();base=now();buttons();say('Replay · '+name(subject));
+  mode='replay';fingers.clear();releaseLens();finishWalk();stopMotion();if(live())shutdown();physicalLens='user';base=now();buttons();say('Replay · '+name(subject));
  }
  function finish(){
   const roles=Object.assign(Object.create(null),movie?.roles);
   if(!locked)roles[subject.id]=tape.map(f=>[f.t-base,...f.p]);
   movie={roles,cam:tape.map(f=>[f.t-base,...f.c])};
-  replay();signalBell();
+  instruments={source:xr?'WebXR':source,actor:locked?null:subject.id,subjects:doc.parts.filter(p=>p.part==='actor').map(p=>({id:p.id,name:name(p)})),samples:logs.filter(v=>v[0]>=base&&v[0]<=base+duration).sort((a,b)=>a[0]-b[0]).map(([t,k,q])=>[Math.round(t-base),k,q])};
+  logs=[];replay();signalBell();
   try{localStorage.setItem(takeKey(),JSON.stringify(movie))}catch{say('Replay ready · Local storage full')}
  }
  function frame(t,dt){
   if(acting()&&live())sendFrame(t);
-  if(t-stamp<27||mode==='save')return;
+  if(t-stamp<(grip||xr?12:24)||mode==='save')return;
   dt=bound((t-stamp)*.001,.001,.09);stamp=t;
   if(mode==='replay'){paint(Math.max(0,t-base)%duration);return}
   if(!acting())return;
-  if(drag&&!locked)touchAt=t;
-  sense(t,dt);
+  if(drag?.puppet)touchAt=t;
+  if(rear())go.disabled=!live()||!ready.head||!ready.hands;
+  sense(t,dt);stepRig(dt);
+  const dist=anchor.clone().add(travel).distanceTo(fix),scale=1/(1-Math.min(viewLean.z,Math.max(0,1-72/Math.max(dist,1)))),seen=t-faceAt<750;
+  readout.hidden=!!xr||cameraOnly()&&!live();
+  if(!readout.hidden)readout.textContent=rear()&&!live()?'Rear camera unavailable':rear()?(seen?'Rear · '+name(subject):'Rear · Find face'):!live()?'Touch · '+name(subject):!seen?'Front · Find face':(cameraOnly()?'Lens':name(subject))+'  '+scale.toFixed(2)+'×';
   const c=view();
   tape.push({t,c,p:puppet.slice()});
   if(mode==='arm'){
    while(tape.length>1&&t-tape[1].t>pre)tape.shift();
-   const up=!locked&&Math.max(puppet[4],puppet[7])>1.89&&t-Math.max(touchAt,...palmAt)<240;
+   const up=!locked&&!rear()&&!grip&&Math.max(puppet[4],puppet[7])>1.89&&t-Math.max(touchAt,...palmAt)<240;
    if(!up)high=0;else high||=t;
    if(high&&t-high>120)record(t);
-   else if(t>hintAt)say(locked?'Acting locked · Drag to frame, then Film':!live()?'Drag up to act':!ready.hands?'Starting camera · Or drag up':'Raise a hand to begin')
+   else if(t>hintAt)say(cue())
   }
   const ms=mode==='run'?bound(t-base,0,duration):0;
   if(mode==='run')say((locked?'Camera':'Recording')+' · '+Math.max(1,Math.ceil((duration-ms)/1000)));
   paint(ms,true,c);
   if(ms>=duration)finish()
  }
+ const fingers=new Map();
+ let pair=null;
+ function spread(){
+  const [a,b]=[...fingers.values()];
+  return {d:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)*.5,y:(a.y+b.y)*.5}
+ }
  function touch(e){
-  if(!acting())return;
+  if(!acting()||xr||requesting)return;
   const b=Canvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+  const id=e.pointerId,done=e.type==='pointerup'||e.type==='pointercancel';
   if(e.type==='pointerdown'){
-   if(drag)return;
-   Canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x,y,side:x<.5?4:7,pan:angles.y,tilt:angles.x,origin:travel.clone()};
-   if(!locked&&live())shutdown()
+   if(fingers.size>=2)return;
+   Canvas.setPointerCapture(id);
+   const p={id,x:e.clientX,y:e.clientY,atX:x,atY:y,side:x<.5?4:7,puppet:false};
+   fingers.set(id,p);
+   if(fingers.size===2){pair=spread();drag=null;return}
+   drag=p;return
   }
-  if(e.pointerId!==drag?.id)return;
-  if(locked){
-   if(motion){
-    const d=anchor.distanceTo(fix);
-    travel.copy(drag.origin).add(new V(x-drag.x,0,y-drag.y).multiplyScalar(d*1.3).applyQuaternion(cam1.quaternion))
+  const p=fingers.get(id);if(!p)return;
+  const dx=(e.clientX-p.x)/b.width,dy=(e.clientY-p.y)/b.height;p.x=e.clientX;p.y=e.clientY;
+  if(fingers.size===2){
+   if(!done){
+    const q=spread();moveCamera((pair.x-q.x)/b.width,(q.y-pair.y)/b.height,Math.log(pair.d/q.d)*.84);pair=q
+   }else{fingers.delete(id);pair=null}
+   return
+  }
+  if(!drag||drag.id!==id){if(done)fingers.delete(id);return}
+  const dist=Math.hypot((x-p.atX)*b.width,(y-p.atY)*b.height);
+  if(dist>7)p.moved=true;
+  if(p.moved){
+   if(grip)moveCamera(-dx,dy,0);
+   else if(locked||live()||rear()){
+    mount.multiply(new Q().setFromEuler(new T.Euler(dy*1.24,dx*1.65,0,'YXZ'))).normalize()
    }else{
-    angles.y=drag.pan+(x-drag.x)*2.8;angles.x=bound(drag.tilt+(y-drag.y)*1.6,-1.25,1.25)
+    p.puppet=true;
+    const k=p.side;touchAt=now();raw[k]=bound((.86-y)*3.8,0,2.86);raw[k+1]=bound(Math.abs(x-.5)*2,0,.93);raw[k+2]=(x-.5)*1.8;
+    raw[0]=bound((x-.5)*2,-1,1);raw[1]=bound((.46-y)*.76,-.3,.3)
    }
-  }else{
-   const k=drag.side;
-   touchAt=now();raw[k]=bound((.86-y)*3.8,0,2.86);raw[k+1]=bound(Math.abs(x-.5)*2,0,.93);raw[k+2]=(x-.5)*1.8;
-   raw[0]=bound((x-.5)*2,-1,1);raw[1]=bound((.46-y)*.76,-.3,.3)
   }
-  if(e.type==='pointerup'||e.type==='pointercancel')drag=null
+  if(done){
+   fingers.delete(id);drag=null;
+   if(e.type==='pointerup'&&!p.moved&&!grip&&mode==='arm'){
+    const act=hitRole(x,y,b);if(act)switchRole(act,rear()?'partner':'self')
+   }
+  }
  }
  for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])Canvas.addEventListener(type,touch);
  function leave(){
   if(mode==='build')return;
-  token++;if(recorder&&recorder.state!=='inactive')recorder.stop();recorder=null;
-  stopMotion();if(live())shutdown();mode='build';drag=null;high=0;
+  fingers.clear();releaseLens();finishWalk();token++;if(recorder&&recorder.state!=='inactive')recorder.stop();recorder=null;
+  stopMotion();if(live())shutdown();physicalLens='user';mode='build';drag=null;high=0;readout.hidden=true;phoneBtn.hidden=false;logs=[];instruments=null;
   plate.add(models);
   for(const {o,p,ambient} of itemMap.values()){
    ambient.visible=o.visible=true;if(o.userData.rig)poseRig(o.userData.rig,blank())
   }
   document.body.classList.remove('shoot');bar.hidden=true;progress.style.width='0';
   dpr=0;sizeWorld();refresh();check();dirty=shadowDirty=true;
-  if(firstLive)action('both')
+  if(firstLive){if(firstLive.head)toggleSensor('head');if(firstLive.hands)toggleSensor('hands')}
  }
  // A very short single-cluster WebM. Each encoded frame gets its exact timeline time,
 // independent of how long the phone needed to draw that frame.
@@ -4921,15 +5201,16 @@ function saveBlob(blob,ext){
    }catch{feed?.getTracks().forEach(t=>t.stop());replay();say('Video unavailable · Replay ready')}
   }finally{if(enc&&enc.state!=='closed')enc.close()}
  }
- phoneBtn.onclick=startMotion;again.onclick=()=>begin();start.onclick=launch;
+ again.onclick=()=>begin();start.onclick=()=>launch();
  reshoot.onclick=()=>begin(true);go.onclick=()=>record(now());save.onclick=exportFilm;
  $('backSet').onclick=leave;
  addEventListener('keydown',e=>{if(e.key==='Escape')leave()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode!=='build'){firstLive=false;leave()}});
  const filmActions=controls.map(b=>b.onclick);
+ /*LAB*/
  return {check,launch,guide,snap,detect(m,t){if(inHarbor)keeper.detect(m,t);else detect(m,t)},
   frame(t,dt){if(inHarbor)keeper.frame(t,dt);else frame(t,dt)},
-  get mode(){return inHarbor?keeper.mode:mode},get camera(){return camera},get active(){return keeper.active||mode!=='build'}}
+  get xr(){return !!xr},get mode(){return inHarbor?keeper.mode:mode},get camera(){return camera},get active(){return keeper.active||mode!=='build'}}
 }
 
 const checked=checkWindow();
