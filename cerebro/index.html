@@ -4913,7 +4913,7 @@ function sense(t,dt){
  function saveMotion(){
   if(!instruments||!movie)return;
   const file={format:'Cerebro Mental take 2',scene:rooms[current].name,durationMs:duration,roles:movie.roles,
-   camera:movie.cam,units:{positions:'LDraw units, Y up',camera:'ms, x y z, quaternion xyzw, horizontal and vertical frustum shift',projection:'40 degrees vertical, 5:4',
+   camera:movie.cam,cuts:movie.cuts||[],pov:movie.pov||null,units:{positions:'LDraw units, Y up',camera:'ms, x y z, quaternion xyzw, horizontal and vertical frustum shift',projection:'40 degrees vertical, 5:4',
    actor:'ms, yaw nod roll lean, first shoulder spread wrist, second shoulder spread wrist (radians)',
    samples:'ms, type, value. Negative times are clipped. Only the most recent pass includes sensor samples.',
    face:'eyes, nose, mouth, ears in normalized camera coordinates',hands:'21 normalized landmarks per hand',
@@ -5076,7 +5076,7 @@ function sense(t,dt){
   if(build){if(!enter())return;makeSet();useCast(doc)}
   leaveBox();subject=p;who=p.id;fix=focusOf(p);
   const baseMovie=movie||q.movie;
-  movie={cam:baseMovie.cam,pov:baseMovie.pov,roles:{...baseMovie.roles,[p.id]:from}};
+  movie={cam:baseMovie.cam,pov:baseMovie.pov,cuts:baseMovie.cuts,roles:{...baseMovie.roles,[p.id]:from}};
   instruments=null;replay();paint(1440);
   pinShot('puppet',p.id,poster());say('Movement copied · '+name(p));clickTone(1.18,'snap')
  }
@@ -5097,7 +5097,9 @@ function sense(t,dt){
    }
    const roles=Object.create(null),ids=d.parts.filter(p=>p.part==='actor').map(p=>p.id);
    for(const [id,tr] of Object.entries(s.movie.roles))if(ids.includes(id))roles[id]=valid(tr,11);
-   const q={id:makeId(),date:Date.now(),room:collection.room,kind:'import',movie:{cam:valid(s.movie.cam,10),roles,pov:ids.includes(s.movie.pov)?s.movie.pov:null},actor:ids.includes(s.actor)?s.actor:ids[0],doc:d};
+   const cuts=s.movie.cuts||[];
+   if(!Array.isArray(cuts)||cuts.length>144||cuts.some((a,i)=>!Array.isArray(a)||a.length!==2||!Number.isFinite(a[0])||a[0]<0||a[0]>duration||a[1]!=null&&!ids.includes(a[1])||i&&cuts[i-1][0]>a[0]))throw Error();
+   const q={id:makeId(),date:Date.now(),room:collection.room,kind:'import',movie:{cam:valid(s.movie.cam,10),roles,cuts,pov:ids.includes(s.movie.pov)?s.movie.pov:null},actor:ids.includes(s.actor)?s.actor:ids[0],doc:d};
    collection.list.push(q);openTake(q);paint(1240);q.still=poster();keep(q);syncShelf(true)
   }catch{say('Use a Cerebro .shot.json file')}
  }
@@ -5201,11 +5203,11 @@ function sense(t,dt){
   mode='arm';hintAt=high=0;tape=[];stamp=-1e4;logs=[];
   // A new actor track can be laid over any existing lens movement.
   const last=movie?.cam;
-  if(last&&prev==='replay'&&!point&&!changing){
+  if(last&&prev==='replay'&&!point&&!changing&&!viewAt(movie,startMs)){
    const row=sample(last,startMs,true);anchor.fromArray(row);travel.setScalar(0);mount.fromArray(row,3).normalize()
   }
   if(point){anchor.copy(point);travel.setScalar(0)}
-  if(changing||point)windowFocus();
+  if(changing||point||prev==='replay'&&viewAt(movie,startMs))windowFocus();
   if(manual||eyes){
    if(live())shutdown();source=kind;physicalLens='user';
    lean.setScalar(0);viewLean.setScalar(0);reference=null;mag=1;faceAt=-1e4;
@@ -5343,6 +5345,13 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
  body:not(.shoot) #keeper.cine .rack #strip{height:49px}
  body:not(.shoot) #keeper.cine #cinePhone span{display:none}
 }
+
+#keeper.cine #ticks #splices{position:absolute;inset:0;pointer-events:none}
+#keeper.cine #ticks #splices i{position:absolute;top:10px;bottom:10px;height:28px;background:#6ce9d5;width:2px;box-shadow:0 0 0 1px #07232b}
+#keeper.cine #landHere.onClock{width:3px;background:var(--gold);height:34px;box-shadow:none}
+#keeper.cine #landHere.onClock span{top:-30px}
+#keeper.cine #ticks.cutting{border-radius:9px;background:#ffe09922}
+#keeper.cine #ghost:has(.shot){transform:translate(-50%,-170%)}
 </style>
  <div class="pieces" id="pieces" aria-label="Drag onto a figure"></div>
  <div class="rack" id="rack"><button class="nudge" id="earlier" aria-label="Earlier shots">‹</button><div id="strip"></div><button class="nudge" id="later" aria-label="Later shots">›</button><button id="newTake" title="Start a fresh shot on this set" aria-label="New shot">+</button></div>
@@ -5371,7 +5380,7 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
   b.title=k==='camera'?'Drop on the deck to place the lens':'Drag to a figure · '+label;b.ariaLabel=label;
   b.innerHTML='<span class="stone">'+glyph(shape)+'</span>'+label;pieces.append(b)
  }
- let timeAt=0,stopped=false,seeking=null,fly=null,chain=false;
+ let timeAt=0,stopped=false,seeking=null,fly=null;
  function refreshClock(t){
   timeAt=clamp(t,0,duration);
   ticks.lastElementChild.style.left=(timeAt/duration*100)+'%';
@@ -5379,6 +5388,7 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
   $('counter').textContent=(timeAt/1000).toFixed(2)+'s'
  }
  function cueDial(){
+  markCuts();
   dial.innerHTML=mode==='replay'&&!stopped?glyph('M8 5v14m8-14v14'):glyph('M6 4l13 8-13 8z');
   dial.disabled=mode==='run'||!movie;dial.title=mode==='replay'?'Pause or play this shot':'Play existing shot'
  }
@@ -5407,7 +5417,7 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
  function nudges(){
   const vertical=mode!=='build'&&innerWidth>=innerHeight;
   const overflow=vertical?strip.scrollHeight-strip.clientHeight:strip.scrollWidth-strip.clientWidth;
-  $('earlier').hidden=$('later').hidden=overflow<2&&$('earlier').hidden||overflow<1;
+  $('earlier').hidden=$('later').hidden=overflow<2;
   if(!strip.children.length)$('earlier').hidden=$('later').hidden=true
  }
  for(const [k,s] of [['earlier',-1],['later',1]])$(k).onclick=()=>strip.scrollBy({left:s*150,top:s*140,behavior:'smooth'});
@@ -5432,6 +5442,7 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
   const hide=build&&(!!hold||!!dialMode||paused||!subject||panel.hidden);
   pieces.hidden=busy||hide;meter.hidden=build||mode==='save';
   rack.hidden=hide||busy||!collection?.list.length;
+  if(!rack.hidden)requestAnimationFrame(nudges);
   $('loadTake').hidden=!build||hide;
   if(build){
    panel.style.setProperty('--loft',clamp((innerHeight*.217-26),112,260)+'px');
@@ -5476,8 +5487,17 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
   if(!fly)return;
   const f=fly;
   if(!f.moved&&Math.hypot(x-f.x,y-f.y)<8)return;
-  if(!f.moved){f.moved=true;const clone=f.b.cloneNode(true);clone.removeAttribute('id');clone.classList.remove('lifted');ghost.replaceChildren(clone);ghost.hidden=false}
+  if(!f.moved){if(mode==='replay'&&!defs[f.k]&&f.k!==chosenShot?.id)say('Drop on time to cut · On a figure to copy');f.moved=true;const clone=f.b.cloneNode(true);clone.removeAttribute('id');clone.classList.remove('lifted');ghost.replaceChildren(clone);ghost.hidden=false}
   ghost.style.left=x+'px';ghost.style.top=y+'px';
+  const clockFace=ticks.getBoundingClientRect();
+  f.instant=null;
+  if(mode==='replay'&&x>=clockFace.left-12&&x<=clockFace.right+12&&y>=clockFace.top&&y<=clockFace.bottom&&f.k!==chosenShot?.id){
+   f.instant=clamp(Math.round(144*(x-clockFace.left)/clockFace.width),1,143)*duration/144;
+   land.hidden=false;land.classList.add('onClock');land.style.left=x+'px';land.style.top=(clockFace.top+clockFace.height*.5)+'px';
+   land.firstChild.textContent=(defs[f.k]?defs[f.k][0]:'Cut')+' · '+(f.instant/1000).toFixed(2)+'s';
+   ticks.classList.add('cutting');return
+  }
+  land.classList.remove('onClock');ticks.classList.remove('cutting');
   const a=actorAt(x,y),on=mode==='build'?inWork(x,y):Math.abs(y-innerHeight*.49)<Canvas.getBoundingClientRect().height/2+10;
   if(a?.p!==f.target?.p&&a)clickTone(1.1,'snap');
   f.target=a;f.on=on||!!a;
@@ -5490,7 +5510,15 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
  function dropTile(x,y,cancel=false){
   if(!fly)return;
   const f=fly;fly=null;ghost.hidden=land.hidden=true;f.b.classList.remove('lifted');
-  if(cancel||f.moved&&!f.on)return;
+  land.classList.remove('onClock');ticks.classList.remove('cutting');
+  if(mode==='replay')say('Shot '+(collection.list.indexOf(chosenShot)+1)+' · '+name(subject));
+  if(cancel)return;
+  if(f.instant!=null){
+   if(defs[f.k]){seek(f.instant);onStage(f.k,subject)}
+   else cutHere(collection.list.find(q=>q.id===f.k),f.instant);
+   return
+  }
+  if(f.moved&&!f.on)return;
   const p=f.target?.p;
   if(defs[f.k]){
    let pt=null;
@@ -5512,6 +5540,7 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
   bank.onpointerup=bank.onpointercancel=e=>{
    if(e.pointerId===fly?.id)dropTile(e.clientX,e.clientY,e.type==='pointercancel')
   };
+  bank.onlostpointercapture=e=>{if(e.pointerId===fly?.id)dropTile(0,0,true)};
   bank.onclick=e=>{if(e.detail===0){liftTile(e.target.closest('[data-gift]'),0,0,0);dropTile(0,0)}}
  }
  // The same pieces can be picked up with the builder's tracked claw.
@@ -5533,6 +5562,35 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
   }
   return false
  }
+ // Camera changes are edits on a shared clock. Actor tracks continue across the cut.
+ function viewAt(m,ms){
+  if(!m)return null;
+  let v=m.pov;
+  for(const [at,role] of m.cuts||[]){if(at>ms)break;v=role}
+  return v
+ }
+ function combine(a,b,ms){
+  if(!ms||!a)return {cam:b.cam,pov:b.pov,cuts:b.cuts};
+  const left=a.cam.filter(r=>r[0]<ms-.01),right=b.cam.filter(r=>r[0]>ms);
+  const cam=[...left,[ms-.01,...sample(a.cam,ms-.01,true)],[ms,...sample(b.cam,ms,true)],...right];
+  const cuts=[...(a.cuts||[]).filter(r=>r[0]<ms),[ms,viewAt(b,ms)],...(b.cuts||[]).filter(r=>r[0]>ms)];
+  return {cam,pov:a.pov,cuts}
+ }
+ function cutHere(q,ms){
+  if(!movie||!q||q===chosenShot||mode!=='replay')return;
+  movie={roles:movie.roles,...combine(movie,q.movie,ms)};
+  instruments=null;
+  paint(Math.min(ms+250,duration));
+  pinShot('cut',subject.id,poster());
+  replay();base-=Math.max(0,ms-950);say('Camera cut · '+(ms/1000).toFixed(2)+'s');clickTone(1.22,'seat')
+ }
+ function markCuts(){
+  let d='';
+  for(const [ms] of movie?.cuts||[])d+='<i style="left:'+ms/duration*100+'%"></i>';
+  if(d!==cutsMarkup){cutsMarkup=d;splices.innerHTML=d}
+ }
+ let cutsMarkup='';
+ const splices=document.createElement('div');splices.id='splices';ticks.insertBefore(splices,ticks.lastElementChild);
 
  function detect(m,t){
   if(!acting()||xr)return;
@@ -5566,11 +5624,12 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
  }
  function paint(ms,preview=false,lensRow=null){
   const t=ms*.001;
+  const hiddenRole=preview?eyes?subject.id:!locked&&!trim?viewAt(movie,ms):null:viewAt(movie,ms);
   for(const {o,p} of cast.values()){
    const a=o.userData.rig;if(!a)continue;
    const track=movie?.roles[p.id];
    let v=preview&&!locked&&subject.id===p.id?puppet:track?sample(track,ms):null;
-   o.visible=!(preview?eyes&&p.id===subject.id||!locked&&!trim&&movie?.pov===p.id:movie?.pov===p.id);
+   o.visible=p.id!==hiddenRole;
    if(!v){
     const rower=p.role>=6,wave=.18*Math.sin(t*2.6);
     const arms=rower?1.16+wave:p.role===2?1.04:p.role<2?.32+wave:.27;
@@ -5605,6 +5664,7 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
   mode='replay';stopped=false;timeAt=0;leaveBox();fingers.clear();releaseLens();finishWalk();stopMotion();if(live())shutdown();physicalLens='user';base=now();buttons();say('Shot '+(collection.list.indexOf(chosenShot)+1)+' · '+name(subject));
  }
  function finish(){
+  if(!tape.length)return;
   const roles=Object.assign(Object.create(null),movie?.roles);
   function overlayTrack(old,rows,cam=false){
    if(!startMs||!old?.length)return rows;
@@ -5612,13 +5672,15 @@ body.shoot:has(#keeper.cine) #space{width:var(--cw)!important;top:-2dvh;border-r
    prefix.push([startMs,...sample(old,startMs,cam)]);
    return prefix.concat(rows.filter(r=>r[0]>startMs))
   }
-  if(!locked)roles[subject.id]=overlayTrack(roles[subject.id],tape.map(f=>[f.t-base,...f.p]));
+  if(!locked)roles[subject.id]=overlayTrack(roles[subject.id]||(startMs?[[0,0,0,0,0,.27,.16,0,.27,.16,0]]:null),tape.map(f=>[f.t-base,...f.p]));
   const preserve=!locked&&movie?.cam&&!trim;
-  movie={roles,cam:preserve?movie.cam:overlayTrack(movie?.cam,tape.map(f=>[f.t-base,...f.c]),true),pov:preserve?movie.pov:eyes?subject.id:null};
+  const lensTrack=preserve?movie:combine(movie,{cam:tape.map(f=>[f.t-base,...f.c]),pov:eyes?subject.id:null},startMs);
+  movie={roles,cam:lensTrack.cam,pov:lensTrack.pov,cuts:lensTrack.cuts};
   instruments={source:xr?'WebXR':source,actor:locked?null:subject.id,subjects:(shotDoc||doc).parts.filter(p=>p.part==='actor').map(p=>({id:p.id,name:name(p)})),samples:logs.filter(v=>v[0]>=base&&v[0]<=base+duration).sort((a,b)=>a[0]-b[0]).map(([t,k,q])=>[Math.round(t-base),k,q])};
   const kind=xr?'camera':source;logs=[];const id=subject.id;
   leaveBox();paint(Math.min(duration-30,startMs+1600));const still=poster();
-  pinShot(kind,id,still);replay();signalBell()
+  pinShot(kind,id,still);replay();signalBell();
+  if(collection.list.length===2)say('Drag a shot to the ruler to cut')
  }
  function frame(t,dt){
   if(acting()&&live())sendFrame(t);
