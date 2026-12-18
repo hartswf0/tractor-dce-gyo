@@ -1,37 +1,27 @@
-# Cerebro · the other side of the plate
+# Cerebro · The traveling jib
 
-[Make the camera](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&lot=1&v=duet1) · [Watch or recut the five takes](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&reel=1&v=duet1)
+[Build the machine](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&lot=1&bench=1&v=jib1) · [Drive the trolley](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&lot=1&v=jib1) · [Edit the five takes](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&reel=1&v=jib1)
 
-## The Sirens’ Song
+The camera on the end of the jib takes the picture. An operator rides the yellow deck. A grip in a white helmet moves along the rails with their hands on the bar. The second camera films this work. Each take has one set, one clock and two viewpoints.
 
-Start with **Fleet**. The orange wheel runs the trolley past the mast. Camera B catches the operator making that move. Tap **Jib** to try the same movement on a crane. Tap **Wing** to drive it with a bird’s flight. Drag the fitted wheel sideways to wind through the take.
+## Build the first shot
 
-Choose **Set** to park the machine and return to the actors. Pick a different take and tap **Rig** to open its machine. **Reel** starts with all five takes in order. Each new take you keep goes on the shelf. Tap its thumbnail in the lower row of Reel to append it.
+1. Tap **Unbuild**. Tap a cyan ghost or **Next** to seat one part. Hold **Next** to keep going. Release to pause. The first build has 53 placements. Figures and the wheelsets go on as units.
+2. Fit **Left**, **Straight** and **Right** rails in any order. The first three replace empty track positions. Each additional tap adds a section, up to eight. Tap a fitted section and **Lift off** to shorten the run. Drag empty space to orbit and tap **Zoom** for a closer look.
+3. Set both axle assemblies on the rails and fit the deck. Use **Mast +** to raise the pivot, **Pivot** to shift it across the trolley and **Turn** to swing the whole arm. Cycle the yellow liftarm from seven to fifteen holes or remove it to put the head directly on the mast. **Ballast** changes the number of paired counterweight discs.
+4. Tap a fitted component and **Paint** to change its color, or **Lift off** to remove it. Tap **Piece** to cycle through eight bricks and plates. Drag that piece onto the trolley to snap it to level studs. **Fit** places it at an open position. Two-stud-square pieces can also be used with **Mast +**.
+5. Tap **Build take** to preview the assembly through camera B. The mechanism goes together in construction order and then rolls. **Keep shot** saves this version. **Undo** returns to your previous camera move. **MPD** saves the LDraw assembly with construction steps. The shot file stores the animation, voices and editable configuration.
+6. Tap **Drive** to return the rig to the set. Drag the truck along the track and up or down to lift the boom. Drag a rail to move the entire build, tap a rail to rotate it, and tap a character to follow them. Tap **Bricks** to reopen the bench.
 
-|Time|Rig|Wheel|Tracked subject|
-|---|---|---|---|
-|0–6 s|Dolly|Fleet|Sailing ships|
-|6–12 s|Jib|Galley|A galley rising in the frame|
-|12–18 s|Robot arm|Ship|The beached ship from the Sirens scene|
-|18–24 s|Gantry|Haul|Sailors pulling rope|
-|24–30 s|Cable|Wing|Bird in flight|
+To draw your own track on the plate, drag **Track** from the edge and sweep across the floor before lifting your finger. If starting with an empty grid, fit **Truck** and then **Jib**. The arm mounts on the moving truck. A second viewpoint needs **Tower**, a second **Camera** and **Crew**.
 
-Each wheel takes the center of one object’s [Cineosis Lab tracking boxes](https://github.com/hartswf0/cineosis-lab/blob/main/lab/cache/segments_odyssey.json). The drive smooths 24 samples from four seconds, maps them over six seconds, then scales their horizontal and vertical travel to the support. The head follows the selected actor. A track records motion within an image. It cannot tell how the original camera moved. The MPD includes the source clip ID, tracked object and start time.
+## Two synchronized views
 
-The two Sirens answer each other using fragments from [Found Odyssey, Book XII, scene 3](https://github.com/hartswf0/cineosis-lab/tree/main/lab/odyssey/found-audio/performance) with a new pitched chorus, surf and oar rhythm. Each channel drives a separate face. Loudness controls jaw opening, changes in the waveform shape the lips, and a slower envelope carries the arms. Blinks, head turns and the struggle at the mast are animated. For your own performance, select an actor and use **Act**. The sample plays without a microphone or camera.
+The **Fleet**, **Galley**, **Ship**, **Haul** and **Wing** wheels use [Cineosis Lab object tracks](https://github.com/hartswf0/cineosis-lab/blob/main/lab/cache/segments_odyssey.json). Tap a wheel to play. Drag it sideways to wind the shot. The controller maps tracked horizontal movement to travel and vertical movement to the boom. Physical camera motion in the source footage is unknown. Each of the five shots in this edition uses a traveling jib. [The previous reel](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&reel=1&v=jib1) still has the five different support types.
 
-Tap **Rig** on the Sirens plate. The grid, actors, viewfinder and clock stay in place. The rim now holds LDraw assemblies for the film crew. Both sides of the plate share the same six seconds.
+Use **Cut B** to show the production, then **Cut A** for the mounted camera. **Set** parks the current build. In **Reel**, tap a saved shot to append it to the sequence. **Frame** captures stop motion. **Act** records a performance with opt-in microphone audio. The sample voices come from [Found Odyssey, XII.3](https://github.com/hartswf0/cineosis-lab/tree/main/lab/odyssey/found-audio/performance) with additional pitched tones, surf and oar sounds. Each voice drives its figure’s mouth. The eyes, gestures and struggle at the mast are animated.
 
-## First build
-
-1. Tap **Clear** for a bare plate. Drag **Track** onto the grid, then sweep along the floor before lifting your finger. The rail snaps in 15° steps and grows to four sections. Tap **Track** to add one section.
-2. Fit **Truck**, **Camera** and **Crew**. Tap for the default attachment or drag a module onto the build. The finder opens when the operator is in place. Fit any colored wheel to start the move. Drag the spindle off the grid to hold the camera at its present position.
-3. Tap the track to turn it 15 degrees. Drag the rails to move the whole machine. Drag the yellow platform or camera to travel along the rails. Drag an operator onto the floor to place them beside the machine. Tap the operator to bring them back.
-4. Tap an actor to follow them. Drag the viewfinder to adjust framing. Scrub the clock, move the rig and play. Drag a timing mark to change when a move or cut happens.
-5. Add **Tower**, then a second **Camera** and **Crew**. Move the tower to frame the production. Tap **Cut B** to film the crew. Later, tap **Cut A** to return to the actors. The second operator follows the first camera.
-6. **Keep shot** adds the take to the original shot shelf. **Set** parks your build for the same shot and returns to the actors. **Rig** brings it back. In the main studio use **Frame** for stop motion, **Act** for a performance, **Reel** for assembly and **Film** to export.
-
-Drag a module off the grid to remove it. The truck takes its camera and operator with it. **Undo** reverses a build edit. **Clear** starts a bare plate. Drag open space to look around, pinch to inspect details and use **X-ray** to see through the scenery.
+The workshop supports a guided mechanism and open studs on the trolley. Individual 74746 straights and 74747 curves determine the actual path. Both bogies swivel independently and the wrist stays level. Collision checks, balance, load capacity and every physical connection have not been verified. The studded water is a shader on the film surface. The 3D rig and cast use LDraw parts. WebGL2 adds shadows and selective focus. Use the hosted version for camera, microphone and motion controls.
 
 ## Perform the camera move
 
