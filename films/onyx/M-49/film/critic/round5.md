@@ -1,0 +1,61 @@
+# CRITIC: M-49 "The Planner vs The Pilot" (173.6 s) against storyboard panels 1-10
+
+Method: read the storyboard, all four 2-second contact sheets and script.txt, then pulled denser frames (0.25-0.7 s steps) at 0-11, 15-24, 39-50, 64-72, 84-95, 117-125, 142-148 and 164-173 s, plus full-size stills to compare faces (13, 84.5, 98.5 s).
+
+What works overall: one silver stock holds archive and code together. Subtitles are colour-coded (Planner blue, Pilot orange, narrator white italic), and "THE PLANNER" / "THE PILOT" tags keep the two voices apart. The Planner keeps one face (glasses and headset at 10.5, 12-15, 84-85 and 98.5 s; it is the same man). The Pilot's faceless kit reads as a system: cap from behind (46-50), red pencil on the chart (58-63, 96), the notebook that grows a line each time (80-83, 110-113, 158-161), hands on wheels. The best invention in the film is the code chart work: the blue leading line ("The rules are clear", 40), the red sandbar and cross-current marks (58-63), the red track wandering off the leading line ("You are improvising", 96-97), and the chart that floods into surf (117.5-120).
+
+## 1. Per panel
+
+| Panel | Where it lives (s) | Score | What is missing |
+|---|---|---|---|
+| 1 Title / duel split | 0-5.5: split frame, chart left and surf on rocks right, title "THE PLANNER vs THE PILOT". Bookended at 148-153. | 3 | It is a good map-against-sea idea, but neither character is in it. The storyboard's two figures facing each other across the split are gone, so the opening is a title card on a texture, not the duel. |
+| 2 Planner's lab | 5.5-7.0 the storyboard panel shown, 7.0-7.5 it develops in blotches into archive, 7.5-9.5 archive control room with wall map, 10.5-19 Planner close-ups and his hand drawing, 20-22 a code ruler snaps the coastline into straight segments. | 3 | The develop-from-panel move works here. But the archive "office" is an operations or radar room, and the Planner wears a headset and white shirt: no lab coat and no ruler in the footage (16.3-19.0, while the voice says "lab coat and holds a ruler"). The ruler only exists as code at 20 s. "Two figures stand over a diagram" (6-12) becomes a split screen with the coastline drawn across his nose (10.5-12): clumsy. |
+| 3 Model port | 22-25.5 and 38.5-40.5 archive white block model; 26-29.5 code blueprint port with breakwater and berths. | 3 | The archive model is a city grid with no water, no quay and no ship, so it reads as urban planning, not a "perfect port". The code blueprint carries the port idea alone. The storyboard panel's toy harbour with a boat and the Planner standing in it never appears. |
+| 4 Assessment table | Reduced to the end card, 165.5-172: DECISION, METIS 98 DISTINCTION and TECHNE 50 DANGEROUS, each with three reasons, plus "the map is not the territory". | 3 | Correctly turned from a table into a verdict, and the count-up gives it motion. The panel's framing (Episteme against Metis, hubris against parochialism) appears only in subtitles. It is a static text card over a still harbour. |
+| 5 Open sea | 41.5-46 open sea; 50-52 and 54-56 breaking water. | 4 | Good and quiet, introducing the Pilot by her element. No complaint beyond it being generic stock sea. |
+| 6 Wheelhouse | 68.0-69.4 the storyboard panel (gauges, starfish, the "East wind" notes) shown, then dissolving to a hand on a wheel or steering drum (69.4-72). | 3 | The panel appears and dissolves, but holds as an obviously different, too-clean rendered still for 1.4 s. The archive it becomes is a steering-gear drum with a hairy male forearm, not a ship's helm. Its strongest link (the taped notes, which become the notebook at 80 s) is never pointed at. |
+| 7 Map bleeding into tide | 117.5-120.3 the chart floods into surf, from the bottom up; 146-147.5 salt blooms over the blueprint; 148-153 split chart and surf; 164.8-165.6 VOID stamp on the soaked blueprint. | 5 | The best realised panel: a true moving picture of the storyboard idea, landing on "I adapt my formula to fit the world". |
+| 8 Planner watches Pilot | 10.5-12 and 98.5-100 split screens (Planner left, Pilot right); 84-86 Planner close-up, then 86-88.5 a ship passes the channel beacon. | 3 | The two characters never share a frame or a space. The panel's single image (studio bleeding into pier, him at the screen while she stands at the bollard) becomes intercutting and split screens. "Watches nervously" is a still head in a headset with no nerves. |
+| 9 Planner on the pier | 143.4-145.6 the storyboard panel itself, a still with a slow push-in, after a black dip; then a hard cut to the code blueprint at 145.6. | 2 | It does not develop into anything: a 2-second rendered still. Worse, it gives the Planner a second face (young, no glasses, no headset, lab coat), against the one archive face built over 140 s. The blueprint in his hands is not visibly stained, so the line "now stained with salt water" is carried only by the code blueprint that follows. The Planner has never been at a pier before this moment. |
+| 10 Verdict 50 to 98 | 164.8-165.6 VOID stamp on the blueprint; 165.5-172 decision card counting 82 to 98, then 50; 172-173.6 harbour plate. | 3 | Verdict, numbers and colours are correct. The panel's drama (the scaffold figure shattering, FAIL and VOID on the map, the trawler in warm light) is reduced to a 0.8 s stamp and a calm card. There is no last image of the Pilot or her boat. |
+
+Mean panel score: 32 / 10 = 3.2.
+
+## 2. Story
+
+Is the story clear in pictures? Mostly yes, for the argument. Planner sets out his port (charts, gauge, breakwater, ship, model, leading line), Pilot answers with the moving sandbar and cross-current, her chart track wanders but arrives, his blueprint drowns, verdict. A viewer with the sound off would follow "map against sea" from the chart work alone.
+
+Can you follow the two characters? The Planner yes: one face, one look (glasses and headset), blue lines, until 144 s, where the storyboard still swaps in a different man. The Pilot is followable as a set of objects (cap, pencil, notebook, hands) and the faceless choice mostly works. It fails where the hands are plainly a man's hairy forearms at a car-style wheel (70-72, 92-95.4), and where a large blurred male jaw fills the top of the frame (92-95.4). The Pilot never moves through space: she never steps aboard, docks or jumps ashore on screen. The narrator's action beats are the weakest layer of the film.
+
+Where a picture contradicts or fails the words:
+- 6.0-12.3 "two figures stand over a diagram of a coastline": shows a room of operators, then a split screen. Never two figures over one diagram.
+- 16.3-18.9 "He wears a lab coat and holds a ruler": white shirt, headset, a pen. No coat, no ruler.
+- 22.2-28.5 and 37-39 "a perfect port" / "universal solution": a city-block model with no water.
+- 65.5-67.3 "The Pilot steps onto the ship": a binnacle and stair rail; nobody steps.
+- 70-72 "she explains": a man's forearm working a steering drum.
+- 72.5-74 "Odysseus outwitting the Cyclops": an extreme close-up of a human eye. It works as the Cyclops, but it is also the only eye in the film, and a viewer can take it for the Pilot's, against the faceless rule.
+- 84-86 "The Planner watches nervously": static face, no nerves, no line of sight to the sea.
+- 88-89.7 "She does not look at the chart": the frame is the chart, full screen. Literal, and it reads as the opposite.
+- 92-95.4 "She makes tiny adjustments to the wheel": a car or tractor steering wheel with a horn boss, a man's arm, a man's jaw. This subtitle also jumps to a mid-left position, unlike every other cue.
+- 120.5-122.1 "The ship docks safely": surf on rocks, then the code track reaching the pier. No vessel docks.
+- 122.1-124.0 "The Pilot jumps onto the pier": a static wide of a brick harbour building. No figure, no jump.
+- 138.1-139.7 "The city alienates": a wall of repeating machine parts, illegible as a city.
+- 143.6-147.8 "The Planner looks at his perfect blueprint": a different actor, and a clean blueprint in his hands.
+- 152.7-156 "the Techne of the engineer and the Metis of the local": only her hand on a wheel; the engineer half is missing.
+
+## 3. The 8 most important remaining defects (most severe first)
+
+1. **122.1-124.0 (and 120.5-122.1): the landing never happens.** "The ship docks safely. The Pilot jumps onto the pier." plays over surf, a code track, then a static brick building with no one in it. This is the payoff of her whole channel run. Fix: archive of a small vessel coming alongside (mooring line thrown, hull touching fenders, 2 s), then legs or boots from behind stepping off a gunwale onto planks (1.5 s). Keep the code track 120.8-121.6 as the bridge.
+2. **143.4-145.6: panel 9 is a dead still with the wrong Planner.** The storyboard image sits for 2 s without developing, and its young, glasses-less man breaks the one-face rule at his key beat. Fix: let panel 9 develop like panel 2 does (blotches, 0.8 s) into archive of the pier and water. Then cut to the established headset Planner looking down (reuse 84 s framing, 1.2 s), then to the code blueprint with salt blooming. Or cut panel 9 to under 0.7 s, dissolving straight into the blueprint so his face never registers.
+3. **92.0-95.4 and 69.4-72.0: the Pilot's helm is a car wheel and a man's arm.** A horn boss, a dashboard, a hairy forearm and a large male jaw at the top of frame contradict "ship" and "she" in the sequence that defines her skill. Fix: crop 92-95.4 tight to fingers on the rim, below the jaw, or swap in the spoked ship's wheel already used at 64.5 and 154.5 (a fresh section of it). Also move the subtitle back to the bottom centre. At 70-72 use a cleaner hand on a spoked wheel.
+4. **6-12, 84-90, 98.5-100: the two characters never share a frame (panel 8 not realised).** The duel is told only by intercutting and split screens. Fix: one composite (as at 10.5, but built): the Planner's archive face left, behind glass or a code-drawn window frame, with the channel ship (86-88 footage) moving in the right half, joined by one continuous horizon or coastline line. Use it at 84-88 instead of the plain cut. At 10.5 put the coastline line on the seam between them, not across his nose.
+5. **16.3-19.0: "lab coat and holds a ruler" has neither.** Fix: bring the code straightedge from 20 s forward over the archive drawing hand at 17.5-19 (it already exists), or find a drafting-table shot with a T-square. Let the beige ruler land on his line as "ruler" is spoken.
+6. **22.2-25.5 and 38.5-40.5: the "perfect port" model is a city grid.** No water, quay or ship, so the Planner's port reads as town planning. Fix: overlay the code breakwater and blue water plane onto the model (in the 26 s blueprint style), or let panel 3 develop into the model so the harbour reading carries over. Hydraulic harbour-model archive (1930s-50s test basins) would be ideal.
+7. **65.5-67.3: "The Pilot steps onto the ship" shows a binnacle and stair, with no stepping.** Fix: feet or boots from behind on a gangway or ladder (1.5 s), or her cap from behind passing through a wheelhouse door. This is also the place to restate her motif, since she has been absent as a figure since 50 s.
+8. **138.1-139.7: "The city alienates" is unreadable.** A wall of repeating machine parts reads as factory, not city. Fix: aerial of identical housing blocks or a grid of streets, or a lone small figure against a modernist facade (the 124-127 block footage could supply a wider angle).
+
+Also noted, below the top 8: 88-89.7 shows the chart on "She does not look at the chart" (cut to the water at 88.1 instead). 72.5 the lone eye invites a face for the Pilot. The ending (165-172) has no last image of the Pilot or her boat, and the 0.8 s VOID stamp is the only trace of panel 10's breakage. 154.5 "Techne of the engineer" has no engineer.
+
+## 4. Verdict
+
+**REPAIR.** The film has become a moving picture in its argument (chart, sea, notebook, verdict), but at its story climax (120-147 s) the docking and the jump ashore are not shown, panel 9 is a frozen still with the wrong Planner, and the Pilot's defining "wheel" sequence is a man at a car wheel. The storyboard's action, as against its idea, has not yet become a moving picture.
