@@ -150,7 +150,7 @@ The CLIP index `plates/worlds.json` lists, for every chapter, the archive querie
 
 | chapter | bout | s | panels | film |
 |---|---|---|---|---|
-| M-12 | THE BISHOP vs THE FOREMAN | 256 | 12 | **made** (`M-12/film/`): made with the kit, real rooms; critic rounds in `M-12/film/critic/` |
+| M-12 | THE BISHOP vs THE FOREMAN | 256 | 12 | **made** (`M-12/film/`): made with the kit, real rooms; 4 critic rounds, 3.25 / 2.92 / 3.67 / 3.50 |
 | M-13 | THE SCRIBE vs THE GOLEM | 194 | 12 | |
 | M-14 | THE NAVIGATOR vs THE CARTOGRAPHER | 181 | 12 | |
 | M-15 | THE ANATOMIST vs THE ARCHITECT | 208 | 12 | |
