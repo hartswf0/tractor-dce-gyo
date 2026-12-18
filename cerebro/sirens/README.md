@@ -1,64 +1,44 @@
 # The Sirens in Cerebro Mental
 
-[Open the plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=flight1) · [All editions](https://hartswf0.github.io/tractor-field-notes/cerebro/mental/?v=plate1)
+[Open your plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=reel1) · [Play and edit The Call](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=call&v=reel1) · [All editions](../mental/)
 
-**Can someone tell Odysseus wants to be released without hearing a word?**
+## Shoot one frame
 
-## Draw the camera move
+Move a piece. Tap **Frame**. Move it again. Tap **Frame** again. Press play to see the change. The next frame number appears at the right end of the strip. Each shot holds 72 exposures at 12 poses per second. Each exposure lasts two frames in a 24 fps export.
 
-Tap **Draw**, trace a curve around the ship, then let go. The plate tips overhead while you draw. The camera travels the stroke at an even speed over six seconds. For a stationary camera, tap **Draw** and tap a spot on the grid. No device camera permission is needed for either gesture.
+- Tap the frame number to replace the shelf with frame controls. Use the arrows to step. Tap **×1** to change how long the next pose lasts. **Ghost** shows the last pose on the plate when a piece moves. **Edit** puts the selected exposure back on the plate. **Undo** reverses an exposure. Tap the number again to return to the shelf.
+- Drag **Puppet** onto a performer. Move the head and hands in the finder. Use **Frame** to photograph the pose or the red record control to perform continuously. On a keyboard, Enter photographs a frame and comma and period step through frames when focus is on the plate.
+- The first exposure locks the opening camera in place. A camera move you draw yourself stays in motion. Repeated exposures update one saved shot. **+** starts another.
+- The six pictures sample the middle of each second. Coral marks along their top edge show photographed poses. The white line tracks the playhead.
 
-- Scrub the six pictures under the viewfinder. Each shows the middle of a second. The white line marks the exact playhead. The dots below the pictures control timing.
-- At the start of the shot, slide **Lift** vertically to set the height. Drag **Aim** or the viewfinder horizontally to pan and vertically to look up or down. Scrub later and drag again for a change over time. Lift follows the subject until you set the aim manually.
-- Pull the gold path on the plate to bend it. Drag a dot below the pictures to change when the camera gets there. The timer over the camera matches the filmstrip. A blue dot marks height and orange marks aim. The curved arrow undoes the edit.
-- Drawing replaces the current camera path and its cuts. Earlier saved shots stay on the shelf. Actor tracks play through the new camera move.
+## Record a line
 
-## Direct a turn
+Drag **Act** onto an actor. Look into the front camera and wait for the face indicator. **Partner** uses the rear camera. **Mic** switches sound on for this take. Press the red record control and speak. **On set** switches between the close-up and your shot. Use **Puppet** if you want to animate without a camera.
 
-Tap Odysseus at the mast. Drag the mint arrow onto a Siren. Scrub halfway across the ruler, then point him at a rower. Scrub back to the start and press play. His body turns between the two marks while the lens keeps its path.
+MediaPipe Face Landmarker loads on demand from Google. It tracks a single face with 478 landmarks and 52 expression values. The printed face interprets gaze, blinks, brows, cheeks, lips and jaw motion. If the detailed model fails, the status identifies head-only tracking. The microphone starts off. Enabling it shows input level. Recording retains audio from the record press. The input switches off at the end of the take.
 
-- Drag the ring to turn freely. For a continuing eyeline, pull the arrow onto a figure and release when a dotted line connects them. Moving the other figure updates the bearing. Drag into open space to break the link.
-- Slide **Turn** sideways or **Tilt** up and down. Tap **Tilt** to level the head. A manual tilt releases the target.
-- Drag a mint diamond in time to change when a figure turns. Tapping its saved shot restores that actor’s turns. Drag the thumbnail to a different actor to pass on the movement.
-- Drag **Lift** up to float a selection. Tap **Turn** for a quarter turn. Drag **Tilt** vertically to pitch a prop or group for the film. Tilt keeps the underlying stud layout for grid editing. Drag the center to move. Use the side rulers for depth and height. The stacked mark changes how much of the build moves together. The ring turns bricks and groups in 90° steps and rejects occupied space. Tap the selected piece a second time for its other tools.
-- Tap an open corner arrow for a quarter turn of the workbench, or pull it sideways and release at a quarter turn. The film camera stays put. Tap empty space to bring back the gold camera path and the cuts.
+Scrub to a moment, select the actor again, enable **Mic** and record to replace the end of that line in a new shot. The earlier take stays on the shelf. Drag the saved take to another actor to copy their performance and line. Use headphones when recording multiple passes.
 
-## One plate, one clock
+## Assemble the movie
 
-Press play for the opening six-second camera move. On the plate, the gold curve shows the camera above the studs. The wedge shows where it looks. Move a gold point to bend the path. Pull its matching dot along the ruler to retime it. The finder, actors, and grid stay visible while you build.
+Open **Reel** beside your saved shots. Tap any source at the bottom to append it. Tap a clip in the sequence to select it. Drag the gold ends to trim the shot. Move the clip earlier or later with the arrows, repeat it or remove it. The edits leave the source on the shelf. New silent stop-motion clips without performance tracks initially end at the last exposure. Extend the right trim to hold the last pose.
 
-- Drop **Lens** on open studs to add a camera position at the current time. Drop it on a figure to aim an editable curve at that performer. Tap **Lens** to operate the camera yourself.
-- Scrub the ruler to line up an action. Drag any saved shot to the ruler to cut to its camera. Move the mint splice left or right to retime the cut. The performances keep playing. Each committed edit leaves a reusable shot.
-- Tap a shot to try its motion on your current build. Drop the thumbnail onto open grid space to restore the saved staging, or onto a figure to copy a gesture.
-- Drop **Puppet** onto a figure to operate the joints in the finder. Press the red circle to capture. **Release** lets go of the active tool. You can keep moving pieces on the grid throughout.
-- A shot file includes the camera samples and cut times. Imported cuts without local source footage retime the available samples between adjacent cuts.
+Tap the picture for a large playback view. Tap it again to edit. **Export film** renders the sequence with sound. **Film** on the plate exports the full current six-second take. Supported WebCodecs browsers produce 900 × 720 WebM at 24 fps. Real-time recording on other browsers can lose frames under load. Keep the page visible during export.
 
-## Make the Sirens answer one another
+**The Call** is a four-angle example with 66 stop-motion poses, scripted facial animation and a synthesized score. Press play to watch. Its workspace has separate room, shot and sequence storage. The editable shot includes a final half-second hold. [Download the shot](The-Sirens.shot.json) or tap **Shot** while reviewing it.
 
-Drag the green **Puppet** onto the first Siren. Raise one arm, press **Record** and turn her head. Her six seconds land on the rim as a shot. Drag that shot onto the other Siren. You now have two performances and the original shot remains intact.
+## Direct the camera and cast
 
-- **Puppet** opens an audition stage. Move the face or either hand with separate fingers. **On set** returns that pose to the scene. **Act** and **Partner** also offer an isolated audition.
-- Drag **Eyes** to a character, then turn the view by dragging in the frame. Odysseus leans past the mast to see the Sirens. **Record** keeps the camera path and the other performances.
-- Drop **Lens** onto the deck to set a viewpoint or onto a figure to aim. Press **Record** and move the phone while holding the gold camera. Drag to aim or pinch to travel.
-- Drag a different shot onto the ruler during replay to cut to its camera angle at that instant. A mint mark shows the edit. The current set and every performance continue through the cut. Both source takes remain on the shelf.
-- Tap a shot to audition its motion. Drag the tick marks to stop on a moment. Apply a tool and press **Insert** to replace the end of that track in a new take. The earlier frames stay intact. Dropping a shot onto open grid space restores its stage with Undo.
-- **+** starts a fresh shot. **Shot** saves an editable file with the set, camera and character tracks. The import icon beside the shots opens a collaborator’s file. **Motion** saves the current pass including available sensor samples. **Film** renders a silent movie.
+- Tap the gold camera on the grid, trace a path and lift your finger. Tap a single spot for a stationary camera. Press D to draw on a keyboard. Drag the gold camera to move it, its double arrow to change altitude and the finder to aim. Drag the dots below the strip to change timing.
+- Tap a piece. Turn it with the mint ring. Use the curved handle for tilt and the Y rail for height. The stacked count changes which parts move together. Pull a figure’s arrow onto another actor to lock the eyeline. The mint diamonds mark changes in facing. Tap an empty part of the grid to return to the camera.
+- Drag **Lens** to a figure to frame them, or to the deck to add a camera position. **Eyes** puts you at a character’s viewpoint. Hold the camera control and move the phone to steer. **Walk** is available during camera-only recording on devices with tracked immersive AR and a DOM overlay.
+- Drop a saved shot on the timeline for a camera cut while keeping the current performances. Drag the splice to retime it. Drop a shot on open grid space to restore its set. A tap plays its motion on the current set.
 
-Shots save in IndexedDB on this browser. A dot next to a shot number indicates it is still in memory. If device storage is unavailable, use **Shot** before closing the page. A shot lost before this release cannot be recovered. The last readable legacy take is imported when the shelf opens.
+## Keep your work
 
-## One phone, two sides
+Rooms, shots and reel edits save in this browser using IndexedDB. Earlier rooms are read from local storage. A dot on a shot indicates a pending or unsuccessful save. **Shot** downloads a portable file with the set, poses, camera, expressions and any recorded voices. The import icon opens it. A reel refers to local shots and its order stays on this device.
 
-1. Hold **Hold camera** on the plate. The view starts at the yellow camera, or at the gold ring if the camera is still parked. Tilt or turn the phone to aim. Slide the held thumb down to move closer or sideways to travel across the deck. Release to keep the angle. You can also drag in the frame to aim, pinch to move forward or back, and slide two fingers together to change height or move sideways.
-2. Lean closer while facing the front camera. Watch the magnification reading. The crosshair sets your neutral head position and resets the shot. If tracking briefly loses your face the lens holds its distance.
-3. Tap a figure in the idle viewfinder to pose it. Or place the camera on the plate, drag **Act** onto a figure. Raise a hand or press **Record** to start a six-second take. Use **Puppet** when camera access is unavailable.
-4. For two people, choose **Partner** and point the rear lens at the performer. The operator holds the camera control and moves the phone. The performer drives the selected figure. Wait for the face indicator, then press **Record**. Choose **Act** to go back. Use one physical lens at a time.
-5. Move the camera piece, or select another performer to add a second role. The **Lens** brick keeps the performances and lets you record a different camera path. Tapping a figure switches you back to acting.
-
-## Walk and save
-
-On devices that offer tracked immersive AR with a DOM overlay, **Walk** is available during a camera-only pass. It uses WebXR position and rotation. The first tracked pose is neutral. A meter corresponds to 260 LDraw units. The phone camera is reserved for spatial tracking in this mode, so perform first, then walk the shot. Outside Walk, movement uses orientation, face distance and finger input.
-
-**Film** downloads a silent take. **Motion** on replay downloads motion JSON. It includes the camera transform, character tracks, and available timestamped face keypoints, both hand landmark sets, grip orientation, acceleration and angular rates, or Walk poses for the last pass. The file contains sensitive motion data. Only capture a willing performer's movements. Camera images are processed on the device. There is no microphone recording or automatic upload. Each saved take keeps its set, character and camera tracks on this device. Detailed samples live in memory for this session and are cleared when you release the tool.
+Camera pixels stay on the device. **Motion** can download detailed face geometry, tracking and sensor samples from the last pass. Only record willing performers. Treat both motion and voice files as private. Download important shots before clearing site storage.
 
 The Keeper and the Sirens share the workshop, control ring, detector worker, renderer and six-second performance controls. Tap the lighthouse world on the upper rim to visit the Keeper. Return via the ship thumbnail. The Sirens workspace takes an initial copy of existing rooms if available and uses a separate local save key. The classic workshop and original Keeper links remain available.
 
