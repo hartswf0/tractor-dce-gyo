@@ -1,3 +1,19 @@
+# Cerebro · Ten of Twelve
+
+[Open the conference room](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&mind=1&hall=1&v=hall2) · [Follow a car](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&mind=1&road=1&v=hall2) · [Direct the Sirens](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&mind=1&v=hall2)
+
+## Ten of Twelve
+
+Tap a blue chair and watch the porter bring it into the room. Tap the booking to match the current count. Ring the bell to return the loan chairs. Drag to orbit. Pinch or scroll to zoom. Play shows the twenty-second story. Backlot takes you behind the shot. The two workspaces share the set design. Backlot rehearses the first carry on its own six-second timeline.
+
+## Get a shot
+
+Drag the picture in the viewfinder toward the end of the track. Drag upward to raise the lens. When the shot exceeds the rig's reach, the grips arrive with compatible parts. Tap the carried piece, the aqua placement, or Fit to install the proposed set together. Tap elsewhere on the stage to decline. Undo removes the fitted pieces and restores the move. The planner checks straight connected rails and supported decks. Drop is the separate gravity test.
+
+In Stunt road, tap the car view for a parallel tracking move. Cerebro measures the car's path, checks travel at both ends and requests the missing rails. The circular arrow generates another approach. Reopen a run with its seed in the road parameter of the URL. A take stores the seed and camera motion.
+
+The two project views and the standalone films use different cameras. The crash is a scaled rigid-body model with approximate contact and breakaway thresholds. It does not model real vehicle safety.
+
 # Cerebro · One room
 
 [Direct the Sirens](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&mind=1&v=song1)
