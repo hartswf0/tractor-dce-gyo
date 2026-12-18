@@ -17,15 +17,15 @@ python3 films/onyx/kit/make.py films/onyx/M-12/film all
 | **The Foreman** (use: "the meaning of a word is its use") | His world is a single film: *Scatter radar: space research from the ground* (1963), shot in and around Lima. It supplies 25 of the 49 picks: the cathedral, the old streets and boulevards, the market, the new suburbs, the site, the block wall, the surveyor, the poles raised, the formulas, the clouds. Also from it: the mason who strikes stone ("this mallet", "every time he swings his arm"). His face is the seated straw-hat worker. | warm |
 | The Slab! beat (85.5–100.5 s) | The sample beat `samples/M-12-slab`, dropped in whole with its own text and its own rooms. | warm |
 
-Other sources used once each include:
+The film uses 10 archive films in all. Besides the two above:
 - Ivan Besse's amateur films (1938);
 - the 1939 World's Fair (Medicus collection);
 - *Brandkastenfabriek De Haas* (1926);
 - *Two Pay Days* (1927);
-- *Story Without End* (1950);
+- *De Joodsche invalide* (1939);
+- *What Makes a Fine Watch Fine?* (1947);
 - *Master Hands*;
-- *Builders of the Broad Highway*;
-- *Verkade* (1930).
+- *Builders of the Broad Highway*.
 
 All are public domain, through cineosis-lab.
 
@@ -79,18 +79,35 @@ The film has no music, by design. It has three layers:
 
 Each round is a fresh agent that never saw the edit or the code (`kit/CRITIC_BRIEF.md`). Each report is in `critic/roundN.md`.
 
-| round | mean / 5 | verdict | what changed before it |
+| round | mean / 5 | panels under 3 | what changed before it |
 |---|---|---|---|
-| 1 | 3.25 | REPAIR | First full cut. |
-| 2 | 2.92 | REPAIR | New ghost beat (void), ending recut to work (poles raised, hands with a tool), bedrock lifted, longer verdict panel, a missing subtitle restored, the knuckle-chewing Bishop take replaced, the untagged surveyor, a 2-frame flash removed, drawings carry their room, Foreman voice +2.5 dB. A stricter critic. |
-| 3 | see `critic/round3.md` | | Subtitles and cuts re-timed to real pauses (they had drifted up to 1.3 s in long speeches: the kit's timing was fixed for every chapter), the mason with hammer from the Lima film, panel captions shaded under subtitles, the velvet toned into the stock. |
+| 1 | 3.25 | 2 | First full cut. |
+| 2 | 2.92 | 3 | New ghost beat (void), ending recut to work, bedrock lifted, a missing subtitle restored, the knuckle-chewing Bishop take replaced, drawings carry their room, Foreman voice +2.5 dB. A stricter critic. |
+| 3 | **3.67** | 0 | Cuts and subtitles re-timed to real pauses: they had drifted up to 1.3 s in long speeches, and the kit's timing is now fixed for every chapter. Also the mason from the Lima film, panel captions shaded under subtitles, the velvet toned into the stock. |
+| 4 | 3.50 | 0 | The Bishop flinches at "No." and leans spent on his staff at "essence"; the Slab beat toned into the stock; one continuous room per place. |
+
+The cut sits at about 3.5–3.7, against a pass mark of 4 (M-49 peaked at 3.6). Rounds 3 and 4 differ by critic more than by film, so the loop stopped there.
+
+## Next fixes, in order of value
+
+1. **Remake the Slab! beat (85.5–100.5 s).** Every critic named it:
+   - one man carries the slab, on his shoulder;
+   - he reaches the wall and sets the block, with a sync stone hit;
+   - the cut ends on the wall with the block in place.
+
+   The Lima film has men laying blocks (the `wall` pick, from 8.9 s).
+2. **Crop panels to their art at each develop.** The storyboard's "CHAPTER 12 / THE ARCHITECTURE OF MEANING" banner flashes again at 5.2, 83.6, 164.0, 224.3 and 247.1 s, so the film seems to restart. Give each `develop` a `crop` that drops the banner and caption bands: the `crop` parameter exists.
+3. **One Foreman.** Choose one man of the 1963 site and tag him, then give his lines three or four different takes of that man. The seated stone-breaker (`foreman` pick) is used about 8 times; keep it to two.
+4. **The Bishop names a thing.** At "I point… Slab" (46.7 s) cut from his raised arm to a cool slab with its plaque and gold thread, not to a warm wall.
+5. **Elders and child (58–65 s).** Find a take of an adult pointing at or handing something to a child.
+6. **The toolbox (panel 11).** Branch the lever drawing into 4–5 controls (brake, switch, lever) as the panel shows.
 
 ## Declared limits
 
-These are open after the rounds. They come from what the archive holds or from choices made, not from the code:
+These are open after the rounds. They come from what the archive holds or from choices made, not from the code.
 
-- **The Slab! beat** is the earlier sample, dropped in whole. In it nobody shoulders the slab, and Builder B is played by more than one man. Remaking the beat is the biggest remaining job.
-- **The Foreman's own face** is one seated take that never acts. The actions are done by other men of the same 1963 site. No take in the archive has the same man shouting, carrying and building.
-- **"The elders point at things and the child learns"** plays over toddlers with no adult pointing. No such take was found.
+- **The Foreman's own face** never acts. No take in the archive has the same man shouting, carrying and building, so his actions are done by other men of the same 1963 site.
+- **"The elders point at things and the child learns"** plays over toddlers with no adult pointing. No take of an adult pointing for a child was found.
 - **The storyboard panels' cartoon Bishop (mitre) and Foreman (hard hat)** are seen for about a second at each develop. That is the director's chosen device, but critics read it as a second face for each figure.
 - **The drawers sequence keeps its red apples and colour chart:** the colour *is* the line ("red").
+- **Nobody has listened to the soundtrack.** The earshot listening skill is described in the repository (`.claude/skills/earshot`), but the tool itself is not installed here.
