@@ -59,7 +59,7 @@ t0 = a('You imagine a museum')
 add(t0, 'plaques', 'label', src='museum', c0=0.4, g='cool', pl='museum', size=22, labels=[
     ['HEAD', 'n.', [120, 330], rel('every word', t0), [60, 470]], ['BUST', 'n.', [680, 300], rel('every word', t0) + 0.5, [560, 470]], ['FIVE', '?', [1080, 290], rel('little plaque', t0), [1000, 470]]])
 add(a('But look at my assistant'), 'assistant', 'develop', panel=5, src='fore_back', c0=12.8, g='warm', hold=0.8, dev=1.0, pl='site')
-add(B0, 'beat', 'insert', path=BEAT, own_subs=True, places=[[0, 2.25, 'site'], [2.25, 3.30, 'site'], [3.30, 7.50, 'body'], [7.50, 8.44, 'site'], [8.44, 11.24, 'site'], [11.24, 14.92, 'site']])
+add(B0, 'beat', 'insert', path=BEAT, g='warm', own_subs=True, places=[[0, 2.25, 'site'], [2.25, 3.30, 'site'], [3.30, 7.50, 'body'], [7.50, 8.44, 'site'], [8.44, 11.24, 'site'], [11.24, 14.92, 'site']])
 add(B1, 'naming', 'arch', src='foreman', c0=1.0, g='warm', push=0.08, focus=(0.5, 0.35), tags=FW, pl='site')
 t0 = a('I did not offer him a definition')
 add(t0, 'definition', 'definition', t_strike=rel('definition', t0) - 0.45, pl='paper')
@@ -83,6 +83,9 @@ add(t0, 'drawers', 'drawers', mode='apples', t_open=rel('opens the drawer', t0),
 add(a('He hands over the fruit'), 'fruit', 'arch', src='fruit', c0=2.0, g='warm', pl='market')
 t0 = a('Where, pray tell')
 add(t0, 'five', 'drawers', mode='five', t_open=rel('in that drawer', t0) - 0.6, t_q=rel('Can he point', t0), pl='shop')
+t1 = a('"Five" is not an object')
+add(t1 - 0.93, 'flinch', 'arch', src='bishop_make2', c0=3.7, g='cool', push=0.05, focus=(0.45, 0.45), pl='stage')   # the Bishop on the Foreman's "No."
+add(t1, 'five_b', 'drawers', mode='five', t_open=-5.0, t_q=-3.0, pl='shop')
 add(a('It is a gear in the machine'), 'gears', 'arch', src='watch', c0=26.0, g='cool', pl='machine')
 t0 = a('If you look for the meaning of "five"')
 add(t0, 'ghost', 'develop', panel=10, src='kind:void', tp=dict(t_hang=2.1, t_drop=rel('ghost', t0) - 0.25), g='paper', pg='cool', hold=1.1, dev=0.9, pl='museum')
@@ -113,6 +116,7 @@ t0 = a('To understand it, you must not ask')
 add(t0, 'map', 'city', pl='paper', t_old=1.2, t_new=rel('how it is used', t0) - 0.5, names=[['old streets', 0.9, [560, 470]], ['new suburbs', rel('how it is used', t0), [930, 560]], ['use', rel('how it is used', t0) + 0.6, [230, 330]]])
 add(a('The meaning of a word is its use'), 'use', 'develop', panel=12, src='wall', c0=0.5, g='warm', hold=1.0, pl='site')
 add(a('explanations come to an end'), 'essence', 'arch', src='hands_tool', c0=8.5, g='warm', push=0.06, pl='site')
+add(a('not when we find the'), 'defeat', 'arch', src='bishop_stage', c0=20.2, g='cool', push=0.05, focus=(0.55, 0.4), pl='stage')   # the Bishop leans on his staff, head down
 add(a('we hit the bedrock'), 'bedrock', 'develop', panel=8, crop=[0.0, 0.3, 1.0, 1.0], src='bedrock', c0=12.6, g='warm', gamma=0.62, hold=0.8, dev=1.0, pl='quarry')
 # ---- DEC
 t0 = SEG['DEC']
