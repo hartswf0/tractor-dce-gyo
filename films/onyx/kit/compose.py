@@ -11,7 +11,7 @@ def main(C):
     STY = {k: (FT[v.get('font', 'sans-bold')], tuple(v['rgb'])) for k, v in C.speakers.items()}
     F_TAG = ImageFont.truetype(f'{KIT}/fonts/inter-latin-700-normal.ttf', 17)
     own = [(s['f0'] / FPS, s['f1'] / FPS) for s in E['shots'] if s.get('own_subs')]
-    SUBS = [c for c in E['subs'] if not any(a - 0.05 <= c['a'] < b for a, b in own)] + E.get('subs_extra', []); SUBS.sort(key=lambda c: c['a'])
+    SUBS = [c for c in E['subs'] if not any(a <= (c['a'] + c['b']) / 2 < b for a, b in own)]   # a line that starts in a beat's tail still shows + E.get('subs_extra', []); SUBS.sort(key=lambda c: c['a'])
     TAGS = [(s['f0'] / FPS, s['f1'] / FPS, who, side) for s in E['shots'] for who, side in s.get('tags', [])]
     def wrap(d, t, f):
         if d.textlength(t, font=f) <= MAXW: return [t]

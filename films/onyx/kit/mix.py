@@ -8,12 +8,14 @@ Places are defined once for the series in kit/sound/places.json (a chapter may a
   {"synth": "hum"|"thrum"|"noise", "db": -50, ...}  code-made: mains hum; an engine thrum (f0); coloured noise (lo, hi, slope)
   {"tick": "<library name>", "every": 1.0, "db": -24}  a short sound repeated on a beat while the place is on screen
 A shot names its place with "pl"; an inserted beat may carry "places": [[a, b, place], ...] in seconds from its start.
-A shot with "halt": true winds its room down to silence with the picture. Hits: edit.json "hits": [[t, sound, db, pan]].
+A shot with "halt": true winds its room down to silence with the picture. A "paper" shot (a drawing) carries the room
+of the shot before it, 8 dB down. Hits: edit.json "hits": [[t, sound, db, pan]].
 Nothing here was listened to by the kit's author; check every mix by measurement (and by ear, if you can)."""
 import json, math, os, re, subprocess, numpy as np, cv2
 from cfg import FPS, SR, KIT
 LIB = json.load(open(f'{KIT}/sound/library.json')); PLACES = json.load(open(f'{KIT}/sound/places.json'))
 _cache = {}
+CARRY = -8.0   # dB: a drawing's carried room sits this far under the room it comes from
 def rd(name):
     if name not in _cache:
         p = LIB[name]['file']; p = p if os.path.isabs(p) else f'{KIT}/sound/{p}'
@@ -56,12 +58,20 @@ def main(C):
         a, b = s['f0'] / FPS, s['f1'] / FPS
         if s.get('places'): SEGS += [(a + p, a + min(q, b - a), pl, False) for p, q, pl in s['places']]
         else: SEGS.append((a, b, s.get('pl', 'silence'), s.get('halt', False)))
+    # a drawing ("paper") is the speaker's thought in the place they stand: it carries the room of the shot before it,
+    # CARRY dB down, so a cut to a drawing does not drop the background (set "carry": false in chapter.json to turn off)
+    TRIM = {}
+    if C.cfg.get('carry', True):
+        for j in range(1, len(SEGS)):
+            a, b, pl, halt = SEGS[j]; pa = SEGS[j - 1][2]
+            if pl == 'paper' and pa not in ('paper', 'silence', 'title'):
+                SEGS[j] = (a, b, pa, halt); TRIM[j] = CARRY + TRIM.get(j - 1, 0)
     out = np.zeros((N, 2), np.float32); XF = int(0.04 * SR); TICKS = []
     for j, (a, b, pl, halt) in enumerate(SEGS):
         if pl == 'silence': continue
         n = int((b - a) * SR) + 2 * XF; rate = None
         if halt: tt = np.arange(n) / SR; rate = (np.clip(1 - tt / (n / SR * 0.92), 0, 1) ** 1.3).astype(np.float32)
-        st = room(pl, a, n, j, rate); env = np.ones(n, np.float32); env[:XF] = np.linspace(0, 1, XF); env[-XF:] = np.linspace(1, 0, XF)
+        st = room(pl, a, n, j, rate) * db(TRIM.get(j, 0)); env = np.ones(n, np.float32); env[:XF] = np.linspace(0, 1, XF); env[-XF:] = np.linspace(1, 0, XF)
         i0 = int(a * SR) - XF; s0 = max(0, -i0); i0 = max(0, i0); seg = (st * env[:, None])[s0:][:N - i0]; out[i0:i0 + len(seg)] += seg
         for L in PLACES[pl]:
             if 'tick' in L:
@@ -73,7 +83,17 @@ def main(C):
         x = rd(name); i = int(t * SR); x = x[:N - i]; p = pan[0] if pan else 0.0
         out[i:i + len(x)] += x * db(g) * np.array([math.sqrt(1 - p), math.sqrt(1 + p)], np.float32); HITS.append((t, name, g))
     fi = int(0.4 * SR); out[:fi] *= np.linspace(0, 1, fi)[:, None]
-    v = np.load(C.p('out', 'voice.npy'))[:N]; out[:len(v)] += v[:, None]
+    v = np.load(C.p('out', 'voice.npy'))[:N].copy()
+    VDB = C.cfg.get('voice_db', {})   # per-speaker trim, e.g. {"THE FOREMAN": 2.5}: balances synthetic voices, ramps 40 ms
+    if VDB:
+        gcur = np.ones(len(v), np.float32); R = int(0.04 * SR)
+        for c in E['subs']:
+            if c['who'] in VDB:
+                i0, i1 = max(0, int(c['a'] * SR) - R), min(len(v), int(c['b'] * SR) + R); k = db(VDB[c['who']])
+                seg = np.full(i1 - i0, k, np.float32); r = min(R, len(seg) // 2); seg[:r] = np.linspace(1, k, r); seg[len(seg) - r:] = np.linspace(k, 1, r)
+                gcur[i0:i1] = np.maximum(gcur[i0:i1], seg) if k >= 1 else np.minimum(gcur[i0:i1], seg)
+        v = v * (gcur if v.ndim == 1 else gcur[:, None])
+    out[:len(v)] += v[:, None] if v.ndim == 1 else v
     fo = C.cfg.get('fade_from'); 
     if fo: f0 = int(fo * SR); out[f0:] *= np.linspace(1, 0, N - f0)[:, None]
     def wr(x, p): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', p], input=x.astype(np.float32).tobytes())

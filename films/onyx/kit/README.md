@@ -82,6 +82,16 @@ Each shot is `add(start_seconds, name, kind, **params)` and runs until the next 
 - `bloat`: a bare word against a swelling sentence;
 - `city`: a map with old crooked streets and straight new suburbs.
 
+## Sound settings in `chapter.json`
+
+| key | what it does |
+|---|---|
+| `voice_db` | A per-speaker voice trim in dB, applied over each speaker's lines with 40 ms ramps. M-12 uses `{"THE FOREMAN": 2.5, "THE BISHOP": -0.5}`. |
+| `carry` | `true` by default: a `paper` shot carries the room of the shot before it, 8 dB down. |
+| `places` | Adds or overrides places for this chapter only. |
+
+Archive shots also take `gamma` (below 1 lifts a dark take: M-12 uses 0.62 for its bedrock).
+
 ## Rules learned the hard way
 
 1. **Strip every take before you use it.** Cineosis-lab "shots" sometimes contain cuts:

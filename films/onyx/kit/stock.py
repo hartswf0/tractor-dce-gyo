@@ -123,7 +123,7 @@ def u8(x): return (np.clip(x, 0, 1) * 255).astype(np.uint8)
 
 # ---------------------------------------------------------------- shared shot kinds
 def k_arch(sh, n):
-    """an archive take: src (a pick name or a path), c0, g tone, push, focus, speed, halt, reverse, dim"""
+    """an archive take: src (a pick name or a path), c0, g tone, push, focus, speed, halt, reverse, dim, gamma (<1 lifts a dark take)"""
     fr, idx = read_frames(sh['src'], sh.get('c0', 0), n, sh.get('halt', False), sh.get('speed', 1.0)); h, w = fr.shape[1:3]
     foc = sh.get('focus', (0.5, 0.5)); push = sh.get('push', 0.05)
     if sh.get('reverse'): idx = idx[::-1]
@@ -131,7 +131,7 @@ def k_arch(sh, n):
         u = j / max(1, n - 1); x = grade(place(fr[idx[j]], cover_T(w, h, u, push, foc)), sh['g'])
         if sh.get('halt'):   # once the take has stopped, the light goes out of it
             k = ease((u - 0.6) / 0.3); x = (x * (1 - 0.5 * k) + x.mean(2, keepdims=True) * 0.5 * k) * (1 - 0.45 * k)
-        return x * sh.get('dim', 1.0)
+        return (x ** sh['gamma'] if sh.get('gamma') else x) * sh.get('dim', 1.0)
     return f
 
 def target_fn(sh, n):
@@ -139,7 +139,8 @@ def target_fn(sh, n):
     if sh['src'].startswith('kind:'):
         return KINDS[sh['src'][5:]](dict(sh.get('tp', {}), i=sh['i'], f0=sh['f0'], f1=sh['f1']), n)
     fr, idx = read_frames(sh['src'], sh.get('c0', 0), n, rate=sh.get('speed', 1.0)); h, w = fr.shape[1:3]
-    return lambda j: grade(place(fr[idx[j]], cover_T(w, h, j / max(1, n - 1), sh.get('push', 0.05), sh.get('focus', (0.5, 0.5)))), sh['g'])
+    gm = sh.get('gamma', 1.0)
+    return lambda j: grade(place(fr[idx[j]], cover_T(w, h, j / max(1, n - 1), sh.get('push', 0.05), sh.get('focus', (0.5, 0.5)))), sh['g']) ** gm
 
 def k_develop(sh, n):
     """a storyboard panel, printed in the film's stock, develops into the moving picture: darks first, as a print does.
