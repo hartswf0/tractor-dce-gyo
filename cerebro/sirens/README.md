@@ -1,8 +1,18 @@
 # The Sirens in Cerebro Mental
 
-[Open the plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=weave1) · [All editions](https://hartswf0.github.io/tractor-field-notes/cerebro/mental/?v=plate1)
+[Open the plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=turn1) · [All editions](https://hartswf0.github.io/tractor-field-notes/cerebro/mental/?v=plate1)
 
 **Can someone tell Odysseus wants to be released without hearing a word?**
+
+## Direct a turn
+
+Tap Odysseus at the mast. Drag the mint arrow onto a Siren. Scrub halfway across the ruler, then point him at a rower. Scrub back to the start and press play. His body turns between the two marks while the lens keeps its path.
+
+- Drag the ring to turn freely. For a continuing eyeline, pull the arrow onto a figure and release when a dotted line connects them. Moving the other figure updates the bearing. Drag into open space to break the link.
+- Slide the eye above the plate up or down to tilt the head independently. Tap it to level the head. A manual tilt releases the target.
+- Drag a mint diamond in time to change when a figure turns. Tapping its saved shot restores that actor’s turns. Drag the thumbnail to a different actor to pass on the movement.
+- Drag the center to move. Use the side rulers for depth and height. The stacked mark changes how much of the build moves together. The ring turns bricks and groups in 90° steps and rejects occupied space. Tap the selected piece a second time for its other tools.
+- Tap an open corner arrow for a quarter turn of the workbench, or pull it sideways and release at a quarter turn. The film camera stays put. Tap empty space to bring back the gold camera path and the cuts.
 
 ## One plate, one clock
 
