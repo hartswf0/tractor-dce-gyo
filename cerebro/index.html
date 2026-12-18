@@ -3461,7 +3461,15 @@ function startDetector(k){
  watchdog[k]=setTimeout(()=>failSensor(k,'Model timed out'),50000);
  worker.postMessage({type:'load',k,home:new URL('../mano-guia-master/',location.href).href})
 }
-let physicalLens='user';
+let physicalLens='user',acceptAfter=0;
+function switchStream(next){
+ if(next===physicalLens||!live())return;
+ if(!worker||starting||!ready.head||(wants.hands&&!ready.hands)){shutdown();return}
+ for(const track of stream?.getTracks()||[]){track.onended=null;track.stop()}
+ stream=null;video.srcObject=null;video.exposed=null;
+ inFlight=false;lastTime=-1;lastHeadSample=-1e4;sendAt=0;
+ physicalLens=next;acceptAfter=performance.now();startVideo()
+}
 async function startVideo(){
  const tag=++session;starting=true;
  notice('Allow camera · Video stays on this device',0);
@@ -3477,8 +3485,10 @@ async function startVideo(){
    video.requestVideoFrameCallback?.(stamp)
   }
   $('pip').style.aspectRatio=video.videoWidth+'/'+video.videoHeight;
-  const path=URL.createObjectURL(new Blob([$('workerSource').textContent],{type:'text/javascript'}));
-  try{worker=new Worker(path,{name:'Head Butter vision'})}finally{URL.revokeObjectURL(path)}
+  if(!worker){
+   const path=URL.createObjectURL(new Blob([$('workerSource').textContent],{type:'text/javascript'}));
+   try{worker=new Worker(path,{name:'Head Butter vision'})}finally{URL.revokeObjectURL(path)}
+  }
   worker.onmessage=e=>{if(session===tag)receive(e.data)};
   worker.onerror=e=>{if(session===tag)failSession('Tracking worker unavailable')};
   $('pip').hidden=false;starting=false;
@@ -3488,6 +3498,7 @@ async function startVideo(){
  }
 }
 function receive(msg){
+ if(msg.time!=null&&msg.time<acceptAfter)return;
  const {k,error,time}=msg,now=performance.now();
  if(time!=null&&!msg.handsOnly)inFlight=false;
  if(error){
@@ -3630,7 +3641,7 @@ function resetFlow(){
  feedCanvas.width=1;feedCanvas.height=1;
 }
 function sendFrame(t){
- if(!worker||!stream||video.readyState<2||stage?.active&&inFlight)return;
+ if(starting||!worker||!stream||video.readyState<2||stage?.active&&inFlight)return;
  const h=wants.head&&ready.head,a=wants.hands&&ready.hands;
  if(!h&&!a)return;
  const now=performance.now();
@@ -4764,12 +4775,12 @@ function sense(t,dt){
   // A camera grip is relative. At release, bake the current orientation into the camera.
  const mount=new Q(),pilot=new V(),up=new V(0,1,0);
  const compensation=new Q();
- let grip=null,canWalk=false,xr=null,requesting=false,sessionSerial=0;
+ let lastPreview=-1e4,grip=null,canWalk=false,xr=null,requesting=false,sessionSerial=0;
  let source='self',logs=[],instruments=null,lastLog=0;
  const rear=()=>source==='partner',cameraOnly=()=>source==='camera';
  function tracking(who){
   const next=who==='partner'?'environment':'user';
-  if(live()&&next!==physicalLens)shutdown();
+  switchStream(next);
   if(who==='camera'&&wants.hands)disable('hands');
   physicalLens=next;source=who;
   compensation.identity();reference=null;high=0;faceAt=touchAt=-1e4;palmAt=[-1e4,-1e4];palmX=[.24,.76];
@@ -4779,14 +4790,14 @@ function sense(t,dt){
    if(!wants.head)toggleSensor('head');
    if(!locked&&!wants.hands&&wants.head)toggleSensor('hands')
   }
-  buttons()
+  buttons();stamp=-1e4;lastPreview=-1e4
  }
  function cue(){
   if(xr)return xr.valid?'Walk to frame · Film when ready':'Finding the floor…';
   if(grip)return motion&&orientationMode?'Turn phone · Slide to move':'Slide down to move in';
   if(cameraOnly())return 'Tap a figure to act · Pinch to move';
   if(!live())return rear()?'Rear lens unavailable · Tap Self':'Drag up to act';
-  if(!ready.head)return 'Starting '+(rear()?'rear':'front')+' camera…';
+  if(starting||!ready.head||rear()&&!ready.hands)return 'Starting '+(rear()?'rear':'front')+' camera…';
   if(rear())return now()-faceAt<660?'Partner · '+name(subject):'Face the performer with the rear lens';
   if(locked)return 'Lean to frame · Film when ready';
   return now()-faceAt<800?name(subject)+' · Raise a hand':'Look at the front camera'
@@ -4850,9 +4861,8 @@ function sense(t,dt){
  function slip(e){
   if(grip?.id!==e.pointerId)return;
   const axis=v=>Math.sign(v)*bound((Math.abs(v)-9)/66,0,1);
-  grip.dx=axis(e.clientX-grip.x);grip.dz=axis(e.clientY-grip.y);
+  grip.dx=axis(e.clientX-grip.x);grip.dz=-axis(e.clientY-grip.y);
   // The control is on the upper rim. Down pulls the set toward you.
-  if(grip.y<75)grip.dz=-grip.dz
  }
  function stepRig(dt){
   if(grip&&(grip.dx||grip.dz))moveCamera(grip.dx*dt,0,grip.dz*dt)
@@ -4880,7 +4890,7 @@ function sense(t,dt){
   walkBtn.disabled=requesting;walkBtn.textContent=xr?'Stop walk':'Walk';
   dataBtn.hidden=!playing||!instruments;
   if(!on)readout.hidden=true;
-  go.disabled=requesting||!!xr&&!xr.valid||rear()&&!live();
+  go.disabled=requesting||!!xr&&!xr.valid||rear()&&(!live()||starting||!ready.head||!ready.hands);
   go.textContent=locked?'Film':'Record';
   reshoot.hidden=!movie||!playing&&(!preview||locked)
  }
@@ -5038,7 +5048,7 @@ function sense(t,dt){
   renderer.setPixelRatio(1);renderer.setSize(800,640,false);begin(only===true)
  }
  function record(t){
-  if(mode!=='arm'||requesting||xr&&!xr.valid||rear()&&(!live()||!ready.head||!ready.hands))return;
+  if(mode!=='arm'||requesting||xr&&!xr.valid||rear()&&(!live()||starting||!ready.head||!ready.hands))return;
   base=Math.max(t-pre,tape[0]?.t??t);mode='run';buttons();clickTone(1.26,'grab')
  }
  function replay(){
@@ -5059,7 +5069,7 @@ function sense(t,dt){
   if(mode==='replay'){paint(Math.max(0,t-base)%duration);return}
   if(!acting())return;
   if(drag?.puppet)touchAt=t;
-  if(rear())go.disabled=!live()||!ready.head||!ready.hands;
+  if(rear())go.disabled=!live()||starting||!ready.head||!ready.hands;
   sense(t,dt);stepRig(dt);
   const dist=anchor.clone().add(travel).distanceTo(fix),scale=1/(1-Math.min(viewLean.z,Math.max(0,1-72/Math.max(dist,1)))),seen=t-faceAt<750;
   readout.hidden=!!xr||cameraOnly()&&!live();
@@ -5075,7 +5085,9 @@ function sense(t,dt){
   }
   const ms=mode==='run'?bound(t-base,0,duration):0;
   if(mode==='run')say((locked?'Camera':'Recording')+' · '+Math.max(1,Math.ceil((duration-ms)/1000)));
-  paint(ms,true,c);
+  // Don't saturate the GPU with an unchanged shot while the camera and worker start up.
+  if(mode==='arm'&&!grip&&!drag&&!xr&&live()&&(starting||!ready.head||!locked&&!ready.hands)&&t-lastPreview<1150)return;
+  lastPreview=t;paint(ms,true,c);
   if(ms>=duration)finish()
  }
  const fingers=new Map();
