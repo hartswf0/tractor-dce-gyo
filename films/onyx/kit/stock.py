@@ -142,6 +142,7 @@ def target_fn(sh, n):
     gm = sh.get('gamma', 1.0)
     return lambda j: grade(place(fr[idx[j]], cover_T(w, h, j / max(1, n - 1), sh.get('push', 0.05), sh.get('focus', (0.5, 0.5)))), sh['g']) ** gm
 
+_SUBSHADE = (1 - 0.6 * np.clip((np.arange(H, dtype=np.float32) - 560) / 70, 0, 1))[:, None, None]
 def k_develop(sh, n):
     """a storyboard panel, printed in the film's stock, develops into the moving picture: darks first, as a print does.
     panel, crop, hold (s), soft (blur), dev (s), src (+ c0/g) or src='kind:<name>' with tp={...}, fadein"""
@@ -150,7 +151,7 @@ def k_develop(sh, n):
     pg = sh.get('pg', sh.get('g', 'neutral')); pg = 'neutral' if pg == 'paper' else pg
     def f(j):
         u = j / max(1, n - 1)
-        pan = grade(place(P, (1.0 + 0.07 * u, -(pw - W) / 2 - 30 * u, -(ph - H) / 2 - 14 * u)), pg) * (ease(j / 9) if sh.get('fadein') else 1.0)
+        pan = grade(place(P, (1.0 + 0.07 * u, -(pw - W) / 2 - 30 * u, -(ph - H) / 2 - 14 * u)), pg) * (ease(j / 9) if sh.get('fadein') else 1.0) * _SUBSHADE   # a panel's own caption band is shaded so the subtitle reads over it
         if j < hold: return pan
         t = tgt(j); t = t[1].astype(np.float32) / 255 if isinstance(t, tuple) else t; v = (j - hold) / dev
         if v >= 1: return t

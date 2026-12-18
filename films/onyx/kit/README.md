@@ -87,10 +87,14 @@ Each shot is `add(start_seconds, name, kind, **params)` and runs until the next 
 | key | what it does |
 |---|---|
 | `voice_db` | A per-speaker voice trim in dB, applied over each speaker's lines with 40 ms ramps. M-12 uses `{"THE FOREMAN": 2.5, "THE BISHOP": -0.5}`. |
-| `carry` | `true` by default: a `paper` shot carries the room of the shot before it, 8 dB down. |
+| `carry` | `true` by default: a `paper` shot carries the room of the shot before it, 4 dB down. |
 | `places` | Adds or overrides places for this chapter only. |
 
 Archive shots also take `gamma` (below 1 lifts a dark take: M-12 uses 0.62 for its bedrock).
+
+## Timing (how cuts and subtitles find the words)
+
+Each chapter's voice is one line per speaker turn, and a turn can run 20 s over many sentences. `timing.py` places each sentence from the start of the one before it, at the line's speaking rate, then snaps it to the nearest real pause in the voice (quiet runs of 50 ms or more, longer pauses preferred). `a('phrase')` lands on its sentence's start, or inside it by the same rate. Before December 2026 the kit spread sentences evenly over the whole turn, and long speeches drifted up to 1.3 s from their words (M-12 critic round 2). If a cut still feels late, check `edit.json` subs against the voice envelope before moving the shot by hand.
 
 ## Rules learned the hard way
 

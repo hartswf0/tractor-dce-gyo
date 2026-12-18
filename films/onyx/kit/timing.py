@@ -38,24 +38,48 @@ class Timing:
         self.C = C; T = C.timeline; self.DUR = T['duration']; self.NF = int(round(self.DUR * FPS))
         v = voice(C); hop = SR // 100; rms = np.sqrt(np.convolve(v ** 2, np.ones(hop * 2) / (hop * 2), 'same')[::hop]); on = rms > 10 ** (-38 / 20)
         self.onsets = [i / 100 for i in range(12, len(on)) if on[i] and not on[i - 12:i].any()]
+        # pauses inside speech (quiet runs of 50 ms or more): sentence boundaries within one line are snapped to their ends
+        self.gaps = []; i = 0
+        while i < len(on):
+            if not on[i]:
+                j = i
+                while j < len(on) and not on[j]: j += 1
+                if j - i >= 5: self.gaps.append((i / 100, j / 100))
+                i = j
+            else: i += 1
         self.SEG = {s['seg']: s['t0'] for s in T['segments']}; self.RAW = []; self.lines = []
         for s in T['segments']:
             for l in json.load(open(f"{C.src}/{s['seg']}/seg.json"))['lines']:
                 self.RAW.append((s['seg'], s['t0'] + l['t0'], s['t0'] + l['t1'], l['text'], l['speaker']))
     def snap(self, t, w=0.6):
         c = [o for o in self.onsets if abs(o - t) <= w]; return min(c, key=lambda o: abs(o - t)) if c else t
+    def cut(self, t, lo, hi, w=1.2):
+        """the end of the pause nearest t (longer pauses preferred), between lo and hi; else the nearest onset"""
+        c = [(abs(e - t) - 1.0 * (e - s0), e) for s0, e in self.gaps if lo < e < hi and abs(e - t) <= w]
+        return min(c)[1] if c else self.snap(t)
+    def sentences(self, a, b, t):
+        """[(start_time, char_index, sentence)] for one voiced line: each start is the previous start plus that sentence's
+        length at the line's speaking rate, snapped to the nearest real pause -- so long lines do not drift"""
+        n = len(t); parts = [q for p in re.split(r'(?<=[.?!;:])\s+', t) if p for q in split_long(p)]; pos = 0; ch = []
+        for p in parts:
+            i = t.index(p, pos)
+            if not ch: ch.append([a, i, p])
+            else: est = ch[-1][0] + len(ch[-1][2]) * (b - a) / n; ch.append([self.cut(est, ch[-1][0] + 0.3, b - 0.2), i, p])
+            pos = i + len(p)
+        return ch
     def at(self, text, seg=None):
         for sg, a, b, t, _ in self.RAW:
             i = t.lower().find(text.lower())
-            if i >= 0 and (seg is None or sg == seg): return self.snap(a + (b - a) * i / len(t)) if i else a
+            if i >= 0 and (seg is None or sg == seg):
+                if not i: return a
+                ch = self.sentences(a, b, t); k = max(j for j in range(len(ch)) if ch[j][1] <= i); s0, c0, _ = ch[k]
+                if c0 == i: return s0
+                est = s0 + (i - c0) * (b - a) / len(t); return self.snap(est, 0.35)
         raise KeyError(text)
     def subs(self, min_read=0.55):
         out = []
         for sg, a, b, t, who in self.RAW:
-            n = len(t); parts = [p for p in re.split(r'(?<=[.?!;:])\s+', t) if p]; pos = 0; ch = []
-            parts = [q for p in parts for q in split_long(p)]
-            for p in parts:
-                i = t.index(p, pos); ch.append([self.snap(a + (b - a) * i / n) if i else a, p]); pos = i + len(p)
+            ch = [[s0, p] for s0, i, p in self.sentences(a, b, t)]
             for k in range(len(ch)): ch[k].append(ch[k + 1][0] if k + 1 < len(ch) else b)
             for ta, p, tb in ch: out.append(dict(a=round(ta - 0.06, 3), b=round(min(tb, b) + 0.25, 3), who=who, text=p, seg=sg))
         for x, y in zip(out, out[1:]):

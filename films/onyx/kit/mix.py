@@ -9,13 +9,13 @@ Places are defined once for the series in kit/sound/places.json (a chapter may a
   {"tick": "<library name>", "every": 1.0, "db": -24}  a short sound repeated on a beat while the place is on screen
 A shot names its place with "pl"; an inserted beat may carry "places": [[a, b, place], ...] in seconds from its start.
 A shot with "halt": true winds its room down to silence with the picture. A "paper" shot (a drawing) carries the room
-of the shot before it, 8 dB down. Hits: edit.json "hits": [[t, sound, db, pan]].
+of the shot before it, 4 dB down. Hits: edit.json "hits": [[t, sound, db, pan]].
 Nothing here was listened to by the kit's author; check every mix by measurement (and by ear, if you can)."""
 import json, math, os, re, subprocess, numpy as np, cv2
 from cfg import FPS, SR, KIT
 LIB = json.load(open(f'{KIT}/sound/library.json')); PLACES = json.load(open(f'{KIT}/sound/places.json'))
 _cache = {}
-CARRY = -8.0   # dB: a drawing's carried room sits this far under the room it comes from
+CARRY = -4.0   # dB: a drawing's carried room sits this far under the room it comes from
 def rd(name):
     if name not in _cache:
         p = LIB[name]['file']; p = p if os.path.isabs(p) else f'{KIT}/sound/{p}'
