@@ -1,25 +1,17 @@
-# The Sirens · Odyssey XII
+# The Sirens in Cerebro Mental
 
-[Open the set](https://hartswf0.github.io/tractor-field-notes/cerebro/sirens/) · [Cerebro Mental](https://hartswf0.github.io/tractor-dce-gyo/cerebro/mental/)
+[Open the plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=plate1) · [All editions](https://hartswf0.github.io/tractor-field-notes/cerebro/mental/?v=plate1)
 
-Odysseus hears the song. The crew has wax in their ears. Can an audience tell who he is signaling to, even with the sound off?
+**Can someone tell Odysseus wants to be released without hearing a word?**
 
-1. Begin in landscape or portrait. Tap **Odysseus** to move in close. Tap **Act**, allow the front camera and face straight ahead. Tap **Phone** for motion control. The crosshair sets the neutral pose for both.
-2. Tap red. Turn toward the singers, strain against the rope, then lift a hand toward the crew. Tap red again to finish, or let the 12 seconds run out.
-3. Choose **Act again**. Tap the right arrow for the East Siren. Tap **Act** again to react to the gesture with both wings. Red starts the next pass. Each role has its own performance. Retaking the same role replaces that performance.
-4. Choose **Reframe** to lock the acting. **Shot** cycles through deck, close, rock, shoulder and wide. **Place** opens the overhead view. Tap where the camera should stand, looking toward the current role. Turn on **Phone** to pan and tilt. Use **Act** for head parallax alone during this pass. Red films the same action from your new position.
-5. **Save film** exports the clean picture without overlays in compatible browsers. The take is silent. Undo returns to the previous pass during this session. **New** stages a fresh shot. Replay brings back the previous one until you commit a new recording.
+1. Pull the yellow movie camera from the right edge onto the gold ring. The dotted sightline points toward Odysseus. The gold ring is a suggested position. You can set the camera elsewhere or build a pedestal.
+2. Choose **Play Odysseus**. Raise a hand or drag up in the shot to begin six seconds of acting. The same camera feed drives your head, shoulders and hands. Choose **Phone** to aim with the device. Head lean adds depth and parallax. Recording saves the performance and viewpoint separately.
+3. **Build** returns the models to the same plate. Select a Siren to change roles, then perform her response. A new performance replaces only that role. **Reframe** locks the performance, so you can pan by dragging or turn on Phone and drag to travel. Choose **Film** to start that camera pass.
+4. **Save film** downloads the silent shot in supported browsers. The take and plate are saved locally. Camera images stay on the device. Phone orientation and tilt are supported. Physical walking distance is not measured.
 
-## Movement
+The Keeper and the Sirens share the workshop, control ring, detector worker, renderer and six-second performance controls. Tap the lighthouse world on the upper rim to visit the Keeper. Return via the ship thumbnail. The Sirens workspace takes an initial copy of existing rooms if available and uses a separate local save key. The classic workshop and original Keeper links remain available.
 
-- Tap any of the 14 figures to choose a performer. Tap the name for a close shot. Drag that figure to puppeteer by touch.
-- Drag empty space to orbit. Pinch to dolly. Slide two fingers together to truck or crane. The thumb pad travels parallel to the water.
-- Turn the phone to aim. Keep your face in view. Lean sideways to look past the mast. Lean forward for a push in. The effect is stronger during Reframe.
-- The front camera estimates head pose from eyes and nose, and maps both hands to the arms, claws or wings. A timestamped phone orientation compensates for rotation in the head-position estimate. Head translation shifts the off-axis projection around the focus plane. Device motion alone gives a tilt fallback. Physical walking distance is not measured.
-- Try a stationary face and a small phone pan, then a stationary phone and a head turn. Watch for the camera moving the puppet or the puppet taking the camera with it. Recenter when changing posture.
-
-## Data and set
-
-Camera pixels are processed locally. The browser remembers the last recorded joint angles and camera path on this origin. No webcam video or microphone audio is saved. The two Pages paths share the same origin.
-
-The set is compiled from Tractor DC's 1,420-piece set.sirens.mpd by word to world. The LDraw part meshes are triangulated and instanced, with concealed supports omitted. The figures have separate joints for performance. Individual contributors are listed in the page credits under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Three.js renders the scene. The tracker uses Tractor's MediaPipe assets under /tractor-dce-gyo/mano-guia-master/vision/.
+The hull with oars, mast and island are movable assemblies from Tractor DC’s Odyssey XII LDraw kit. The two original blue sea plates and surrounding water tiles give way to the 40 × 40 grid. Fourteen separately posed actors use Cerebro’s skeleton. LDraw export expands the set assemblies. Geometry was prepared for WebGL with some underside details omitted. See the [earlier standalone camera study](./?standalone=1) for the original layout and credits.
+LDraw part authors, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Geometry compiled for WebGL from Tractor DC odyssey/packs. Hidden stud supports omitted.
+Alex Taylor [anathema] · Andy Westrate [westrate] · Chris Dee [cwdee] · Daniel Goerner [TK-949] · Donald Sutter [technog] · Franklin W. Cain [fwcain] · Gerald Lasser [GeraldLasser] · Howard Lande [HowardLande] · J.C. Tchang [tchang] · James Jessiman · Lisa Winter [LisaWinter] · Magnus Forsberg [MagFors] · Marc Giraudet [Mad_Marc] · Marc Klein [marckl] · Mark Kennedy [mkennedy] · Massimo Maso [Sirio] · Max Martin Richter [MMR1988] · Michael Heidemann [mikeheide] · Niels Karsdorp [nielsk] · Nils Schmidt [BlackBrick89] · Orion Pobursky [OrionP] · Owen Burgoyne [C3POwen] · Paul Easter [pneaster] · Philippe Hurbain [Philo] · Santeri Piippo [arezey] · Stan Isachenko [angmarec] · Steffen [Steffen] · Steve Bliss [sbliss] · Takeshi Takahashi [RainbowDolphin] · Tim Gould [timgould] · Tore Eriksson [Tore_Eriksson] · Ulrich Röder [UR] · Willy Tschager [Holly-Wood] · [PTadmin]
