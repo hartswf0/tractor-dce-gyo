@@ -1,17 +1,26 @@
 # The Sirens in Cerebro Mental
 
-[Open the plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=turn1) · [All editions](https://hartswf0.github.io/tractor-field-notes/cerebro/mental/?v=plate1)
+[Open the plate](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&v=flight1) · [All editions](https://hartswf0.github.io/tractor-field-notes/cerebro/mental/?v=plate1)
 
 **Can someone tell Odysseus wants to be released without hearing a word?**
+
+## Draw the camera move
+
+Tap **Draw**, trace a curve around the ship, then let go. The plate tips overhead while you draw. The camera travels the stroke at an even speed over six seconds. For a stationary camera, tap **Draw** and tap a spot on the grid. No device camera permission is needed for either gesture.
+
+- Scrub the six pictures under the viewfinder. Each shows the middle of a second. The white line marks the exact playhead. The dots below the pictures control timing.
+- At the start of the shot, slide **Lift** vertically to set the height. Drag **Aim** or the viewfinder horizontally to pan and vertically to look up or down. Scrub later and drag again for a change over time. Lift follows the subject until you set the aim manually.
+- Pull the gold path on the plate to bend it. Drag a dot below the pictures to change when the camera gets there. The timer over the camera matches the filmstrip. A blue dot marks height and orange marks aim. The curved arrow undoes the edit.
+- Drawing replaces the current camera path and its cuts. Earlier saved shots stay on the shelf. Actor tracks play through the new camera move.
 
 ## Direct a turn
 
 Tap Odysseus at the mast. Drag the mint arrow onto a Siren. Scrub halfway across the ruler, then point him at a rower. Scrub back to the start and press play. His body turns between the two marks while the lens keeps its path.
 
 - Drag the ring to turn freely. For a continuing eyeline, pull the arrow onto a figure and release when a dotted line connects them. Moving the other figure updates the bearing. Drag into open space to break the link.
-- Slide the eye above the plate up or down to tilt the head independently. Tap it to level the head. A manual tilt releases the target.
+- Slide **Turn** sideways or **Tilt** up and down. Tap **Tilt** to level the head. A manual tilt releases the target.
 - Drag a mint diamond in time to change when a figure turns. Tapping its saved shot restores that actor’s turns. Drag the thumbnail to a different actor to pass on the movement.
-- Drag the center to move. Use the side rulers for depth and height. The stacked mark changes how much of the build moves together. The ring turns bricks and groups in 90° steps and rejects occupied space. Tap the selected piece a second time for its other tools.
+- Drag **Lift** up to float a selection. Tap **Turn** for a quarter turn. Drag **Tilt** vertically to pitch a prop or group for the film. Tilt keeps the underlying stud layout for grid editing. Drag the center to move. Use the side rulers for depth and height. The stacked mark changes how much of the build moves together. The ring turns bricks and groups in 90° steps and rejects occupied space. Tap the selected piece a second time for its other tools.
 - Tap an open corner arrow for a quarter turn of the workbench, or pull it sideways and release at a quarter turn. The film camera stays put. Tap empty space to bring back the gold camera path and the cuts.
 
 ## One plate, one clock
