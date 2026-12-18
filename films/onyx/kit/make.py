@@ -9,7 +9,7 @@ steps, in order:
   fetch                   download picks.json clips -> <work>/clips, write clipinfo.json
   voice                   assemble the chapter's voice (each round's voice.wav at its timeline start)
   edit                    run the chapter's edit.py (shot list + subtitle cues) -> film/edit.json
-  render [names..]        render shots (all, or only these) -> <work>/shots
+  render [names..|missing] render shots (all, only these, or only those with no file yet) -> <work>/shots
   review out.jpg names..  three frames per shot, for checking
   strip out.jpg ids..     eight frames across archive shots (ids or pick names), for choosing c0
   compose                 shots + subtitles + name tags -> <work>/out/film_v.mp4

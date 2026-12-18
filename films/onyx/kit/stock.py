@@ -160,9 +160,11 @@ def k_develop(sh, n):
     return f
 
 def k_insert(sh, n):
-    """a finished beat (e.g. a sample beat's web encode) dropped in whole: path, c0 (s into it)"""
+    """a finished beat (e.g. a sample beat's web encode) dropped in whole: path, c0 (s into it), g (tone it into the stock)"""
     p = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(sh.get('c0', 0)), '-i', sh['path'], '-frames:v', str(n), '-vf', f'scale={W}:{H}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
     fr = np.frombuffer(p.stdout, np.uint8).reshape(-1, H, W, 3)
+    if sh.get('g'):   # tone the beat into the series stock (its burned-in text is toned with it)
+        return lambda j: grade(fr[min(j, len(fr) - 1)], sh['g'])
     return lambda j: ('RAW', fr[min(j, len(fr) - 1)])
 
 def k_two(sh, n):

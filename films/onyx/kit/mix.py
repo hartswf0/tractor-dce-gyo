@@ -1,5 +1,5 @@
-"""The chapter's sound: the voice, centre and dry, over one room per place, switched on the picture cuts with 40 ms
-crossfades, plus sync sounds ("hits") on visible actions. Gain to -18 LUFS integrated; a 5 ms look-ahead limiter
+"""The chapter's sound: the voice, centre and dry, over one room per place, switched where the place changes, with 0.2 s
+crossfades (one continuous loop while the place stays the same), plus sync sounds ("hits") on visible actions. Gain to -18 LUFS integrated; a 5 ms look-ahead limiter
 holds sample peaks under -2 dBFS so the true peak stays under -1 dBTP. Writes <work>/out/mix.wav and out/mix.json.
 
 Places are defined once for the series in kit/sound/places.json (a chapter may add or override them in chapter.json
@@ -66,7 +66,17 @@ def main(C):
             a, b, pl, halt = SEGS[j]; pa = SEGS[j - 1][2]
             if pl == 'paper' and pa not in ('paper', 'silence', 'title'):
                 SEGS[j] = (a, b, pa, halt); TRIM[j] = CARRY + TRIM.get(j - 1, 0)
-    out = np.zeros((N, 2), np.float32); XF = int(0.04 * SR); TICKS = []
+    # one continuous room while the place stays the same: consecutive shots in one place share one loop, so a cut inside
+    # a world does not restart the recording; the room changes (with a 0.2 s crossfade) only where the place changes
+    M, MT = [], {}
+    for j, sg in enumerate(SEGS):
+        if M and M[-1][2] == sg[2] and not M[-1][3] and not sg[3] and MT.get(len(M) - 1, 0) == TRIM.get(j, 0) and abs(M[-1][1] - sg[0]) < 0.05:
+            M[-1] = (M[-1][0], sg[1], sg[2], False)
+        else:
+            if TRIM.get(j): MT[len(M)] = TRIM[j]
+            M.append(sg)
+    SEGS, TRIM = M, MT
+    out = np.zeros((N, 2), np.float32); XF = int(0.2 * SR); TICKS = []
     for j, (a, b, pl, halt) in enumerate(SEGS):
         if pl == 'silence': continue
         n = int((b - a) * SR) + 2 * XF; rate = None

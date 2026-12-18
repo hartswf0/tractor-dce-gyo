@@ -41,7 +41,7 @@ Heavy files stay outside git, in `~/.onyx-work/<M>/`: `clips/`, `shots/`, `out/`
 | 3. fetch | `fetch` | 1 min |
 | 4. voice | `voice` | seconds |
 | 5. edit | `edit` | seconds |
-| 6. render | `render` (or `render name name` to redo some) | 8 to 12 min for a whole film |
+| 6. render | `render` (or `render name name` to redo some, `render missing` after adding shots) | 8 to 12 min for a whole film |
 | 7. review | `review /path/out.jpg name ...` | seconds |
 | 8. compose | `compose` | 3 min |
 | 9. mix | `mix` | 1 min |
@@ -95,6 +95,10 @@ Archive shots also take `gamma` (below 1 lifts a dark take: M-12 uses 0.62 for i
 ## Timing (how cuts and subtitles find the words)
 
 Each chapter's voice is one line per speaker turn, and a turn can run 20 s over many sentences. `timing.py` places each sentence from the start of the one before it, at the line's speaking rate, then snaps it to the nearest real pause in the voice (quiet runs of 50 ms or more, longer pauses preferred). `a('phrase')` lands on its sentence's start, or inside it by the same rate. Before December 2026 the kit spread sentences evenly over the whole turn, and long speeches drifted up to 1.3 s from their words (M-12 critic round 2). If a cut still feels late, check `edit.json` subs against the voice envelope before moving the shot by hand.
+
+## Shot files
+
+Rendered shots are `<work>/shots/<name>.mp4`, by shot name. `render` deletes files for names no longer in the edit. When you change a shot's timing, re-render it by name. `compose` lists every shot whose frame count no longer matches the edit (`frame-count mismatches`), so nothing stale slips through.
 
 ## Rules learned the hard way
 

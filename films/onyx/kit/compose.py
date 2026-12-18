@@ -38,7 +38,7 @@ def main(C):
                             '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-pix_fmt', 'yuv420p', C.p('out', 'film_v.mp4')], stdin=subprocess.PIPE)
     bad = []
     for sh in E['shots']:
-        n = sh['f1'] - sh['f0']; raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', C.p('shots', f"{sh['i']:02d}_{sh['n']}.mp4"), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+        n = sh['f1'] - sh['f0']; raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', C.p('shots', f"{sh['n']}.mp4"), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
         fr = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
         if len(fr) != n: bad.append((sh['n'], n, len(fr)))
         for j in range(n):
