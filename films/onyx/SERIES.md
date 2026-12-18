@@ -123,7 +123,7 @@ ONYX has **no music**. That is a choice, not a gap. The sound is three layers, m
 
   A few places are still synthesised: `night`, `fire`, `cab`, `chart`, `body`.
 - **The series signature is a real anvil strike** (`hits/anvil.ogg`) under every title card. Stones set down (`hits/stone*.ogg`) stamp the DEC scores.
-- **A drawing keeps the room** of the shot before it, 8 dB down, so cutting to the code images does not drop the background.
+- **A drawing keeps the room** of the shot before it, 4 dB down, so cutting to the code images does not drop the background.
 - **Voices can be balanced per speaker** with `voice_db` in `chapter.json`. The synthetic voices are not equally loud: M-12's Foreman measured 3 dB under the Bishop.
 - **Nobody has listened** to any ONYX mix or to these excerpts. Everything above was chosen and checked by measurement. A person should listen to one finished film and to the room loops once.
 
