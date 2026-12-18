@@ -64,7 +64,8 @@ def k_necklace(sh, n):
             d.ellipse([(x - rx + 3) * S2, (y - ry + 6) * S2, (x + rx + 3) * S2, (y + ry + 6) * S2], fill=(0, 0, 0, int(120 * al)))
             d.ellipse([(x - rx) * S2, (y - ry) * S2, (x + rx) * S2, (y + ry) * S2], fill=PLAQ + (int(255 * al),), outline=GOLD + (int(255 * al),), width=3 * S2)
             d.text(((x - tw / 2) * S2, (y - 19) * S2), w_, font=F, fill=(46, 32, 30, int(255 * al)))
-        return grade(u8(over(np.clip(vel, 0, 1), down(im))), 'paper') * np.array([0.95, 0.97, 1.03])
+        x = grade(u8(over(np.clip(vel, 0, 1), down(im))), 'paper'); y = x.mean(2, keepdims=True)
+        return (x * 0.45 + y * 0.55) * np.array([0.95, 0.97, 1.03])   # the Bishop's velvet, mostly into the silver stock
     return f
 
 def kraft(seed=3):

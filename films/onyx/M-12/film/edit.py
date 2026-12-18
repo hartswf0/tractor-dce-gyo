@@ -66,7 +66,7 @@ add(t0, 'definition', 'definition', t_strike=rel('definition', t0) - 0.45, pl='p
 add(a('I did not paint a mental image'), 'image', 'develop', panel=2, crop=[0.5, 0.0, 1.0, 1.0], src='hammer', c0=0.6, g='warm', hold=1.0, pl='site')
 t0 = a('I threw a lever')
 add(t0, 'lever', 'lever', t_throw=rel('lever', t0) - 0.1, pl='paper', notes=[['a word', rel('was not a label', t0), [150, 150]], ['not a label', rel('stuck to the rock', t0), [150, 200]]])
-add(a('it was a tool, just like this mallet'), 'mallet', 'arch', src='hammer', c0=2.0, g='warm', push=0.10, focus=(0.55, 0.45), pl='site')
+add(a('it was a tool, just like this mallet'), 'mallet', 'arch', src='mason_lima', c0=0.3, g='warm', push=0.10, focus=(0.5, 0.55), pl='quarry')
 add(a('When I shout "Slab!", I am not'), 'carry', 'arch', src='tray', c0=8.4, g='warm', pl='site')
 add(a('I am modifying it'), 'wall', 'arch', src='wall', c0=12.0, g='warm', push=0.06, pl='site')
 t0 = a('The word is a mechanism')
@@ -93,7 +93,8 @@ t0 = a('But what of the sentence?')
 add(t0, 'fragment', 'bloat', mode='fragment', t_fill=rel('Bring me a slab', t0, 'R4') - 0.4, pl='paper')
 add(a('The mind must surely reconstruct'), 'grammar', 'arch', src='bishop_prof', c0=0.2, g='cool', push=0.08, focus=(0.45, 0.4), pl='stage')
 add(a('Nonsense!') - 0.1, 'nonsense', 'arch', src='foreman', c0=0.3, g='warm', push=0.14, focus=(0.5, 0.3), tags=FW, pl='site')
-add(a('Does the stone mason need'), 'mason', 'arch', src='bedrock', c0=8.3, g='warm', gamma=0.7, push=0.06, pl='quarry')
+add(a('Does the stone mason need'), 'mason', 'arch', src='bedrock', c0=8.6, g='warm', gamma=0.7, push=0.06, pl='quarry')
+add(a('every time he swings his arm'), 'swing', 'arch', src='mason_lima', c0=3.4, g='warm', push=0.08, focus=(0.5, 0.45), pl='quarry')   # the arm comes down at 4.2 s
 add(a('The action is the thought'), 'action', 'arch', src='hammer', c0=0.2, g='warm', push=0.08, pl='site')
 t0 = a('You call "Slab!" a degenerate')
 add(t0, 'bloat', 'develop', panel=6, src='kind:bloat', tp=dict(mode='bloat', t_swell=rel('a bloated command', t0) - 0.6), g='paper', pg='warm', hold=1.2, pl='paper')
@@ -124,7 +125,7 @@ add(t0, 'verdict', 'develop', panel=9, src='kind:ledger', hold=1.3, dev=1.0, pg=
 # ---- sync sounds: one per visible action, plus the series signature (a clang under the title, ticks under the count)
 def st(n): return next(t for t, nn, k, p in S if nn == n)
 def pp(n): return next(p for t, nn, k, p in S if nn == n)
-H = [[0.55, 'anvil', -4, 0.0]]                                                     # series signature: the title card
+H = [[0.55, 'anvil', -4, 0.0], [st('swing') + 0.8, 'stone-tap', -6, 0.1]]                                                     # series signature: the title card
 for n in ('lever', 'mechanism'):                                                    # the word thrown like a lever; the slab lands
     tt = st(n) + (pp(n).get('t_throw') or pp(n)['tp']['t_throw']); H += [[tt + 0.2, 'stud', -6, -0.3], [tt + 1.3, 'stone', -3, 0.3]]
 for n in ('drawers', 'five'): H += [[st(n) + pp(n)['t_open'], 'creak', -16, 0.0]]  # a shop drawer slides out
