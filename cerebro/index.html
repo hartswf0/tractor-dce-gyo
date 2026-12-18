@@ -23996,7 +23996,7 @@ function freeHands({down,move,up,cancel,hover,status}){
    reader.postMessage({type:'anchor',hands:true,head:false,time:now,width,height,pixels},[pixels])
   }catch(e){fail('Camera frame unavailable')}
  }
- return {toggle,close,frame,get active(){return live}}
+ return {toggle,close,frame,get warming(){return live&&!ready},get active(){return live}}
 }
 
 // All dimensions use LDraw units. Stud caps coincide with the collision plane.
@@ -24749,7 +24749,7 @@ function drawUI(t){
  }else if(p){
   const a=xy(p.pos);dot(a.x,a.y,11,'#ffcf52');dot(a.x,a.y,3,'#ffcf52',true)
  }
- const hint=expires>t?notice:dragging?(g.block?'Blocked · Move clear':g.spin?g.deg+'°':g.snap?(g.snap.rolling?'Wheels on rails':g.snap.joints[0].kind==='hinge'?'Pivot · Release to connect':'Locked · Release to connect'):'Release to place'):recording?'Rebuild cancels the take':sim?'Drag the rig · Release to let go':model.parts.length?'Drag a piece · Pinch to zoom':'Drag any piece onto the plate';
+ const hint=hands.warming||expires>t?notice:dragging?(g.block?'Blocked · Move clear':g.spin?g.deg+'°':g.snap?(g.snap.rolling?'Wheels on rails':g.snap.joints[0].kind==='hinge'?'Pivot · Release to connect':'Locked · Release to connect'):'Release to place'):recording?'Rebuild cancels the take':sim?'Drag the rig · Release to let go':model.parts.length?'Drag a piece · Pinch to zoom':'Drag any piece onto the plate';
  tip.textContent=hint;tip.hidden=!!p&&!dragging&&!sim&&expires<=t;
  find('editOps').hidden=!p||dragging||!!sim||expires>t;find('anchorLab').classList.toggle('active',!!p?.locked);
  find('glove').classList.toggle('active',hands.active);find('rewind').disabled=!!sim||!stack.length;find('fall').disabled=!model.parts.length;
@@ -24761,7 +24761,7 @@ function draw(t){
  feed(t);
  const held=gesture?.kind==='part'?gesture.mesh:meshes.get(chosen);
  const dep=held?held.position.clone().sub(orbit.position).dot(orbit.getWorldDirection(new V())):3800;
- look.render(orbit,null,dep);
+ look.render(orbit,null,hands.active?0:dep);
  const touch=gesture?.id>=0&&['part','drag'].includes(gesture.kind)&&!gesture.spin&&!gesture.lift?gesture:null;
  const touchGrip=grips[2];
  if(touch){
@@ -24779,8 +24779,13 @@ function loop(t){
  if(!active)return;
  rafLab=requestAnimationFrame(loop);if(document.hidden)return;
  const dt=clamp((t-last)/1000,.001,.08);last=t;
- if(expires&&t>expires){expires=0;stale=true}
- if(hands.active){hands.frame(t);stale=true}
+ if(expires&&t>expires&&!hands.warming){expires=0;stale=true}
+ // Give the hand worker time to create its WebGL context. An idle model
+ // should never cause a continuous redraw of the entire studio.
+ if(hands.active){
+  hands.frame(t);
+  if(hands.warming&&!gesture){if(stale){drawUI(t);stale=false}return}
+ }
  if(recording){
   const r=recording;r.clock+=Math.min(.25,dt);
   while(recording&&r.clock>=1/24){r.clock-=1/24;advance(1/24);capture(r.cam.length*1000/24)}
