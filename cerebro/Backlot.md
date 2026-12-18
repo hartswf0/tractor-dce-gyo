@@ -1,19 +1,33 @@
-# Cerebro · The traveling jib
+# Cerebro · Free build
 
-[Build the machine](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&lot=1&bench=1&v=jib1) · [Drive the trolley](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&lot=1&v=jib1) · [Edit the five takes](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&reel=1&v=jib1)
+[Open the bench](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&free=1&v=gravity1) · [Open the Found Odyssey takes](https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&v=gravity1)
 
-The camera on the end of the jib takes the picture. An operator rides the yellow deck. A grip in a white helmet moves along the rails with their hands on the bar. The second camera films this work. Each take has one set, one clock and two viewpoints.
+## Try the balance test
 
-## Build the first shot
+Press **Drop**. The long yellow jib tips under the camera. **Rebuild** brings back the untouched arrangement. Tap the bottom grey brick, remove it with the bin, then drag a 2×8 from **Bricks** under the column. Release on a green lock. Run the test again.
 
-1. Tap **Unbuild**. Tap a cyan ghost or **Next** to seat one part. Hold **Next** to keep going. Release to pause. The first build has 53 placements. Figures and the wheelsets go on as units.
-2. Fit **Left**, **Straight** and **Right** rails in any order. The first three replace empty track positions. Each additional tap adds a section, up to eight. Tap a fitted section and **Lift off** to shorten the run. Drag empty space to orbit and tap **Zoom** for a closer look.
-3. Set both axle assemblies on the rails and fit the deck. Use **Mast +** to raise the pivot, **Pivot** to shift it across the trolley and **Turn** to swing the whole arm. Cycle the yellow liftarm from seven to fifteen holes or remove it to put the head directly on the mast. **Ballast** changes the number of paired counterweight discs.
-4. Tap a fitted component and **Paint** to change its color, or **Lift off** to remove it. Tap **Piece** to cycle through eight bricks and plates. Drag that piece onto the trolley to snap it to level studs. **Fit** places it at an open position. Two-stud-square pieces can also be used with **Mast +**.
-5. Tap **Build take** to preview the assembly through camera B. The mechanism goes together in construction order and then rolls. **Keep shot** saves this version. **Undo** returns to your previous camera move. **MPD** saves the LDraw assembly with construction steps. The shot file stores the animation, voices and editable configuration.
-6. Tap **Drive** to return the rig to the set. Drag the truck along the track and up or down to lift the boom. Drag a rail to move the entire build, tap a rail to rotate it, and tap a character to follow them. Tap **Bricks** to reopen the bench.
+## Build your own
 
-To draw your own track on the plate, drag **Track** from the edge and sweep across the floor before lifting your finger. If starting with an empty grid, fit **Truck** and then **Jib**. The arm mounts on the moving truck. A second viewpoint needs **Tower**, a second **Camera** and **Crew**.
+Open **CEREBRO → Empty bench**. Drag from the bottom row. Swipe that row sideways for more pieces. Drag the background to orbit. Pinch with two fingers to zoom and pan. Use the four corners at the top to frame the build.
+
+- Drag a Technic brick from **Bricks**. Drag **Pins → Lock** into one of its holes. Drag a liftarm from **Beams** to the projecting end of the pin. The green contact marks a connection. A pivot pin or an axle through a round hole allows rotation.
+- To use a particular hole, put the beam down, then pick it up by that hole. Pull a piece off a joint to free it. Parts stay posed until **Drop**. If a piece is blocked, lift it clear before moving it sideways.
+- Select a piece to reveal its controls. Drag **Lift** vertically. Tap a turn arrow for 90°. Drag the first arrow sideways for a fine turn or the second arrow vertically to tilt around a pin. The drop of paint changes colour. The padlock anchors the connected rigid body. Undo returns one edit.
+- **Camera** has a hollow round socket and a movie camera. Seat the socket on a stud, then drag the camera handle onto the socket. Tap the monitor for a closer look. A level camera has a slight downward optical offset for the set. Selecting a camera switches the active lens.
+- Lay **Rails → Track** end to end. Put two wheelsets on the raised dots about five studs apart. Drag a bogie onto the middle of each wheelset. Drop a deck across both bogies. Build on the exposed studs. **CEREBRO → Traveling jib** opens a complete 27-piece example. Try **Drop → Crew push**.
+- In gravity mode, grab a part to pull the assembly at that point. Release to let go. **Film rig** saves six seconds from outside. **Film lens** saves the on-board view. Both restart from the build and give a trolley an initial push. Push again or drag as the take runs. Return with **Rig**. Use **Reel** to cut between takes.
+
+## Hands and files
+
+Tap the hand icon on the hosted page. Point with an open hand, close thumb and index over a part, move your palm, then open to release. The second hand can point while the first carries a part. A long tracking loss cancels that grab. Camera permission is optional. The workshop leaves the microphone off. Touch and mouse work offline.
+
+The bench keeps its last arrangement in browser storage. Use **Save rig file** before switching devices or clearing data. **Open rig file** restores a rig JSON. **Export LDraw** writes its assembly as an MPD. The shot shelf stores the film separately.
+
+The free bench supports 51 distinct parts and up to 160 placed pieces. It uses Cannon with estimated masses, rigid locks, hinge constraints and simplified collision surfaces. Stud friction, material failure, articulated finger collisions and structural safety are outside this simulation. The crew follows the trolley as a visual performer. The wheel impulse drives the physical trolley. Straight track is available here.
+
+## Earlier camera controls
+
+Choose **CEREBRO → Camera controls** for the existing guided studio, including curved paths, head and phone controls. The following instructions apply to that studio.
 
 ## Two synchronized views
 
