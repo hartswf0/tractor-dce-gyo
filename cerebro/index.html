@@ -1432,8 +1432,9 @@ const uid=()=>Date.now().toString(36)+'_'+(++nextId);
 
 const keeperRun=new URLSearchParams(location.search).get('take')==='keeper';
 let stage=null;
+const foundRun=sirenRun&&new URLSearchParams(location.search).get('study')==='found';
 const studyRun=sirenRun&&new URLSearchParams(location.search).get('study')==='call';
-const storeKey=studyRun?'WAG.cerebro.call.v1':sirenRun?'WAG.cerebro.sirens.v1':'WAG.cerebro.v1',spatial=window.ButterSpatial;
+const storeKey=foundRun?'WAG.cerebro.duet.v1':studyRun?'WAG.cerebro.call.v1':sirenRun?'WAG.cerebro.sirens.v1':'WAG.cerebro.v1',spatial=window.ButterSpatial;
 let paused=false,pointing=null,notification=0,walkingTo=false,hoverID=null,hoverGlass=null;
 const selected=()=>chosen.map(id=>itemMap.get(id)?.p).filter(Boolean);
 function notice(s,ms=2550){
@@ -5217,7 +5218,7 @@ function sense(t,dt){
    if(collection?.list.includes(q)){syncShelf();say('Session only · Download before leaving')}
   })
  }
- const roomKey=()=>(studyRun?'call/':'')+rooms[current].name+'·'+current;
+ const roomKey=()=>(foundRun?'duet/':studyRun?'call/':'')+rooms[current].name+'·'+current;
  const makeId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
  function openShelf(){
   chosenShot=null;movie=null;shotDoc=null;
@@ -5225,6 +5226,22 @@ function sense(t,dt){
   if(reels.has(key)){collection=reels.get(key);chooseLast();return}
   const shelf=collection={room:key,list:[]};reels.set(key,shelf);
   saved(key).catch(()=>[]).then(async list=>{
+   if(foundRun&&joined()){
+    try{
+     const tracks=await foundTakes(key);
+     shelf.studies=tracks;shelf.list.unshift(...tracks,...list);
+     if(shelf===collection&&mode==='build'&&!chosenShot&&doc===shelf.first){
+      delete shelf.first;
+      const q=tracks[0];clockStop();
+      for(const a of tracks){mountScene(a);a.movie.cam=lotTool.bake(a.movie.lot,cast);paint(800,false,null,true);a.still=poster()}
+      unmountScene();chosenShot=q;movie=q.movie;useCast(q.doc);timeAt=0;
+      subject=cast.get(q.actor)?.p||subject;who=subject.id;fix=focusOf(subject);
+      paint(0);refreshClock(0);syncShelf(true);lotTool.ready();note('Rig to build · Reel for all five shots');
+      if(new URLSearchParams(location.search).get('reel')==='1'&&!lotTool.active)requestAnimationFrame(()=>{if(!lotTool.active)reelKey.click()})
+     }else if(collection===shelf)syncShelf(true);
+     return
+    }catch(err){console.error(err);note('Duet unavailable · The plate is ready')}
+   }
    if(studyRun&&!list.length&&joined()){
     try{
      const r=await fetch('./sirens/The-Sirens.shot.json');
@@ -8338,7 +8355,7 @@ function saveBlob(blob,ext){
   const id=String(collection.list.indexOf(q)+1).padStart(2,'0');
   thumb.alt='';thumb.draggable=false;if(q.still)thumb.src=q.still;else thumb.style.background='linear-gradient(115deg,#1c5d60,#355059)';
   label.textContent=(source?'+ ':'')+id;
-  time.textContent=source?(q.movie.voices?'Voice':q.movie.poses?.length?'Poses':'Shot'):fmt(clips[n].b-clips[n].a);
+  time.textContent=source?(q.movie.lot?.parts&128?wheels[q.movie.lot.drive].name:q.movie.voices?'Voice':q.movie.poses?.length?'Poses':'Shot'):fmt(clips[n].b-clips[n].a);
   b.append(thumb,label,time);
   b.ariaLabel=source?'Append shot '+id:'Clip '+(n+1)+' · Shot '+id;
   b.onclick=()=>{if(!source)return chooseEdit(n);
@@ -8404,12 +8421,73 @@ function saveBlob(blob,ext){
   let list=coll.edits;
   if(!list)try{list=JSON.parse(await readProject(editKey)||'null')}catch{}
   if(!cutting.open||coll!==collection)return;
-  clips=Array.isArray(list)?list.map(c=>({q:coll.list.find(q=>q.id===c.id),a:c.a,b:c.b})).filter(c=>c.q&&Number.isInteger(c.a)&&Number.isInteger(c.b)&&c.a>=0&&c.b<=144&&c.a<c.b):[newClip(chosenShot||coll.list.at(-1))];
+  clips=Array.isArray(list)?list.map(c=>({q:coll.list.find(q=>q.id===c.id),a:c.a,b:c.b})).filter(c=>c.q&&Number.isInteger(c.a)&&Number.isInteger(c.b)&&c.a>=0&&c.b<=144&&c.a<c.b):coll.studies?.length?coll.studies.map(newClip):[newClip(chosenShot||coll.list.at(-1))];
   $('sources').replaceChildren(...coll.list.map((q,i)=>clipTile(q,true,i)));
   if(screen.width<600)film.setSize(600,480,false);
   rebuild(0,false)
  };
  document.addEventListener('visibilitychange',()=>{if(document.hidden)closeBench()},true);
+
+// Cineosis Lab · lab/cache/segments_odyssey.json · SAM object boxes, not camera extrinsics.
+const wheels=[{"name":"Fleet","ink":25,"trace":[[1.0,0.26203],[0.92857,0.24642],[0.83422,0.2199],[0.72762,0.17874],[0.61677,0.11821],[0.50401,0.03554],[0.38959,-0.06504],[0.27568,-0.16909],[0.16644,-0.25519],[0.06576,-0.30456],[-0.02519,-0.309],[-0.11044,-0.26914],[-0.19798,-0.18914],[-0.29328,-0.07838],[-0.39503,0.04503],[-0.49932,0.1582],[-0.60482,0.24266],[-0.71028,0.29179],[-0.81009,0.309],[-0.89516,0.29709],[-0.95678,0.25227],[-0.99054,0.17204],[-1.0,0.06923],[-0.99584,-0.0277]],"id":"6ffd3354-1554-57b0-8237-3b6787e12eaa","k":0,"t":7.611,"desc":"a fleet of sailing ships","fps":6,"boxes":[[0.7359,0.5667,0.2453,0.1375],[0.7094,0.5667,0.2469,0.1375],[0.6844,0.5688,0.2422,0.1375],[0.6562,0.5667,0.2422,0.1396],[0.6328,0.5708,0.2406,0.1396],[0.6062,0.5708,0.2484,0.1396],[0.5766,0.5792,0.25,0.1354],[0.5484,0.5812,0.2453,0.1375],[0.525,0.5875,0.2469,0.1354],[0.4969,0.5875,0.2484,0.1396],[0.4766,0.5854,0.2469,0.1396],[0.4641,0.5812,0.2453,0.1479],[0.4516,0.5833,0.2422,0.1396],[0.4266,0.5771,0.2438,0.1396],[0.3875,0.5729,0.2516,0.1396],[0.3703,0.5688,0.2547,0.1375],[0.3531,0.5646,0.2453,0.1375],[0.3234,0.5646,0.2438,0.1396],[0.3,0.5667,0.2359,0.1333],[0.2719,0.5646,0.2531,0.1375],[0.2578,0.5646,0.2422,0.1396],[0.2422,0.5667,0.2547,0.1375],[0.2562,0.575,0.2422,0.1354],[0.2641,0.5792,0.2406,0.1396]]},{"name":"Galley","ink":3,"trace":[[1.0,-1.0],[0.9228,-0.91863],[0.82483,-0.81366],[0.71922,-0.69961],[0.61578,-0.58862],[0.51748,-0.48604],[0.42186,-0.39171],[0.32569,-0.30288],[0.22636,-0.21567],[0.11479,-0.12447],[-0.02288,-0.02213],[-0.18088,0.09667],[-0.32518,0.23117],[-0.43209,0.37414],[-0.51675,0.51565],[-0.60417,0.6462],[-0.69774,0.75818],[-0.78685,0.84767],[-0.8623,0.91443],[-0.9193,0.95964],[-0.95733,0.98569],[-0.98015,0.99714],[-0.99308,1.0],[-1.0,0.99954]],"id":"b8c3a1fd-d752-53d1-a543-4e8f52af2531","k":0,"t":2.0,"desc":"a galley with many oars","fps":6,"boxes":[[0.3656,0.25,0.6266,0.7458],[0.3391,0.225,0.6531,0.7708],[0.3156,0.2,0.6766,0.7958],[0.2938,0.175,0.6984,0.8208],[0.275,0.1542,0.7156,0.8417],[0.2547,0.1354,0.7359,0.8604],[0.2422,0.1188,0.7484,0.8771],[0.2281,0.1042,0.7625,0.8917],[0.1875,0.0854,0.8031,0.9104],[0.1922,0.075,0.8,0.9208],[0.1734,0.0583,0.8188,0.9354],[0.1422,0.0375,0.85,0.9562],[0.0172,0.0083,0.9703,0.9875],[0.1203,0.0,0.8531,0.9667],[0.1094,0.0,0.8406,0.95],[0.0984,0.0,0.8312,0.9125],[0.1,0.0,0.8125,0.8938],[0.0938,0.0,0.8062,0.8812],[0.0875,0.0,0.8016,0.8646],[0.0797,0.0,0.8047,0.8583],[0.0781,0.0,0.8031,0.8542],[0.0781,0.0,0.8031,0.8542],[0.0766,0.0,0.8016,0.8562],[0.0766,0.0,0.8016,0.8562]]},{"name":"Ship","ink":4,"trace":[[1.0,-0.28012],[0.93856,-0.33007],[0.82522,-0.37323],[0.65758,-0.41283],[0.45929,-0.47553],[0.27746,-0.56164],[0.15957,-0.6223],[0.13184,-0.62064],[0.19498,-0.58567],[0.31778,-0.56754],[0.43369,-0.55995],[0.47506,-0.50991],[0.42592,-0.40333],[0.32862,-0.28313],[0.22243,-0.16792],[0.0779,-0.02148],[-0.17627,0.17402],[-0.53279,0.37277],[-0.85278,0.5157],[-1.0,0.58824],[-0.98701,0.61431],[-0.92476,0.62095],[-0.88749,0.62215],[-0.87904,0.6223]],"id":"98f167f7-5cfb-5fbe-b2fb-41904b0e62c8","k":0,"t":12.0,"desc":"a long wooden ship with oars on a beach","fps":6,"boxes":[[0.1812,0.1604,0.7484,0.7333],[0.1812,0.1625,0.7484,0.7354],[0.1766,0.1708,0.75,0.7375],[0.1703,0.1583,0.75,0.7438],[0.1625,0.1542,0.7516,0.7479],[0.1453,0.1625,0.7531,0.75],[0.1484,0.1792,0.7516,0.7542],[0.1453,0.1583,0.7531,0.7583],[0.1438,0.1583,0.7531,0.7604],[0.1547,0.1479,0.7531,0.7625],[0.1672,0.1583,0.7516,0.7688],[0.1672,0.1688,0.7531,0.7708],[0.1641,0.1375,0.7531,0.7729],[0.1469,0.1333,0.7547,0.7792],[0.1516,0.1396,0.7531,0.7812],[0.15,0.1396,0.7547,0.7833],[0.1578,0.1208,0.7531,0.7854],[0.1266,0.0,0.775,1.0],[0.0047,0.0,0.8938,1.0],[0.0047,0.0,0.9688,1.0],[0.0047,0.0,0.9688,1.0],[0.0047,0.0,0.9859,1.0],[0.0047,0.0,0.9719,1.0],[0.0047,0.0,0.975,1.0]]},{"name":"Haul","ink":14,"trace":[[1.0,1.0],[0.91274,0.92076],[0.80962,0.80392],[0.70126,0.69456],[0.58152,0.63365],[0.44057,0.6076],[0.28284,0.56646],[0.12513,0.48498],[-0.01394,0.36851],[-0.11946,0.21477],[-0.18664,0.02803],[-0.227,-0.13853],[-0.26698,-0.21585],[-0.333,-0.19614],[-0.42757,-0.13454],[-0.52801,-0.08538],[-0.6139,-0.08363],[-0.68331,-0.16778],[-0.74398,-0.35249],[-0.80235,-0.57819],[-0.86049,-0.74884],[-0.91626,-0.83656],[-0.96449,-0.9028],[-1.0,-1.0]],"id":"075a11a5-746f-50ac-9211-3ccd884d1681","k":0,"t":4.0,"desc":"sailors hauling on ropes","fps":6,"boxes":[[0.3625,0.2646,0.2719,0.375],[0.3234,0.25,0.3078,0.3979],[0.2547,0.2604,0.3703,0.4],[0.2734,0.275,0.3438,0.3896],[0.2547,0.2833,0.3547,0.3812],[0.2078,0.2542,0.4,0.4125],[0.1438,0.25,0.4531,0.4208],[0.1156,0.2625,0.4703,0.425],[0.0891,0.2646,0.4875,0.425],[0.0,0.25,0.5719,0.4375],[0.0,0.2562,0.6469,0.4583],[0.0,0.2729,0.5484,0.4562],[0.0,0.2854,0.6312,0.4438],[0.0,0.2542,0.6156,0.4708],[0.0,0.2354,0.5141,0.5021],[0.0,0.2354,0.4984,0.5167],[0.0,0.2208,0.4797,0.5333],[0.0,0.2042,0.4641,0.5521],[0.0,0.2021,0.4438,0.5792],[0.0,0.2229,0.4328,0.5833],[0.0,0.2375,0.4109,0.5771],[0.0,0.2167,0.3922,0.6],[0.0,0.1833,0.375,0.6312],[0.0,0.1896,0.3594,0.6771]]},{"name":"Wing","ink":15,"trace":[[-0.63809,1.0],[-0.71491,0.90313],[-0.82027,0.70698],[-0.9379,0.44328],[-1.0,0.1862],[-0.9057,-0.01587],[-0.6047,-0.17249],[-0.16493,-0.32106],[0.25731,-0.48728],[0.51334,-0.6702],[0.52337,-0.84419],[0.2887,-0.96786],[-0.09644,-1.0],[-0.46082,-0.92174],[-0.63574,-0.75027],[-0.53502,-0.52997],[-0.18013,-0.31329],[0.30955,-0.14335],[0.75445,-0.03667],[0.99874,0.01635],[1.0,0.02869],[0.83409,0.00826],[0.6105,-0.02915],[0.40567,-0.06177]],"id":"f1ee785a-2d86-5c5b-8a1b-98c437c55fdf","k":1,"t":2.0,"desc":"bird","fps":6,"boxes":[[0.575,0.1312,0.1062,0.2958],[0.5594,0.1021,0.1094,0.2958],[0.575,0.1417,0.1047,0.2917],[0.5531,0.25,0.1125,0.2854],[0.5375,0.3021,0.1172,0.2833],[0.5266,0.3042,0.1281,0.2854],[0.5297,0.3229,0.15,0.2792],[0.5672,0.3438,0.1719,0.275],[0.5859,0.3708,0.1906,0.2708],[0.5859,0.4104,0.2078,0.2625],[0.5812,0.4583,0.2219,0.25],[0.5719,0.4938,0.2359,0.2271],[0.5188,0.5229,0.2453,0.2208],[0.4844,0.5083,0.2562,0.2083],[0.4734,0.4542,0.2609,0.1958],[0.475,0.4417,0.2672,0.1875],[0.4953,0.3792,0.2688,0.175],[0.5297,0.3562,0.2797,0.1562],[0.5641,0.3625,0.2812,0.1438],[0.5828,0.3792,0.2875,0.1333],[0.5656,0.3562,0.2844,0.1062],[0.5328,0.3958,0.2906,0.0688],[0.5469,0.4333,0.2875,0.0458],[0.5156,0.4292,0.2859,0.0458]]}];
+function wheelKeys(index,type){
+ const pts=wheels[index].trace;
+ return pts.map(([x,y],j)=>[Math.round(6000*j/(pts.length-1)),[.84,.51,.57,.76,.91][type]*x,[.6,.63,.62,.55,.64][type]*y,0,(type===1||type===2?0:.065)*y])
+}
+function singLine(pcm,role,shot){
+ const out=[],sin=Math.sin;
+ for(let i=0;i<=144;i++){
+  let energy=0,high=0;
+  for(let j=Math.max(1,i*1000-610);j<Math.min(pcm.length,i*1000+920);j++){
+   energy+=pcm[j]*pcm[j];high+=Math.abs(pcm[j]-pcm[j-1])
+  }
+  const level=Math.sqrt(energy/1530)/32768,k=clamp((level-.019)*6.5,0,1),round=clamp(1.2-high/Math.max(1,Math.sqrt(energy*1530))*2.4,0,1);
+  const t=shot*6+i/24,w=sin(t*2.1+role*2),side=role?-1:1;
+  const row=[i*1000/24,.19*w-.12,-.055-.045*w-.12*k,.14*sin(t*2+role),.055*w,.34+.62*k,.54+.34*w,.09,.32+.35*k,.56-.3*w,-.08,...Array(52).fill(0)];
+  const shape=(n,v)=>row[n+11]=v;
+  shape(9,Math.max(0,1-Math.abs((t+role*1.1)%3.06-2.37)*10));shape(10,row[20]);
+  shape(25,.41*k);shape(32,k*round);shape(44,.3*(1-round*k));shape(45,row[55]);shape(3,k*.7);shape(21,k*.5);shape(22,k*.5);
+  out.push(row)
+ }
+ // Let the shoulders carry a phrase while the mouth follows individual syllables.
+ const src=out.map(r=>r.slice());
+ for(let i=0;i<out.length;i++)for(const n of [2,5,8]){
+  const a=src.slice(Math.max(0,i-5),i+6);out[i][n]=a.reduce((s,r)=>s+r[n],0)/a.length
+ }
+ return out
+}
+async function foundTakes(room){
+ const r=await fetch('./sirens/Found.mp3');if(!r.ok)throw Error('Missing song');
+ const offline=new OfflineAudioContext(2,720000,24000),audio=await offline.decodeAudioData(await r.arrayBuffer());
+ if(audio.numberOfChannels!==2||audio.length<718000)throw Error('Incomplete duet');
+ const script=[
+ // type, reach, target, foundation x z, heading, second camera, switches
+ [0,1,2,-100,360,0,-480,800,[[0,0],[2500,1],[5250,0]]],
+ [1,2,0,-240,0,0,-560,540,[[0,0],[3750,1]]],
+ [2,1,1,400,20,Math.PI,640,580,[[0,0],[4500,1]]],
+ [3,1,2,-60,240,0,-520,940,[[0,1],[1500,0]]],
+ [4,3,2,-60,460,0,480,1200,[[0,0],[3500,1]]]
+ ];
+ const sceneDoc=odyssey.world().doc;
+ return script.map(([type,size,actor,x,z,angle,bx,bz,cuts],i)=>{
+  const roles={},voices={},id='cast-'+actor;
+  for(let c=0;c<2;c++){
+   const data=audio.getChannelData(c),v=new Int16Array(144000);
+   for(let j=0;j<v.length;j++)v[j]=Math.round(clamp(data[i*v.length+j]||0,-1,1)*32767);
+   const bytes=new Uint8Array(v.buffer);let str='';
+   for(let j=0;j<bytes.length;j+=8192)str+=String.fromCharCode(...bytes.subarray(j,j+8192));
+   voices['cast-'+c]=btoa(str);roles['cast-'+c]=singLine(v,c,i)
+  }
+  roles['cast-2']=Array.from({length:145},(_,j)=>{
+   const t=i*6+j/24,s=Math.sin(4*t),v=Math.max(0,Math.min(1,(t-17.9)*1.3,(24.6-t)*1.3));
+   return [j*1000/24,-.3+.3*Math.sin(t*1.2)+.3*v*s,.1*s-.26*v,.14*v*s,.13*v*s,.25+v*(1.72+.4*s),.22+.5*v,0,.32+v*(1.61-.42*s),.21+.55*v,0]
+  });
+  const lot=lotTool.fit(type,size,id,x,z,angle,bx,bz,cuts,i);
+  lot.bt=[-.045,.067,.088,.105,.095][i];lot.bp=[-.025,0,0,0,0][i];
+  const cam=[[0,0,180,360,0,0,0,1,0,0],[6000,0,180,360,0,0,0,1,0,0]];
+  return {id:'found-'+i,date:1+i,room,kind:'study',actor:id,doc:sceneDoc,movie:{cam,roles,voices,lot,cuts:cuts.slice(1).map(([t])=>[t,null]),beats:[0,6000]}}
+ })
+}
 
 function createBacklot(){
 // The backlot is built in LDU. Every mesh is an official type-1 reference.
@@ -8568,6 +8646,28 @@ function buildLot(type,size,watch=false){
  const head=section(platform,'Camera 30148',0,40,0);
  const cameraPart=put(head,30148,watch?72:0);
  const pupil=section(head,'Film gate',0,25,-37);
+ // A removable playback spindle. Keep the LDraw axle, toothed hub and reel as separate references.
+ let drive,spool,disc;
+ if(!watch){
+  const x=type===0?-160*(size+1)+40:type<=2?-60:-(size+2)*80+40;
+  drive=section(pad,'Drive',x,0,type===0?120:type<=2?160:150);
+  drive.userData.bit=128;
+  put(drive,3031,black,0,8,0);
+  for(const y of [32,56])put(drive,3003,steel,0,y,0);
+  for(const z of [-10,10])put(drive,3700,black,0,80,z);
+  spool=section(drive,'Spindle',0,70,0);
+  put(spool,3706,black,0,0,0,0,half);
+  put(spool,32270,steel,0,0,-30);put(spool,3713,black,0,0,-50);
+  put(spool,32270,black,0,0,30);disc=put(spool,'4185a',25,0,0,45);
+  put(spool,'32123b',14,0,0,55);
+  put(spool,6141,14,0,20,50,half)
+ }
+ function spin(index,s,h){
+  if(!drive||!wheels[index])return;
+  spool.rotation.z=-s*(travel||185)/30-h*(type===1||type===2?1.5:0);
+  const ink=wheels[index].ink;
+  if(disc.userData.ink!==ink){disc.userData.ink=ink;disc.geometry=odyssey.piece('4185a',ink)}
+ }
  function solve(s,h,pan,tilt,target){
   move(s,h);platform.rotation.y=0;head.rotation.x=0;root.updateMatrixWorld(true);
   const pos=head.getWorldPosition(new V()),delta=target.clone().sub(pos);
@@ -8579,10 +8679,13 @@ function buildLot(type,size,watch=false){
   const view=pupil.getWorldPosition(new V()),q=pupil.getWorldQuaternion(new Q());
   return [...view.toArray(),...q.toArray(),0,0]
  }
- return {root,solve,pad,head,pupil,nodes,cameraPart,travel}
+ return {root,solve,pad,head,pupil,nodes,cameraPart,travel,drive,spool,spin}
 }
 
  const origins=[[-80,420],[-340,500],[-440,540],[-60,320],[-60,320]];
+ function fit(type,size,actor,x,z,angle,bx,bz,cuts,drive){
+  return {type,size,actor,dx:x-origins[type][0],dz:z-origins[type][1],angle,bx:bx-(type===0?245:420),bz:bz-(type===0?820:960),bp:0,bt:0,cuts,drive,keys:wheelKeys(drive,type),parts:255}
+ }
  const oldLot=new URLSearchParams(location.search).get('lot')==='1';
  const channel=(l,t)=>((mask(l)&112)===112?l.cuts.findLast(k=>k[0]<=t+.0001)?.[1]:0)||0;
  const mask=l=>l.parts??127,usable=l=>(mask(l)&15)===15;
@@ -8601,7 +8704,7 @@ function buildLot(type,size,watch=false){
   }
   const point=v=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<=1400)?v.slice():null;
   const axis=(n,max)=>Number.isFinite(n)?clamp(n,-max,max):0;
-  return {opA:point(l.opA),opB:point(l.opB),type:l.type,size:l.size,dx:l.dx,dz:l.dz,angle:axis(l.angle,PI*2),parts:Number.isInteger(l.parts)?l.parts&127:127,bx:axis(l.bx,1000),bz:axis(l.bz,1000),bp:axis(l.bp,1.5),bt:axis(l.bt,1),actor:l.actor,keys:rows(l.keys,5),cuts:rows(l.cuts,2)}
+  return {opA:point(l.opA),opB:point(l.opB),type:l.type,size:l.size,dx:l.dx,dz:l.dz,angle:axis(l.angle,PI*2),drive:Number.isInteger(l.drive)&&wheels[l.drive]?l.drive:-1,parts:Number.isInteger(l.parts)?l.parts&(Number.isInteger(l.drive)&&wheels[l.drive]?255:127):127,bx:axis(l.bx,1000),bz:axis(l.bz,1000),bp:axis(l.bp,1.5),bt:axis(l.bt,1),actor:l.actor,keys:rows(l.keys,5),cuts:rows(l.cuts,2)}
  }
  function assembly(i,n,watch=false){
   const id=watch?'B':i*4+n;
@@ -8642,6 +8745,7 @@ function buildLot(type,size,watch=false){
   const [x,z]=origins[l.type];A.root.position.set(x+l.dx,0,z+l.dz);A.root.rotation.y=l.angle||0;
   const [s,h,pan,tilt]=active&&probe&&l===movie.lot?probe:sample(l.keys,t);
   const actor=people.get(l.actor)?.p||subject,focus=focusOf(actor);focus.y-=15;
+  A.spin(l.drive,s,h);
   const a=A.solve(s,h,pan,tilt,focus),bTarget=new V().fromArray(a).lerp(A.root.position,l.type===0?.12:.46);
   bTarget.y=Math.max(116,bTarget.y);
   B.root.position.set((l.type===0?245:420)+(l.bx||0),0,(l.type===0?820:960)+(l.bz||0));
@@ -8660,8 +8764,10 @@ function buildLot(type,size,watch=false){
   A.root.visible=!!(mask(l)&1);B.root.visible=!!(mask(l)&16);
   models.visible=helpers.visible=onionGroup.visible=false;
   if(fade&&layer)layer.traverse(o=>{if(o.isMesh){restore.push([o,o.material]);o.material=ghostInk}});
-  scale=((mask(l)&16)?.55:l.type===2?.66:l.type===0&&l.size>=2?.675:.78)*enlarge;
-  centerZ=mask(l)&16?290:145;
+  scale=((mask(l)&16)?.635:l.type===2?.66:l.type===0&&l.size>=2?.675:.78)*enlarge;
+  centerZ=mask(l)&16?Math.max(250,(l.type===0?820:960)*.5+(l.bz||0)*.5-140):145;
+  if(mask(l)&16)scale*=Math.min(1,1250/(300+(l.type===0?820:960)+(l.bz||0)));
+  if(gesture?.grid)[scale,centerZ]=gesture.grid;
   deck.rotation.y=az;
   deck.scale.setScalar(scale);
   deck.position.set(0,6,-centerZ*scale).applyAxisAngle(up,az);
@@ -8707,19 +8813,24 @@ function buildLot(type,size,watch=false){
  function rect(el,x,y,w,h){Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})}
  function makeStock(){
   if(slots.length)return;
-  ['Track','Jib','Robot','Gantry','Cable','Truck','Camera','Crew','Tower'].forEach((label,i)=>{
+  ['Track','Jib','Robot','Gantry','Cable','Truck','Camera','Crew','Tower',...wheels.map(w=>w.name)].forEach((label,i)=>{
    const g=assembly(i<5?i:0,i===0?0:1,i===8);g.solve(.2,.13,0,0,new V(30,80,-390));
    const v=new T.Group(),box=new T.Box3();
    g.root.traverse(o=>{
     if(!o.isMesh)return;
     const k=o.userData.bit;
+    if(i>=9){
+     if(o.parent!==g.spool)return;
+     const mesh=new T.Mesh(o.userData.dat==='4185a'?odyssey.piece('4185a',wheels[i-9].ink):o.geometry,lotPaint);
+     mesh.applyMatrix4(o.matrixWorld);v.add(mesh);return
+    }
     if(i<5?k>2||i===0&&k!==1:k!==[2,4,8,16][i-5])return;
     const mesh=new T.Mesh(o.geometry,lotPaint);mesh.applyMatrix4(o.matrixWorld);v.add(mesh)
    });
-   v.rotation.set(i===0?.59:.35,i===6?-.84:-.48,0);box.setFromObject(v);
+   v.rotation.set(i===0?.59:.35,i>=9?-.31:i===6?-.84:-.48,0);box.setFromObject(v);
    const pivot=new T.Group();v.position.sub(box.getCenter(new V()));pivot.add(v);display.add(pivot);
    const icon=document.createElement('canvas');icon.className='rigIcon';ui.append(icon);
-   const el=document.createElement('button');el.dataset.piece=String(i);el.textContent=label;el.ariaLabel='Place '+label;ui.append(el);
+   const el=document.createElement('button');el.dataset.piece=String(i);el.textContent=label;el.ariaLabel=i>=9?'Fit '+label+' wheel · '+wheels[i-9].desc:'Place '+label;if(i>=9)el.title=el.ariaLabel;ui.append(el);
    const slot={i,label,el,pivot,icon,size:box.getSize(new V())};slots.push(slot);
    el.onkeydown=e=>{if(e.key==='Enter')install(i)};
    dragEvents(el,i)
@@ -8739,12 +8850,14 @@ function buildLot(type,size,watch=false){
   lower.forEach((b,i)=>rect(b,a.space/2+step*(i-lower.length/2),bottom,step,Math.min(a.pad-4,H-bottom)));
   const lipY=a.wide?work.base+1:work.base+3,lipH=a.wide?H-lipY-5:a.bottom-lipY;
   slots.forEach(s=>{
-   const i=s.i,side=i>=5,ww=side?Math.max(41,2*work.x-3):Math.min(130,width/5);
-   const hh=side?Math.min(h*.24,76):Math.min(102,lipH);
-   const x=side?(i<=6?ox:W-ww):a.center+(i-2.5)*ww;
-   const y=side?top+h*(i%2?.31:.68)-hh/2:lipY+(lipH-hh)/2;
+   const i=s.i,wheel=i>=9,side=i>=5&&!wheel;
+   const ww=side?Math.max(41,2*work.x-3):Math.min(wheel?95:130,(wheel&&a.wide?a.space:width)/5);
+   const hh=side?Math.min(h*.24,76):wheel?Math.min(74,a.wide?a.rail:lipH*.44):Math.min(102,a.wide?lipH:lipH*.56);
+   const x=side?(i<=6?ox:W-ww):wheel?(a.wide?a.space/2:a.center)+(i-11.5)*ww:a.center+(i-2.5)*ww;
+   const y=side?top+h*(i%2?.31:.68)-hh/2:wheel?(a.wide?a.shelfY:lipY+lipH*.56):lipY+((a.wide?lipH:lipH*.56)-hh)/2;
    rect(s.el,x,y,ww,hh);
    s.x=x+ww/2;s.y=y+(hh-14)*.5;
+   s.icon.style.transformOrigin='50% '+((hh-14)*.5)+'px';
    if(i===5&&!s.dollySize)s.dollySize=s.size.clone();s.scale=Math.min((ww-7)/s.size.x,(hh-20)/s.size.y);
    s.pivot.position.set(s.x,-s.y,0);s.pivot.scale.setScalar(s.scale)
   });
@@ -8795,6 +8908,7 @@ function buildLot(type,size,watch=false){
   veil.setAttribute('aria-pressed',fade);rec.disabled=!go;rec.setAttribute('aria-pressed',rolling);
   rec.lastChild.textContent=rolling?'Stop':'Rec';done.disabled=!go||(m&16)&&!hasB;done.lastChild.textContent='Keep shot';
   for(const {i,el} of slots){
+   if(i>=9){if(!(m&128)||l.drive!==i-9)slots[i].icon.style.rotate='';el.classList.toggle('owned',!!(m&128)&&l.drive===i-9);continue}
    const bit=[1,1,1,1,1,2,4,8,16][i];
    el.classList.toggle('owned',!!(m&bit)&&(i>4||i===l.type));
    el.classList.toggle('want',!!tipText&&(i===5?!!(m&1)&&!(m&2):tipText.toLowerCase().includes(['track','_','_','_','_','truck','camera','operator','_'][i])));
@@ -8810,7 +8924,7 @@ function buildLot(type,size,watch=false){
   const l=movie.lot,m=mask(l);
   say(rolling?'Recording · '+((duration-timeAt)/1000).toFixed(1)+'s':need(l)||(
    tool==='phone'?'Tilt to drive · Drag the picture to aim':tool==='head'?(t-faceAt>1800?'Head · Find your face':'Lean to drive · Turn to aim'):tool==='walk'?'Walk to drive · Turn to aim':
-   !stopped?(channel(l,timeAt)?'B · Film the crew':'A · '+equipment[l.type]):(m&16)?'Drag a base · Tap the tower to cut':'Drag base to move · Tap to turn · Tower for B'))
+   !stopped?(channel(l,timeAt)?'B · Film the crew':'A · '+equipment[l.type]+(m&128?' / '+wheels[l.drive].name:'')):(m&128)?'Tap a wheel to play · Drag it to scrub':(m&16)?'Drag a base · Tap the tower to cut':'Drag base to move · Tap to turn · Tower for B'))
  }
  let draft=null,stampSize='',gesture=null,travelKey=0;
  const keyFor=()=> 'cerebro/crew/'+collection.room+'/'+(chosenShot?.id||'start');
@@ -8896,9 +9010,37 @@ function buildLot(type,size,watch=false){
    const [x,z]=origins[l.type];l.dx=stud(point.x-x);l.dz=stud(point.z-z)
   }
  }
+ // The edge is a parts tray. Start the track at the first stud you touch inside the plate.
+ function lay(f,x,y){
+  if(rolling||x<plane.boardX+work.x||x>W-work.x||y<work.y||y>work.base)return false;
+  if(!f.anchor){
+   const p=localPoint(x,y);if(!p)return false;
+   stop();off();f.anchor=p;f.grid=[scale,centerZ];f.mark=timeAt
+  }
+  const v=intersect(x,y,6);if(!v)return false;
+  v.applyAxisAngle(up,-az).multiplyScalar(1/f.grid[0]).add(new V(0,0,f.grid[1]));
+  const d=v.clone().sub(f.anchor),len=Math.hypot(d.x,d.z),n=clamp(Math.round(len/320),1,4);
+  const angle=len<125?0:Math.round(Math.atan2(-d.z,d.x)/turn)*turn;
+  const mid=len<125?v:f.anchor.clone().addScaledVector(new V(Math.cos(angle),0,-Math.sin(angle)),Math.min(len,n*320)*.5);
+  const l=movie.lot;
+  if(l.type!==0&&mask(l)&128)l.keys=wheelKeys(l.drive,0);
+  if(l.type!==0&&mask(l)&16){l.bx=clamp(l.bx+175,-1000,1000);l.bz=clamp(l.bz+140,-1000,1000)}
+  l.parts=mask(l)|1;l.type=0;l.size=n-1;l.angle=angle;position(l,mid,false);
+  if(n!==f.length){f.length=n;clickTone(1+n*.08,'seat')}
+  slots[0].icon.style.transform='';redraw=true;
+  hint(n+(n>1?' rails':' rail')+' · '+Math.round(angle/rad)+'° · Release to fit',450);
+  return true
+ }
  function install(i,point=null){
   if(rolling)return;
   const l=movie.lot,m=mask(l);
+  if(i>=9){
+   if(!(m&1))return hint('Place the track or a support first');
+   edit();off();l.drive=i-9;l.parts=m|128;l.keys=wheelKeys(l.drive,l.type);
+   timeAt=0;refreshUI();holdDraft();clickTone(1.18,'seat');
+   if(usable(l))play();
+   hint(wheels[l.drive].name+' · '+wheels[l.drive].desc,2100);return
+  }
   const wantB=i>=6&&i<=7&&(m&16)&&(point?Math.hypot(point.x-B.root.position.x,point.z-B.root.position.z)<Math.hypot(point.x-A.root.position.x,point.z-A.root.position.z):i===6?m&4:m&8);
   const bit=i<5?1:i===5?2:i===8?16:i===6?wantB?32:4:wantB?64:8;
   if(bit===2&&!(m&1))return hint('Place a mount first');
@@ -8907,8 +9049,14 @@ function buildLot(type,size,watch=false){
   edit();off();
   if(i<5){
    const same=l.type===i&&(m&1);
+   if(!same&&m&16){
+    // Moving A to a different support must leave B on its current studs.
+    l.bx=clamp(l.bx+(l.type===0?245:420)-(i===0?245:420),-1000,1000);
+    l.bz=clamp(l.bz+(l.type===0?820:960)-(i===0?820:960),-1000,1000)
+   }
    if(!same){
-    l.type=i;l.size=i?1:0;l.angle=l.dx=l.dz=0;
+    l.type=i;l.size=i?1:(m&128?1:0);l.angle=l.dx=l.dz=0;
+    if(m&128)l.keys=wheelKeys(l.drive,i);
     if(point)position(l,point,false)
    }else if(!i){
     if(l.size===3){history.pop();return hint('Four rails · Drag the end to shorten')}
@@ -8919,6 +9067,9 @@ function buildLot(type,size,watch=false){
   if(i===8&&point)position(l,point,true);
   if(i===7)l[wantB?'opB':'opA']=null;
   l.parts=m|bit;
+  if(i<5&&(m&128)&&!point){
+   timeAt=0;refreshUI();holdDraft();if(usable(l))play();hint(equipment[i]+' · '+wheels[l.drive].name);return
+  }
   refreshUI();clickTone(1.2,'seat');holdDraft();
   hint(need(l)||(i===0?(l.size+1)+(l.size?' rails':' rail')+' · Tap track to turn':i<5?equipment[i]+' · Build '+l.size:'Mounted · Drag the camera or press Rec'))
  }
@@ -8926,13 +9077,15 @@ function buildLot(type,size,watch=false){
   const size=clamp(l.size+delta,0,3),shift=(size-l.size)*160*sign;
   if(!shift)return;
   const r0=(1+l.size)*160-84,r1=(1+size)*160-84;
-  l.keys=l.keys.map(([t,s,...k])=>[t,clamp((s*r0-shift)/r1,-1,1),...k]);
+  l.keys=(mask(l)&128)?wheelKeys(l.drive,0):l.keys.map(([t,s,...k])=>[t,clamp((s*r0-shift)/r1,-1,1),...k]);
   l.dx=stud(l.dx+Math.cos(l.angle)*shift);l.dz=stud(l.dz-Math.sin(l.angle)*shift);l.size=size
  }
  function removeBit(bit,sign){
   const l=movie.lot;off();
-  if(bit===1&&l.type===0&&l.size>0)extend(l,sign,-1);
-  else l.parts=mask(l)&~(bit===1?15:bit===2?14:bit===16?112:bit);
+  if(bit===128){
+   const row=sample(l.keys,timeAt);l.keys=[[0,...row],[6000,...row]];l.drive=-1;l.parts&=127
+  }else if(bit===1&&l.type===0&&l.size>0)extend(l,sign,-1);
+  else l.parts=mask(l)&~(bit===1?143:bit===2?14:bit===16?112:bit);
   if((l.parts&112)!==112)l.cuts=[[0,0]];
   refreshUI();hint(need(l)||'Returned to the edge')
  }
@@ -8956,6 +9109,7 @@ function buildLot(type,size,watch=false){
     if(dist<best){best=dist;pick={bit,point:deck.worldToLocal(pt)}}
    }
    for(const g of [A,B])if(g.root.visible){
+    if(g.drive?.visible)near(g.spool,new V(0,0,45),128);
     const crew=g.nodes.find(q=>q.name==='Camera operator');
     if(crew.visible)near(crew,new V(0,63,0),crew.userData.bit);
     if(g.head.visible)near(g.head,new V(0,25,0),g.head.userData.bit)
@@ -9019,12 +9173,13 @@ function buildLot(type,size,watch=false){
    pointers.set(e.pointerId,[x,y]);
    if(pointers.size===2){
     const [a,b]=pointers.values();pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,k:enlarge};
+    if(gesture?.anchor){movie.lot=gesture.orig;redraw=true}
     if(gesture?.slot>=0)slots[gesture.slot].icon.style.transform='';gesture=null;return
    }
    if(gesture||pointers.size>2)return;
    const hit=slot===-1?pickAt(x,y):{},bit=hit.bit;
    const left=hit.point?.clone().sub(A.root.position).applyAxisAngle(up,-(l.angle||0)).x<0;
-   gesture={id:e.pointerId,x,y,slot,...hit,az,start:localPoint(x,y),left,orig:structuredClone(l),q:probe||sample(l.keys,timeAt),b:channel(l,timeAt)}
+   gesture={id:e.pointerId,x,y,slot,ms:timeAt,...hit,az,start:localPoint(x,y),left,orig:structuredClone(l),q:probe||sample(l.keys,timeAt),b:channel(l,timeAt)}
   },true);
   el.addEventListener('pointermove',e=>{
    if(!active||!pointers.has(e.pointerId))return;
@@ -9037,12 +9192,19 @@ function buildLot(type,size,watch=false){
    if(!f.drag&&Math.hypot(dx,dy)<5)return;
    if(!f.drag){
     f.drag=true;
-    if(slot<0&&(f.bit||slot===-2)&&!rolling){edit();off()}
+    if(f.bit===128&&!rolling){stop();off()}
+    else if(slot<0&&(f.bit||slot===-2)&&!rolling){edit();off()}
    }
    redraw=true;
+   if((f.bit===128||slot>=9&&Math.abs(dy)<34&&l.drive===slot-9&&mask(l)&128)&&!rolling){
+    if(!f.winding){stop();off();f.winding=true}
+    timeAt=snapTime(f.ms+dx*6000/Math.max(160,(W-plane.boardX)*.53));cueDial();
+    hint('Wind · Frame '+Math.min(144,1+Math.round(timeAt*.024)),420);return
+   }
+   if(slot===0&&lay(f,x,y))return;
    if(slot>=0){
     const o=slots[slot];o.icon.style.transform='translate('+(x-o.x)+'px,'+(y-o.y-24)+'px) scale(1.38)';
-    hint('Place '+o.el.textContent.toLowerCase()+' on the grid');return
+    hint(slot>=9?'Release to fit the drive':'Place '+o.el.textContent.toLowerCase()+' on the grid');return
    }
    if(!f.bit&&slot===-1){az=f.az+dx*.009;return}
    if(slot===-2&&f.b){
@@ -9080,6 +9242,19 @@ function buildLot(type,size,watch=false){
    const x=e.clientX,y=e.clientY,l=movie.lot,inside=x>=plane.boardX+work.x&&x<W-work.x&&y>=work.y&&y<=work.base;
    if(slot>=0)slots[slot].icon.style.transform='';
    if(e.type!=='pointerup'){if(f.drag&&slot<0&&!rolling)movie.lot=f.orig;refreshUI();return}
+   if(f.anchor){
+    const fitted=movie.lot;movie.lot=f.orig;
+    if(inside){
+     snapshotLot();movie.lot=fitted;refreshUI();holdDraft();clickTone(1.2,'seat');
+     hint(need(fitted)||'Track fitted · Tap a wheel to run')
+    }else refreshUI();
+    return
+   }
+   if(f.winding){
+    if(f.bit===128&&!inside&&!rolling){edit();removeBit(128,1);holdDraft()}
+    refreshUI();return
+   }
+   if(f.bit===128){if(!rolling)play();return}
    if(slot>=0){if(!f.drag||inside)install(slot,f.drag?localPoint(x,y):null);return}
    if(rolling){if(!f.drag&&slot===-2)cut();return}
    if(f.drag&&f.bit&&!inside){movie.lot=f.orig;removeBit(f.bit,f.left?-1:1)}
@@ -9224,11 +9399,17 @@ function buildLot(type,size,watch=false){
   refreshClock(timeAt);progress.style.width=timeAt/60+'%';
   const b=channel(movie.lot,timeAt);
   badge.textContent=b?'B / 02':'A / 01';badge.style.color=b?'#81f5df':'#ffd755';swap.lastChild.textContent=b?'Cut A':'Cut B';
+  const activeWheel=slots[9+movie.lot.drive];
+  if(activeWheel&&mask(movie.lot)&128)activeWheel.icon.style.rotate=(-A.spool.rotation.z)+'rad';
   if(!rolling||t-nextPlate>85){displayPlate();nextPlate=t}
  }
  function writeMPD(){
   stop();paint(timeAt,false,null,true);
   const out=['0 FILE Backlot.ldr','0 Cerebro Mirror','0 Name: Backlot.ldr','0 // Frame '+Math.round(timeAt*.024)+' at 24 fps'];
+  if(mask(movie.lot)&128){
+   const r=wheels[movie.lot.drive];
+   out.push('0 // Cineosis Lab '+r.id+' object '+r.k+' @ '+r.t+' s · '+r.desc)
+  }
   const rigs=[[A,'Camera-A'],[B,'Camera-B']].filter(([g])=>mask(movie.lot)&g.root.userData.bit);
   for(const n of [...rigs.map(r=>r[1]),'Cerebro'])out.push('1 16 0 0 0 1 0 0 0 1 0 0 0 1 '+n+'.ldr');
   for(const [g,n] of rigs){
@@ -9251,7 +9432,11 @@ function buildLot(type,size,watch=false){
  },true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stop();off();refreshUI();holdDraft()}});
  ui.addEventListener('contextmenu',e=>e.preventDefault());
- return {get active(){return active},get listening(){return active&&tool==='head'},face,open,place,validateLot,tick,seek,play,
+ function bake(l,people){
+  const marks=[...new Set([...l.keys.map(k=>k[0]),...l.cuts.slice(1).flatMap(([t])=>[t-1,t])])].sort((a,b)=>a-b);
+  return marks.map(t=>[t,...place(l,t,people)])
+ }
+ return {fit,bake,get active(){return active},get listening(){return active&&tool==='head'},face,open,place,validateLot,tick,seek,play,
  ready(){if(pending&&joined()){pending=false;requestAnimationFrame(()=>open(true))}}}
 }
 const lotTool=createBacklot();
@@ -9269,7 +9454,7 @@ if(!checked.passed)throw Error('Projection test failed. Reload to retry.');
 $('ui').hidden=false;
 buildEdges();buildUI();attachCoins();
 try{
- const old=!keeperRun&&((sirenRun&&await readProject(storeKey))||localStorage.getItem(storeKey)||(sirenRun&&!studyRun&&localStorage.getItem('WAG.cerebro.v1')));if(old)({rooms,current}=restoreBundle(JSON.parse(old)));else rooms.unshift(makeHarbor())
+ const old=!keeperRun&&((sirenRun&&await readProject(storeKey))||localStorage.getItem(storeKey)||(sirenRun&&!foundRun&&!studyRun&&localStorage.getItem('WAG.cerebro.v1')));if(old)({rooms,current}=restoreBundle(JSON.parse(old)));else rooms.unshift(makeHarbor())
 }catch{notice('Could not open that save',2200)}
 if(sirenRun&&!rooms.some(a=>a.name==='Sirens')){
  if(rooms.length>=40)rooms=rooms.slice(0,39);
