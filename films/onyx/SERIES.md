@@ -106,9 +106,26 @@ ONYX has **no music**. That is a choice, not a gap. The sound is three layers, m
 
 **The series signature.** The same struck *clang* lands under every title card, and the same chart *tick* runs under every DEC count. Keep them identical across chapters, so the bookends are recognisable with eyes closed.
 
-**What still needs doing for sound** (see PLAYBOOK §4):
-- Most beds are still synthesised placeholders (filtered noise and hums). They should be replaced by real field recordings: public-domain Radio Aporee recordings on archive.org were chosen and listed.
-- No human has listened to any ONYX mix. Every report so far is a measurement only.
+**Where the sound stands (December 2026):**
+- **Rooms are real recordings.** The 23 field recordings come from Radio Aporee and carry the Public Domain Mark. Each is a 30 s loop in `kit/sound/rooms/`, credited in `kit/sound/LICENCES.md`. They cover:
+  - construction sites;
+  - paving stones being relaid;
+  - a cathedral interior;
+  - a reading room;
+  - an office and a typewriter;
+  - a clock room;
+  - old towns;
+  - a market;
+  - a harbour and the sea;
+  - wind in trees;
+  - a paper factory;
+  - bells.
+
+  A few places are still synthesised: `night`, `fire`, `cab`, `chart`, `body`.
+- **The series signature is a real anvil strike** (`hits/anvil.ogg`) under every title card. Stones set down (`hits/stone*.ogg`) stamp the DEC scores.
+- **A drawing keeps the room** of the shot before it, 8 dB down, so cutting to the code images does not drop the background.
+- **Voices can be balanced per speaker** with `voice_db` in `chapter.json`. The synthetic voices are not equally loud: M-12's Foreman measured 3 dB under the Bishop.
+- **Nobody has listened** to any ONYX mix or to these excerpts. Everything above was chosen and checked by measurement. A person should listen to one finished film and to the room loops once.
 
 ## 4. How the 37 films fit together
 
@@ -133,7 +150,7 @@ The CLIP index `plates/worlds.json` lists, for every chapter, the archive querie
 
 | chapter | bout | s | panels | film |
 |---|---|---|---|---|
-| M-12 | THE BISHOP vs THE FOREMAN | 256 | 12 | **made** (`M-12/film/`): kit v1, critic rounds in `M-12/film/critic/` |
+| M-12 | THE BISHOP vs THE FOREMAN | 256 | 12 | **made** (`M-12/film/`): made with the kit, real rooms; critic rounds in `M-12/film/critic/` |
 | M-13 | THE SCRIBE vs THE GOLEM | 194 | 12 | |
 | M-14 | THE NAVIGATOR vs THE CARTOGRAPHER | 181 | 12 | |
 | M-15 | THE ANATOMIST vs THE ARCHITECT | 208 | 12 | |
