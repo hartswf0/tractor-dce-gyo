@@ -1,15 +1,10 @@
-# Front room
+# Front room makeover
 
-One real room, measured from film, with two doors, a dim middle and three white cube cases. The page shows four ways to set it up, lets you move the furniture, and shows what twelve schools of feng shui and kitchen flow end up with.
+One small, dim room with two doors, and six different kinds of room it could be. Every one takes the sliding door off the closet, hangs a curtain there, and gives the door a new job: rolling bench, pin-up board and folding table, low table, window shelf, daybed, or half of one big table. Each uses the same three white cases, the same desk and all three chairs.
 
-- `plans.js` the room, the furniture sizes, the four builds, and the checks (door swings, closet, walking paths, sight lines)
-- `room.js` the 3D room, exported piece by piece from the house model
-- `view.js` the 3D view
-- `app.js` the page
-- `swarm.cjs` the search. `node swarm.cjs edge` runs one. Each plan and each school has its own, with its own weights. It is a plain evolutionary search, not AI agents
-- `light.json` foot-candles at leaf height on a half-foot grid for December, March and June
-- `bundle.cjs` packs the search results and the light map into `swarm.js`
-
-No plan uses more than the three cases that are in the room. The schools are a reading of published ideas. Nobody named made or approved this.
+- `rooms.js` the room, the furniture, the six designs, and how a layout is judged: does it fit, how wide is the way from door to door, how much floor is there to get up from each seat, how far you walk in a day, how much light falls where you read and work.
+- `swarm.cjs` an ordinary evolutionary search. `all.sh` runs three separate swarms per design, then a last one that starts from their survivors (about 100,000 layouts per design). Layouts are kept in piles by where the armchair and the main table ended up, so different ideas survive side by side. Broken layouts are mended by moving the pieces to blame.
+- `bundle.cjs` puts the results in `swarm.js`. `light.json` is the measured daylight on the floor.
+- `room.js` the baked 3D pieces, `view.js` the 3D view, `app.js` the page. `index.html#bench`, `#empty`, `#closet`, `#window`, `#daybed` and `#big` open each room.
 
 Test: `node tests/front-room.cjs`
