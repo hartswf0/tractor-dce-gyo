@@ -1,15 +1,15 @@
-# Front room makeover
+# Front room
 
-A sliding furniture puzzle in one real room. Open `index.html`.
+One real room, measured from film, with two doors, a dim middle and three white cube cases. The page shows four ways to set it up, lets you move the furniture, and shows what twelve schools of feng shui and kitchen flow end up with.
 
-- `core.js`: the room on a 10 cm grid, the pieces, the seven table builds, the measuring, the twelve schools and the search. Runs in the page and in Node.
-- `plans.js`: each school's saved run. Made by `node play/front-room/solve.cjs`, one process per core.
-- `view3d.js`: the same plan in 3D, with three.js r128 from cdnjs. The tiles work without it.
-- `ui.js`: the board, levels, schools, compare and tables.
-- Test: `node tests/front-room.cjs`.
+- `plans.js` the room, the furniture sizes, the four builds, and the checks (door swings, closet, walking paths, sight lines)
+- `room.js` the 3D room, exported piece by piece from the house model
+- `view.js` the 3D view
+- `app.js` the page
+- `swarm.cjs` the search. `node swarm.cjs edge` runs one. Each plan and each school has its own, with its own weights. It is a plain evolutionary search, not AI agents
+- `light.json` foot-candles at leaf height on a half-foot grid for December, March and June
+- `bundle.cjs` packs the search results and the light map into `swarm.js`
 
-Each school follows the SCION order: today's room, a spoiler that makes it as bad as it can, two builds on the same budget, a critic with hard rules, then a pick. The "swarm" is six copies of a plan searching at different temperatures and trading places. No language models run in the page.
+No plan uses more than the three cases that are in the room. The schools are a reading of published ideas. Nobody named made or approved this.
 
-The schools are readings of published ideas by the people named. None of them made or approved this.
-
-To add a room, write its outline, doors, windows and pieces in `core.js` the way `ROOM`, `PIECES` and `TODAY` are written.
+Test: `node tests/front-room.cjs`

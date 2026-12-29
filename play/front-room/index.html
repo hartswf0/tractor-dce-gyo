@@ -4,56 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Front room makeover</title>
-<meta name="claude:search" content="A sliding furniture puzzle in a real front bedroom. Push the pieces around the floor like tiles, build a worktable from white cube cases, clear five levels, and watch twelve schools of feng shui and kitchen flow each search for their own best makerspace. Tile board, 3D view and a trade-off chart.">
+<meta name="claude:search" content="Makeover plans for a dim front bedroom with two doors, built from the measured 3D model of the room. Three white cube cases become a low wall, an island, carts or a sit-down table. See the walking paths, move the furniture yourself, and compare what twelve schools of feng shui and kitchen flow would choose.">
 <style>
-:root{--paper:#F4EFE4;--card:#FCF9F2;--ink:#1F1E1C;--soft:#57534A;--rule:#CFC6B2;--cobalt:#22408A;--crimson:#9E2622;--amber:#8A5010;--green:#1D6B48;--void:#121316;color-scheme:light}
-*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden}
+:root{--paper:#F4EFE4;--card:#FCF9F2;--ink:#1F1E1C;--soft:#57534A;--rule:#CFC6B2;--cobalt:#22408A;--crimson:#9E2622;--green:#1D6B48;--void:#121316;color-scheme:light}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden}
 body{background:var(--paper);color:var(--ink);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
-button,select,input{font:inherit;color:inherit;border-radius:0;border:1px solid var(--rule);background:var(--card);min-height:44px;padding:0 12px}
-button{cursor:pointer}button:hover{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
-button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-button.go{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
-:focus-visible{outline:2px solid var(--cobalt);outline-offset:1px}
+button,select{font:inherit;color:inherit;border-radius:0;border:1px solid var(--rule);background:var(--card);min-height:44px;padding:0 12px}button{cursor:pointer}button:hover{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}button.go{background:var(--cobalt);border-color:var(--cobalt);color:#fff}:focus-visible{outline:2px solid var(--cobalt);outline-offset:1px}
 #app{display:grid;height:100dvh;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 430px}
 .bar{display:flex;gap:6px;align-items:center;padding:6px 10px;overflow-x:auto;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}.bar>*{flex:none}
-#top{grid-column:1/-1;background:var(--void);color:var(--paper)}#top h1{font-size:15px;margin-right:8px}
-#top button,#top a{background:none;border:1px solid #454956;color:var(--paper);min-height:40px;padding:0 10px;display:flex;align-items:center;text-decoration:none}
-#top button[aria-pressed=true]{background:var(--paper);color:var(--void)}.grow{flex:1 0 4px!important}
-#stage{position:relative;overflow:hidden}#stage>*{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#stage>[hidden]{display:none}
+#top{grid-column:1/-1;background:var(--void);color:var(--paper)}#top h1{font-size:15px;margin-right:8px}#top button,#top a{background:none;border:1px solid #454956;color:var(--paper);min-height:40px;padding:0 10px;display:flex;align-items:center;text-decoration:none}#top button[aria-pressed=true]{background:var(--paper);color:var(--void)}.grow{flex:1 0 4px!important}
+#stage{position:relative;overflow:hidden}#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #under{border-top:1px solid var(--ink);background:var(--card);min-height:57px}#say{flex:1 1 180px;white-space:normal;color:var(--soft)}#say b{color:var(--ink)}
-aside{grid-column:2;grid-row:2/4;border-left:1px solid var(--ink);display:flex;flex-direction:column;background:var(--card)}
-#tabs{display:flex;border-bottom:1px solid var(--ink)}#tabs button{flex:1;border:0;border-right:1px solid var(--rule);padding:0 2px}
-.pane{flex:1;overflow-y:auto;overscroll-behavior:contain}.pane[hidden]{display:none}
-.pad{padding:14px}h2{font-size:18px;line-height:1.25;margin-bottom:6px}h3{font-size:14px;margin:18px 0 6px}p{color:var(--soft)}p+p{margin-top:8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.lv{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--rule)}.lv button{border:0;border-right:1px solid var(--rule);padding:4px 2px;font-size:13px;line-height:1.2;min-height:52px}.lv .ok{color:var(--green)}.lv button[aria-pressed=true] .ok{color:#9FD8B4}
-.goals{list-style:none;padding:0;margin:10px 0}.goals li{display:grid;grid-template-columns:26px 1fr;padding:6px 0;border-bottom:1px solid var(--rule)}.goals li.y b{color:var(--green)}.goals li.n b{color:var(--crimson)}
-.won{background:#E4EEE4;border:1px solid var(--green);padding:12px;margin:10px 0}
-.sw{display:grid;grid-template-columns:86px 1fr;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);padding:10px 14px}.sw svg,.kit img{width:100%;display:block;border:1px solid var(--rule);background:var(--paper)}.sw b{display:block}.sw em{font-style:normal;color:var(--soft);display:block}
-.grp{padding:14px 14px 6px;border-bottom:1px solid var(--ink);font-weight:700}
-.tb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 34px;gap:8px;align-items:center;padding:4px 0;font-size:13px}.tb i{display:block;height:10px;background:#E6DFCF;position:relative}.tb i u{position:absolute;inset:0 auto 0 0;background:var(--cobalt);border-radius:0 3px 3px 0}.tb i s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--crimson)}.tb span:last-child{text-align:right}
-.kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.kit{border:1px solid var(--rule);display:flex;flex-direction:column}.kit.on{border:2px solid var(--ink)}.kit div{padding:10px;flex:1}.kit p{font-size:13px}.kit button{border-width:1px 0 0}.kit img{border:0;aspect-ratio:3/2;object-fit:cover}
-.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px;width:100%}th,td{padding:8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}th{color:var(--soft);font-weight:400;vertical-align:bottom}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}td button{min-height:32px;border:0;padding:0;text-decoration:underline;background:none}
-.ax{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.ax label,.set label{display:grid;gap:4px;font-size:13px;color:var(--soft)}.ax select,.set select,.set input{color:var(--ink);width:100%}
-.set{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#chart{width:100%;display:block;touch-action:manipulation}
-svg text{font-family:inherit;user-select:none;-webkit-user-select:none}
-#board .t{cursor:grab;transition:transform .16s}#board.play .t{transition:transform .5s cubic-bezier(.3,.8,.3,1)}#board .t.drag{transition:none;cursor:grabbing}
-.small{font-size:13px}.warn{color:var(--crimson)}
-@media(max-width:860px){#app{grid-template:auto minmax(0,50fr) auto minmax(0,50fr)/minmax(0,1fr)}aside{grid-column:1;grid-row:4;border-left:0;border-top:1px solid var(--ink)}#top h1{display:none}#top a,#top button{padding:0 8px}}
-@media(prefers-reduced-motion:reduce){#board .t,#board.play .t{transition:none}}
+aside{grid-column:2;grid-row:2/4;border-left:1px solid var(--ink);display:flex;flex-direction:column;background:var(--card)}#tabs{display:flex;border-bottom:1px solid var(--ink)}#tabs button{flex:1;border:0;border-right:1px solid var(--rule);padding:0 2px}
+.pane{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px}.pane[hidden]{display:none}
+h2{font-size:18px;line-height:1.25;margin:4px 0 6px}h3{font-size:14px;margin:20px 0 6px}p{color:var(--soft)}p+p{margin-top:8px}p b{color:var(--ink)}.lead{color:var(--ink);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pick{display:grid;border:1px solid var(--rule);border-bottom:0;margin-bottom:14px}.pick button{border:0;border-bottom:1px solid var(--rule);text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.pick span{font-size:13px;color:var(--soft)}.pick [aria-pressed=true] span{color:#D9D2C2}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 4px;border-bottom:1px solid var(--rule);text-align:right}th{font-weight:400;color:var(--soft)}th:first-child,td:first-child{text-align:left}td.y{color:var(--green);font-weight:700}td.n{color:var(--crimson);font-weight:700}
+.sw{border-top:1px solid var(--rule);padding:10px 0}.sw button{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;font-weight:700}.sw p{margin-top:6px}
+ol{padding-left:22px;color:var(--soft)}li{margin:5px 0}.goals{list-style:none;padding:0}.goals li{display:grid;grid-template-columns:24px 1fr;padding:7px 0;margin:0;border-bottom:1px solid var(--rule);color:var(--ink)}.goals .y b{color:var(--green)}.goals .n b{color:var(--crimson)}
+.school{border-bottom:1px solid var(--rule);padding:12px 0}.school button{min-height:36px;margin-top:8px}.small{font-size:13px}
+@media(max-width:860px){#app{grid-template:auto minmax(0,48fr) auto minmax(0,52fr)/minmax(0,1fr)}aside{grid-column:1;grid-row:4;border-left:0;border-top:1px solid var(--ink)}#top h1{display:none}#top a,#top button{padding:0 9px}}
+svg text{font:12px ui-monospace,Menlo,monospace;fill:var(--ink)}
 </style>
 </head>
 <body>
 <div id="app">
- <header id="top" class="bar"><h1>Front room</h1><button data-view="tiles" aria-pressed="true">Tiles</button><button data-view="solid" aria-pressed="false">3D</button><button id="bWalk" aria-pressed="false">Walks</button><button id="bUndo" disabled>Undo</button><span class="grow"></span><a id="home" href="https://claude.ai/artifact/8tmf452b82y2JJh3VrSMW7">Whole house</a></header>
- <main id="stage"><svg id="board" role="application" aria-label="Room board. Drag a piece to slide it." viewBox="-3.5 -3 54 49"></svg><canvas id="gl" hidden aria-label="The room in 3D"></canvas></main>
+ <header id="top" class="bar"><h1>Front room</h1><button data-v="room">Room</button><button data-v="top">Above</button><button data-v="door">From the doors</button><button data-v="street">From the street</button><button id="bWalk" aria-pressed="true">Paths</button><span class="grow"></span><a href="https://claude.ai/artifact/8tmf452b82y2JJh3VrSMW7">Whole house</a></header>
+ <main id="stage"><canvas id="gl" aria-label="The front room in 3D"></canvas></main>
  <footer id="under" class="bar"></footer>
- <aside><nav id="tabs"><button data-tab="play" aria-pressed="true">Play</button><button data-tab="schools" aria-pressed="false">Schools</button><button data-tab="compare" aria-pressed="false">Compare</button><button data-tab="tables" aria-pressed="false">Tables</button></nav>
-  <section class="pane" id="play"></section><section class="pane" id="schools" hidden></section><section class="pane" id="compare" hidden></section><section class="pane" id="tables" hidden></section></aside>
+ <aside><nav id="tabs"><button data-tab="plans" aria-pressed="true">Plans</button><button data-tab="move" aria-pressed="false">Move it</button><button data-tab="schools" aria-pressed="false">Schools</button><button data-tab="light" aria-pressed="false">Light</button></nav>
+ <section class="pane" id="plans"></section><section class="pane" id="move" hidden></section><section class="pane" id="schools" hidden></section><section class="pane" id="light" hidden></section></aside>
 </div>
-<script src="core.js"></script><script src="plans.js"></script><script src="view3d.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" async id="three"></script>
-<script src="ui.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="plans.js"></script><script src="room.js"></script><script src="swarm.js"></script><script src="view.js"></script><script src="app.js"></script>
 </body>
 </html>

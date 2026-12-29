@@ -1,15 +1,14 @@
-/* node tests/front-room.cjs — the saved plans obey the rules, every level can be finished, and the compass arithmetic matches known charts. */
-const assert=require('node:assert/strict'),F=require('../play/front-room/core.js'),P=require('../play/front-room/plans.js');
-const un=a=>({kit:a[0],p:Object.fromEntries(Object.entries(a[1]).map(([k,v])=>[k,{x:v[0],y:v[1],r:v[2]}]))}),o=F.options();let n=0;const ok=(v,m)=>{assert.ok(v,m);n++};
-for(const id in F.TODAY.p)ok(F.fits(F.TODAY,id,F.TODAY.p[id]),'today '+id);
-const seen=new Set();
-for(const w of F.SWARMS){const r=P.runs[w.id],best=un([r.A,r.B][r.win]);for(const k of['A','B','broken'])for(const id in un(r[k]).p)ok(F.legal(un(r[k]),id,un(r[k]).p[id]),`${w.id} ${k} ${id}`);
-  const j=F.judge(best,w,o);ok(!j.bad.length,`${w.id} breaks ${j.bad}`);ok(j.score>F.judge(F.TODAY,w,o).score,w.id+' beats today');ok(F.judge(un(r.broken),w,o).score<j.score);ok(w.kits[r.win]===best.kit);seen.add(JSON.stringify(best));
-  /* its own plan should suit it at least as well as any other school's plan built around a table it was offered */
-  const rank=F.SWARMS.filter(v=>{const q=P.runs[v.id];return v!==w&&w.kits.includes(un([q.A,q.B][q.win]).kit)&&F.judge(un([q.A,q.B][q.win]),w,o).score>j.score+.5}).map(v=>v.id);ok(rank.length===0,`${w.id} is beaten at its own game by ${rank}`)}
-ok(seen.size===12,'twelve different plans');
-for(const L of F.LEVELS)if(L.goals.length){const m=F.measure(un(P.levels[L.id]),o);ok(L.goals.every(g=>F.G[g][1](m)),'level '+L.id);ok(!L.goals.every(g=>F.G[g][1](F.measure(F.TODAY,o))),'level '+L.id+' is not already done')}
-const c=F.natal(8,180);ok(c.water.S===8&&c.mountain.S===8,'period 8 facing south has both 8s in front');
-ok(F.fly(F.yearStar(2024)).W===5&&F.fly(F.yearStar(2025)).NE===5&&F.fly(F.yearStar(2026)).S===5,'Five Yellow: west 2024, northeast 2025, south 2026');
-ok(F.taiSui(2026)===180&&F.solarYear(new Date(2027,1,3))===2026&&F.solarYear(new Date(2027,1,4))===2027);
-console.log({passed:n});
+/* node tests/front-room.cjs */
+const assert=require('assert/strict'),fs=require('fs'),vm=require('vm'),R=require('../play/front-room/plans.js');
+const box={};vm.runInNewContext(fs.readFileSync(__dirname+'/../play/front-room/swarm.js','utf8')+';this.S=SWARM;this.L=LIGHTMAP',box);let n=0;const ok=(v,m)=>{n++;assert.ok(v,m)};
+/* every build is made of the same three cases, each used once */
+for(const[k,b]of Object.entries(R.BUILDS))ok(b.u.flatMap(u=>u.c.map(c=>c[0])).sort().join('')==='ABC',k+' uses exactly the three cases');
+/* today, as filmed: 18 in at the tightest */
+const t=R.report(R.state(R.PLANS[0]));ok(Math.round(t.through.wide*12)===18&&t.doors.every(d=>d.ok),'today');
+const full=e=>({build:e.b,p:{...e.p,darkR:R.HOME.darkR,darkL:R.HOME.darkL}}),runs=Object.values(box.S);ok(runs.length===16,'four plans and twelve schools');
+for(const W of runs)for(const e of[W.best,...(W.all||[]),...Object.values(W.picks||{})]){const s=full(e),r=R.report(s),m=W.run+' '+JSON.stringify(e);
+  ok(r.doors.every(d=>d.ok),'doors swing '+m);ok(r.closet.ok,'closet '+m);ok(r.through&&Math.abs(Math.round(r.through.wide*12)-e.i)<=1&&e.i>=19,'path '+m);ok(r.toTable&&r.toDesk,'table and desk reached '+m);
+  ok(Object.keys(R.P).every(k=>s.p[k]||k==='bench'||k==='money'),'nothing lost '+m);for(const id in s.p)ok(!R.clash(s,id,s.p[id],.1),id+' clear '+m)}
+/* light falls off from the street window */
+const L=box.L,at=(k,x,y)=>L[k][Math.floor((y-L.Y0)/L.C)*L.NX+Math.floor((x-L.X0)/L.C)];for(const k of['dec','mar','jun'])ok(at(k,65.6,3.9)>4*at(k,65.6,12.6),k);
+console.log(n+' checks passed');
