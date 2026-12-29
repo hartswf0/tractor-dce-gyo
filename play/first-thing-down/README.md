@@ -13,7 +13,7 @@ A person comes in with both hands full and the phone rings. Where does the parce
 | Leave it alone | middle table | 0 of 3 | 5 |
 | Door pocket | middle table | 0 of 3 | 6 |
 | Door pocket, table moved 6 in | door pocket | 2 of 3 | 2 |
-| Lift-out board | middle table | 0 of 3 | 5 |
+| Lift-out board | middle table | 0 of 3 | 6 |
 | Folding leaf | middle table | 3 of 3 | 4 |
 
 If the phone rings at the door, the parcel goes on the floor, or in the pocket if there is one.
