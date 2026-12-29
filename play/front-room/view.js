@@ -1,6 +1,6 @@
 /* The room in 3D, from the measured house model. */
-function RoomView(cv){
-'use strict';
+function RoomView(cv,opts){
+'use strict';opts=opts||{};
 const T=THREE,R=ROOMS,phone=Math.min(screen.width,screen.height)<600,OX=64.2,OY=8.6;
 const gl=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});gl.setPixelRatio(Math.min(devicePixelRatio||1,2));gl.outputEncoding=T.sRGBEncoding;gl.toneMapping=T.ACESFilmicToneMapping;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;
 gl.localClippingEnabled=true;const CUT=[new T.Plane(new T.Vector3(1,0,0),-56.1),new T.Plane(new T.Vector3(-1,0,0),72.3),new T.Plane(new T.Vector3(0,0,-1),-2.1),new T.Plane(new T.Vector3(0,0,1),16.85)];
@@ -57,6 +57,7 @@ const MAKE={
  big:g=>{const s=slab();s.position.set(0,2.5,-1.05);g.add(s);const c=new T.Group();endCases(c,0);c.position.z=-1.05;g.add(c);const d=tidy('rosedesk');d.position.set(.4,0,1.25);g.add(d);for(const[x,z,k]of[[-1,-1.4,'#F1EFE8'],[1.2,-1.2,'#22408A'],[2.3,-.6,'#9E2622']])book(g,x,2.62,z,k,x*.2);mug(g,-.2,2.62,-.9,'#E0A33B');pot(g,-2.5,2.62,-.6,.85,'#3E5F8A')},
  doorUp:g=>{const s=slab();s.rotation.set(0,0,Math.PI/2);s.rotation.order='YXZ';const q=new T.Group();q.add(s);s.position.set(.06,3.9,0);const w=new T.Group();w.add(q);q.rotation.y=Math.PI/2;g.add(w);let i=0;for(const[x,y]of[[-.7,5.9],[.2,6.2],[.6,5.2],[-.5,4.7],[.3,4.1],[-.7,3.6],[.5,3]])box(.62,.78,.02,['#F7F4EA','#C9D8E8','#F2D8B8','#F7F4EA','#D9E3C8','#F4C9BE','#F7F4EA'][i++],x,y,.14,g)}
 };
+const kit={T,M,box,cyl,slab,kase,endCases,plainCase,fill,doorM,book,label,cC:c=>new T.Color(c).convertSRGBToLinear()};if(opts.make){const own=opts.make(kit);for(const k in own){MAKE[k]=own[k];delete FROM[k]}}
 for(const id in R.P){let g;if(FROM[id]){g=tidy(FROM[id]);if(id==='desk'){const q=new T.Group();lapt(q,-.3,2.56,-.1);book(q,1.2,2.56,.1,'#1D6B48',.2);book(q,1.2,2.65,.1,'#F1EFE8',-.1);mug(q,-1.5,2.56,.2,'#F1EFE8');g.add(q);neat.push(q)}}else if(MAKE[id]){g=new T.Group();MAKE[id](g)}else continue;g.userData.id=id;g.visible=false;piece[id]=g;holder.add(g)}
 /* ---------- changes to the room ---------- */
 /* each room's own colours, cloth and lamps */
@@ -100,7 +101,8 @@ function setHeat(k){const g=hc.getContext('2d'),t=document.createElement('canvas
 /* ---------- set ---------- */
 let S=null,mood='',tw=null,hangOn=false,globeOn=false,pendOn=false;const placeG=(g,p,lift=0)=>{g.position.set(p[0],lift,-p[1]);g.rotation.y=p[2]*Math.PI/180};const G=id=>piece[id];
 const cC=c=>new T.Color(c).convertSRGBToLinear(),drawers=(fixed.drawers||[]).concat((fixed.closetb||[]).filter(g=>g.position.x<66));
-function setMood(k,o={}){const m=MOOD[k];mood=k;mats[0].color.copy(cC(m.wall));curM.color.copy(cC(m.cur||'#fff'));curtain.visible=!!m.cur;inner.visible=!!m.cur;for(const q of[...slide,...pull])q.visible=!m.cur;clutter.visible=k==='today';for(const g of drawers)g.visible=k!=='closet';hangOn=!!m.hang;pendOn=!!m.pend;globeOn=!!m.globe;hemi.intensity=m.hemi;sun.intensity=m.sun;pl.forEach((l,i)=>l.intensity=m.pts[i]);rug.visible=!!m.rug;if(m.rug){rug.material=rugFor(m.rug[0],m.rug[1]);rug.userData.w=m.rug[2]}for(const o of neat)o.visible=k!=='today';for(const o of mess)o.visible=k==='today'}
+function setMood(k,o={}){const m=MOOD[k];mood=k;mats[0].color.copy(cC(m.wall));curM.color.copy(cC(m.cur||'#fff'));curtain.visible=!!m.cur;inner.visible=!!m.cur;for(const q of[...slide,...pull])q.visible=!m.cur;clutter.visible=k==='today';for(const g of drawers)g.visible=k!=='closet';hangOn=!!m.hang;pendOn=!!m.pend;globeOn=!!m.globe;hemi.intensity=m.hemi;sun.intensity=m.sun;pl.forEach((l,i)=>l.intensity=m.pts[i]);rug.visible=!!m.rug;if(m.rug){rug.material=rugFor(m.rug[0],m.rug[1]);rug.userData.w=m.rug[2]}for(const o of neat)o.visible=k!=='today'&&!m.bare;for(const o of mess)o.visible=k==='today'}
+Object.assign(MOOD,opts.mood||{});
 function lampAt(p,work){const t=p[work]||p.trestle||p.coffee||p.big||p.doorTable||p.bed||p.arm;if(!t)return;pend.position.set(t[0],6.1,-t[1]);pend.rotation.y=t[2]*Math.PI/180;globe.position.set(t[0],6.2,-t[1]);pl[0].position.set(t[0],5.4,-t[1]);if(rug.visible){const w=rug.userData.w,q=t[2]%180?[w[1],w[0]]:w;const x=Math.max(60+q[0]/2,Math.min(71.5-q[0]/2,t[0])),y=Math.max(3+q[1]/2,Math.min(13.6-q[1]/2,t[1]));rug.scale.set(w[0],w[1],1);rug.rotation.set(-Math.PI/2,t[2]*Math.PI/180,0);rug.position.set(x,.035,-y)}}
 let rugAt=null;
 /* st: {design, p, rugFrom} */
@@ -122,4 +124,4 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];mv+=Math.abs(dx)+Math.abs(dy);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(grab){const q=onPlane(e,grab.h);if(q&&mv>4&&api.onDrag){api.onDrag(grab.id,q[0]-grab.dx,q[1]-grab.dy);select(grab.id);gl.shadowMap.needsUpdate=true}return ask()}
  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pin){di=Math.max(9,Math.min(48,di*pin.d/d));const k=di/cv.clientHeight*.7,x=m[0]-pin.m[0],y=m[1]-pin.m[1],s=Math.sin(th),c=Math.cos(th);tg.x=Math.max(57,Math.min(72,tg.x-(x*c+y*s)*k));tg.z=Math.max(-16,Math.min(-3,tg.z-(-x*s+y*c)*k))}pin={d,m}}else if(mv>3){th-=dx*.007;ph=Math.max(.02,Math.min(1.45,ph-dy*.006))}ask()});
 const end=e=>{if(!ptr.delete(e.pointerId))return;pin=null;if(grab){const g=grab;grab=null;api.onDrop&&api.onDrop(g.id,g.from)}else if(api.edit&&mv<6&&e.type==='pointerup'){select(null);api.onSelect&&api.onSelect(null)}};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('wheel',e=>{e.preventDefault();di=Math.max(9,Math.min(48,di*Math.exp(e.deltaY*.001)));ask()},{passive:false});
-Object.defineProperty(api,'sel',{get:()=>sel});return Object.assign(api,{current:()=>S.p,setHeat,set,select,look,morph,setPaths,setZones,person,ask,marks,loose,MOOD,shot(){draw(performance.now())}})}
+Object.defineProperty(api,'sel',{get:()=>sel});return Object.assign(api,{kit,room,who,label,VW,dirty(){gl.shadowMap.needsUpdate=true;ask()},view:()=>[th,ph,di],current:()=>S.p,setHeat,set,select,look,morph,setPaths,setZones,person,ask,marks,loose,MOOD,shot(){draw(performance.now())}})}

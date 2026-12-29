@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The first thing down</title>
+<meta name="claude:search" content="A playable 3D room that shows why a table collects things. A person walks in with full hands, the phone rings, and something has to be put down. Drag the furniture or try a door pocket, a lift-out board or a folding leaf, then replay the same week and see which later job gets easier or harder. A simulation of clutter, piles and interruptions, works offline and by touch.">
+<style>
+:root{--bg:#F1EEE8;--ink:#191815;--soft:#5E5A52;--line:#CFC9BD;--hot:#C8481C;--ok:#17694A;color-scheme:light}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:600 15px/1.2 inherit;font-family:inherit;color:var(--ink);background:none;border:1.5px solid var(--ink);border-radius:0;min-height:44px;padding:6px 12px;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.35;cursor:default}button.go{background:var(--hot);border-color:var(--hot);color:#fff}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#app{display:grid;height:100dvh;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 430px}
+header{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:6px 14px;border-bottom:1.5px solid var(--ink)}h1{font-size:18px;line-height:1.1;flex:1}
+#stage{position:relative;overflow:hidden}#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#pane{overflow-y:auto;overscroll-behavior:contain;border-left:1.5px solid var(--ink);padding:0 16px 48px}
+#now{position:sticky;top:0;background:var(--bg);margin:0 -16px;padding:10px 16px 8px;border-bottom:1.5px solid var(--ink);z-index:2}#when{font-size:14px;color:var(--soft)}#text{font-size:19px;line-height:1.28;font-weight:600;min-height:3.85em}
+.r{display:flex;gap:6px;flex-wrap:wrap}.r button{flex:1 1 auto}#now .r{flex-wrap:nowrap}#now button{padding:6px 8px}#t{width:100%;height:36px;accent-color:var(--hot);display:block}
+h2{font-size:20px;margin:26px 0 8px}h3{font-size:16px;margin:18px 0 4px}p{max-width:62ch}p+p{margin-top:8px}.s{color:var(--soft);font-size:15px}
+.o{display:grid;grid-template-columns:1fr 1fr;gap:8px}.o button{text-align:left;min-height:74px}.o span{display:block;font-weight:400;font-size:14px;margin-top:3px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td+td,th+th{text-align:right;width:27%}th{font-size:14px;color:var(--soft);font-weight:600}
+ol,ul{padding:0;list-style:none}.w li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.w b{font-size:17px}.w small{display:block;color:var(--soft);font-size:14px}
+.gone{color:var(--hot)}.k{color:var(--ok)}select{font:inherit;min-height:44px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;padding:0 8px;width:100%}label{display:block;margin-top:12px;font-weight:600;font-size:15px}label select{margin-top:4px;font-weight:400}
+details{border-top:1.5px solid var(--ink);margin-top:26px}summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+@media(max-width:860px){#app{grid-template:auto minmax(0,46fr) minmax(0,54fr)/minmax(0,1fr)}#pane{border-left:0;border-top:1.5px solid var(--ink)}#text{font-size:17px}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><h1>The first thing down</h1><button id="bSheet" aria-pressed="false">Test a drawing</button><button id="bPlan" aria-pressed="false">Plan</button></header>
+ <main id="stage"><canvas id="gl" aria-label="The front room in 3D"></canvas></main>
+ <section id="pane">
+  <div id="now"><div id="when"></div><p id="text" aria-live="polite">Loading the room.</p><input id="t" type="range" min="0" value="0" aria-label="Moment in the week"><div class="r"><button id="bBack" aria-label="Back one step">Back</button><button id="bPlay" class="go">Play</button><button id="bNext" aria-label="Forward one step">Next</button><button id="bDay" aria-label="Jump to the next day">Day</button><button id="bWeek" aria-label="Jump to the end of the week">Week</button></div></div>
+  <div id="body"></div>
+ </section>
+</div>
+<!--SCRIPTS-->
+</body>
+</html>

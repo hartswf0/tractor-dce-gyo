@@ -1,0 +1,6 @@
+/* node build.cjs [path to three r128]   puts everything into one file that opens with no network */
+const fs=require('fs'),p=require('path'),d=__dirname,F=[process.argv[2]||d+'/../../odyssey-production/native/vendor/three.min.js',d+'/../front-room/rooms.js',d+'/../front-room/room.js',d+'/light.js',d+'/../front-room/view.js',d+'/model.js',d+'/app.js'];
+const get=f=>/light\.js$/.test(f)?'const LIGHTMAP='+fs.readFileSync(d+'/../front-room/light.json','utf8').trim()+';':fs.readFileSync(f,'utf8');
+fs.writeFileSync(d+'/index.html',fs.readFileSync(d+'/page.html','utf8').replace('<!--SCRIPTS-->',()=>F.map(f=>'<script>'+get(f).replace(/<\/script/gi,'<\\/script')+'</script>').join('\n')));/* the same week as plain data, so anyone can check it without the page */
+const D=require('./model.js'),runs={};for(const o in D.OPTIONS){const r=D.run({opt:o});runs[o]={measures:r.M,events:r.F.map(f=>({day:f.d,time:f.h,what:f.k,says:f.text,item:f.item,to:f.at}))}}
+fs.writeFileSync(d+'/scenario.json',JSON.stringify({note:'Made-up week in a real room. Feet for the room, inches for the things.',layout:D.LAYOUT,things:D.THINGS,effort:D.POLICY,week:D.SCRIPT,runs},null,1));console.log((fs.statSync(d+'/index.html').size/1e6).toFixed(2)+' MB');
