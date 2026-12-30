@@ -23,3 +23,7 @@ Short silent cuts, made smaller. All three films are in the public domain, from 
 - `walk`: [Stanford University, California](https://www.loc.gov/item/00694307/), Edison, 1897.
 
 What Bad Dog took from them: people jump before they chase, the dog leaps when it grabs, and it spins when something is home.
+
+## Modern films, for looking only
+
+They are on [Mixkit](https://mixkit.co/) under its own free licence, so they are linked from the page and not copied here. In "Footsteps", one full walking cycle (two steps) takes about 1.17 seconds. The people in Bad Dog take 1.07. A running corgi takes about half a second for a stride, and the dog in Bad Dog 0.58. Begging on two legs, catching in the air and dancing came from these.
