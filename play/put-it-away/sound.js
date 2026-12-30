@@ -9,5 +9,5 @@ let bt=0;return{wake,set(v){on=v},get on(){return on},
  clear(m,n){const b=Math.min(14,m*2);for(let i=0;i<5+n;i++)tone(hz(b+i),i*.045,.28,.24);noise(.02,.22,.2,3200,.7);tone(hz(b-5),0,.35,.3,'sine')},
  meow(){tone(480,0,.16,.14,'sawtooth',860);tone(860,.15,.26,.13,'sawtooth',420)},boom(){tone(200,0,.5,.7,'sine',35);noise(0,.4,.6,300,.5)},
  grow(){[8,10,12].forEach((n,i)=>tone(hz(n),i*.06,.2,.12,'sine'))},free(){for(let i=0;i<10;i++)tone(hz(4+i),i*.05,.3,.2,'square')},level(){[5,7,9,10,12].forEach((n,i)=>tone(hz(n),i*.09,.4,.25))},
- over(){[9,7,5,2,0].forEach((n,i)=>tone(hz(n)/2,i*.13,.35,.3));noise(.1,.5,.5,250,.4)},beat(){tone(70,0,.12,.4,'sine',45);tone(65,.16,.12,.3,'sine',42)},lift(){tone(400,0,.25,.25,'sine',1400)},
+ over(){[9,7,5,2,0].forEach((n,i)=>tone(hz(n)/2,i*.13,.35,.3));noise(.1,.5,.5,250,.4)},beat(){tone(70,0,.12,.4,'sine',45);tone(65,.16,.12,.3,'sine',42)},cloth(){noise(0,.32,.22,1500,.6);noise(.12,.3,.16,2600,.6)},lift(){tone(400,0,.25,.25,'sine',1400)},
  groove(){const n=[0,0,3,0,2,0,4,3][bt%8];tone(hz(n)/2,0,.16,.22,'square');if(bt%2)noise(0,.04,.14,7000,.6);bt++}}})();
