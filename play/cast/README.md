@@ -8,6 +8,18 @@ Seven people and two dogs, cut from pixel drawings and jointed like paper puppet
 
 ## How they move
 
+`index.html` is a page to play with them, next to the old films they learned from. Change `page.html`, then run `node build.cjs`.
+
 Dogs walk hind foot, front foot, then the other side. In a trot, opposite corners land together. A gallop goes between two pictures: stretched out, and gathered under.
 
 How long a foot stays down comes from measured dogs. Twenty Labradors: at a walk 59.6 % of a step for front feet and 55.6 % for hind feet, at a trot 43.5 % and 36.7 % (Carr, Canapp and Zink 2015, [PMC4687030](https://pmc.ncbi.nlm.nih.gov/articles/PMC4687030/), CC BY). The order of the feet in golden and Labrador retrievers: Catavitello, Ivanenko and Lacquaniti 2015, [PMC4517757](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517757/), CC BY.
+
+## The films in `ref/`
+
+Short silent cuts, made smaller. All three films are in the public domain, from the Library of Congress. They were cranked by hand, so they show the shape and order of a move and not its exact speed.
+
+- `run`, `leap`, `turn`, `sit`: [Laura Comstock's bag-punching dog](https://www.loc.gov/item/96519192/), Edison, 1901.
+- `paws`, `shock`, `innocent`: [Stealing a dinner](https://www.loc.gov/item/96519666/), American Mutoscope and Biograph, 1903.
+- `walk`: [Stanford University, California](https://www.loc.gov/item/00694307/), Edison, 1897.
+
+What Bad Dog took from them: people jump before they chase, the dog leaps when it grabs, and it spins when something is home.
