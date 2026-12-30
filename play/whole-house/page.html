@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Whole House</title>
+<meta name="claude:search" content="Explore a whole furnished house in 3D, upstairs and down, as a person, a cat or a mouse. The person carries lost things back to the right room, the cat catches mice, the mouse steals cheese while a cat hunts it. Lift the roof off to look in like a doll's house. Works with a thumb or a keyboard.">
+<style>
+:root{--ink:#22162F;--paper:#FFF6E3;--hot:#E8432E;--sky:#A9DDF3;color-scheme:light}*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--sky)}body{color:var(--ink);font:700 16px/1.3 ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN","Arial Rounded MT Bold",Nunito,"Segoe UI",Roboto,sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}button{font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;color:inherit;border:0;cursor:pointer;min-height:48px;padding:0 16px;border-radius:14px;background:var(--paper);touch-action:manipulation}button[aria-pressed=true]{background:var(--ink);color:var(--paper)}:focus-visible{outline:4px solid var(--hot);outline-offset:2px}[hidden]{display:none!important}
+header{position:fixed;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none}header>*{pointer-events:auto}h1{font-size:28px;line-height:1;margin-right:auto;pointer-events:none}
+#pick{position:fixed;inset:auto 0 0;padding:0 12px calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px;grid-template-columns:repeat(3,1fr);max-width:620px;margin:auto}#pick button{padding:12px 10px;text-align:left;display:grid;align-content:start;gap:4px;background:var(--ink);color:var(--paper);border-radius:18px;min-height:112px}#pick b{font-size:21px}#pick span{font-size:14px;font-weight:600}#pick small{font-size:13px;color:#FFC94D}#pick p{grid-column:1/-1;justify-self:center;text-align:center;font-size:15px;pointer-events:none;background:var(--paper);padding:5px 14px;border-radius:14px}
+#hud{position:fixed;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;pointer-events:none}#hud button{pointer-events:auto}#aim{justify-self:center;display:flex;gap:10px;align-items:center;min-height:48px;padding:5px 16px 5px 8px;border-radius:24px;background:var(--ink);color:var(--paper);max-width:100%}#aim svg{width:34px;height:34px;flex:none}#aim div{font-size:15px;line-height:1.2}#left{grid-column:3;grid-row:1;min-width:52px;min-height:48px;display:grid;place-items:center;border-radius:14px;background:var(--hot);color:#fff;font-size:20px;padding:0 10px}
+#room{position:fixed;left:0;right:0;top:calc(66px + env(safe-area-inset-top));text-align:center;font-size:15px;pointer-events:none}#room span{background:var(--paper);padding:4px 12px;border-radius:12px}
+#say{position:fixed;left:12px;right:12px;top:34%;text-align:center;font-size:30px;line-height:1.1;color:#fff;pointer-events:none;opacity:0;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;transition:opacity .25s}#say.on{opacity:1}
+#stick{position:fixed;width:116px;height:116px;border-radius:50%;border:4px solid var(--paper);opacity:.85;pointer-events:none;transform:translate(-50%,-50%)}#stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:var(--paper)}#stick.rest{opacity:.45}
+#jump{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;font-size:18px;padding:0;background:var(--hot);color:#fff}#fade{position:fixed;inset:0;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .22s}#fade.on{opacity:1}
+#lives{display:flex;gap:4px;grid-column:3;justify-content:center}#lives i{width:12px;height:12px;border-radius:50%;background:var(--hot)}#lives i.off{background:var(--ink);opacity:.35}
+#end{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(34,22,47,.55)}#end>div{background:var(--paper);border-radius:24px;padding:22px;width:min(100%,360px);display:grid;gap:10px;text-align:center}#end h2{font-size:30px;line-height:1.05}#end p{font-size:17px}#end button{background:var(--ink);color:var(--paper);min-height:56px;font-size:18px}#end button.alt{background:#EADFC6;color:var(--ink);min-height:48px;font-size:16px}
+#snd{position:fixed;right:12px;top:calc(66px + env(safe-area-inset-top))}
+@media(max-height:520px){#pick button{min-height:52px;align-content:center}#pick span{display:none}#jump{width:76px;height:76px}}@media(max-width:350px){h1{font-size:22px}#pick b{font-size:18px}}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="The house in 3D"></canvas>
+<div id="menu"><header><h1>Whole<br>House</h1><button id="up" aria-pressed="true">Up</button><button id="down" aria-pressed="false">Down</button><button id="night" aria-pressed="false">Night</button></header><button id="snd" aria-pressed="false">Sound on</button>
+<div id="pick"><p>Pick one, or tap a room</p><button data-w="person"><b>Person</b><span>12 lost things. Take each one home.</span><small></small></button><button data-w="cat"><b>Cat</b><span>Catch 8 mice. Jump on anything.</span><small></small></button><button data-w="mouse"><b>Mouse</b><span>Steal 10 cheeses. Mind the cat.</span><small></small></button></div></div>
+<div id="play" hidden><div id="room" aria-live="polite"><span></span></div><div id="hud"><button id="out" aria-label="Leave and look at the whole house">Out</button><div id="aim"><svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0-15L11 11 0 5-11 11Z" fill="#FFC94D"/></svg><div></div></div><div id="left" aria-label="Left to find"></div><div id="lives"></div></div><div id="stick" class="rest"><i></i></div><button id="jump">Jump</button></div>
+<div id="say" aria-live="assertive"></div><div id="fade"></div>
+<div id="end" hidden><div><h2></h2><p></p><button id="again">Again</button><button id="other" class="alt">Be someone else</button></div></div>
+<!--SCRIPTS-->
+</body>
+</html>
