@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Old Stuff, Small Rooms</title>
+<meta name="claude:search" content="Five short cut-paper films about homes and things, each with a small game to play. Why tables fill up, why houses move at six speeds, why shelves should be one thing deep, whether the sofa will fit, and how one room becomes five.">
+<style>{{fonts}}
+*{box-sizing:border-box;margin:0}body{background:#EFE7D6;color:#1C1A1E;font:400 18px/1.4 Typer,Georgia,serif;padding:26px 16px calc(40px + env(safe-area-inset-bottom))}
+main{max-width:1180px;margin:auto}h1{height:0;overflow:hidden}#h{display:block;width:100%;max-width:560px;margin:0 auto 20px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 22px;justify-items:center}
+article{width:100%;max-width:340px}article:nth-child(even){transform:rotate(.7deg)}article:nth-child(odd){transform:rotate(-.6deg)}
+video{display:block;width:100%;aspect-ratio:9/16;background:#EFE7D6;border:3px solid #1C1A1E;box-shadow:5px 7px 0 rgba(28,18,24,.22)}
+h2{font:400 23px/1.15 Slab,Georgia,serif;margin:14px 0 8px}.p{display:flex;align-items:center;justify-content:center;min-height:54px;font:400 23px/1.1 Slab,Georgia,serif;color:#1C1A1E;background:var(--c);text-decoration:none;clip-path:polygon(1% 5%,99% 0,100% 94%,2% 100%)}a:focus-visible{outline:4px solid #3C95D1;outline-offset:-5px}
+footer{margin:38px auto 0;max-width:640px;font-size:16px}footer a.p{margin:0 0 20px;--c:#F9F3E6}li{margin:6px 0}
+</style></head><body><main><h1>Old stuff, small rooms</h1><canvas id="h" width="1120" height="420" role="img" aria-label="Old stuff, small rooms"></canvas>
+<div class="g">{{films}}</div>
+<footer><a class="p" href="{{hub}}">All the games</a><p>Where the ideas come from:</p><ul><li>Files and piles: Thomas Malone, 1983</li><li>Shearing layers: Frank Duffy, then Stewart Brand, 1994</li><li>Open Shelves, pattern 200: Christopher Alexander and others, 1977</li><li>Configuration space: Tomás Lozano-Pérez, 1983</li></ul></footer></main>
+<script>{{code}}
+const V=[...document.querySelectorAll('video')];V.forEach(v=>v.addEventListener('play',()=>V.forEach(o=>o!==v&&o.pause())));
+Promise.all(['Abril','Slab','Ultra','Playf','Bowl','Lime','Typer','Cond'].map(n=>document.fonts.load('20px '+n))).then(()=>{KIT.setDPR(2);const g=document.getElementById('h').getContext('2d');g.scale(2,2);KIT.splat(g,130,110,84,KIT.C.blue,4);KIT.splat(g,430,120,80,KIT.C.pink,8);KIT.ransom(g,'Old stuff,',280,64,84,{seed:6,fit:500});KIT.ransom(g,'small rooms',280,148,84,{seed:15,fit:520})})</script></body></html>
