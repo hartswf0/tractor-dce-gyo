@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ninety days</title>
+<meta name="claude:search" content="A 3D front room where mess builds up day by day for 90 days. Drag through time and watch mail, tools and odds and ends settle on a table. Try seven fixes such as door trays, a shelf under the top, carry trays, a tilting top, cups on the edge, a marked-out top and fold-down leaves, move the desk, or add a saboteur. Each is checked against four pass or fail tests. A clutter simulation, works offline and by touch.">
+<style>
+:root{--bg:#F1EEE8;--ink:#191815;--soft:#5E5A52;--line:#CFC9BD;--hot:#B23C14;--ok:#17694A;--k0:#2A6FDB;--k1:#D08A00;--k2:#B8327A;color-scheme:light}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;color:var(--ink);background:none;border:1.5px solid var(--ink);border-radius:0;min-height:44px;padding:6px 12px;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.35;cursor:default}button.go{background:var(--hot);border-color:var(--hot);color:#fff}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#app{display:grid;height:100dvh;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 430px}
+header{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:6px 14px;border-bottom:1.5px solid var(--ink)}h1{font-size:18px;line-height:1.1;flex:1}
+#stage{position:relative;overflow:hidden}#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#pane{overflow-y:auto;overscroll-behavior:contain;border-left:1.5px solid var(--ink);padding:0 16px 48px}
+#now{position:sticky;top:0;background:var(--bg);margin:0 -16px;padding:8px 16px;border-bottom:1.5px solid var(--ink);z-index:2}#text{font-size:18px;line-height:1.25;font-weight:600;min-height:2.5em}
+#plot{display:block;width:100%;height:66px;overflow:visible;margin-top:4px;font-size:12px}#t{width:100%;height:32px;accent-color:var(--hot);display:block}
+.r{display:flex;gap:6px}.r button{flex:1 1 auto;padding:6px 8px}
+h2{font-size:20px;line-height:1.2;margin:26px 0 8px}h3{font-size:16px;margin:18px 0 4px}p{max-width:62ch}p+p{margin-top:8px}.s{color:var(--soft);font-size:15px}
+.o{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.o button{text-align:left;min-height:74px;display:flex;flex-direction:column;justify-content:flex-start}.o span{font-weight:400;font-size:14px;margin-top:3px}
+ul{padding:0;list-style:none}.c li{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.c small{display:block;color:var(--soft);font-size:14px}.pass{color:var(--ok);font-weight:700}.fail{color:var(--hot);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}td button{width:100%}th{font-size:14px;color:var(--soft);font-weight:600}td button{border:0;border-bottom:1.5px solid var(--ink);text-align:left;padding:4px 0;min-height:44px;font-size:15px}tr.on td{background:#E3DED3}
+.key{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;margin-top:12px}.key+h2{margin-top:14px}.k{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px}.k0{background:var(--k0)}.k1{background:var(--k1)}.k2{background:var(--k2)}
+details{border-top:1.5px solid var(--ink);margin-top:26px}summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+@media(max-width:860px){#app{grid-template:auto minmax(0,38fr) minmax(0,62fr)/minmax(0,1fr)}#pane{border-left:0;border-top:1.5px solid var(--ink)}#text{font-size:16px}#plot{height:52px}#t{height:28px}#now{padding:6px 16px}header{padding:6px 10px}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><h1>Ninety days</h1><button id="bHeat" aria-pressed="false">Where it lands</button><button id="bPlan" aria-pressed="false">Plan</button></header>
+ <main id="stage"><canvas id="gl" aria-label="The front room in 3D"></canvas></main>
+ <section id="pane">
+  <div id="now"><p id="text" aria-live="polite">Loading the room.</p><svg id="plot" role="img" aria-label="How much of the table is covered, day by day"></svg><input id="t" type="range" min="0" max="90" value="0" aria-label="Day"><div class="r"><button id="bPlay" class="go">Play</button><button data-d="1">Day 1</button><button data-d="30">Day 30</button><button data-d="90">Day 90</button></div></div>
+  <div id="body"></div>
+ </section>
+</div>
+<!--SCRIPTS-->
+</body>
+</html>

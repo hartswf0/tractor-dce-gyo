@@ -1,0 +1,4 @@
+/* node build.cjs [path to three r128]   puts everything into one file that opens with no network. Run results.cjs first if sediment.js changed */
+const fs=require('fs'),d=__dirname,F=[process.argv[2]||d+'/../../odyssey-production/native/vendor/three.min.js',d+'/../front-room/rooms.js',d+'/../front-room/room.js',d+'/light.js',d+'/../front-room/view.js',d+'/sediment.js',d+'/results.js',d+'/app.js'];
+const get=f=>/light\.js$/.test(f)?'const LIGHTMAP='+fs.readFileSync(d+'/../front-room/light.json','utf8').trim()+';':fs.readFileSync(f,'utf8');
+fs.writeFileSync(d+'/index.html',fs.readFileSync(d+'/page.html','utf8').replace('<!--SCRIPTS-->',()=>F.map(f=>'<script>'+get(f).replace(/<\/script/gi,'<\\/script')+'</script>').join('\n')));console.log((fs.statSync(d+'/index.html').size/1e6).toFixed(2)+' MB');
