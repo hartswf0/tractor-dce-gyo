@@ -1,0 +1,5 @@
+/* the plan as numbers: what pivot.js needs besides pictures */
+const fs=require('fs'),J=JSON.parse(fs.readFileSync(__dirname+'/../src/house/pics.json','utf8'));
+/* join wall pieces that line up */
+const join=L=>{let W=L.map(q=>[q[0],q[1],q[0]+q[2],q[1]+q[3]]),again=true;while(again){again=false;for(let i=0;i<W.length;i++)for(let j=0;j<W.length;j++){if(i===j||!W[i]||!W[j])continue;const a=W[i],b=W[j],n=(p,q)=>Math.abs(p-q)<.06;if(b[0]>=a[0]-.02&&b[1]>=a[1]-.02&&b[2]<=a[2]+.02&&b[3]<=a[3]+.02){W[j]=null;again=true}else if(n(a[1],b[1])&&n(a[3],b[3])&&b[0]<=a[2]+.05&&b[2]>=a[2]&&b[0]>=a[0]-.05){a[2]=b[2];W[j]=null;again=true}else if(n(a[0],b[0])&&n(a[2],b[2])&&b[1]<=a[3]+.05&&b[3]>=a[3]&&b[1]>=a[1]-.05){a[3]=b[3];W[j]=null;again=true}}W=W.filter(Boolean)}return W.map(a=>[a[0],a[1],a[2]-a[0],a[3]-a[1]].map(v=>+v.toFixed(2)))};
+module.exports={plan:J.plan,tops:{L:J.tops.L,px:J.tops.px},walls:join(J.walls).filter(q=>q[2]*q[3]>.12).concat(/* the back wall, the outside doors, the stairwell */[[23,-31.5,26.4,.9],[49,-2.9,3.6,.9],[10.2,-26,.6,3],[49.1,-50.3,.7,3.6],[52.8,-16.4,3.4,6.6]])};
