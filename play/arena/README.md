@@ -4,6 +4,8 @@ A furnished house, two floors, where everything is a real thing: 1,024 things in
 
 Games so far: Robot Raid, Smash, Seek, Hide, and Just play.
 
+In Hide the family looks for you, drawn as flat paper figures from `../cast/`. Each one searches in their own way (`WHO` in `games.js`): one naps, one stops for a snack, one shouts for the others, two who meet stop to talk. The dog can smell you. It sits down by you and barks until somebody comes, unless you throw the ball.
+
 ## Add a game
 
 A game is one entry in `K.list` in `games.js`:
