@@ -30,7 +30,7 @@ EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:
  S.put('gold',35.4,-15.4,1.8,{f:'calm'});S.put('cream',34,-15.6,1.8);
  S.cut([47.2,4.9,-13.9,39.6,3.3,-9.6,68],[46.9,4.8,-13.6,39.6,3.3,-9.6,66],5,{e:u=>u,hide:['cap']});
  S.sayN('zip','I have the receipt!',{f:'shock',p:'point',v:.7});S.sayN('sneakers','You had it Tuesday!',{f:'shock',p:'big',v:.7});yield .5;S.sayN('stripes','Laminated! It is laminated!',{f:'shock',p:'scared',v:.7,cap:'(everybody, at once)'});S.sayN('emerald','I have a condition, darling.',{f:'cross',p:'hips',v:.7,cap:'(everybody, at once)'});yield .4;S.sayN('hoodie','I just want to sit down.',{f:'worry',p:'shrug',v:.7,cap:'(everybody, at once)'});S.sayN('cap','I was here first!',{f:'shock',p:'folded',v:.7,cap:'(everybody, at once)'});
- S.go('gold',[[37.4,-14.6],[40.6,-12.9]],{sp:3.4,end:'plaid'});S.go('cream',[[36.4,-14.8],[39.6,-13.4]],{sp:3});yield 1.7;
+ S.go('gold',[[37,-13.6],[39.2,-11.6]],{sp:3.4,end:'plaid'});S.go('cream',[[36.2,-14],[37.6,-13]],{sp:3});yield 1.7;
  S.sayN('zip','Twelve steps! I carried it down twelve steps!',{f:'effort',p:'big',v:.5,cap:'(everybody, at once)'});S.sayN('stripes','Thursday is me!',{f:'shock',p:'point',v:.5,cap:'(everybody, at once)'});
  S.music(null);S.on('gold',3,{a:.2});yield .8;
  S.cut([38.4,4.3,-7.6,44.6,2.75,-12.9,48],0,0,{block:['gold'],hide:['cap','plaid','zip','sneakers','stripes','hoodie','emerald']});S.leap('gold',45.7,1.95,-12.7,1.6,.45,()=>{S.fx('couch');S.act('gold',{to:-2.2})});yield .9;
