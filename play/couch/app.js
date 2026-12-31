@@ -45,7 +45,7 @@ let mode='home',mt=0,T0=0,shake_=0,fovN=60;const cp=V3(38.6,4.9,-10.5),cl_=V3(29
 const VIEW={home:()=>port()?[[40.4,6.3,-10.5],[29.6,4.35,-10.5],Math.min(74,2*Math.atan(2.62/cam.aspect/11)*57.3)]:[[39.8,5.9,-10.5],[29.6,4.45,-10.5],Math.max(31,Math.min(46,2*Math.atan(3.2/cam.aspect/9.8)*57.3))],couch:()=>port()?[[35.4,5.3,-4.4],[43.9,2.75,-12.7],72]:[[36,5,-5],[43.9,3,-12.6],50]};
 const cut=(v,k)=>{wantP.set(...v[0]);wantL.set(...v[1]);cp.lerp(wantP,k);cl_.lerp(wantL,k);fovN=lerp(fovN,v[2],k)};
 /* ---------- the couch ---------- */
-/* x, z, and which way the seat faces */const SEATS=[[46,-9.7,-1.57],[46,-11.1,-1.57],[45.7,-12.7,-2.2],[44.5,-14.3,3.14],[43.1,-14.3,3.14],[41.7,-14.3,3.14],[42.9,-10.9],[41.6,-11.7],[43.4,-9.3]];
+/* x, z, and which way the seat faces */const SEATS=[[46,-9.7,-1.57],[46,-11.1,-1.57],[45.7,-12.7,-2.2],[44.5,-14.3,3.14],[43.1,-14.3,3.14],[41.7,-14.3,3.14],[43.6,-9],[41.3,-12],[42.4,-10.4]];
 let G=null,fam=[],spare=[];const seat=(a,i)=>{const s=SEATS[i];a.hx=s[0];a.hz=s[1];a.low=a.l0=i===8;a.ang=s[2]===undefined?Math.atan2(36-s[0],-(-5-s[1])):s[2]};
 /* everyone in the house ends up here, in the order they came */
 const words=[];const speak=(a,s,ms=1.5)=>{for(const w of words)if(w.a===a)w.t=0;if(mode==='run')for(const w of words)w.t=0;if(D.on){/* two at a time, and never the same line twice */if(words.some(w=>w.t>.2&&w.s===s))return;const L=words.filter(w=>w.t>0);if(L.length>1)L[0].t=0}a.tk=T0+Math.min(ms*.75,.25+s.length*.07);const o=bubble(s,false),bm=o.material;if(!bm.depthWrite||bm.alphaTest!==.49){bm.depthTest=bm.depthWrite=true;bm.depthFunc=T.AlwaysDepth;bm.alphaTest=.49;bm.needsUpdate=true}o.userData.w=[o.scale.x,o.scale.y];scene.add(o);words.push({a,o,t:ms,s})};
