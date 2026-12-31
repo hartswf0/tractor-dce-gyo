@@ -24,7 +24,7 @@ EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:
  S.on(['zip','plaid'],4.6,{a:.1});yield*S.say('plaid','You bought that spot.',{look:'zip',f:'calm',gap:0});yield*S.say('zip','I carried it in!',{f:'effort',p:'big'});
  S.put('sneakers',38.4,-10.2,'cap');S.hold('sneakers',PHONE,15,{h:'r'});S.on('sneakers',3,{a:-.3});yield*S.say('sneakers','Nobody move. I need the spot. It’s the only place my face works.',{f:'talk',p:'phone'});
  S.put('stripes',38.6,-8.4,'cap');S.on('stripes',3.2,{a:.3});yield*S.say('stripes','There is a schedule!',{f:'shock',p:'big'});
- S.fx('paper');yield*S.insert(2,(g)=>S.sheet(g,[['WHO GETS THE SPOT',46],['Monday   Stripes',44],['Tuesday   Stripes',44],['Wednesday   Stripes',44],['Thursday   me',44,'#C8322B']],{w:640,h:470,seed:3}),{bg:'#3C5A78',gr:'rgba(10,20,40,.2)'});
+ S.fx('paper');yield*S.insert(2,(g)=>S.sheet(g,[['WHO GETS THE SPOT',46],['Monday   Stripes',44],['Tuesday   Stripes',44],['Wednesday   Stripes',44],['Thursday   me',44,'#C8322B']],{w:820,h:500,seed:3}),{bg:'#3C5A78',gr:'rgba(10,20,40,.2)'});
  /* everybody at once, and one who is not */S.put('hoodie',40.2,-6.9,'cap');S.put('emerald',42.4,-6.4,'cap');S.put('plaid',42.6,-8.6,'cap');S.put('zip',39,-12.6,'cap');S.put('sneakers',37.6,-10.8,'cap');S.put('stripes',38.6,-8.8,'cap');S.put('cap',42.4,-11.6,-1.4,{f:'cross',p:'st'});
  for(const w of['hoodie','emerald','plaid','zip','sneakers','stripes'])S.act(w,{look:'cap',f:'cross'});S.act('hoodie',{f:'worry'});
  S.put('gold',35.4,-15.4,1.8,{f:'calm'});S.put('cream',34,-15.6,1.8);

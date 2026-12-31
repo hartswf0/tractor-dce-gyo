@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Good Spot</title>
-<meta name="claude:search" content="A cartoon season you watch on one TV: thirteen one-minute episodes about a big family, two dogs and the best corner of the couch. Turn the dial or pick from the channel guide. Everything on screen is drawn live by code, with voices, music and words under the picture. Bright cut-out letters on yellow. Also: animated series, sitcom, cartoon shorts, TV guide.">
+<meta name="claude:search" content="A cartoon season you watch on one TV: thirteen one-minute episodes about a big family, two dogs and the best corner of the couch. Turn the dial or pick from the channel guide. Voices, music, and the words under the picture. Bright cut-out letters on yellow. Also: animated series, sitcom, cartoon shorts, TV guide, videos.">
 <!--CARD-->
 <style>{{fonts}}
 :root{--y:#F4CB1B;--k:#17131D;--w:#FBFAF6;--p:#E2477F;color-scheme:only light}
@@ -13,7 +13,7 @@ html,body{height:100%;background:var(--y)}
 body{color:var(--k);font:19px/1.2 Cond,"Arial Narrow",system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 #tv{background:var(--k);color:var(--w);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);display:flex;flex-direction:column}
 #set{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#15111f;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
-#gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}
+#v,#ov{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}#ov[hidden]{display:none}
 #strip{height:62px;padding:0 14px;display:flex;align-items:center;font-size:21px;line-height:1.12;overflow:hidden}
 #strip p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:balance}
 #strip b{color:var(--c,var(--y));font-weight:inherit;margin-right:.35em}
@@ -45,14 +45,13 @@ body{color:var(--k);font:19px/1.2 Cond,"Arial Narrow",system-ui,sans-serif;overf
  #tv{--h:min(calc(100vh - 150px),calc((100vw - 330px)*.75));justify-content:center;width:calc(var(--h)*4/3)}#set{height:var(--h);width:100%;aspect-ratio:auto;flex:none}}
 @media(orientation:landscape) and (max-height:560px){#tv{--h:min(calc(100vh - 92px),calc((100vw - 290px)*.75))}#strip{height:40px;font-size:18px}#strip p{-webkit-line-clamp:1}#bar{height:52px}#bar button,#bar #dial,#dial svg{width:44px;height:44px}#now strong{font-size:19px}#now span{display:none}#eps button{grid-template-columns:88px minmax(0,1fr) auto}#eps img{width:88px}#logo{width:70%}}
 @media(max-width:380px){#eps button{grid-template-columns:96px minmax(0,1fr) auto;gap:10px}#eps img{width:96px;height:84px}}
-#load{display:none}.bench #guide,.bench #strip,.bench #bar,.bench #seek{display:none}.bench body{display:block}.bench #tv,.bench #set{position:fixed;inset:0;width:100%;height:100%;padding:0;aspect-ratio:auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body>
 <main id="tv">
 <h1 class="sr">The Good Spot</h1>
-<div id="set"><canvas id="gl"></canvas><canvas id="ov" aria-hidden="true"></canvas></div>
+<div id="set"><video id="v" playsinline preload="metadata" aria-label="The episode"></video><canvas id="ov" aria-hidden="true"></canvas></div>
 <input id="seek" type="range" min="0" max="60" step="0.5" value="0" aria-label="Where in the episode">
 <div id="strip"><p id="cap" aria-live="off">Warming up the TV…</p></div>
 <div id="bar">
@@ -66,8 +65,7 @@ body{color:var(--k);font:19px/1.2 Cond,"Arial Narrow",system-ui,sans-serif;overf
 <nav id="guide" aria-label="Episodes">
 <canvas id="logo" width="860" height="250" role="img" aria-label="The Good Spot"></canvas>
 <ol id="eps"></ol>
-<p id="credit">Thirteen one-minute cartoons about nine of us and one couch. Every picture is drawn by code while you watch, so nothing here is a video. The voices are made by a computer.<br><a href="../couch/index.html">Race to the Couch, the game in the same house</a></p>
+<p id="credit">Thirteen one-minute cartoons about nine of us and one couch. The people, the dogs, the house and the light are all drawn by code, one picture at a time. The voices are made by a computer.<br><a href="../couch/index.html">Race to the Couch, the game in the same house</a><br><a href="live.html">The same show, drawn live while you watch</a> (a bigger page, for a newer phone or a computer)</p>
 </nav>
-<div hidden><button id="act"></button><button id="und"></button><button id="rep"></button><button id="film"></button><button id="dol"></button><button id="snd"></button><div id="say"></div></div><div id="load"></div>
 <!--SCRIPTS-->
 </body></html>
