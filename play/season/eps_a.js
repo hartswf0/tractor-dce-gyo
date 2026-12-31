@@ -5,13 +5,13 @@ const sparkle=(S,x,y,z,n=5,R=1.6)=>{for(let i=0;i<n;i++){const a=i*2.4,q=S.item(
 /* ===== 1 ===== */
 EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:['#F4CB1B','#E2477F'],eye:'gold',*run(S,SH){
  S.at('in');S.music('warm');
- S.put('cap',36.4,-15,1.9);S.hold('cap','sandwich',27,{h:'l'});
+ S.put('cap',36.4,-15,1.9);S.hold('cap','sandwich',24,{h:'l',dy:3});
  S.cut([34.6,4.7,-5.4,44.4,2.9,-12.4,52],[36.6,4.4,-7,45,2.7,-12.6,46],4.2,{e:u=>u});yield .7;
  S.go('cap',[[38.6,-12.6],[41.6,-11]],{sp:2.6,gait:'sneak',quiet:1,end:1.9});S.act('cap',{f:'sly'});yield 2.2;
  S.on('cap',3.3,{a:-.5});S.act('cap',{f:'side',lx0:-1});yield .45;S.act('cap',{lx0:1});yield .45;
  yield*S.say('cap','Nobody’s home.',{f:'grin'});
  sparkle(S,45.6,2.2,-12.6);S.cut([41,4.6,-10,45.9,2.5,-12.9,40],[42.2,4.1,-10.8,45.9,2.5,-12.9,38],1.8);S.fx('tada');yield 1.7;for(const i of[...SH.items])S.drop(i);
- S.seat('cap',2,{f:'yum'});S.hold('cap','sandwich',27,{h:'l'});S.fx('couch');S.on('cap',3.5,{a:.35});S.act('cap',{sq:.7});yield .5;
+ S.seat('cap',2,{f:'yum'});S.hold('cap','sandwich',24,{h:'l',dy:3});S.fx('couch');S.on('cap',3.5,{a:.35});S.act('cap',{sq:.7});yield .5;
  yield*S.say('cap','Ohhh. That is good.',{f:'yum',say:'{s=.86}Ohhh. That is good.'});yield .3;
  /* she was already there */S.put('plaid',42,-9.6,'cap',{f:'calm',p:'hips'});S.on(['cap','plaid'],5.2,{a:0,head:.36});S.fx('sting');S.act('cap',{look:'plaid',f:'worry'});yield .7;
  S.on('plaid',3.1,{a:-.35});yield*S.say('plaid','You’re in my spot.',{f:'calm',still:1});
@@ -34,14 +34,14 @@ EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:
  S.sayN('zip','Twelve steps! I carried it down twelve steps!',{f:'effort',p:'big',v:.5,cap:'(everybody, at once)'});S.sayN('stripes','Thursday is me!',{f:'shock',p:'point',v:.5,cap:'(everybody, at once)'});
  S.music(null);S.on('gold',3,{a:.2});yield .8;
  S.cut([39.2,3.6,-8.6,45.3,2.2,-12.9,42],0,0,{block:['gold'],hide:['cap','plaid']});S.leap('gold',45.7,1.95,-12.7,1.6,.45,()=>{S.fx('couch');S.act('gold',{to:-2.2})});yield .9;
- /* round, and round, and down */for(let i=0;i<7;i++){S.act('gold',{to:-2.2+i*Math.PI*.6});S.fx('step');yield .17}S.act('gold',{p:'zz',to:-1.9,f:'sleepy'});S.fx('couch');S.act('gold',{sq:.7});yield .5;
+ /* round, and round, and down */for(let i=0;i<7;i++){S.act('gold',{to:-2.2+i*Math.PI*.6});S.fx('step');yield .17}S.act('gold',{p:'zz',to:2.3,f:'sleepy'});S.fx('couch');S.act('gold',{sq:.7});yield .5;
  S.leap('cream',44.4,1.95,-14.2,1.4,.45,()=>{S.fx('couch');S.act('cream',{p:'zz',to:2.6,f:'sleepy'})});yield 1;
  S.cap&&0;SH.cap='';for(const w of['hoodie','emerald','plaid','zip','sneakers','stripes','cap'])S.act(w,{look:'gold',f:'calm',p:'st'});S.act('cap',{to:'gold'});
  S.cut([47.3,4.7,-14.6,40,3.4,-9.2,66],[47,4.6,-14.2,40,3.4,-9.2,62],2.6,{e:u=>u});yield 1.7;
- yield*S.say('hoodie','Well. We can’t move Gold.',{f:'calm',still:1});yield*S.say('plaid','No.',{gap:.05});yield*S.say('stripes','That’s the law.',{f:'calm',p:'salute'});yield .2;
+ S.on('hoodie',3,{a:.2});yield*S.say('hoodie','Well. We can’t move Gold.',{f:'calm',still:1});S.on('plaid',3,{a:-.25});yield*S.say('plaid','No.',{gap:.1,still:1,f:'calm'});S.on('stripes',3.1,{a:.2});yield*S.say('stripes','That’s the law.',{f:'calm',p:'salute'});yield .25;
  /* so */S.music('warm');const R=[['cap',42.6,-10.9],['plaid',41.2,-11.9],['zip',39.7,-12.6],['hoodie',42.9,-9.3],['emerald',41.4,-9.9],['sneakers',39.6,-10.8],['stripes',38,-11.7]];for(const[w,x,z]of R){S.put(w,x,z,-1.75,{f:'calm',sit:'low',look:null})}
- S.seat('gold',2,{p:'zz',f:'sleepy'});cast_(SH,'gold',{x:45.7,z:-12.7,y:0});S.seat('cream',3,{p:'zz',f:'sleepy'});
- SH.tv=TVF.cook;S.cut([33.2,4.4,-6.2,43,1.9,-12,50],[35.2,4,-7.6,44,1.9,-12.2,42],7,{e:u=>u});yield 1.3;
+ S.seat('gold',2,{p:'zz',f:'sleepy'});S.act('gold',{to:2.3});S.act('cream',{to:2.6});S.seat('cream',3,{p:'zz',f:'sleepy'});
+ SH.tv=TVF.cook;S.cut([33.4,6.7,-6,43.2,1.5,-12.4,50],[34.6,6.2,-6.9,43.4,1.6,-12.5,45],7,{e:u=>u});yield 1.3;
  yield*S.say('hoodie','We have a whole couch.',{f:'side',still:1});yield*S.say('plaid','Shh.',{still:1,say:'Shhh!'});yield 1.1;
  S.cut([41.6,4.1,-10.4,45,2.4,-13.4,36],0,0,{block:['cream','gold']});yield .7;S.act('cream',{f:'calm',p:'ly'});yield .3;yield*S.say('cream','Every time.',{f:'side',say:'{s=.85}Every. Time.'});S.act('cream',{f:'sleepy',p:'zz'});S.fx('snore');yield .9;
 }});
