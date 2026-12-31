@@ -7,7 +7,7 @@ EPS.push({n:6,t:'The Goose',s:'There were seven of them. There was one goose.',g
  S.at('out',{farm:1});S.music('farm');const g=GOOSE(SH,S,-1,2,0);
  const T_=['cap','zip','plaid','hoodie','stripes','sneakers','emerald'];T_.forEach((w,i)=>P(w,-9+i*2.6+(i%2)*.4,20+(i%2)*1.6,.05*(3-i),{f:'smile'}));
  S.cut(C(17,9,31,-1,3,8,40),C(14,8,29,-1,3,8,38),3,{e:u=>u});yield 1.2;yield*S.say('sneakers','We’re at the farm!',{f:'grin',p:'cheer'});
- S.cut(C(-2.4,1.3,10,-1,2.7,2,32),C(-2.2,1.5,9,-1,2.9,2,30),1.6,{e:u=>u});S.music(null);g.look(.5);yield .5;g.look(0);yield .4;yield g.honk();yield .35;
+ S.cut(C(-2.4,1.3,10,-1,2.95,2,34),C(-2.2,1.5,9,-1,3.3,2,34),1.6,{e:u=>u});S.music(null);g.look(.5);yield .5;g.look(0);yield .4;yield g.honk();yield .35;
  S.on('cap',3.2,{a:.25});yield*S.say('cap','It’s a goose.',{f:'smile',still:1});S.on(['cap','zip'],4.6,{a:.1});yield*S.say('cap','There’s seven of us. And one goose.',{f:'proud',p:'big',look:'zip'});S.act('zip',{look:'cap'});yield*S.say('zip','I can fix that.',{f:'proud',p:'hips'});
  S.cut(C(-1.9,1.6,8.6,-1,3.2,2,28),C(-1.4,2.6,7.4,-1,3.7,3.2,20),1.4,{e:u=>u});S.fx('grr');yield .7;S.fx('sting');yield .7;
  /* no */S.music('go');T_.forEach((w,i)=>P(w,-9+i*2.6,18,Math.PI,{f:'shock'}));T_.forEach((w,i)=>S.go(w,[F(-12+i*3.6,40).filter((_,k)=>k!==1)],{sp:10,arm:'scared'}));g.at(-1,9,0);S.cut(C(-1,10.5,38,-1,3.4,17,40));g.q.m.scale.setScalar(1);S.tween(1.5,(e,u)=>{g.at(-1+Math.sin(u*12)*2,9+u*13,Math.sin(u*9)*.4);g.q.w.forEach((w,j)=>w.rotation.z=(j?-1:1)*(.7+.5*Math.sin(u*50)))});yield g.honk();yield g.honk();yield .5;
