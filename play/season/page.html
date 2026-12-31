@@ -1,9 +1,73 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Good Spot</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Good Spot</title>
+<meta name="claude:search" content="A cartoon season you watch on one TV: thirteen one-minute episodes about a big family, two dogs and the best corner of the couch. Turn the dial or pick from the channel guide. Everything on screen is drawn live by code, with voices, music and words under the picture. Bright cut-out letters on yellow. Also: animated series, sitcom, cartoon shorts, TV guide.">
 <!--CARD-->
 <style>{{fonts}}
-*{box-sizing:border-box;margin:0}body{background:#000}#set{position:relative;width:100vw;height:100vh}#gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}</style></head><body>
-<div id="set"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
+:root{--y:#F4CB1B;--k:#17131D;--w:#FBFAF6;--p:#E2477F;color-scheme:only light}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--y)}
+body{color:var(--k);font:19px/1.2 Cond,"Arial Narrow",system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+#tv{background:var(--k);color:var(--w);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);display:flex;flex-direction:column}
+#set{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#15111f;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
+#gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}
+#strip{height:62px;padding:0 14px;display:flex;align-items:center;font-size:21px;line-height:1.12;overflow:hidden}
+#strip p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:balance}
+#strip b{color:var(--c,var(--y));font-weight:inherit;margin-right:.35em}
+#seek{-webkit-appearance:none;appearance:none;display:block;width:100%;height:24px;margin:-10px 0;background:none;position:relative;z-index:2;cursor:pointer;touch-action:pan-y}
+#seek::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--y) var(--v,0%),#4a4354 var(--v,0%))}
+#seek::-moz-range-track{height:4px;background:linear-gradient(90deg,var(--y) var(--v,0%),#4a4354 var(--v,0%))}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--y);border:0}
+#seek::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--y);border:0}
+#bar{display:flex;align-items:center;gap:4px;height:76px;padding:0 10px 0 14px}
+#bar button{font:inherit;color:inherit;background:none;border:0;padding:0;width:52px;height:52px;display:grid;place-items:center;cursor:pointer;border-radius:50%;flex:none;touch-action:manipulation}
+#bar svg{display:block;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#bar #play{background:var(--y);color:var(--k)}#play svg{fill:currentColor}
+#bar #dial{width:64px;height:64px;touch-action:none;cursor:grab;margin-right:2px}#dial svg{width:64px;height:64px;stroke:none}
+#now{flex:1;padding-left:6px;line-height:1.08;overflow:hidden}#now strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:21px;font-weight:inherit;overflow:hidden;text-wrap:balance}#now span{color:#BDB4C8;font-size:17px;white-space:nowrap}
+[data-on="0"] .i1,[data-on="1"] .i0{display:none}
+#guide{overflow-y:auto;overscroll-behavior:contain;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-overflow-scrolling:touch}
+#logo{display:block;width:min(88%,430px);margin:16px auto 6px}
+#eps{list-style:none;padding:0}
+#eps button{font:inherit;text-align:left;border:0;width:100%;display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:14px;align-items:center;padding:0 14px 0 0;min-height:84px;background:var(--a);color:var(--t);cursor:pointer}
+#eps img{display:block;width:112px;height:84px;object-fit:cover}
+#eps strong{display:block;font-size:24px;line-height:1.05;font-weight:inherit}#eps span{display:block;margin-top:3px;line-height:1.18}
+#eps i{font:inherit;font-size:34px;opacity:.95}
+#eps [aria-current=true]{background:var(--k);color:var(--w)}#eps [aria-current=true] i{color:var(--y)}
+#credit{padding:18px 16px 26px;max-width:44em;font-size:18px;line-height:1.35}#credit a{color:inherit;display:inline-block;padding:10px 0}
+:focus-visible{outline:3px solid var(--p);outline-offset:-3px}#bar :focus-visible{outline-offset:2px}
+#tv:fullscreen{justify-content:center}#tv:fullscreen #set{height:calc(100vh - 150px);width:auto;max-width:100%;margin:0 auto}
+@media(min-width:860px),(orientation:landscape) and (max-height:560px){
+ body{grid-template:minmax(0,1fr)/auto minmax(250px,1fr)}
+ #tv{--h:min(calc(100vh - 150px),calc((100vw - 330px)*.75));justify-content:center;width:calc(var(--h)*4/3)}#set{height:var(--h);width:100%;aspect-ratio:auto;flex:none}}
+@media(orientation:landscape) and (max-height:560px){#tv{--h:min(calc(100vh - 92px),calc((100vw - 290px)*.75))}#strip{height:40px;font-size:18px}#strip p{-webkit-line-clamp:1}#bar{height:52px}#bar button,#bar #dial,#dial svg{width:44px;height:44px}#now strong{font-size:19px}#now span{display:none}#eps button{grid-template-columns:88px minmax(0,1fr) auto}#eps img{width:88px}#logo{width:70%}}
+@media(max-width:380px){#eps button{grid-template-columns:96px minmax(0,1fr) auto;gap:10px}#eps img{width:96px;height:84px}}
+#load{display:none}.bench #guide,.bench #strip,.bench #bar,.bench #seek{display:none}.bench body{display:block}.bench #tv,.bench #set{position:fixed;inset:0;width:100%;height:100%;padding:0;aspect-ratio:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main id="tv">
+<h1 class="sr">The Good Spot</h1>
+<div id="set"><canvas id="gl"></canvas><canvas id="ov" aria-hidden="true"></canvas></div>
+<input id="seek" type="range" min="0" max="60" step="0.5" value="0" aria-label="Where in the episode">
+<div id="strip"><p id="cap" aria-live="off">Warming up the TV…</p></div>
+<div id="bar">
+<button id="dial" role="slider" aria-label="Channel" aria-valuemin="1" aria-valuemax="13" aria-valuenow="1"><svg viewBox="0 0 64 64" aria-hidden="true"></svg></button>
+<div id="now"><strong id="nt"></strong><span id="nn"></span></div>
+<button id="play" data-on="0" aria-label="Play"><svg viewBox="0 0 30 30"><path class="i0" d="M10 6.5v17l14-8.5z"/><path class="i1" d="M9.5 7v16M20.5 7v16" stroke-width="5"/></svg></button>
+<button id="vol" data-on="1" aria-label="Sound is on"><svg viewBox="0 0 30 30"><path d="M4 11.5v7h5l7 5.5V6l-7 5.5z"/><path class="i1" d="M20.5 11a6 6 0 0 1 0 8M23.5 7.5a11 11 0 0 1 0 15"/><path class="i0" d="M20.5 11.5l7 7m0-7l-7 7"/></svg></button>
+<button id="full" aria-label="Fill the screen"><svg viewBox="0 0 30 30"><path d="M5 11V5h6M19 5h6v6M25 19v6h-6M11 25H5v-6"/></svg></button>
+</div>
+</main>
+<nav id="guide" aria-label="Episodes">
+<canvas id="logo" width="860" height="250" role="img" aria-label="The Good Spot"></canvas>
+<ol id="eps"></ol>
+<p id="credit">Thirteen one-minute cartoons about nine of us and one couch. Every picture is drawn by code while you watch, so nothing here is a video. The voices are made by a computer.<br><a href="../couch/index.html">Race to the Couch, the game in the same house</a></p>
+</nav>
 <div hidden><button id="act"></button><button id="und"></button><button id="rep"></button><button id="film"></button><button id="dol"></button><button id="snd"></button><div id="say"></div></div><div id="load"></div>
 <!--SCRIPTS-->
 </body></html>
