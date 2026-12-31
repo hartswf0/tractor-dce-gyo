@@ -8,6 +8,17 @@ A cartoon race through the real furnished 3D house, in one unbroken shot. The sh
 - **On the start screen** swipe the TV to change the way in, swipe the person to change who you are, tap to go. Two, four and seven pictures open the other three ways.
 - Nothing lies over the picture. The only controls outside it are the strip at the bottom.
 
+## The whole house, opened up
+
+Press **house** on the strip, or put two fingers on the TV room, or open the page with `#house`. The roof and ceilings are off, the top floor floats over the bottom one, and whichever outside walls face you drop to knee height. The same rooms, the same things, the same people, still one camera take.
+
+- **Drag** to turn, pinch to come nearer, tap a room to fly to it, tap it again to fly back.
+- **Pick anybody up** and drop them on something: they sit, bathe, nap, cook, or meet somebody. Left alone, they live here and find things to do.
+- **Hold a thing** to lift it. Another finger turns it. It lands on the nearest free spot. **undo** puts everything back, step by step.
+- **Twelve real things do what they should not.** A few red marks show where to start; the rest are found by tapping. Finds are kept on the device.
+- **replay** runs your last race from above. Drag along the strip to run it back and forth, one pose at a time.
+- Tap the painting over the couch for pencil or paint. Each room has its own quiet sound when you are near it.
+
 How it is made: `node build.cjs` puts everything in one file, `index.html`, with no network. The house, the physics and the sound kit come from `../arena`, the people and dogs from `../cast`.
 
 | File | What is in it |
@@ -16,8 +27,9 @@ How it is made: `node build.cjs` puts everything in one file, `index.html`, with
 | `race.js` | the race itself, no pictures: jumps, slides, the others and their habits |
 | `look.js` | the inked look, and the paper people posed twelve times a second while the camera stays smooth |
 | `gags.js` | what happens on the couch |
+| `dolls.js` | the opened house: the people living in it, picking up and putting down, the twelve surprises, undo, the replay |
 | `app.js` | the camera, the TV, the string of pictures, sound, touch |
 
 Whatever comes between the camera and the runner opens up, so a wall or a door never hides you.
 
-Tests: `node tests/couch.cjs` (ways and robot players) and `node tests/couch-page.cjs` (real swipes and taps, every gag, memory). `PART=phone`, `small`, `wide` or `gags` runs one part.
+Tests: `node tests/couch.cjs` (ways and robot players) and `node tests/couch-page.cjs` (real swipes and taps, every gag, memory). `PART=phone`, `small`, `wide` or `gags` runs one part. `node tests/doll.cjs` does the same for the opened house (`PART=hands`, `small`, `all` or `back`).
