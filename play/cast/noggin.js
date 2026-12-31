@@ -44,8 +44,10 @@ function noggin(ctx,W,at,tilt,yaw,F,t,o={}){g=ctx;const S=HEADS[W],C=S.C,Z=view(
  const brow=i=>{const b=V.b[i];if(!b)return;const out=side?-1:i?1:-1,bo=F.bo||0,bt=F.bt||0,b1=(i===(Z.m?0:1)||side)?(F.b1||0):0,w=b[2]/2,c=T(b[0],b[1],.05),up=(bo*1.15+b1*1.05)*U,yi=c[1]-up-bt*1.0*U+.12*U,yo=c[1]-up+bt*.55*U+.3*U,ym=c[1]-up-bt*.12*U-.3*U,xi=c[0]-out*w*(1-cl(-bt)*.06),xo=c[0]+out*w,xm=c[0]+out*w*.12,k=(E.lash?.4:.62)*U,p=new Path2D();
   p.moveTo(xi,yi-k*.62);p.quadraticCurveTo(xm,ym-k*.95,xo,yo-k*.1);p.quadraticCurveTo(xo+out*.12*U,yo+k*.12,xo-out*.1*U,yo+k*.22);p.quadraticCurveTo(xm,ym+k*.62,xi,yi+k*.7);p.quadraticCurveTo(xi-out*.22*U,yi,xi,yi-k*.62);p.closePath();g.fillStyle=C.brow;g.fill(p);if(C.ha>'#C'){pen(p,C.hi,lw*.5)}};
  /* ---------- glasses ---------- */
+ /* the arms of the glasses. long hair hangs over them */
+ const under=W==='sneakers',arms=()=>{if(!V.g||!V.g.length)return;const fr=lw*(E.shade?1:.92);if(V.t)for(let i=0;i<V.t.length;i++){const q=V.t[i],a=T(q[0],q[1],.05),b=T(q[2],q[3],-.3),p=new Path2D();p.moveTo(a[0],a[1]);p.lineTo(b[0],b[1]);pen(p,C.lens,fr*1.05)}};
  const spec=()=>{if(!V.g||!V.g.length)return;const G=V.g.map(q=>{const c=T(q[0],q[1],.12);return[c[0],c[1],q[2]*cl(1-Math.abs(sd)*.3,.7,1),q[3]]}),fr=lw*(E.shade?1:.92),round=E.shade||Math.abs(V.g[0][2]-V.g[0][3])<1.2||E.lash===2;
-  if(V.t)for(let i=0;i<V.t.length;i++){const q=V.t[i],a=T(q[0],q[1],.05),b=T(q[2],q[3],-.3),p=new Path2D();p.moveTo(a[0],a[1]);p.lineTo(b[0],b[1]);pen(p,C.lens,fr*1.05)}
+  if(!under)arms();
   if(G[1]){const a=G[0],b=G[1],x0=a[0]+a[2],x1=b[0]-b[2],y=a[1]-a[3]*(round?.16:.42),p=new Path2D();p.moveTo(x0-.3*U,y+.12*U);p.quadraticCurveTo((x0+x1)/2,y-.42*U,x1+.3*U,y+.12*U);pen(p,C.lens,fr)}
   for(const q of G){const p=new Path2D();if(round||side)p.ellipse(q[0],q[1],q[2],q[3],0,0,TAU);else{const r=Math.min(q[2],q[3])*.62;p.roundRect(q[0]-q[2],q[1]-q[3],q[2]*2,q[3]*2,[r*.7,r*.7,r*1.15,r*1.15])}
    g.save();g.clip(p);if(E.shade){g.fillStyle=C.glass;g.fill(p);g.fillStyle='rgba(20,20,32,.45)';g.fillRect(q[0]-q[2],q[1]-q[3],q[2]*2,q[3]*.7)}else{g.fillStyle='rgba(225,240,255,.05)';g.fill(p)}
@@ -73,7 +75,7 @@ function noggin(ctx,W,at,tilt,yaw,F,t,o={}){g=ctx;const S=HEADS[W],C=S.C,Z=view(
  const warp2=e=>e.c.map(q=>warp(q,DEEP.ear)),skinPath=()=>{const k=V.p.find(p=>p.n==='skin');return mk(k.c,0,1)};
  const has=V.p.includes('@spec');
  if(o.part!=='back'&&(W==='plaid'||W==='sneakers')&&!back)for(const e of V.p)if(e.n==='ear')for(const q of warp2(e)){const X=q.map(v=>v[0]),Y=q.map(v=>v[1]),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y);g.fillStyle=C.hd;g.beginPath();g.ellipse((a+b)/2,(c+d)/2-1,(b-a)*.72,(d-c)*.74,0,0,TAU);g.fill()}
- for(const e of V.p){if(e==='@mouth'){if(o.part!=='back')mouth();continue}if(e==='@eyes'){if(o.part!=='back'){face();if(!has)spec();if(E.shade)V.b.forEach((b,i)=>brow(i))}continue}if(e==='@spec'){if(o.part!=='back')spec();continue}
+ for(const e of V.p){if(e==='@mouth'){if(o.part!=='back')mouth();continue}if(e==='@eyes'){if(o.part!=='back'){face();if(under)arms();if(!has)spec();if(E.shade)V.b.forEach((b,i)=>brow(i))}continue}if(e==='@spec'){if(o.part!=='back')spec();continue}
   const hang=e.n==='back'&&!back;if((o.part==='back')!==hang&&o.part)continue;const z=back?(e.n==='brim'?.02:(DEEP[e.n]||0)*.6):DEEP[e.n]||0;let p=null;
   if(e.f){p=mk(e.c,z,1);if(e.k){g.strokeStyle=col(e.k);g.lineWidth=lw*2;g.stroke(p)}g.fillStyle=col(e.f);g.fill(p)}
   let cut=false;const cutOn=()=>{if(!cut&&p){g.save();g.clip(p);cut=true}},cutOff=()=>{if(cut){g.restore();cut=false}};
@@ -84,6 +86,8 @@ function noggin(ctx,W,at,tilt,yaw,F,t,o={}){g=ctx;const S=HEADS[W],C=S.C,Z=view(
   if(side)el(X(.34,.17),.27,.075,.2);else{el(X(-.56,.16),.27,.085,.32);el(X(.56,.16),.27,.085,-.32)}
   V.b.forEach((b,i)=>{const e=V.e[i]||V.e[0],c=T(b[0],b[1]+(e[1]-b[1])*.44,0);el(c,b[2]/rx*.42,.042,(side?-.05:i?-.1:.1))});
   /* the dark goes on through a mask, over everything but the brim of a hat */const n=document.createElement('canvas'),bx=[cx-rx*3.2,cy-ry*2.6,rx*6.4,ry*4.6],q=2;n.width=bx[2]*q;n.height=bx[3]*q;const h=n.getContext('2d');h.scale(q,q);h.translate(-bx[0],-bx[1]);h.fillStyle='rgb(142,128,182)';for(const e of V.p)if(e.f&&e.n!=='brim')h.fill(mk(e.c,DEEP[e.n]||0,1));h.globalCompositeOperation='destination-out';h.fill(L);for(const e of V.p)if(e.n==='brim')h.fill(mk(e.c,DEEP.brim,1));g.save();g.globalCompositeOperation='multiply';g.drawImage(n,bx[0],bx[1],bx[2],bx[3]);g.restore()}
- if(F.sweat&&o.part!=='back'&&!back){const x=cx-rx*1.62,y=cy-ry*.95,r=1.15*U,p=new Path2D();p.moveTo(x,y-2.2*r);p.bezierCurveTo(x+1.5*r,y-.2*r,x+1.1*r,y+1.1*r,x,y+1.1*r);p.bezierCurveTo(x-1.1*r,y+1.1*r,x-1.5*r,y-.2*r,x,y-2.2*r);g.fillStyle='#A9DDF6';g.fill(p);pen(p,'#2B6C93',lw*.7)}
+ /* sweat: one bead runs down the temple, another flies off now and then */if(F.sweat&&o.part!=='back'&&!back){const bead=(x,y,r,a,k)=>{if(r<=.05)return;g.save();g.translate(x,y);g.rotate(a);const p=new Path2D();p.moveTo(0,-2.1*r*k);p.bezierCurveTo(.35*r,-1.1*r,r,-.5*r,r,.15*r);p.bezierCurveTo(r,1.3*r,-r,1.3*r,-r,.15*r);p.bezierCurveTo(-r,-.5*r,-.35*r,-1.1*r,0,-2.1*r*k);p.closePath();g.lineJoin='round';g.strokeStyle='#2F6F93';g.lineWidth=lw*1.3;g.stroke(p);g.fillStyle='#9ADCF2';g.fill(p);g.fillStyle='#EAFBFF';g.beginPath();g.ellipse(-.3*r,.1*r,.2*r,.38*r,.2,0,TAU);g.fill();g.restore()},T_=t+W.length*.37,u=(T_*.62)%1,v=((T_+.4)*.8)%1,ex=x=>cx-rx*x;
+  {const e=u*u*(3-2*u),hat=W==='cap'||W==='stripes'||W==='hoodie',y=cy-ry*(hat?.06:.42)+ry*(hat?.6:.8)*e,w=Math.sqrt(Math.max(0,1-((y-cy)/ry)**2));bead(ex(w*(side?-.16:Z.v==='q'?.5:.74)),y,U*.95*Math.min(1,u*5)*Math.min(1,(1-u)*6),0,1.05)}
+  if(v<.42){const q=v/.42,X=ex(1.02+q*.95),Y=cy-ry*.72-ry*.42*Math.sin(q*2.5)+ry*.12*q;bead(X,Y,U*.82*Math.min(1,q*6)*Math.min(1,(1-q)*4),-1.15-q*.9,1.5)}}
  g.restore();return Z}
 return{draw:noggin,view,HEADS,HS,thread,read}});
