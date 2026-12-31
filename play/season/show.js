@@ -23,7 +23,7 @@ SH.lips=a=>{const s=a.S,f=a.rig.f;if(!s||!s.L)return;const u=(SH.t-s.t0)*24,i=Ma
 /* something in the hand, or in the mouth */
 SH.inHand=(a,x)=>{const s=a.S;if(!s||!s.hold)return;const H=DRAW.hands,h=s.hold,p=a.dog?H.m:h.h==='l'?H.l:h.h==='b'?[(H.l[0]+H.r[0])/2,(H.l[1]+H.r[1])/2]:H.r;if(!p)return;const f=Math.cos(a.yw)<-.05?-1:1;x.save();/* a thing with a handle is held by it; anything else sits on the fingers */const up=a.dog||h.h==='b'||h.dy!==undefined||h.draw||/^(hammer|gavel|shovel|mic|torch|candle|driver|keys|bolt|rose|trophy|bone)$/.test(h.id)?0:-h.s*.3;x.translate(p[0]+(h.dx||0)*f,p[1]+(h.dy||0)+up);x.scale(f,1);if(h.draw)h.draw(x,SH.t);else{const c=KIT.sprite(h.id,480,{edge:0,clean:1}),z=h.s*c.width/480;if(h.along)x.rotate(Math.atan2(H.r[1]-H.l[1],(H.r[0]-H.l[0])*f)+(h.r||0));else if(h.r)x.rotate(h.r);x.drawImage(c,-z/2,-z/2,z,z)}x.restore();if(!a.dog&&!h.free&&Math.cos(a.yw)>-.3)for(const q of h.h==='b'?['l','r']:[h.h==='l'?'l':'r'])DRAW.grip(x,a.who,q)};
 /* sharper drawings for a close look, lighter ones from far away */
-SH.res=(a,px)=>{px=Math.round(px/24)*24;if(Math.abs(px-a.px)<30)return;const k=px/a.px;a.px=px;const dog=a.dog;a.c.width=Math.ceil(px*(dog?2.3:2.4));a.c.height=Math.ceil(px*(dog?1.7:1.42));a.foot=Math.round(px*(dog?.26:.13));const q=a.H/px;a.tex.dispose();a.m.scale.set(a.c.width*q,a.c.height*q,1);a.m.position.y=a.c.height*q/2-a.foot*q;a.pt=undefined};
+SH.res=finer;
 SH.headY=a=>a.y+a.air+a.z0*(a.dog?(a.S&&a.S.p==='zz'?1:a.S&&a.S.p==='ly'?1.6:a.S&&/bow|sniff/.test(a.S.p||'')?1.5:2.35):a.S&&a.S.floor?1:a.sit?(a.low?2.95:4.05):a.S&&a.S.p==='crouch'?3.6:4.95);
 /* ---------- time ---------- */
 SH.sim=dt=>{T0+=dt;SH.t+=dt;mt+=dt;YARD.fx(dt);{const q=Math.floor(T0*12);if(q!==fxN){fxN=q;fx(1/12)}}

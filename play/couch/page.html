@@ -9,19 +9,19 @@
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#000}
-body{display:flex;flex-direction:column;position:fixed;inset:0;color:#fff;font:14px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{display:flex;flex-direction:column;position:fixed;inset:0;color:#fff;font:800 17px/1.15 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,sans-serif}
 #gl{flex:1 1 0;min-height:0;width:100%;display:block;touch-action:none;outline:0;background:#17132B}
-footer{flex:none;display:flex;border-top:1px solid #fff;background:#000;padding-bottom:env(safe-area-inset-bottom)}
-footer button{font:inherit;color:#fff;background:#000;border:0;height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
-#act{touch-action:none;flex:1 1 0;min-width:0;text-align:left;overflow:hidden}#und,#rep,#film,#dol,#snd{border-left:1px solid #fff;min-width:44px}footer button[hidden]{display:none}#film.hot{background:#FFC93C;color:#000}#snd{padding:0 11px}#snd svg{display:block}[aria-pressed=true] .off,[aria-pressed=false] .on{display:none}
-:focus-visible{outline:2px solid #fff;outline-offset:-4px}#gl:focus-visible{outline:0}
+footer{flex:none;display:flex;background:#17131D;padding-bottom:env(safe-area-inset-bottom)}
+footer button{font:inherit;color:#FBFAF6;background:#2B2433;border:0;height:54px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+#act{touch-action:none;flex:1 1 0;min-width:0;text-align:left;overflow:hidden;background:#F4CB1B;color:#17131D;line-height:1.1}#und,#rep,#film,#dol,#snd{border-left:2px solid #17131D;min-width:48px}footer button[hidden]{display:none}#film.hot{background:#E2477F;color:#fff}#snd{padding:0 13px}#snd svg{display:block}[aria-pressed=true] .off,[aria-pressed=false] .on{display:none}
+:focus-visible{outline:3px solid #E2477F;outline-offset:-4px}#gl:focus-visible{outline:0}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#000}#load[hidden]{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body>
 <canvas id="gl" tabindex="0" aria-label="The house. Arrow keys: left and right to step aside, up to jump, down to slide. Enter to start."></canvas>
-<footer><button id="act">Tap the TV</button><button id="und" hidden>undo</button><button id="rep" hidden>replay</button><button id="film" hidden>film</button><button id="dol">house</button><button id="snd" aria-pressed="true" aria-label="Sound is on"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="#fff"/><path class="on" d="M16 8.5q3 3.500 0 7M18.500 5.500q6 6.500 0 13" fill="none" stroke="#fff" stroke-width="2"/><path class="off" d="M16 9l6 6m0-6l-6 6" fill="none" stroke="#fff" stroke-width="2"/></svg></button></footer>
+<footer><button id="act">Tap the TV</button><button id="und" hidden>undo</button><button id="rep" hidden>replay</button><button id="film" hidden>film</button><button id="dol">House</button><button id="snd" aria-pressed="true" aria-label="Sound is on"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="#fff"/><path class="on" d="M16 8.5q3 3.500 0 7M18.500 5.500q6 6.500 0 13" fill="none" stroke="#fff" stroke-width="2"/><path class="off" d="M16 9l6 6m0-6l-6 6" fill="none" stroke="#fff" stroke-width="2"/></svg></button></footer>
 <div id="say" class="sr" aria-live="polite"></div>
 <div id="load">warming up the TV</div>
 <!--SCRIPTS-->
