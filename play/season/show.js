@@ -9,11 +9,11 @@ Object.assign(DRAW.POSE,TALKP,{eat:{rs:.85,re:1.95,ro:.12,ri:-.32,ls:.4,le:1,lo:
 /* everybody is frightened, and glad, in their own way */
 const OWN={scared:{cap:'recoil',zip:'head',hoodie:'scared',stripes:'clutch',plaid:'recoil',sneakers:'scared',emerald:'clutch'},cheer:{cap:'cheer',zip:'fist',hoodie:'yes',stripes:'fist',plaid:'yes',sneakers:'cheer',emerald:'big'}},WAY=(w,p)=>OWN[p]&&OWN[p][w]||p;
 /* ---------- who is doing what, as bones ---------- */
-const armsOf=p=>{const q=typeof p==='string'?DRAW.POSE[p]||{}:p,o={};for(const k in q)if(/^(l|r)(s|o|e|i|h)$|^(hp|hr|tw|a2)$/.test(k))o[k]=q[k];return o};
+/* an arm that has nothing to do in the pose keeps doing what it was doing */const armsOf=(p,seat)=>{const q=typeof p==='string'?DRAW.POSE[p]||{}:p,o={};for(const k in q)if(/^(l|r)(s|o|e|i|h)$|^(hp|hr|tw|a2|tk|[ew][LR])$/.test(k))o[k]=q[k];for(const[c,C]of['lL','rR']){const n=c+'s';if(!(n in q))continue;if(seat&&!q['f'+C]&&q[n]<.2&&Math.abs(q[c+'o']||0)<.3&&(q[c+'e']||0)<.5&&!q[c+'h'])for(const k of'soeih')delete o[c+k];else o['f'+C]=q['f'+C]||0}return o};
 SH.want=(a,t,go)=>{const s=a.S||{},n=a.n0;let q,k=s.k||15,z=s.z||.72;const env=s.env||0;
  if(a.dog){q=s.up?s.up:a.air>.8&&go?'leap':go?DRAW.dgait(a.ph,a.run>7?'run':a.run>4?'trot':'walk'):s.p||'st';q={...DRAW.full(a.who,q)};if(go)k=42;if(s.hy!==undefined&&!/zz|roll/.test(s.p||''))q.hy=(q.hy||0)+s.hy*.8;return[q,k,.8]}
  const st=DRAW.POSE;if(go){q={...DRAW.stride(a.ph,s.gait||(a.run>5.2?'run':'walk')),...(s.arm?armsOf(s.arm):{})};k=46;z=1}
- else if(a.sit){q={...(a.low?RUG:st.sit),...(s.p&&s.p!=='st'&&s.p!=='sit'?armsOf(WAY(a.who,s.p)):{})};if(s.lean)q.a1=(q.a1||0)+s.lean}
+ else if(a.sit){q={...(a.low?RUG:st.sit),...(s.p&&s.p!=='st'&&s.p!=='sit'?armsOf(WAY(a.who,s.p),1):{})};if(s.lean)q.a1=(q.a1||0)+s.lean}
  else q={...DRAW.full(a.who,WAY(a.who,s.p||'st'))};
  /* alive while still: breath, weight, a nod on the word that matters */const w=Math.sin(t*.9+n*20),v=Math.sin(t*.53+n*9);q.ti=(q.ti||0)+.016*v;q.a2=(q.a2||0)+.012*w;q.la=(q.la||0)+.03*(v+.3);q.hp=(q.hp||0)-env*.09+(s.nod||0);q.hr=(q.hr||0)+(s.tilt||0)+.02*Math.sin(t*.7+n*5);if(s.hy)q.hy=(q.hy||0)+s.hy;if(s.shiver)q.ti+=.03*Math.sin(t*44);if(s.crouch){q.lk=(q.lk||0)+s.crouch;q.rk=(q.rk||0)+s.crouch;q.ll=(q.ll||0)+s.crouch*.5;q.rl=(q.rl||0)+s.crouch*.5}
  return[q,k,z]};
