@@ -1,5 +1,5 @@
 /* ---------- season one ---------- every word and every joke here was written for this house */
-const EPS=window.EPS=[];const LR=Math.PI;
+const EPS=window.EPS=[];const LR=Math.PI,cl_01=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lr_=(a,b,k)=>a+(b-a)*k;
 const SPARK=(g,w,h)=>{g.translate(w/2,h/2);g.scale(w/100,w/100);g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?11:46;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fillStyle='#FFF3B0';g.fill();g.lineWidth=4;g.strokeStyle='#F4CB1B';g.stroke()};
 const sparkle=(S,x,y,z,n=5,R=1.6)=>{for(let i=0;i<n;i++){const a=i*2.4,q=S.item(SPARK,x+Math.cos(a)*R,y+.6+(i%3)*.75,z+Math.sin(a)*R*.4,.6,{w:96,h:96,mid:1,tick:(o,t)=>{const k=Math.abs(Math.sin(t*3.3+i*1.7));o.m.scale.setScalar(.12+.62*k*k)}});}};
 /* ===== 1 ===== */
