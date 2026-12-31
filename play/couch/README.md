@@ -15,11 +15,13 @@ Press **house** on the strip, or put two fingers on the TV room, or open the pag
 - **Drag** to turn, pinch to come nearer, tap a room to fly to it, tap it again to fly back.
 - **Pick anybody up** and drop them on something: they sit, bathe, nap, cook, or meet somebody. Left alone, they live here and find things to do.
 - **Hold a thing** to lift it. Another finger turns it. It lands on the nearest free spot. **undo** puts everything back, step by step.
-- **Twelve real things do what they should not.** A few red marks show where to start; the rest are found by tapping. Finds are kept on the device.
+- **Seventeen real things do what they should not.** A few red marks show where to start; the rest are found by tapping. Finds are kept on the device.
+- **Touch the paper sun** for night. Every lamp comes on, and a tap on the dark sends up a firework. After dark on your own clock it opens at night.
+- **film** plays the last surprise again and films it, with its sound. **send** hands the film and a link to whatever you send things with. The link shows a picture and opens on that very surprise. After a race, **send** passes on your time to beat.
 - **replay** runs your last race from above. Drag along the strip to run it back and forth, one pose at a time.
 - Tap the painting over the couch for pencil or paint. Each room has its own quiet sound when you are near it.
 
-How it is made: `node build.cjs` puts everything in one file, `index.html`, with no network. The house, the physics and the sound kit come from `../arena`, the people and dogs from `../cast`. The signs in the shed are drawn ones. `SIGNS=<file> OUT=<outside this folder> node build.cjs` makes a copy that hangs photographs instead; it will not write one in here.
+How it is made: `node build.cjs` puts everything in one file, `index.html`, with no network. The house, the physics and the sound kit come from `../arena`, the people and dogs from `../cast`. The signs in the shed are drawn ones. `SIGNS=<file> OUT=<outside this folder> node build.cjs` makes a copy that hangs photographs instead; it will not write one in here, and that copy never films: it only sends the public link.
 
 | File | What is in it |
 |---|---|
@@ -28,9 +30,12 @@ How it is made: `node build.cjs` puts everything in one file, `index.html`, with
 | `look.js` | the inked look, and the paper people posed twelve times a second while the camera stays smooth |
 | `gags.js` | what happens on the couch |
 | `dolls.js` | the opened house: the people living in it, picking up and putting down, the surprises, undo, the replay |
-| `isles.js` | the shed and the farm beside the house: their walls, signs and furniture, what people do there, four more surprises (sixteen in all) |
+| `isles.js` | the shed and the farm beside the house: their walls, signs and furniture, what people do there, four more surprises |
+| `night.js` | the night and its lamps, the bonfire, fireworks (seventeen surprises in all) |
+| `share.js` | filming a surprise as a clip, sending it, links that open on something |
+| `../go/build.cjs` | the small pages with a picture that those links go through |
 | `app.js` | the camera, the TV, the string of pictures, sound, touch |
 
 Whatever comes between the camera and the runner opens up, so a wall or a door never hides you.
 
-Tests: `node tests/couch.cjs` (ways and robot players) and `node tests/couch-page.cjs` (real swipes and taps, every gag, memory). `PART=phone`, `small`, `wide` or `gags` runs one part. `node tests/doll.cjs` does the same for the opened house (`PART=hands`, `small`, `all` or `back`).
+Tests: `node tests/couch.cjs` (ways and robot players) and `node tests/couch-page.cjs` (real swipes and taps, every gag, memory). `PART=phone`, `small`, `wide` or `gags` runs one part. `node tests/doll.cjs` does the same for the opened house (`PART=hands`, `small`, `all1`, `all2`, `isles`, `back`, `night`, `links` or `film`).

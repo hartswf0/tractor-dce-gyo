@@ -1,7 +1,7 @@
 /* ---------- the drawn look: the real rooms, inked ---------- */
 gl.shadowMap.type=T.PCFShadowMap;gl.toneMapping=T.NoToneMapping;gl.outputEncoding=T.LinearEncoding;
-const inkU={c:{value:null},d:{value:null},px:{value:new T.Vector2()},nf:{value:new T.Vector2(.1,420)},boil:{value:0},rough:{value:0},dark:{value:0},sea:{value:0},snow:{value:0},spd:{value:0},t:{value:0},eye:{value:new T.Vector2(.5,.5)},wt:{value:1}};
-const inkM=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:inkU,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 v;uniform sampler2D c,d;uniform vec2 px,nf,eye;uniform float boil,rough,dark,sea,snow,spd,t,wt;
+const inkU={c:{value:null},d:{value:null},px:{value:new T.Vector2()},nf:{value:new T.Vector2(.1,420)},boil:{value:0},rough:{value:0},dark:{value:0},sea:{value:0},snow:{value:0},spd:{value:0},t:{value:0},eye:{value:new T.Vector2(.5,.5)},wt:{value:1},nite:{value:0},hotn:{value:0},inv:{value:new T.Matrix4()},gp:{value:Array.from({length:24},()=>new T.Vector4())},gc:{value:Array.from({length:24},()=>new T.Vector3())}};
+const inkM=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:inkU,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 v;uniform sampler2D c,d;uniform vec2 px,nf,eye;uniform float boil,rough,dark,sea,snow,spd,t,wt,nite,hotn;uniform mat4 inv;uniform vec4 gp[24];uniform vec3 gc[24];
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 /* one over depth is flat on every flat wall, so any bend in it is an edge worth a line */
@@ -10,12 +10,16 @@ float edge(vec2 u,float w){u=(floor(u/px)+.5)*px;w=max(1.,floor(w+.5));vec2 a=ve
 float cedge(vec2 u,float w){vec3 a=texture2D(c,u+vec2(px.x*w,0.)).rgb-texture2D(c,u-vec2(px.x*w,0.)).rgb,b=texture2D(c,u+vec2(0.,px.y*w)).rgb-texture2D(c,u-vec2(0.,px.y*w)).rgb;return smoothstep(.22,.5,length(a)+length(b));}
 void main(){vec2 u=v;float s=boil*7.31;vec2 wob=(vec2(n2(v/px*.018+s),n2(v/px*.018+s+40.))-.5)*px*mix(1.6,5.,rough);
  if(sea>0.)u+=sea*vec2(sin(v.y*14.+t*2.2),cos(v.x*11.+t*1.7))*.006;
- vec3 k=texture2D(c,u).rgb;float L=dot(k,vec3(.3,.59,.11));
+ vec4 kk=texture2D(c,u);vec3 k=kk.rgb;float own=1.-smoothstep(.15,.85,kk.a);float L=dot(k,vec3(.3,.59,.11));
  /* flat paint: a few steps of light, strong colour */
  float st=5.,l2=(floor(L*st+.5)+smoothstep(.35,.65,fract(L*st+.5))*.0)/st;l2=mix(L,max(.07,l2),.62);vec3 f=k*(l2/max(L,.02));float g=dot(f,vec3(.3,.59,.11));f=clamp(mix(vec3(g),f,1.42),0.,1.);f=pow(f,vec3(.92));
  float e=edge(u+wob,wt);
  if(rough>0.){float e2=max(edge(u+wob*1.8+px*1.5,wt),edge(u-wob*1.5,wt*.7));vec3 pap=vec3(.955,.925,.85)*(1.-.05*n2(v/px*.35));float ha=smoothstep(.42,.12,L)*step(.5,fract((v.x/px.x+v.y/px.y)*.09+n2(v/px*.02)))*.22;float ce=cedge(u+wob,1.);vec3 r=pap*(1.-ha);r=mix(r,vec3(.2,.21,.3),clamp(e*.75+e2*.4+ce*.4,0.,.92)*(.7+.3*n2(v/px*.5)));r=mix(r,vec3(.35,.5,.85),e2*(1.-e)*.35);f=mix(f,r,rough);}
- f=mix(f,vec3(.09,.07,.17),e*(1.-rough)*.92);
+ if(nite>0.){/* where this dot is in the world, and how much lamp reaches it, in a few steps like the rest of the paint */float dz=texture2D(d,u).x;vec4 wp=inv*vec4(u*2.-1.,dz*2.-1.,1.);wp/=wp.w;vec3 lt=vec3(0.);for(int i=0;i<24;i++){if(gp[i].w>0.){float g0=max(0.,1.-length(wp.xyz-gp[i].xyz)/gp[i].w);lt+=gc[i]*g0*g0*1.5;}}float lm=max(lt.r,max(lt.g,lt.b)),ls=(floor(lm*5.)+smoothstep(.25,.75,fract(lm*5.)))/5.;lt*=mix(1.,ls/max(lm,.001),.7);
+  vec3 nf_=f*(vec3(.17,.20,.44)+lt);nf_=mix(nf_,nf_/(1.+max(vec3(0.),nf_-.8)),1.);
+  if(dz>.99999){vec3 dr=normalize(wp.xyz-(inv*vec4(0.,0.,-1.,1.)).xyz/(inv*vec4(0.,0.,-1.,1.)).w);vec3 sp=dr*46.,ce=floor(sp),of=fract(sp)-.5;float r0=h(ce.xy*1.31+ce.z*vec2(7.7,3.1));nf_=mix(vec3(.13,.10,.30),vec3(.035,.04,.14),clamp(v.y*1.1,0.,1.))+step(.62,r0)*smoothstep(.2,.08,length(of)*(1.35-.6*step(.9,r0)))*(.55+.45*sin(s*3.+r0*90.))*vec3(1.,.96,.8);/* a burst lights the sky round it */vec3 ey=(inv*vec4(0.,0.,-1.,1.)).xyz/(inv*vec4(0.,0.,-1.,1.)).w;for(int i=0;i<4;i++){if(float(i)<hotn){vec3 to=gp[i].xyz-ey;float dd=length(to-dr*dot(to,dr))/gp[i].w,g1=max(0.,1.-dd*2.1);nf_+=gc[i]*(floor(g1*g1*7.)/7.)*.2;}}}
+  f=mix(f,nf_,nite*(1.-own));f=mix(f,k,nite*own);e*=1.-nite*own;}
+ f=mix(f,mix(vec3(.09,.07,.17),vec3(.025,.02,.08),nite),e*(1.-rough)*.92);
  if(sea>0.)f=mix(f,f*vec3(.45,.85,1.05)+vec3(0.,.09,.16),sea*(.8+.2*sin(v.x*30.+sin(v.y*9.+t*2.)*2.+t)));
  if(dark>0.){vec2 a=(v-eye)*vec2(px.y/px.x,1.);float lamp=smoothstep(.34,.1,length(a*vec2(1.,.8)));f=mix(f,mix(f*mix(vec3(.10,.11,.24),vec3(.025,.02,.07),step(.99,dark)),f*vec3(1.08,1.,.78),lamp*step(dark,.99)),dark*(1.-step(.99,dark)*step(.97,min(k.r,min(k.g,k.b)))));}
  /* speed lines, drawn, on twos */
@@ -48,3 +52,5 @@ const kc_=document.createElement('canvas'),kick_=(c,x,y,w,h)=>{kc_.width=w;kc_.h
  const x=a.x2,W=a.c.width,h=a.c.height;x.clearRect(0,0,W,h);const D=(who,f)=>{x.save();if(f)f();CAST.draw(x,who,W/2,h-a.foot,a.dog?(o.view==='s'?a.px:a.px*.86):a.px,o);x.restore()};if(a.half){const y=h-a.foot-a.px*.47;D(a.half,()=>{x.beginPath();x.rect(0,y,W,h);x.clip()});D(a.who,()=>{x.beginPath();x.rect(0,0,W,y+1);x.clip()})}else D(a.who);if(go&&a.sl<=0&&(o.view==='b'||o.view==='f')&&a.air<.3){/* seen from behind: one foot kicks up, then the other */const q=Math.sin(a.ph*TAU),ht=Math.round(a.px*(a.dog?.3:.36)),y0=h-a.foot-ht,left=q>0,u=Math.abs(q),x0=left?0:W/2,tmp=kick_(a.c,x0,y0,W/2,h-y0);x.clearRect(x0,y0,W/2,h-y0);x.drawImage(tmp,0,0,W/2,h-y0,x0,y0-1,W/2,(h-y0)*(1-(a.dog?.34:.5)*u))}a.tex.needsUpdate=true;a.key='y'}
 /* a step of movement for the drawing: legs, squash that rings and settles */
 const live=(a,dt)=>{a.ph+=a.run*dt/(a.dog?(a.run>7?6:3.2):(a.run>5?6.4:4.4));a.sqv+=((1-a.sq)*260-a.sqv*11)*dt;a.sq=clamp(a.sq+a.sqv*dt,.35,1.5);if(a.tum>0)a.tum=Math.max(0,a.tum-dt*1.7);if(a.sl>0)a.sl=Math.max(0,a.sl-dt)};
+/* things that shine for themselves say so in the picture's own see-through number, and the night leaves them alone */
+const lit_=(o={})=>new T.MeshBasicMaterial({transparent:true,opacity:.02,blending:T.NoBlending,toneMapped:false,fog:false,...o}),shine=m=>{if(m.blending===T.CustomBlending)return;m.blending=T.CustomBlending;m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneMinusSrcAlphaFactor;m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneMinusSrcAlphaFactor;m.needsUpdate=true};
