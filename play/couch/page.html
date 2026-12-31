@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Race to the Couch</title>
+<meta name="claude:search" content="A cartoon race through a real furnished 3D house, in one unbroken shot. The show starts in sixteen seconds and everybody wants the couch. Swipe to jump the dog, slide under the washing, kick doors open and burst through the wall. Get there in time and something new happens on the couch, and its picture goes up on the wall. No menus: the TV, the people and the pictures are the buttons. Works with a thumb or arrow keys.">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#000}
+body{display:flex;flex-direction:column;position:fixed;inset:0;color:#fff;font:14px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#gl{flex:1 1 0;min-height:0;width:100%;display:block;touch-action:none;outline:0;background:#17132B}
+footer{flex:none;display:flex;border-top:1px solid #fff;background:#000;padding-bottom:env(safe-area-inset-bottom)}
+footer button{font:inherit;color:#fff;background:#000;border:0;height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+#act{flex:1 1 0;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#snd{border-left:1px solid #fff}
+:focus-visible{outline:2px solid #fff;outline-offset:-4px}#gl:focus-visible{outline:0}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#000}#load[hidden]{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="The house. Arrow keys: left and right to step aside, up to jump, down to slide. Enter to start."></canvas>
+<footer><button id="act">Tap the TV</button><button id="snd" aria-pressed="true">sound on</button></footer>
+<div id="say" class="sr" aria-live="polite"></div>
+<div id="load">warming up the TV</div>
+<!--SCRIPTS-->
+</body>
+</html>

@@ -1,0 +1,6 @@
+/* node build.cjs   one file, no network. The house, the physics, the paper people and the sound kit come from ../arena; the race is here */
+const fs=require('fs'),d=__dirname,a=d+'/../arena/',txt=f=>fs.readFileSync(f,'utf8'),safe=s=>s.replace(/<\/script/gi,'<\\/script'),wrap=s=>'<script>'+safe(s)+'</script>';
+const kit=txt(a+'app.js').split('/* ---------- the page around it ---------- */');if(kit.length!==2)throw Error('the arena page changed: cannot find where its kit ends');
+const app=kit[0].replace(/housearena\./g,'couch.')+'\n'+['look.js','gags.js','app.js'].map(f=>txt(d+'/'+f)).join('\n')+'\n})();';
+const L=[wrap(txt(d+'/../../odyssey-production/native/vendor/three.min.js')),wrap('/* Rapier, Apache-2.0, see ../arena/vendor/RAPIER-LICENSE.txt */\nconst RAPIER=(()=>{const exports={},module={exports};\n'+txt(a+'vendor/rapier.js')+'\nreturn module.exports})();'),wrap('window.CASTD={u:"data:image/webp;base64,'+fs.readFileSync(d+'/../cast/cast.webp').toString('base64')+'",m:'+txt(d+'/../cast/cast.json')+'};'+txt(d+'/../cast/cast.js')),wrap(txt(a+'house.js')),wrap(txt(a+'arena.js')),wrap(txt(a+'games.js')),wrap(txt(d+'/route.js')),wrap(txt(d+'/race.js')),wrap(app)];
+fs.writeFileSync(d+'/index.html',txt(d+'/page.html').replace('<!--SCRIPTS-->',()=>L.join('\n')));console.log((fs.statSync(d+'/index.html').size/1e6).toFixed(2)+' MB');
