@@ -32,10 +32,11 @@ How it is made: `node build.cjs` puts everything in one file, `index.html`, with
 | `dolls.js` | the opened house: the people living in it, picking up and putting down, the surprises, undo, the replay |
 | `isles.js` | the shed and the farm beside the house: their walls, signs and furniture, what people do there, four more surprises |
 | `night.js` | the night and its lamps, the bonfire, fireworks (seventeen surprises in all) |
+| `play.js` | two games out there: fetch everybody with the truck, thirty seconds of bottle caps |
 | `share.js` | filming a surprise as a clip, sending it, links that open on something |
 | `../go/build.cjs` | the small pages with a picture that those links go through |
 | `app.js` | the camera, the TV, the string of pictures, sound, touch |
 
 Whatever comes between the camera and the runner opens up, so a wall or a door never hides you.
 
-Tests: `node tests/couch.cjs` (ways and robot players) and `node tests/couch-page.cjs` (real swipes and taps, every gag, memory). `PART=phone`, `small`, `wide` or `gags` runs one part. `node tests/doll.cjs` does the same for the opened house (`PART=hands`, `small`, `all1`, `all2`, `isles`, `back`, `night`, `links` or `film`).
+Tests: `node tests/couch.cjs` (ways and robot players) and `node tests/couch-page.cjs` (real swipes and taps, every gag, memory). `PART=phone`, `small`, `wide` or `gags` runs one part. `node tests/doll.cjs` does the same for the opened house (`PART=hands`, `small`, `all1`, `all2`, `isles`, `back`, `night`, `links`, `film`, `drive` or `toss`).
