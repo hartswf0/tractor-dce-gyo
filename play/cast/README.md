@@ -1,9 +1,9 @@
 # The cast
 
-Seven people and two dogs, cut from pixel drawings and jointed like paper puppets, for any game on this site.
+Seven people and two dogs, drawn by code. No pictures are loaded: every line, ear and sleeve is a curve worked out when it is needed, so there is a drawing for every angle, every pose between two poses, and every face.
 
-- `cast.webp`, `cast.json`: the cut-outs. Each has a front, a back, a side, a three-quarter and a top view.
-- `cast.js`: `CAST.load(url, map)`, then `CAST.draw(g, who, x, y, height, {view, go, run, gait, ph, wag, sit, pose, flip})`. `x, y` is where the feet stand. `ph` goes from 0 to 1 for one full step cycle. `CAST.facing(dx, dy)` says which view to show.
+- `draw.js`: the drawings. `new DRAW.Rig(who)` is one person or dog. `DRAW.POSE` and `DRAW.DPOSE` hold the poses, the face lists hold the faces, and a rig eases from one to the next like a spring.
+- `cast.js`: `CAST.load(url, map)`, then `CAST.draw(g, who, x, y, height, {view, go, run, gait, ph, wag, sit, pose, flip})` for games that draw flat. `x, y` is where the feet stand. `ph` goes from 0 to 1 for one full step cycle. `CAST.facing(dx, dy)` says which view to show.
 - Who: `plaid`, `stripes`, `zip`, `hoodie`, `sneakers`, `cap`, `emerald`, and the dogs `gold` and `cream`. The names are only what they wear.
 
 ## How they move

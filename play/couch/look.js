@@ -24,7 +24,7 @@ void main(){vec2 u=v;float s=boil*7.31;vec2 wob=(vec2(n2(v/px*.018+s),n2(v/px*.0
   f=mix(f,nf_,nite*(1.-own));f=mix(f,k,nite*own);e*=1.-nite*own;}
  f=mix(f,mix(vec3(.09,.07,.17),vec3(.025,.02,.08),nite),e*(1.-rough)*.92);
  if(sea>0.)f=mix(f,f*vec3(.45,.85,1.05)+vec3(0.,.09,.16),sea*(.8+.2*sin(v.x*30.+sin(v.y*9.+t*2.)*2.+t)));
- if(dark>0.){vec2 a=(v-eye)*vec2(px.y/px.x,1.);float lamp=smoothstep(.34,.1,length(a*vec2(1.,.8)));f=mix(f,mix(f*mix(vec3(.10,.11,.24),vec3(.025,.02,.07),step(.99,dark)),f*vec3(1.08,1.,.78),lamp*step(dark,.99)),dark*(1.-step(.99,dark)*step(.97,min(k.r,min(k.g,k.b)))));}
+ if(dark>0.){vec2 a=(v-eye)*vec2(px.y/px.x,1.);float lamp=smoothstep(.34,.1,length(a*vec2(1.,.8)));f=mix(f,mix(f*mix(vec3(.10,.11,.24),vec3(.025,.02,.07),step(.99,dark)),f*vec3(1.08,1.,.78),lamp*step(dark,.99)),dark*(1.-step(.99,dark)*step(.97,min(k.r,min(k.g,k.b)))*step(abs(v.y-.5),.2)));}
  /* speed lines, drawn, on twos */
  if(spd>0.){vec2 a=(v-eye)*vec2(px.y/px.x,1.);float an=atan(a.y,a.x)*14.,r=length(a);float ln=step(.80,n2(vec2(an,s*3.)))*smoothstep(.42,.75,r+.12*h(vec2(floor(an),s)));f=mix(f,vec3(1.),ln*spd*.75);}
  if(snow>0.){float z=h(floor(v/px/3.)*.013+vec2(s,s*1.7));f=mix(f,vec3(z*.9+.05)*vec3(.93,.96,1.),snow);}
@@ -58,7 +58,7 @@ const want=(a,t,go,front)=>{const b=a.n0;if(a.pic)return[a.pic,a.dog?16:17,.6];
  mood=(a,go)=>a.face||(a.dog?(a.nap_||a.nap?'sleepy':go&&a.run>7||a.wag>.8?'happy':go&&a.run>4?'pant':'calm'):a.nap||Math.abs(a.lean)>1.3?'sleepy':a.tum>0?'ow':a.sl>0?'effort':go&&a.run>5?'grin':a.air>.25?'grin':a.sit?'smile':'calm');
 /* the camera moves smoothly every frame. a drawing is made again up to 24 times a second while somebody moves, less when they only breathe */
 let twos=-1,newPose=false;const pv_=new T.Vector3();function pose(a,t){a.g.visible=a.vis;if(!a.vis)return;const g=a.g,down=!!a.sit&&!a.dog&&a.air<.25&&a.tum<=0;a.sat=down;const to=Math.atan2(cam.position.x-a.x,cam.position.z-a.z),s=Math.sin(a.ang),c=-Math.cos(a.ang),side=s*Math.cos(to)-c*Math.sin(to),front=s*Math.sin(to)+c*Math.cos(to),fw=down&&!a.low&&front>-.1?1.15:0;/* knees come out over the edge of the seat */
- g.position.set(a.x+Math.sin(to)*fw,a.y+a.air+(a.dog&&a.S&&/zz|ly|roll/.test(a.S.p||'')?.34:0),a.z+Math.cos(to)*fw);a.sh.position.y=.06-a.air;a.sh.visible=!down&&a.sh0!==false;g.rotation.y=to;
+ /* a dog lying down is drawn a little below its own feet: keep it out of the floor */const lift_=a.dog&&/zz|ly|roll/.test(a.S?a.S.p||'':a.nap?'zz':'')?.2:0;g.position.set(a.x+Math.sin(to)*fw,a.y+a.air+lift_,a.z+Math.cos(to)*fw);a.sh.position.y=.04-a.air-lift_;a.sh.position.z=lift_?-.42:0;a.sh.visible=!down&&a.sh0!==false;g.rotation.y=to;
  const go=a.run>.8;if(a.pt!==undefined&&t<a.pt)a.pt=undefined;const gap=a.S&&SH.on&&(a.S.L||a.sqv)||go||a.air>.1||a.tum>0||a.sl>0||a.pic||a.rush>t?1/24:1/12;if(a.pt!==undefined&&t-a.pt<gap-.004&&a.key)return;
  if(a.key){pv_.set(a.x,a.y+2,a.z).project(cam);if(Math.abs(pv_.x)>1.35||Math.abs(pv_.y)>1.6||pv_.z>1)return}
  const dt=a.pt===undefined?0:Math.min(.12,t-a.pt),R=a.rig,yw=a.view==='s'?(side<0?Math.PI:0):Math.atan2(front,side);if(a.yw===undefined)a.yw=yw;const dy=Math.atan2(Math.sin(yw-a.yw),Math.cos(yw-a.yw));a.yw+=dy*(1-Math.exp(-dt*15));a.pt=t;
