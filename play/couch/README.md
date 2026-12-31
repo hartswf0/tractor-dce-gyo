@@ -19,7 +19,7 @@ Press **house** on the strip, or put two fingers on the TV room, or open the pag
 - **replay** runs your last race from above. Drag along the strip to run it back and forth, one pose at a time.
 - Tap the painting over the couch for pencil or paint. Each room has its own quiet sound when you are near it.
 
-How it is made: `node build.cjs` puts everything in one file, `index.html`, with no network. The house, the physics and the sound kit come from `../arena`, the people and dogs from `../cast`.
+How it is made: `node build.cjs` puts everything in one file, `index.html`, with no network. The house, the physics and the sound kit come from `../arena`, the people and dogs from `../cast`. The signs in the shed are drawn ones. `SIGNS=<file> OUT=<outside this folder> node build.cjs` makes a copy that hangs photographs instead; it will not write one in here.
 
 | File | What is in it |
 |---|---|
@@ -27,7 +27,8 @@ How it is made: `node build.cjs` puts everything in one file, `index.html`, with
 | `race.js` | the race itself, no pictures: jumps, slides, the others and their habits |
 | `look.js` | the inked look, and the paper people posed twelve times a second while the camera stays smooth |
 | `gags.js` | what happens on the couch |
-| `dolls.js` | the opened house: the people living in it, picking up and putting down, the twelve surprises, undo, the replay |
+| `dolls.js` | the opened house: the people living in it, picking up and putting down, the surprises, undo, the replay |
+| `isles.js` | the shed and the farm beside the house: their walls, signs and furniture, what people do there, four more surprises (sixteen in all) |
 | `app.js` | the camera, the TV, the string of pictures, sound, touch |
 
 Whatever comes between the camera and the runner opens up, so a wall or a door never hides you.
