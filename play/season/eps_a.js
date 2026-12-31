@@ -43,7 +43,7 @@ EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:
  S.seat('gold',2,{p:'zz',f:'sleepy'});S.act('gold',{to:2.3});S.act('cream',{to:2.6});S.seat('cream',3,{p:'zz',f:'sleepy'});
  SH.tv=TVF.cook;S.cut([33.4,6.7,-6,43.2,1.5,-12.4,50],[34.6,6.2,-6.9,43.4,1.6,-12.5,45],7,{e:u=>u});yield 1.3;
  yield*S.say('hoodie','We have a whole couch.',{f:'side',still:1});yield*S.say('plaid','Shh.',{still:1,say:'Shhh!'});yield 1.1;
- S.cut([41.6,4.1,-10.4,45,2.4,-13.4,36],0,0,{block:['cream','gold']});yield .7;S.act('cream',{f:'calm',p:'ly'});yield .3;yield*S.say('cream','Every time.',{f:'side',say:'{s=.85}Every. Time.'});S.act('cream',{f:'sleepy',p:'zz'});S.fx('snore');yield .9;
+ S.cut([40.6,4.4,-9.7,44.95,2.5,-13.3,41],0,0,{block:['cream','gold']});SH.API.cast.cream.z+=.45;SH.API.cast.cream.x+=.12;yield .7;S.act('cream',{f:'peek'});yield .55;yield*S.say('cream','Every time.',{f:'peek',still:1,say:'{s=.85}Every. Time.'});yield .2;S.act('cream',{f:'sleepy'});S.fx('snore');yield .9;
 }});
 /* what is on */
 /* people on the TV: simple, but with a line round them and a face that works */
