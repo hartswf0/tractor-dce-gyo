@@ -17,16 +17,16 @@ button:focus-visible,a.b:focus-visible{outline:4px solid #3C95D1;outline-offset:
 .how{background:#F9F3E6;padding:10px 16px;max-width:400px;font-size:17px;clip-path:polygon(0 3%,99% 0,100% 97%,1% 100%)}.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#best{font:400 18px Slab;min-height:22px}
 #end{top:0;justify-content:center;background:rgba(239,231,214,.72)}#end .c{background:#F9F3E6;padding:22px 26px 20px;min-width:270px;max-width:360px;display:flex;flex-direction:column;gap:12px;align-items:center;clip-path:polygon(1% 1%,99% 0,100% 98%,0 100%)}
 #endw{font:400 26px/1.1 Slab;color:#E2477F}#ends{font:400 60px/1 Abril}#endb{font:400 17px Slab}
-#out{position:fixed;left:10px;top:calc(10px + var(--st));min-height:44px;min-width:60px;padding:8px 12px;font-size:16px}
+#out,#hush{position:fixed;left:8px;top:calc(10px + var(--st));min-height:44px;width:44px;padding:0}#hush{left:57px}.snd svg{display:block}.snd[aria-pressed=true] .off,.snd[aria-pressed=false] .on{display:none}
 #lv{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:372px;width:100%}#lv button{min-width:0;padding:4px 0;min-height:48px;font-size:17px;flex-direction:column;gap:3px}#lv button i{font:400 11px/1 Typer;letter-spacing:1px;font-style:normal}#lv button.d{background:#F4CB1B}#lv button.now{background:#A9D3E8}#lv:empty{display:none}
-@media(max-height:480px){#menu{right:auto;left:0;width:46%;padding-left:20px}.how{font-size:14px}.go{min-height:52px;font-size:22px}#lv{grid-template-columns:repeat(6,1fr)}#menu{gap:6px;padding-bottom:8px}}
+body.wide #menu{right:auto;width:48%}body.low #end{justify-content:flex-end;background:none;padding-bottom:calc(20px + var(--sb))}body.low #end .c{padding:14px 22px;gap:6px}body.low #ends{font-size:46px}@media(max-height:480px){#menu{right:auto;left:0;width:46%;padding-left:20px}.how{font-size:14px}.go{min-height:52px;font-size:22px}#lv{grid-template-columns:repeat(6,1fr)}#menu{gap:6px;padding-bottom:8px}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="{{title}}"></canvas>
-<div id="menu" hidden><div id="best"></div><p class="how">{{how}}</p><div id="lv"></div><button id="go" class="go">Play</button><div class="row"><button id="mute">Sound off</button><a class="b" href="https://hartswf0.github.io/tractor-dce-gyo/play/index.html">More games</a></div></div>
+<div id="menu" hidden><div id="best"></div><p class="how">{{how}}</p><div id="lv"></div><button id="go" class="go">Play</button><div class="row"><button id="mute" class="snd"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="#1C1A1E"/><path class="on" d="M16 8.5q3 3.5 0 7M18.500 5.5q6 6.5 0 13" fill="none" stroke="#1C1A1E" stroke-width="2.2"/><path class="off" d="M16 9l6 6m0-6l-6 6" fill="none" stroke="#1C1A1E" stroke-width="2.2"/></svg></button><a class="b" href="https://hartswf0.github.io/tractor-dce-gyo/play/index.html">More games</a></div></div>
 <div id="end" hidden><div class="c"><div id="endw"></div><div id="ends"></div><p id="endl"></p><div id="endb"></div><button id="next" class="go" hidden>Next</button><button id="again" class="go">Again</button><button id="home">Menu</button></div></div>
-<button id="out" hidden>Out</button>
+<button id="out" hidden aria-label="Back to the menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#1C1A1E" stroke-width="3.4" stroke-linecap="round"/></svg></button><button id="hush" class="snd" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="#1C1A1E"/><path class="on" d="M16 8.5q3 3.5 0 7M18.500 5.5q6 6.5 0 13" fill="none" stroke="#1C1A1E" stroke-width="2.2"/><path class="off" d="M16 9l6 6m0-6l-6 6" fill="none" stroke="#1C1A1E" stroke-width="2.2"/></svg></button>
 <script>
 {{code}}
 </script>

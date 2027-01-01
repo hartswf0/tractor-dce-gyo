@@ -31,7 +31,7 @@ YARD.car=(B,HI,LO)=>{const g=new T.Group(),DK='#15171F',GL='#6E93A6',CH='#CDD3DA
  g.add(new T.Mesh(fuse(L),vMat()));return g};
 /* they stand where the house keeps its two cars, and go where those go */
 YARD.cars=()=>{const Q=YARD.cq||(YARD.cq=A.things.filter(t=>t.t==='cars'||t.t==='carr').map(t=>{const m=t.t==='carr'?YARD.car('#9C2A30','#B5393C','#641A22'):YARD.car('#C9CCD3','#DCDFE4','#8F949E'),o=new T.Group();m.rotation.y=Math.PI;m.position.y=-1.7;o.add(m);scene.add(o);return{t,o,i:t.c[0].id}}));
- for(const q of Q){const i=q.i*8,X=A.xf,t=q.t;q.o.visible=X[i+3]>0;q.o.position.set(X[i],X[i+1]+(D.on?D.L*(t.fr!==undefined?t.fr:t.up?1:clamp((X[i+1]+8.65)/7.3,0,1)):0),X[i+2]);q.o.quaternion.set(X[i+4],X[i+5],X[i+6],X[i+7]);for(const c of t.c)xfData[c.id*8+3]=0}};
+ for(const q of Q){const i=q.i*8,X=A.xf,t=q.t;q.o.visible=X[i+3]>0;q.o.position.set(X[i],X[i+1]+(typeof D!=="undefined"&&D.on?D.L*(t.fr!==undefined?t.fr:t.up?1:clamp((X[i+1]+8.65)/7.3,0,1)):0),X[i+2]);q.o.quaternion.set(X[i+4],X[i+5],X[i+6],X[i+7]);for(const c of t.c)xfData[c.id*8+3]=0}};
 /* a tin roof on thin steel legs, boxed in at the eaves, dark and full of things underneath. it opens like a lid */
 YARD.barn=()=>{const g=new T.Group(),L=[],ST='#AEB4BA',tin=mt(tx(768,384,(c,w,h)=>c.drawImage(LAND.tin(w,h,{seed:8,n:38,rust:64,patch:2}),0,0))),val=mt(tx(768,64,(c,w,h)=>c.drawImage(LAND.tin(w,h,{seed:12,n:38,rust:26,patch:0,base:'#DADDDC'}),0,0)));
  for(const x of[-10,-5,0,5,10])for(const z of[-6,6])L.push([bx(.34,8,.34),ST,x,3.9,z],[bx(.9,.16,.9),'#8B8F96',x,.1,z]);for(const x of[-10,0,10])L.push([bx(.24,.24,12),ST,x,7.7,0],[bx(.2,2.2,.2),ST,x,8.8,0],...[-1,1].map(s=>[bx(.2,.2,6.5),ST,x,8.75,s*3.05,s*.345]));L.push([bx(20.4,.3,.3),ST,0,7.75,-6],[bx(20.4,.3,.3),ST,0,7.75,6]);
