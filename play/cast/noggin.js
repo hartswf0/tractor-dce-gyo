@@ -16,9 +16,9 @@ for(const w in HEADS)for(const v of['front','q','side','back','rear']){const V=H
 const DEEP={brim:.42,nose:.2,btn:-.1,ear:-.5,back:-.7,hairb:-.35,hat:.06,spec:.1,ring:-.4,hair:.05};
 const ANG={front:PI/2,q:.8,side:.06,back:-.72,rear:-PI/2};
 /* which drawing to use for a way of facing. last: what it was, so it does not dither */
-const view=(yaw,last)=>{let y=Math.atan2(sin(yaw),cos(yaw)),m=cos(y)<-.02||(Math.abs(cos(y))<=.02&&last&&last.m)?1:0;if(last&&Math.abs(cos(y))<.1)m=last.m;if(m)y=Math.atan2(sin(y),-cos(y));const h=k=>last&&last.v===k?.09:0,v=y>1.14-h('front')?'front':y>.36-h('q')?'q':y>-.26-h('side')?'side':y>-1.17-h('back')?'back':'rear';return{v,m,y,d:cl(y-ANG[v],-.42,.42)}};
+/* F: how near face-on before the front drawing is used. a person's ears give it away sooner than a dog's */const view=(yaw,last,F=1.14)=>{let y=Math.atan2(sin(yaw),cos(yaw)),m=cos(y)<-.02||(Math.abs(cos(y))<=.02&&last&&last.m)?1:0;if(last&&Math.abs(cos(y))<.1)m=last.m;if(m)y=Math.atan2(sin(y),-cos(y));const h=k=>last&&last.v===k?.09:0,v=y>F-h('front')?'front':y>.36-h('q')?'q':y>-.26-h('side')?'side':y>-1.17-h('back')?'back':'rear';return{v,m,y,d:F>1.2&&v==='front'?cl(y-ANG[v],-.42,.42)*.6:cl(y-ANG[v],-.42,F>1.2&&v==='q'?.2:.42)}};
 /* ---------- a head ---------- F: the face. o: {lw: pen width in body units, part:'back' | 'front', blink} */
-function noggin(ctx,W,at,tilt,yaw,F,t,o={}){g=ctx;const S=HEADS[W],C=S.C,Z=view(yaw,o.last),V=S[Z.v],s=V.s/HS,E=S.ey,lw=(o.lw||.5)*s,back=Z.v==='back'||Z.v==='rear';
+function noggin(ctx,W,at,tilt,yaw,F,t,o={}){g=ctx;const S=HEADS[W],C=S.C,Z=view(yaw,o.last,1.33),V=S[Z.v],s=V.s/HS,E=S.ey,lw=(o.lw||.5)*s,back=Z.v==='back'||Z.v==='rear';
  if(o.part==='back'&&!V.p.some(p=>p.n==='back'))return Z;
  const[cx,cy,rx,ry]=V.c,sd=sin(Z.d),cd=cos(Z.d),pt=cl((F.hp||0),-.5,.5),sp=sin(pt),cp=cos(pt),mo=cl(F.mo||0,0,1.1),my=V.mo?V.mo[1]:cy+ry*.5,jaw=mo*1.05*s;
  const T=(x,y,z0)=>{if(z0===DEEP.ear&&(Z.v==='q'&&sd<0||Z.v==='front'))z0*=.3;/* an ear lies flatter as it comes round */const u=(x-cx)/rx,v=(y-cy)/ry,z=rx*(Math.sqrt(Math.max(0,1-Math.min(1,u*u+v*v)))+z0-.18);let X=cx+(x-cx)*cd-z*sd*(back?-1:1),Y=cy+(y-cy)*cp+z*sp*-.95;if(jaw&&y>my-4)Y+=jaw*sm((y-my+4)/(ry*.22));return[X,Y]};
