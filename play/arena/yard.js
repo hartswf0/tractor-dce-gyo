@@ -1,0 +1,11 @@
+/* ---------- the garden: the same drawn trees and bushes as in ../couch, all from one painted sheet ---------- */
+{const S=touch?1024:2048,sh=FLORA.sheet(S),tex=LAND.tex(sh);tex.encoding=T.LinearEncoding;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());tex.onUpdate=()=>{sh.width=sh.height=1;tex.onUpdate=null};
+let sd=404;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rn(),W=[],pt=(k,x,z,h,o={})=>{const s=FLORA.SHEET[k];W.push({k,x,z,h,w:o.w||h*s[2]/s[3],y:-1.34,t:[1,1,1],hz:o.hz||0,sw:o.sw||.01,fl:0,m:rn()<.5?-1:1,ph:rn()*9})},K_=['fanA','talA','clmp','fanB','pinA','talC','fanA','talB'];
+LAND.at.forEach(([x,z,k],i)=>pt(K_[i%8],x,z,(K_[i%8]==='clmp'?12:15.5)*k));
+/* the hedge: bushes shoulder to shoulder, two deep, so there is never a gap to see through */
+for(const[x0,z0,x1,z1]of[[-12,10.4,77,10.4],[-12,-59.7,77,-59.7],[-12.8,-58,-12.8,9],[77.8,-58,77.8,9]]){const l=Math.hypot(x1-x0,z1-z0),n=Math.round(l/3.1);for(let r=0;r<2;r++)for(let i=0;i<=n;i++){const u=(i+r*.5)/n,a=(r-.5)*1.5,nx=(z1-z0)/l,nz=-(x1-x0)/l;pt(rn()<.5?'brsA':'brsB',x0+(x1-x0)*u+nx*a+rr(-.3,.3),z0+(z1-z0)*u+nz*a+rr(-.3,.3),rr(4.4,5.7),{w:rr(5.2,6.4),sw:.012})}}
+/* and woods all round */
+for(let i=0;i<52;i++){const a=i/52*TAU+rn()*.09,r=rr(74,96),q=rn();pt(q<.25?'fanA':q<.42?'talA':q<.55?'talC':q<.64?'talB':q<.7?'fanB':q<.86?'pinA':'pinB',32+Math.cos(a)*r*1.1,-24+Math.sin(a)*r,rr(17,25),{hz:.1})}
+const g=LAND.cards(W,tex,S,new T.Vector3());LAND.gard=g;scene.add(g);
+/* a round of shade where each one stands */{const s=new T.InstancedMesh(new T.CircleGeometry(1,20),INK.shade||(INK.shade=new T.MeshBasicMaterial({color:lin('#1E3A28'),transparent:true,opacity:.34,depthWrite:false})),W.length),m=new T.Matrix4(),q=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0));INK.shade.blending=T.CustomBlending;INK.shade.blendSrc=T.SrcAlphaFactor;INK.shade.blendDst=T.OneMinusSrcAlphaFactor;INK.shade.blendSrcAlpha=T.ZeroFactor;INK.shade.blendDstAlpha=T.OneFactor;W.forEach((w,i)=>{const r=w.h>7?w.w*.16:w.w*.45;m.compose(new T.Vector3(w.x,-1.27,w.z),q,new T.Vector3(r*1.15,r*.8,1));s.setMatrixAt(i,m)});s.frustumCulled=false;scene.add(s);LAND.shade=s}
+LAND.wave=t=>{LAND.u.wind.value=t;LAND.u.fogc.value.copy(scene.fog.color);LAND.gard.visible=LAND.shade.visible=sun.intensity>0}}
