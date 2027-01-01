@@ -11,14 +11,14 @@ const read=(str,mx)=>{let two=false,half=false,s=str;const q=s.indexOf('|');if(q
 const thread=(p,Q,shut)=>{const n=Q.length,at=i=>shut?Q[(i+n)%n]:Q[cl(i,0,n-1)];p.moveTo(Q[0][0],Q[0][1]);const tan=(a,b,c,L)=>{const dx=c[0]-a[0],dy=c[1]-a[1],d=Math.hypot(dx,dy)||1;return[dx/d*L,dy/d*L]};
  for(let i=0,m=shut?n:n-1;i<m;i++){const a=at(i-1),b=at(i),c=at(i+1),d=at(i+2),L=Math.hypot(c[0]-b[0],c[1]-b[1])*.36;const u=b[2]?tan(b,b,c,L):tan(a,b,c,L),v=c[2]?tan(b,c,c,L):tan(b,c,d,L);p.bezierCurveTo(b[0]+u[0],b[1]+u[1],c[0]-v[0],c[1]-v[1],c[0],c[1])}if(shut)p.closePath()};
 /* read everything once */
-for(const w in HEADS)for(const v of['front','q','side','back']){const V=HEADS[w][v];V.p=V.p.map(e=>typeof e==='string'?e:{n:e[0],f:e[1],k:e[2],c:e[3]?read(e[3],V.o[0]):[],d:e.slice(4).map(d=>typeof d==='string'?{t:d}:d[0]==='l'?{t:'l',f:d[1],w:d[2],c:read(d[3],V.o[0])}:{t:d[0],f:d[1],c:read(d[2],V.o[0])})})}
+for(const w in HEADS)for(const v of['front','q','side','back','rear']){const V=HEADS[w][v];V.p=V.p.map(e=>typeof e==='string'?e:{n:e[0],f:e[1],k:e[2],c:e[3]?read(e[3],V.o[0]):[],d:e.slice(4).map(d=>typeof d==='string'?{t:d}:d[0]==='l'?{t:'l',f:d[1],w:d[2],c:read(d[3],V.o[0])}:{t:d[0],f:d[1],c:read(d[2],V.o[0])})})}
 /* things nearer than the face, and further: how much more they slide when the head turns */
 const DEEP={brim:.42,nose:.2,btn:-.1,ear:-.5,back:-.7,hairb:-.35,hat:.06,spec:.1,ring:-.4,hair:.05};
-const ANG={front:PI/2,q:.8,side:.06,back:-.72};
+const ANG={front:PI/2,q:.8,side:.06,back:-.72,rear:-PI/2};
 /* which drawing to use for a way of facing. last: what it was, so it does not dither */
-const view=(yaw,last)=>{let y=Math.atan2(sin(yaw),cos(yaw)),m=cos(y)<-.02||(Math.abs(cos(y))<=.02&&last&&last.m)?1:0;if(last&&Math.abs(cos(y))<.1)m=last.m;if(m)y=Math.atan2(sin(y),-cos(y));const h=k=>last&&last.v===k?.09:0,v=y>1.14-h('front')?'front':y>.36-h('q')?'q':y>-.26-h('side')?'side':'back';return{v,m,y,d:cl(y-ANG[v],-.42,.42)}};
+const view=(yaw,last)=>{let y=Math.atan2(sin(yaw),cos(yaw)),m=cos(y)<-.02||(Math.abs(cos(y))<=.02&&last&&last.m)?1:0;if(last&&Math.abs(cos(y))<.1)m=last.m;if(m)y=Math.atan2(sin(y),-cos(y));const h=k=>last&&last.v===k?.09:0,v=y>1.14-h('front')?'front':y>.36-h('q')?'q':y>-.26-h('side')?'side':y>-1.17-h('back')?'back':'rear';return{v,m,y,d:cl(y-ANG[v],-.42,.42)}};
 /* ---------- a head ---------- F: the face. o: {lw: pen width in body units, part:'back' | 'front', blink} */
-function noggin(ctx,W,at,tilt,yaw,F,t,o={}){g=ctx;const S=HEADS[W],C=S.C,Z=view(yaw,o.last),V=S[Z.v],s=V.s/HS,E=S.ey,lw=(o.lw||.5)*s,back=Z.v==='back';
+function noggin(ctx,W,at,tilt,yaw,F,t,o={}){g=ctx;const S=HEADS[W],C=S.C,Z=view(yaw,o.last),V=S[Z.v],s=V.s/HS,E=S.ey,lw=(o.lw||.5)*s,back=Z.v==='back'||Z.v==='rear';
  if(o.part==='back'&&!V.p.some(p=>p.n==='back'))return Z;
  const[cx,cy,rx,ry]=V.c,sd=sin(Z.d),cd=cos(Z.d),pt=cl((F.hp||0),-.5,.5),sp=sin(pt),cp=cos(pt),mo=cl(F.mo||0,0,1.1),my=V.mo?V.mo[1]:cy+ry*.5,jaw=mo*1.05*s;
  const T=(x,y,z0)=>{if(z0===DEEP.ear&&(Z.v==='q'&&sd<0||Z.v==='front'))z0*=.3;/* an ear lies flatter as it comes round */const u=(x-cx)/rx,v=(y-cy)/ry,z=rx*(Math.sqrt(Math.max(0,1-Math.min(1,u*u+v*v)))+z0-.18);let X=cx+(x-cx)*cd-z*sd*(back?-1:1),Y=cy+(y-cy)*cp+z*sp*-.95;if(jaw&&y>my-4)Y+=jaw*sm((y-my+4)/(ry*.22));return[X,Y]};
@@ -78,7 +78,7 @@ function noggin(ctx,W,at,tilt,yaw,F,t,o={}){g=ctx;const S=HEADS[W],C=S.C,Z=view(
  const has=V.p.includes('@spec');
  if(o.part!=='back'&&(W==='plaid'||W==='sneakers')&&!back)for(const e of V.p)if(e.n==='ear')for(const q of warp2(e)){const X=q.map(v=>v[0]),Y=q.map(v=>v[1]),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y);g.fillStyle=C.hd;g.beginPath();g.ellipse((a+b)/2,(c+d)/2-1,(b-a)*.72,(d-c)*.74,0,0,TAU);g.fill()}
  for(const e of V.p){if(e==='@mouth'){if(o.part!=='back')mouth();continue}if(e==='@eyes'){if(o.part!=='back'){face();if(under)arms();if(!has)spec();if(E.shade)V.b.forEach((b,i)=>brow(i))}continue}if(e==='@spec'){if(o.part!=='back')spec();continue}
-  const hang=e.n==='back'&&!back;if((o.part==='back')!==hang&&o.part)continue;const z=back?(e.n==='brim'?.02:(DEEP[e.n]||0)*.6):DEEP[e.n]||0;let p=null;
+  const hang=e.n==='back'&&!back;if((o.part==='back')!==hang&&o.part)continue;const z=Z.v==='rear'&&/ear|beard/.test(e.n)?(e.n==='ear'?.12:-.3):back?(e.n==='brim'?.02:(DEEP[e.n]||0)*.6):DEEP[e.n]||0;let p=null;
   if(e.f){p=mk(e.c,z,1);if(e.k){g.strokeStyle=col(e.k);g.lineWidth=lw*2;g.stroke(p)}g.fillStyle=col(e.f);g.fill(p)}
   let cut=false;const cutOn=()=>{if(!cut&&p){g.save();g.clip(p);cut=true}},cutOff=()=>{if(cut){g.restore();cut=false}};
   for(const d of e.d){if(d.t==='s'){cutOn();g.fillStyle=col(d.f);g.fill(mk(d.c,z,1))}else if(d.t==='f'){cutOff();g.fillStyle=col(d.f);g.fill(mk(d.c,z,1))}else if(d.t==='l'){cutOn();const q=new Path2D();for(const c of d.c)thread(q,warp(c,z),0);pen(q,col(d.f),d.w*(Z.v==='side'||back?1:1)*Math.max(.8,lw/(s*.5))*(Z.v==='side'||back?.95:1))}else if(d.t==='@curl'){cutOff();curl(e,p)}}cutOff()}
