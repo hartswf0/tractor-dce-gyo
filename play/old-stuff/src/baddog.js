@@ -1,7 +1,7 @@
 /* Bad Dog: the look, the thumb and the words. The minds are in brain.js. */
 (()=>{const K=KIT,C=K.C,B=BRAIN,H=HOUSE2D,U=B.U,M=B.Map2(H),WW=M.W,WH=M.D,TL=H.tops.L,px=H.tops.px,fx=M.fx,fz=M.fz,cl=K.cl,TAU=Math.PI*2;
 const TALL=97,DOGH=54,ON=/^(round|coffee|table|desk|rosedesk|kdesk|wdesk|patio|side|boxtable|buffet)$/;
-const LONG=4.2,TIPS=[,,'Drop it by Marshmallow. Guess who gets told off.','Stripes has bought a big box.','They remember where you hide.','Stand by someone eating. Look hungry.','Toilet paper is slippery.','Nobody hears paws over music.'];
+const LONG=4.2,TIPS=[,,'Drop it by Edgar. Guess who gets told off.','Stripes has bought a big box.','They remember where you hide.','Stand by someone eating. Look hungry.','Toilet paper is slippery.','Nobody hears paws over music.'];
 const G={id:'baddog',rules:B,map:M,w:400,h:640,music:{bpm:116,seed:21,busy:.5},
  world:o=>B.World(M,o),
  start(V){V.S=B.World(M,{seed:(Date.now()&0xfffff)+1,people:3});V.joy=null;V.cam=null;V.rings=[];V.day0=V.t;V.card=null;V.keys={};V.pileT=-9;V.show=0;V.end0=null;V.tapH=0;this.cam(V,0);V.tut=K.store.get('bd.tut',0)},
@@ -29,7 +29,7 @@ const G={id:'baddog',rules:B,map:M,w:400,h:640,music:{bpm:116,seed:21,busy:.5},
   else if(k==='framed'){P('fan',.4);V.say('Not me! +50',S.cream.x,S.cream.y-58,{w:1,size:21,c:C.yellow,d:1.6})}
   else if(k==='slip'){P('whoosh',.4*near(e.p));P('crash',.45*near(e.p),1.3);if(near(e.p)>.4)V.shake=8}
   else if(k==='trap'){P('buzz',.5);V.shake=10}
-  else if(k==='rob'){}else if(k==='robbed'){P('snap',.5);V.say('Marshmallow has your '+e.i.n+'!',V.W/2,V.top+120,{size:18,c:C.pink,d:2.2})}else if(k==='back'){P('fan',.35);V.say('Got it back!',D.x,D.y-80,{w:1,size:19})}else if(k==='hers')V.say('The '+e.i.n+' is gone.',V.W/2,V.top+120,{size:17,c:C.card,d:2})
+  else if(k==='rob'){}else if(k==='robbed'){P('snap',.5);V.say('Edgar has your '+e.i.n+'!',V.W/2,V.top+120,{size:18,c:C.pink,d:2.2})}else if(k==='back'){P('fan',.35);V.say('Got it back!',D.x,D.y-80,{w:1,size:19})}else if(k==='hers')V.say('The '+e.i.n+' is gone.',V.W/2,V.top+120,{size:17,c:C.card,d:2})
   else if(k==='day'){P('bell',.4);P('fan',.5);V.pick0=V.t;V.joy=null}
   else if(k==='over'){V.end0=V.t;V.endS=S.over;P(S.over.why==='bath'?'whoosh':'sad',.6);const d=S.day;V.over(S.score,S.over.why==='bath'?`Day ${d}. ${B.WHO[S.over.by.who].n} put you in the bath.`:`Day ${d}. Too tired to steal another thing.`,{head:S.over.why==='bath'?'Bath time':'Nap time',wait:S.over.why==='bath'?3000:1300})}}},
  tick(V,dt){const S=V.S;if(!S)return;if(V.mode==='play'){const I=this.stick(V);S.step(dt,I);this.hear(V);const ch=S.ppl.some(p=>p.st==='chase'),b=S.band;if(b){const n=Math.floor(V.t/.48);if(n!==V.beat){V.beat=n;const q=cl(1.1-Math.hypot(b.x-S.dog.x,b.y-S.dog.y)/520)*.5;if(q>.03)V.snd.p(n%2?'tick':'knock',q,n%4===3?1.5:1)}}V.snd.rate=ch?1.28:1;V.show+=(S.score-V.show)*Math.min(1,dt*9);if(V.tut<3&&S.t>2){const n=S.home?3:S.dog.mouth.length?2:1;if(n>V.tut){V.tut=n;if(n===3)K.store.set('bd.tut',3)}}}

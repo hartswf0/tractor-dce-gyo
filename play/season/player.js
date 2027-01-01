@@ -1,6 +1,6 @@
 /* the TV: a dial, a strip for the words, and a guide. the picture is a finished film, and nothing is ever laid over it but a little snow between channels */
 (function(){const $=i=>document.getElementById(i),EP=window.SEASON,CC=KIT,v=$('v'),ov=$('ov'),g=ov.getContext('2d');
-const NAME={cap:'Cap',zip:'Zip',hoodie:'Hoodie',stripes:'Stripes',plaid:'Plaid',sneakers:'Sneakers',emerald:'Emerald',gold:'Gold',cream:'Cream',tv:'The TV',goose:'The goose'},INK={cap:'#7FC4A8',zip:'#D9C3A5',hoodie:'#7DB4E6',stripes:'#FFF0B8',plaid:'#C5A8F0',sneakers:'#FF9E7A',emerald:'#35D0B0',gold:'#FFB733',cream:'#F6E9CF',tv:'#FF7FB0'};
+const NAME={cap:'Cap',zip:'Zip',hoodie:'Hoodie',stripes:'Stripes',plaid:'Plaid',sneakers:'Sneakers',emerald:'Emerald',gold:'Honey',cream:'Edgar',tv:'The TV',goose:'The goose'},INK={cap:'#7FC4A8',zip:'#D9C3A5',hoodie:'#7DB4E6',stripes:'#FFF0B8',plaid:'#C5A8F0',sneakers:'#FF9E7A',emerald:'#35D0B0',gold:'#FFB733',cream:'#F6E9CF',tv:'#FF7FB0'};
 const st={get(k,d){try{const q=localStorage.getItem('goodspot.'+k);return q===null?d:q}catch(e){return d}},set(k,q){try{localStorage.setItem('goodspot.'+k,q)}catch(e){}}};
 let n=0,sound=st.get('sound','1')==='1',snow=0,next=0,want=false,begun=false,was='',held=false,ac=null;const E=()=>EP[n],len=()=>E().len,mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'),src=e=>'films/e'+String(e.n).padStart(2,'0')+'.mp4',on=()=>!v.paused&&!v.ended;
 /* ---- the click of the dial and the hiss of an empty channel ---- */
