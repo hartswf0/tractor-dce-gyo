@@ -3,7 +3,7 @@ const EPS=window.EPS=[];const LR=Math.PI,cl_01=(v,a=0,b=1)=>Math.max(a,Math.min(
 const SPARK=(g,w,h)=>{g.translate(w/2,h/2);g.scale(w/100,w/100);g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?11:46;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fillStyle='#FFF3B0';g.fill();g.lineWidth=4;g.strokeStyle='#F4CB1B';g.stroke()};
 const sparkle=(S,x,y,z,n=5,R=1.6)=>{for(let i=0;i<n;i++){const a=i*2.4,q=S.item(SPARK,x+Math.cos(a)*R,y+.6+(i%3)*.75,z+Math.sin(a)*R*.4,.6,{w:96,h:96,mid:1,tick:(o,t)=>{const k=Math.abs(Math.sin(t*3.3+i*1.7));o.m.scale.setScalar(.12+.62*k*k)}});}};
 /* ===== 1 ===== */
-EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:['#F4CB1B','#E2477F'],eye:'gold',*run(S,SH){
+EPS.push({n:1,who:['cap', 'gold'],t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:['#F4CB1B','#E2477F'],eye:[.45,.5],*run(S,SH){
  S.at('in');S.music('warm');
  S.put('cap',36.4,-15,1.9);S.hold('cap','sandwich',24,{h:'b',dy:-2});
  S.cut([34.6,4.7,-5.4,44.4,2.9,-12.4,52],[36.6,4.4,-7,45,2.7,-12.6,46],4.2,{e:u=>u});yield .7;
@@ -11,7 +11,7 @@ EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:
  S.on('cap',3.3,{a:-.5});S.act('cap',{f:'side',lx0:-1});yield .45;S.act('cap',{lx0:1});yield .45;
  yield*S.say('cap','Nobody’s home.',{f:'grin'});
  sparkle(S,45.6,2.2,-12.6);S.cut([41,4.6,-10,45.9,2.5,-12.9,40],[42.2,4.1,-10.8,45.9,2.5,-12.9,38],1.8,{hide:['cap']});S.fx('tada');yield 1.7;for(const i of[...SH.items])S.drop(i);
- S.seat('cap',2,{f:'yum'});S.hold('cap','sandwich',24,{h:'b',dy:-2});S.on('cap',3.5,{a:.35});{const c=SH.API.cast.cap;c.air=1.3;S.tween(.17,(e,u)=>{c.air=1.3*(1-u*u)},{then:()=>{c.air=0;S.fx('couch');S.act('cap',{sq:.7})}})}yield .6;
+ S.seat('cap',2,{f:'yum'});S.hold('cap','sandwich',24,{h:'b',dy:-2});S.on('cap',3.5,{a:.35});SH.flush();{const c=SH.API.cast.cap;c.air=1.3;S.tween(.17,(e,u)=>{c.air=1.3*(1-u*u)},{then:()=>{c.air=0;S.fx('couch');S.act('cap',{sq:.7})}})}yield .6;
  yield*S.say('cap','Ohhh. That is good.',{f:'yum',say:'{s=.86}Ohhh. That is good.'});yield .3;
  /* she was already there */S.put('plaid',42,-9.6,'cap',{f:'calm',p:'hips'});S.on(['cap','plaid'],5.2,{a:0,head:.36});S.fx('sting');S.act('cap',{look:'plaid',f:'worry'});yield .7;
  S.on('plaid',3.1,{a:-.35});yield*S.say('plaid','You’re in my spot.',{f:'calm',still:1});
@@ -20,30 +20,31 @@ EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:
  S.fx('zip');yield*S.insert(1.7,(g,u)=>{g.rotate(-.05);S.sheet(g,[['THIS SPOT IS',62],['PLAID’S',150,'#C8322B'],['since always',58]],{w:700,h:480,seed:6})},{bg:'#7FA08E',gr:'rgba(30,60,50,.2)'});
  S.on('cap',2.6,{a:.3});yield*S.say('cap','…This ink is wet.',{f:'side'});
  /* the news travels */S.music('go',{v:.75});
- S.put('zip',39.2,-13.4,'cap');S.hold('zip','shoe',1);S.hold('zip',null);S.act('plaid',{look:'zip'});S.act('cap',{look:'zip'});S.on('zip',3.2,{a:.4});yield*S.say('zip','I built that spot!',{f:'proud',p:'point'});
+ S.put('zip',39.2,-13.4,'cap');S.hold('zip','shoe',1);S.hold('zip',null);S.act('plaid',{look:'zip'});S.act('cap',{look:'zip'});S.on(['zip','cap'],5.4,{hide:['plaid'],head:.34});yield*S.say('zip','I built that spot!',{f:'proud',p:'point'});
  S.on(['zip','plaid'],4.6,{a:.1});yield*S.say('plaid','You bought that spot.',{look:'zip',f:'calm',gap:0});yield*S.say('zip','I carried it in!',{f:'effort',p:'big'});
  S.put('sneakers',38.4,-10.2,'cap');S.hold('sneakers',PHONE,15,{h:'r'});S.on('sneakers',3,{a:-.3});yield*S.say('sneakers','Nobody move. I need the spot. It’s the only place my face works.',{f:'talk',p:'phone'});
  S.put('stripes',38.6,-8.4,'cap');S.on('stripes',3.2,{a:.3});yield*S.say('stripes','There is a schedule!',{f:'shock',p:'big'});
  S.fx('paper');yield*S.insert(2,(g)=>S.sheet(g,[['WHO GETS THE SPOT',64],['Monday\tStripes',62],['Tuesday\tStripes',62],['Wednesday\tStripes',62],['Thursday\tme',62,'#C8322B']],{w:820,h:530,seed:3,ty:.4}),{bg:'#3C5A78',gr:'rgba(10,20,40,.2)'});
+ /* he gets up to say so, and that is his mistake */S.act('cap',{f:'shock',look:null});S.on('cap',6.4,{a:.3,hide:['plaid','zip','sneakers','stripes'],head:.2});yield .35;/* the sandwich stays where he puts it, and that is where it is found */S.put('cap',43.2,-11.1,-1.3,{f:'cross',p:'carry'});S.hold('cap','sandwich',24,{h:'b',dy:-2});S.fx('couch');yield .46;const sw=S.let_('cap','sandwich',44.15,1.93,-12.35,.95,{r:-.1,spin:-.5,d:.2});S.act('cap',{p:'big'});yield .75;
  /* everybody at once, and one who is not */S.put('hoodie',40.2,-6.9,'cap');S.put('emerald',42.4,-6.4,'cap');S.put('plaid',42.6,-8.6,'cap');S.put('zip',39,-12.6,'cap');S.put('sneakers',37.6,-10.8,'cap');S.put('stripes',38.6,-8.8,'cap');S.put('cap',42.4,-11.6,-1.4,{f:'cross',p:'st'});
  for(const w of['hoodie','emerald','plaid','zip','sneakers','stripes'])S.act(w,{look:'cap',f:'cross'});S.act('hoodie',{f:'worry'});
  S.put('gold',35.4,-15.4,1.8,{f:'calm'});S.put('cream',34,-15.6,1.8);
- S.cut([47.2,4.9,-13.9,39.6,3.3,-9.6,68],[46.9,4.8,-13.6,39.6,3.3,-9.6,66],5,{e:u=>u,hide:['cap']});
- S.sayN('zip','I have the receipt!',{f:'shock',p:'point',v:.7});S.sayN('sneakers','You had it Tuesday!',{f:'shock',p:'big',v:.7});yield .5;S.sayN('stripes','Laminated! It is laminated!',{f:'shock',p:'scared',v:.7,cap:'(everybody, at once)'});S.sayN('emerald','I have a condition, darling.',{f:'cross',p:'hips',v:.7,cap:'(everybody, at once)'});yield .4;S.sayN('hoodie','I just want to sit down.',{f:'worry',p:'shrug',v:.7,cap:'(everybody, at once)'});S.sayN('cap','I was here first!',{f:'shock',p:'folded',v:.7,cap:'(everybody, at once)'});
+ S.spread([47,4.9,-13.8,39.6,3.3,-9.6,67],{emerald:[-.74,7.4],hoodie:[-.44,8.1],plaid:[-.14,7.3],stripes:[.15,8.6],sneakers:[.44,8],zip:[.75,7.6]},'cap');/* from back here it would only look as if it were on the floor */sw.m.visible=false;S.cut([47.2,4.9,-13.9,39.6,3.3,-9.6,68],[46.9,4.8,-13.6,39.6,3.3,-9.6,66],5,{e:u=>u,hide:['cap']});
+ S.sayN('zip','I have the receipt!',{f:'shock',p:'hips',v:.7});S.sayN('sneakers','You had it Tuesday!',{f:'shock',p:'cheer',v:.7});yield .5;S.sayN('stripes','Laminated! It is laminated!',{f:'shock',p:'scared',v:.7,cap:'(everybody, at once)'});S.sayN('emerald','I have a condition, darling.',{f:'cross',p:'hips',v:.7,cap:'(everybody, at once)'});yield .4;S.sayN('hoodie','I just want to sit down.',{f:'worry',p:'shrug',v:.7,cap:'(everybody, at once)'});S.sayN('cap','I was here first!',{f:'shock',p:'folded',v:.7,cap:'(everybody, at once)'});
  S.go('gold',[[37,-13.6],[39.2,-11.6]],{sp:3.4,end:'plaid'});S.go('cream',[[36.2,-14],[37.6,-13]],{sp:3});yield 1.7;
- S.sayN('zip','Twelve steps! I carried it down twelve steps!',{f:'effort',p:'big',v:.5,cap:'(everybody, at once)'});S.sayN('stripes','Thursday is me!',{f:'shock',p:'point',v:.5,cap:'(everybody, at once)'});
- S.music(null);S.on('gold',3,{a:.2});yield .8;
- S.cut([38.4,4.3,-7.6,44.6,2.75,-12.9,48],0,0,{block:['gold'],hide:['cap','plaid','zip','sneakers','stripes','hoodie','emerald']});S.leap('gold',45.7,1.95,-12.7,1.6,.45,()=>{S.fx('couch');S.act('gold',{to:-2.2})});yield .9;
+ S.sayN('zip','Twelve steps! I carried it down twelve steps!',{f:'effort',p:'shrug',v:.5,cap:'(everybody, at once)'});S.sayN('stripes','Thursday is me!',{f:'shock',p:'folded',v:.5,cap:'(everybody, at once)'});
+ S.music(null);S.on('gold',3,{a:.2,hide:['cream','cap','plaid','zip','sneakers','stripes','hoodie','emerald']});yield .8;
+ sw.m.visible=true;S.cut([38.4,4.3,-7.6,44.6,2.75,-12.9,48],0,0,{block:['gold'],hide:['cap','plaid','zip','sneakers','stripes','hoodie','emerald']});S.leap('gold',45.7,1.95,-12.7,1.6,.45,()=>{S.fx('couch');S.act('gold',{to:-2.2})});yield .9;
  /* round, and round, and down */for(let i=0;i<7;i++){S.act('gold',{to:-2.2+i*Math.PI*.6});S.fx('step');yield .17}S.act('gold',{p:'zz',to:2.3,f:'sleepy'});S.fx('couch');S.act('gold',{sq:.7});yield .5;
  S.leap('cream',44.4,1.95,-14.2,1.4,.45,()=>{S.fx('couch');S.act('cream',{p:'zz',to:2.6,f:'sleepy'})});yield 1;
- S.cap&&0;SH.cap='';for(const w of['hoodie','emerald','plaid','zip','sneakers','stripes','cap'])S.act(w,{look:'gold',f:'calm',p:'st'});S.act('cap',{to:'gold'});
- S.cut([47.3,4.7,-14.6,40,3.4,-9.2,66],[47,4.6,-14.2,40,3.4,-9.2,62],2.6,{e:u=>u});yield 1.7;
+ S.cap&&0;SH.cap='';for(const w of['hoodie','emerald','plaid','zip','sneakers','stripes','cap'])S.act(w,{look:'gold',f:'calm',p:'st'});S.act('cap',{to:'gold'});S.spread([47.2,4.7,-14.5,40,3.4,-9.2,64],{emerald:[-.82,8],hoodie:[-.56,8.7],plaid:[-.3,8.2],cap:[-.02,8],stripes:[.25,8.8],sneakers:[.5,8.3],zip:[.77,8]},'gold');
+ sw.m.visible=false;S.cut([47.3,4.7,-14.6,40,3.4,-9.2,66],[47,4.6,-14.2,40,3.4,-9.2,62],2.6,{e:u=>u});yield 1.7;
  S.on('hoodie',3,{a:.2});yield*S.say('hoodie','Well. We can’t move Honey.',{f:'calm',still:1});S.on('plaid',3,{a:-.25,hide:['emerald']});yield*S.say('plaid','No.',{gap:.1,still:1,f:'calm'});S.on('stripes',3.1,{a:.2});yield*S.say('stripes','That’s the law.',{f:'calm',p:'salute'});yield .25;
  /* so */S.music('warm');const R=[['cap',42.6,-10.9],['plaid',41.2,-11.9],['zip',39.7,-12.6],['hoodie',42.9,-9.3],['emerald',41.4,-9.9],['sneakers',39.6,-10.8],['stripes',38,-11.7]];for(const[w,x,z]of R){S.put(w,x,z,-1.75,{f:'calm',sit:'low',look:null})}
- S.seat('gold',2,{p:'zz',f:'sleepy'});S.act('gold',{to:2.3});S.act('cream',{to:2.6});S.seat('cream',3,{p:'zz',f:'sleepy'});
+ S.spread([34.2,6.4,-6.6,43.4,1.6,-12.5,47],{zip:[-.72,7.8],plaid:[-.5,9.3],sneakers:[-.27,7.7],cap:[-.07,9.9],emerald:[.14,8.3],hoodie:[.36,9.2],stripes:[.62,7.9]});S.seat('gold',2,{p:'zz',f:'sleepy'});S.act('gold',{to:2.3});S.act('cream',{to:2.6});S.seat('cream',3,{p:'zz',f:'sleepy'});
  SH.tv=TVF.cook;S.cut([33.4,6.7,-6,43.2,1.5,-12.4,50],[34.6,6.2,-6.9,43.4,1.6,-12.5,45],7,{e:u=>u});yield 1.3;
  yield*S.say('hoodie','We have a whole couch.',{f:'side',still:1});yield*S.say('plaid','Shh.',{still:1,say:'Shhh!'});yield 1.1;
- S.cut([40.6,4.4,-9.7,44.95,2.5,-13.3,41],0,0,{block:['cream','gold']});SH.API.cast.cream.z+=.45;SH.API.cast.cream.x+=.12;yield .7;S.act('cream',{f:'peek'});yield .55;yield*S.say('cream','Every time.',{f:'peek',still:1,say:'{s=.85}Every. Time.'});yield .2;S.act('cream',{f:'sleepy'});S.fx('snore');yield .9;
+ S.cut([40.6,4.4,-9.7,44.95,2.5,-13.3,41],0,0,{block:['cream','gold']});SH.API.cast.cream.z+=.45;SH.API.cast.cream.x+=.12;/* and now we know where the sandwich went */yield .7;S.act('cream',{f:'peek'});yield .55;yield*S.say('cream','Every time.',{f:'peek',still:1,say:'{s=.85}Every. Time.'});yield .2;S.act('cream',{f:'sleepy'});S.fx('snore');yield .9;
 }});
 /* what is on */
 /* people on the TV: simple, but with a line round them and a face that works */

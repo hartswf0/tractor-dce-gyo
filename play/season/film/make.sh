@@ -1,7 +1,7 @@
 #!/bin/bash
 # make.sh ep [ep ...] : pictures, sound, the two together, a still and a small picture. slow: about an hour each on a computer with no graphics card
 set -e; cd "$(dirname "$0")"; export NODE_PATH=${NODE_PATH:-$(npm root -g)}; F=../films; mkdir -p $F; T=${TMP_FILMS:-$(mktemp -d)}; mkdir -p "$T"
-AT=(0 34.6 30.1 8 36 31 2.9 45.6 8 9.5 18 15 24.5 14)
+AT=(0 42.93 36.42 14.34 37.3 39.38 24.97 45.6 13.46 9.5 20.05 11.08 30.12 14.39)
 for n in "$@"; do k=$(printf %02d $n)
  [ -s "$T/p$k.mp4" ] && [ -e "$T/p$k.ok" ] || { node render.cjs $n "$T/p$k.mp4" ${W:-1440} ${H:-1080} ${FINE:-2} ${CRF:-17}; touch "$T/p$k.ok"; }
  node sound.cjs $n "$T/s$k.wav" $F/e$k.json
