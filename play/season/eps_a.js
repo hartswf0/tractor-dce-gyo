@@ -5,13 +5,13 @@ const sparkle=(S,x,y,z,n=5,R=1.6)=>{for(let i=0;i<n;i++){const a=i*2.4,q=S.item(
 /* ===== 1 ===== */
 EPS.push({n:1,t:'The Good Spot',s:'Nine of us. One couch. One corner.',gag:12,c:['#F4CB1B','#E2477F'],eye:'gold',*run(S,SH){
  S.at('in');S.music('warm');
- S.put('cap',36.4,-15,1.9);S.hold('cap','sandwich',24,{h:'l',dy:3});
+ S.put('cap',36.4,-15,1.9);S.hold('cap','sandwich',24,{h:'b',dy:-2});
  S.cut([34.6,4.7,-5.4,44.4,2.9,-12.4,52],[36.6,4.4,-7,45,2.7,-12.6,46],4.2,{e:u=>u});yield .7;
  S.go('cap',[[38.6,-12.6],[41.6,-11]],{sp:2.6,gait:'sneak',quiet:1,end:1.9});S.act('cap',{f:'sly'});yield 2.2;
  S.on('cap',3.3,{a:-.5});S.act('cap',{f:'side',lx0:-1});yield .45;S.act('cap',{lx0:1});yield .45;
  yield*S.say('cap','Nobody’s home.',{f:'grin'});
  sparkle(S,45.6,2.2,-12.6);S.cut([41,4.6,-10,45.9,2.5,-12.9,40],[42.2,4.1,-10.8,45.9,2.5,-12.9,38],1.8,{hide:['cap']});S.fx('tada');yield 1.7;for(const i of[...SH.items])S.drop(i);
- S.seat('cap',2,{f:'yum'});S.hold('cap','sandwich',24,{h:'l',dy:3});S.on('cap',3.5,{a:.35});{const c=SH.API.cast.cap;c.air=1.3;S.tween(.17,(e,u)=>{c.air=1.3*(1-u*u)},{then:()=>{c.air=0;S.fx('couch');S.act('cap',{sq:.7})}})}yield .6;
+ S.seat('cap',2,{f:'yum'});S.hold('cap','sandwich',24,{h:'b',dy:-2});S.on('cap',3.5,{a:.35});{const c=SH.API.cast.cap;c.air=1.3;S.tween(.17,(e,u)=>{c.air=1.3*(1-u*u)},{then:()=>{c.air=0;S.fx('couch');S.act('cap',{sq:.7})}})}yield .6;
  yield*S.say('cap','Ohhh. That is good.',{f:'yum',say:'{s=.86}Ohhh. That is good.'});yield .3;
  /* she was already there */S.put('plaid',42,-9.6,'cap',{f:'calm',p:'hips'});S.on(['cap','plaid'],5.2,{a:0,head:.36});S.fx('sting');S.act('cap',{look:'plaid',f:'worry'});yield .7;
  S.on('plaid',3.1,{a:-.35});yield*S.say('plaid','You’re in my spot.',{f:'calm',still:1});
