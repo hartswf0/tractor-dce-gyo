@@ -180,7 +180,16 @@ body:has(#room[open]){overflow:hidden}
 @media(max-height:460px){#songbook .chapter{display:none}}
 @media(max-width:370px){#room #modes button{font-size:13px;padding:0 7px}#songbook .chapter strong{font-size:19px}#room #filmControls button{min-width:38px}}
 @media(max-width:345px){#room #modes button{padding:0 5px}#room #filmControls a{padding:0 3px}#shot{font-size:12px}}
-</style></head><body>
+</style><script src="calls.js"></script>
+<script src="chart.js"></script>
+<script src="stream.js"></script>
+<script src="passage.js?v=2"></script>
+<style>
+body.pending .go {visibility:hidden}
+#library.busy nav,#library.busy .row {display:none}
+#library.busy #catalog {display:block;color:#495759;padding:22px 0}
+#find:disabled {opacity:.42}
+</style></head><body class="pending">
 <svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="tri" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 2L22 12 5 22Z"/></symbol>
 <symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.3"/><path d="M15.4 15.4 22 22"/></symbol>
@@ -193,7 +202,7 @@ body:has(#room[open]){overflow:hidden}
   <rect y="-8" width="64" height="64" rx="8" fill="#f7f5ed"/>
   <path fill="#ce3b23" d="M7 2h29v5H7zM10 9h5v8h13V9h5v8h25v10H31A17 17 0 0 0 5 21v-4h5zM46 8h4v7h-4zM33 29h11l-3 7h-8z"/>
   <path fill="#172124" fill-rule="evenodd" d="M17 18a14.5 14.5 0 1 0 .01 29A14.5 14.5 0 0 0 17 18m0 9a5.5 5.5 0 1 0 .01 11A5.5 5.5 0 0 0 17 27m35 2a9 9 0 1 0 .01 18A9 9 0 0 0 52 29m0 6a3 3 0 1 0 .01 6A3 3 0 0 0 52 35"/>
-</svg><span>Tractor DC</span></a><h1>The Odyssey</h1><button id="find"><svg><use href="#glass"/></svg><span>Search</span></button></header>
+</svg><span>Tractor DC</span></a><h1>The Odyssey</h1><button id="find" disabled><svg><use href="#glass"/></svg><span>Search</span></button></header>
 <main>
 <section id="hero">
 <div class="panorama"><img id="cover" fetchpriority="high" src="cover.jpg" alt="Three winged Sirens sing from a flower-covered ledge above the sea."></div>
@@ -203,11 +212,11 @@ body:has(#room[open]){overflow:hidden}
 <p>One man can hear the song. Eight men have orders to keep rowing.</p>
 <div class="go"><button class="red" data-action="film"><svg><use href="#tri"/></svg>Watch <small>1:39</small></button><button data-action="play"><svg><use href="#helm"/></svg>Steer</button><button data-action="build"><svg><use href="#layers"/></svg>Take apart</button></div>
 </div></section>
-<section id="library">
+<section id="library" class="busy" aria-busy="true">
 <nav aria-label="Collection"><button data-kind="Films">Films <sup>49</sup></button><button data-kind="Games">Games</button><button data-kind="Kits">Kits</button><button data-kind="Studio">Studio</button><button data-kind="Index">Index</button></nav>
 <div id="query" hidden><svg><use href="#glass"/></svg><input id="search" type="search" aria-label="Search the whole collection" placeholder="Search films, sets and projects"><button id="unfind" aria-label="Close search"><svg><use href="#exit"/></svg></button></div>
 <div class="row"><h2 id="heading"></h2><div id="tools"></div></div>
-<div id="catalog"></div>
+<div id="catalog">Loading the collection…</div>
 </section></main>
 <footer><b>Tractor DC</b><span>The Odyssey</span><a id="old" href="../../?section=odyssey&amp;catalogue=1">Original index ↗</a></footer>
 <dialog id="room" aria-label="The Sirens">
@@ -233,8 +242,6 @@ body:has(#room[open]){overflow:hidden}
 <div id="buildControls" hidden><div><button id="resetBuild">Reset</button><span>Drag to orbit</span><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></div>
 <div><small>Joined</small><input type="range" id="spread" min="0" max="100" value="0" aria-label="Separate the model into assemblies"><small>Apart</small></div></div>
 </div></dialog>
-<script src="calls.js"></script>
-<script src="collection.js"></script>
-<script src="chart.js"></script>
-<script src="stream.js"></script>
-<script src="passage.js"></script></body></html>
+<script>startPassage()</script>
+<script src="collection.js" fetchpriority="low" async onload="installArchive(CAT, SPRITES)" onerror="archiveUnavailable()"></script>
+</body></html>

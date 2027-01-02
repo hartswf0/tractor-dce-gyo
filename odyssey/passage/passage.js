@@ -1,14 +1,21 @@
-(()=>{
+function startPassage(){
 'use strict';
 const $=id=>document.getElementById(id),R=$('room'),canvas=$('world'),V=$('movie'),base='https://hartswf0.github.io/tractor-dce-gyo/', link=p=>base+p;
-const data=CAT, keep=n=>Math.max(0,Math.min(1,n)), roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'][n];
+let data={films:[]};
+const cover='cover.jpg',keep=n=>Math.max(0,Math.min(1,n)), roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'][n];
 function el(tag,cl,txt){const a=document.createElement(tag);a.className=cl||'';if(txt)a.textContent=txt;return a}
 function ext(a,p){a.href=link(p);a.target='_blank';a.rel='noopener';return a}
 const clock=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 const shorten=a=>a.replace(/^FILM · |^TRAILER · |^MOTION · |, PERFORMED$/g,'').replace(/, PERFORMED$/,'').toLowerCase().replace(/(^|\s)[a-z]/g,a=>a.toUpperCase()).replaceAll('Lego','LEGO').replaceAll('Beflix','BEFLIX');
 const icon=k=>'<svg aria-hidden="true"><use href="#'+k+'"/></svg>';
 $('cover').src=cover;
-let kind='Films',book=0;
+// The movie and the cue sheet don't depend on any gallery images.
+window.installArchive=(catalogue,sprites)=>{
+ data=catalogue;
+ $('find').disabled=false;
+ $('library').classList.remove('busy');
+ $('library').setAttribute('aria-busy','false');
+ let kind='Films',book=0;
 let items=data.archive.map(([path,name,note],idx)=>({path,name:shorten(name),note,idx}));
 const archiveFilms=data.films.map((f,i)=>({path:f.src,name:f.title,small:'Book '+roman(f.book)+'  /  Scene '+Number(f.id.slice(-2)),pic:f.poster,cue:i,duration:f.seconds,book:f.book}));
 const kits=data.kits.map(([folder,name,b,pic])=>({name,pic,path:'odyssey/kits/'+folder+'/',small:'Book '+roman(b)+'  /  Set'}));
@@ -60,6 +67,15 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{kind=b.dataset
 $('find').onclick=()=>{$('query').hidden=false;list();$('library').scrollIntoView();$('search').focus({preventScroll:true})};
 $('search').oninput=list;$('unfind').onclick=()=>{$('query').hidden=true;$('search').value='';list()};
 list();
+ map=chartRenderer(chart,sprites,gates);
+ if(mode==='play'&&!chart.hidden){$('launch').disabled=false;prepare('play')}
+};
+window.archiveUnavailable=()=>{
+ $('catalog').textContent='The collection could not load. ';
+ $('catalog').append(ext(el('a','','Open the original index ↗'),'?section=odyssey&catalogue=1'));
+ $('library').setAttribute('aria-busy','false');
+ if(mode==='play'&&!chart.hidden)showNotice('The chart could not load. Try the 3D view.')
+};
 let engine;
 async function loadStage(){
  if(typeof theatre==='function')return;
@@ -153,7 +169,7 @@ const waves=new Audio();waves.preload='none';waves.src='crossing.m4a';waves.volu
 $('audioBtn').onclick=()=>{waves.muted=!waves.muted;$('audioBtn').textContent=waves.muted?'Sound off':'Sound on'};
 
 const chart=$('chart'),gates=[[-42,-6],[1,8],[46,-8],[89,7]];
-const map=chartRenderer(chart,SPRITES,gates);
+let map;
 let chartMode;
 function lightweight(){
  const test=document.createElement('canvas'),gl=test.getContext('webgl2');
@@ -176,6 +192,8 @@ function prepare(to){
  $('wait').hidden=false;
  requestAnimationFrame(()=>requestAnimationFrame(async ()=>{
   if(to!==mode)return;
+  if(to==='play'&&!chart.hidden&&!map){$('launch').disabled=true;return}
+  $('launch').disabled=false;
   try{
    if(!scene&&!canvas.hidden){await loadStage();if(to!==mode||canvas.hidden)return;if(!scene)scene=theatre(canvas,false)}
    resize();paint();$('wait').hidden=true;
@@ -230,6 +248,7 @@ function open(to,idx=0){
 function resize(){
  if(!R.open)return;
  if(!chart.hidden){
+  if(!map)return;
   let r=Math.min(2,window.devicePixelRatio||1);map.resize(Math.round(chart.clientWidth*r),Math.round(chart.clientHeight*r));
   dirty=true;paint();return
  }
@@ -271,7 +290,7 @@ function resetGame(){
 }
 let prev=0;
 function begin(){
- if(g.done)resetGame();if(!scene&&chart.hidden)return;waves.currentTime=g.elapsed===0?0:g.songTime-72;waves.play().catch(()=>{});
+ if(g.done)resetGame();if(chart.hidden?!scene:!map)return;waves.currentTime=g.elapsed===0?0:g.songTime-72;waves.play().catch(()=>{});
  cancelAnimationFrame(timer);$('inset').hidden=true;running=true;$('pause').textContent='Pause';prev=performance.now();(chart.hidden?canvas:chart).focus({preventScroll:true});timer=requestAnimationFrame(tick)
 }
 function pause(){
@@ -309,7 +328,7 @@ function tick(t){
 }
 function paint(){
  if(!dirty||!R.open)return;
- if(!chart.hidden&&mode==='play'){if(g.elapsed!==undefined)map.draw(g);dirty=false;return}
+ if(!chart.hidden&&mode==='play'){if(map&&g.elapsed!==undefined)map.draw(g);dirty=false;return}
  if(!scene||canvas.hidden)return;
  dirty=false;
  if(mode==='build')scene.frame(0,'build',build);
@@ -343,5 +362,6 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.key));window.addEventListener('blur',()=>{keys.clear();if(mode==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){V.pause();if(mode==='play')pause()}});
+document.body.classList.remove('pending');
 if(location.hash==='#watch')open('film');
-})();
+}
