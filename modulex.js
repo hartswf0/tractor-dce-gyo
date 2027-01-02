@@ -1516,6 +1516,11 @@
         const head=el('div','shelf-cap');
         const titleTag=el('h2','',label);titleTag.id='shelf-'+id;titleTag.tabIndex=-1;
         head.append(el('span','folio',number),titleTag);
+        if(id==='odyssey'&&!filtered){
+            const passage=aLink('The Sirens →','odyssey/passage/index.html','fold');
+            passage.style.cssText='display:inline-flex;align-items:center;color:var(--red)';
+            head.append(passage);
+        }
         if(id==='legomorph'&&!filtered){
             const bar=el('div','family-links');bar.setAttribute('role','group');bar.setAttribute('aria-label','LegoMorph series');
             for(const family of families){

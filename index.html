@@ -3,6 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Leave search, filters, hashes and the original catalogue routes alone.
+        if (location.search === '?section=odyssey' && !location.hash) {
+            location.replace(new URL('odyssey/passage/index.html', location.href).href);
+        }
+    </script>
     <title>Tractor DC · DCE-GYO Project Manifest</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
     <meta name="theme-color" content="#f6f4ed">
@@ -2343,6 +2349,6 @@
     <script src="manifest-history.js?v=5"></script>
     <script src="hello-world-studies.js?v=2"></script>
     <script src="brick-view.js?v=1"></script>
-    <script src="modulex.js?v=12"></script>
+    <script src="modulex.js?v=12-odyssey"></script>
 </body>
 </html>
